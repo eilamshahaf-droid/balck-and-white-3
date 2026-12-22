@@ -26,6 +26,7 @@ var _rates: Array[Label] = []
 var _caps: Array[Label] = []            # paperwork and money: what can be kept
 var _bar := ProgressBar.new()
 var _held := Label.new()
+var _owed := Label.new()                # what is left of the loan, hanging under the money
 var _spent: Array[Label] = []           # paperwork and money: the amount just paid
 var _spent_sum := PackedFloat32Array([0.0, 0.0])
 var _spent_left := PackedFloat32Array([0.0, 0.0])
@@ -79,6 +80,10 @@ func _ready() -> void:
 	_held.top_level = true
 	_held.position = Vector2(S.strip_position.x, S.strip_position.y + S.held_below)
 	add_child(_held)
+	_owed.theme_type_variation = &"NoteScrap"
+	_owed.visible = false
+	_owed.top_level = true
+	add_child(_owed)
 	faith.spent.connect(func(amount: float, use: StringName) -> void:
 		if use != UnitUpkeep.USE:   # it goes out all the time: the rate tells it
 			_show_spent(amount, Item.PAPERWORK))
@@ -122,6 +127,10 @@ func _process(delta: float) -> void:
 	_bar.max_value = maxi(districts.buildings.size(), 1)
 	_bar.value = mine
 	_show(Item.BUILDINGS, "", "%d / %d" % [mine, districts.buildings.size()], 0.0)
+	_owed.visible = treasury.owed > 0.0
+	if _owed.visible:
+		_owed.text = S.loan_owed % ceili(treasury.owed)
+		_owed.position = Vector2(_caps[Item.MONEY].global_position.x, S.strip_position.y + size.y)
 	var line := ""
 	if tools.charged != &"":
 		line = "In the hand: %s · click to cast · right click to drop" % String(tools.charged).capitalize()

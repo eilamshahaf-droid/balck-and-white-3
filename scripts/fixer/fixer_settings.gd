@@ -44,8 +44,19 @@ extends Resource
 @export var line_color := Color(0.75, 0.6, 1.0)
 @export var open_note := "Open: send a Rep"
 @export var caught_note := "Fixer sent back to the Office"
-@export var label_font_size := 34
-@export var label_pixel_size := 0.0012
+@export var left_note := "Fixer left: %d%% open"
+@export var case_header := "KEY BUILDING"
+@export var case_open := "%d%% open"
+@export var case_foreseen := "%d%% → %d%% open, in %d seconds"
+@export var case_doing := "%s, %d s"
+@export var case_coming := "%d%% open · the Fixer is coming"
+@export var case_waiting := "%d%% open · hold here for orders"
+@export var loud_flag := "LOUD"
+@export var card_opens := "Opens %d%%"
+@export var card_paperwork := "-%d paperwork"
+@export var card_exposure := "Exposure +%d%%"
+@export var card_money := "-$%d"
+@export var card_inspector := "Brings an inspector here"
 
 @export_group("Each key building's actions")
 @export var sets: Array[FixerActionSet] = []

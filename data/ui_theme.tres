@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=31 format=3]
+[gd_resource type="Theme" load_steps=32 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/SpecialElite-Regular.woff2" id="1_body"]
 [ext_resource type="FontFile" path="res://assets/fonts/CourierPrime-Bold.woff2" id="2_num"]
@@ -6,8 +6,8 @@
 [ext_resource type="FontFile" path="res://assets/fonts/PermanentMarker-Regular.woff2" id="4_head"]
 [ext_resource type="Texture2D" path="res://assets/ui/tape.png" id="5_tape"]
 [ext_resource type="Texture2D" path="res://assets/ui/index-card.png" id="6_card"]
-[ext_resource type="Texture2D" path="res://assets/ui/kraft-tag.png" id="7_tag"]
-[ext_resource type="Texture2D" path="res://assets/ui/kraft-tag-flip.png" id="8_tagflip"]
+[ext_resource type="Texture2D" path="res://assets/ui/kraft-tag-cuff.png" id="7_tag"]
+[ext_resource type="Texture2D" path="res://assets/ui/kraft-tag-cuff-flip.png" id="8_tagflip"]
 [ext_resource type="FontFile" path="res://assets/fonts/Caveat-Bold.woff2" id="9_hand"]
 [ext_resource type="Texture2D" path="res://assets/ui/tape-button.png" id="10_btn"]
 [ext_resource type="Texture2D" path="res://assets/ui/tape-button-hot.png" id="11_btnhot"]
@@ -46,11 +46,11 @@ content_margin_bottom = 16.0
 
 [sub_resource type="StyleBoxTexture" id="tag"]
 texture = ExtResource("7_tag")
-texture_margin_left = 92.0
+texture_margin_left = 46.0
 texture_margin_top = 16.0
 texture_margin_right = 16.0
 texture_margin_bottom = 16.0
-content_margin_left = 84.0
+content_margin_left = 56.0
 content_margin_top = 12.0
 content_margin_right = 18.0
 content_margin_bottom = 12.0
@@ -59,11 +59,11 @@ content_margin_bottom = 12.0
 texture = ExtResource("8_tagflip")
 texture_margin_left = 16.0
 texture_margin_top = 16.0
-texture_margin_right = 92.0
+texture_margin_right = 46.0
 texture_margin_bottom = 16.0
 content_margin_left = 18.0
 content_margin_top = 12.0
-content_margin_right = 84.0
+content_margin_right = 56.0
 content_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxFlat" id="bar_back"]
@@ -145,6 +145,14 @@ content_margin_left = 10.0
 content_margin_top = 4.0
 content_margin_right = 10.0
 content_margin_bottom = 2.0
+
+[sub_resource type="FontVariation" id="bold_body"]
+base_font = ExtResource("1_body")
+variation_embolden = 0.7
+
+[sub_resource type="FontVariation" id="spaced_num"]
+base_font = ExtResource("2_num")
+spacing_glyph = 4
 
 [resource]
 default_font = ExtResource("1_body")
@@ -275,3 +283,27 @@ SignBig/constants/line_spacing = -22
 SignLine/base_type = &"Label"
 SignLine/font_sizes/font_size = 18
 SignHeader/base_type = &"FormHeader"
+CardText/base_type = &"RichTextLabel"
+CardText/colors/default_color = Color(0.247, 0.204, 0.165, 1)
+CardText/fonts/normal_font = ExtResource("1_body")
+CardText/fonts/bold_font = SubResource("bold_body")
+CardText/font_sizes/normal_font_size = 20
+CardText/font_sizes/bold_font_size = 20
+CardText/constants/line_separation = 5
+CertHeader/base_type = &"Label"
+CertHeader/fonts/font = SubResource("spaced_num")
+CertHeader/font_sizes/font_size = 16
+CertHeader/colors/font_color = Color(0.42, 0.322, 0.157, 1)
+CertTitle/base_type = &"Heading"
+CertTitle/font_sizes/font_size = 62
+CertName/base_type = &"CertTitle"
+CertName/colors/font_color = Color(0.122, 0.247, 0.541, 1)
+TapeButtonBig/base_type = &"TapeButtonMain"
+TapeButtonBig/font_sizes/font_size = 30
+DimNote/base_type = &"Label"
+DimNote/font_sizes/font_size = 17
+DimNote/colors/font_color = Color(0.914, 0.863, 0.753, 1)
+CardLine/base_type = &"Label"
+CardLine/font_sizes/font_size = 20
+CardLine/colors/font_color = Color(0.247, 0.204, 0.165, 1)
+CardLine/constants/line_spacing = 6

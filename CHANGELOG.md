@@ -3,6 +3,16 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Pre-Alpha 0.40.0 (2026-12-22): sign here
+The next four of the UI designer's screens.
+- **The loan and burying the file ask first.** The loan is a pawn ticket that says what you owe and how it is paid back; you sign it with a "G.", and what you owe hangs under the money until it is paid. Burying the file is a folder with a report to slide in, with the exposure before and after ("52% → 27%"). "Not now", Esc or a click beside the card changes nothing.
+- **The Fixer has cards.** At a key building his actions are three cards beside it, always in the same order: what each opens, what it costs, what it adds to the exposure, and a red flag on the loud one. Point at one, and the pink card over the building and the exposure dial show what it would change. A card that can't be had says why.
+- **The district has a file**, bottom right. Folded, it says what the nearer way to win still needs ("Freedom needs 1 key, 19%"). Click it, or win a key building or another tenth of the people, and it opens: a box per key building, a bar of the people, and dashed lines where Freedom and Control win. The lines about the block and about how far Reps go are now on the tag under the hand.
+- **A district won gets a certificate**, "issued under protest", with a seal that says Freedom or Control. The city goes on behind it.
+- **Smaller things, after the UI designer's review of 0.39.0:** one gold line round a whole block instead of one per building; the labels in the city hide under the menu; the pause sign folds up after two seconds; the tag on the cuff has a round eyelet at every size and says how a takeover is going.
+- The district is called **Carbon Copy Flats** (the Designer's name for now, not final).
+- Try it: hold the button on the Office, choose Loan, read it, and press Not now. Then click the file bottom right.
+
 ## Pre-Alpha 0.39.0 (2026-12-22): back in five minutes
 The first four of the UI designer's remaining screens.
 - **Loading is a City Hall card**: "Processing...", twelve boxes and a word from the Secretary. A box is ticked when a part of the city really is loaded.

@@ -388,7 +388,14 @@ func _test_shop_and_floors() -> void:
 func _test_loan() -> void:
 	_faith.belief_pool = F.loan_paperwork * 2.0
 	_treasury.money = 0.0
-	_check(_treasury.borrow() and is_equal_approx(_treasury.money, F.loan_money) \
+	var cards: OfficeCards = _main.get_node("HUD/Desk/OfficeCards")
+	_check(_menus.choose(&"loan", _districts.start_building()) and cards.visible
+			and is_zero_approx(_treasury.owed), "the Loan tag opens its ticket and borrows nothing yet")
+	cards._card.declined.emit()
+	_check(not cards.visible and is_zero_approx(_treasury.owed), "Not now puts the ticket away")
+	_menus.choose(&"loan", _districts.start_building())
+	cards._card.agreed.emit()
+	_check(is_equal_approx(_treasury.money, F.loan_money) \
 			and is_equal_approx(_treasury.owed, F.loan_owed),
 			"a loan gives $%d now for $%d owed" % [roundi(F.loan_money), roundi(F.loan_owed)])
 	_check(not _treasury.borrow(), "only one loan at a time")
@@ -695,7 +702,11 @@ func _test_inspector() -> void:
 	_faith.exposure = 0.5
 	_faith.belief_pool = _inspectors.bury_cost()
 	var first := _inspectors.bury_cost()
-	_check(_inspectors.bury() and is_equal_approx(_faith.exposure, 0.5 - I.bury_exposure) \
+	var cards: OfficeCards = _main.get_node("HUD/Desk/OfficeCards")
+	_menus.choose(&"bury", _districts.start_building())
+	_check(cards.visible and _faith.belief_pool == first, "Bury the File opens its folder first")
+	cards._card.agreed.emit()
+	_check(is_equal_approx(_faith.exposure, 0.5 - I.bury_exposure) \
 			and is_zero_approx(_faith.belief_pool), "burying the file costs paperwork and lowers exposure")
 	_check(_inspectors.bury_cost() > first, "and costs more the next time")
 	_faith.exposure = 0.0
@@ -921,6 +932,15 @@ func _test_fixer() -> void:
 	_faith.exposure = fs.gate_exposure
 	_check(breaches.why_not_act(b, quiet).contains("lie low"),
 			"from %d%% exposure he lies low" % roundi(fs.gate_exposure * 100.0))
+	var cards: FixerCards = _main.get_node("HUD/Desk/FixerCards")
+	cards.open(b)
+	cards.point_at(cards._rects[0].get_center())
+	_check(cards.picked() == breaches.actions_at(b)[0] and cards.cases.foreseen == null,
+			"a card he can't have foresees nothing")
+	_faith.exposure = 0.0
+	cards._foresee()
+	_check(cards.cases.foreseen == cards.picked(), "one he can have says what it would change")
+	cards.close()
 	_faith.exposure = 0.0
 	var out := inspectors.out.size()
 	_check(breaches.act(b, noisy) and inspectors.out.size() == out + 1
@@ -1098,6 +1118,10 @@ func _test_capture() -> void:
 		_districts.take(k)
 	await _frames(int(DS.progress_tick * 60.0 * 2.0))
 	_check(got[0] and _districts.is_controlled(d), "a full bar wins the district")
+	var won: DistrictWon = _main.get_node("DistrictWon")
+	_check(won._screen.visible, "and City Hall's certificate lands on the desk")
+	won.close()
+	_check(not won._screen.visible, "Keep playing puts it away")
 	var empty := 0
 	for i in _districts.buildings.size():
 		if _districts.buildings[i] and _population.residents_in(_districts.buildings[i]) == 0:

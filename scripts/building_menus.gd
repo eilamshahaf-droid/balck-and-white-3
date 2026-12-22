@@ -2,11 +2,14 @@ class_name BuildingMenus
 extends Node
 ## What the wheel of a building of yours offers (HandTools draws it and reports the
 ## choice). The first wheel: rooms (opens the editor), more floors, the sellers of its
-## shop, and at the main Office training, a loan and burying the file. "Sellers" opens a
+## shop, and at the main Office training, a loan and burying the file (these two open a card,
+## OfficeCards). "Sellers" opens a
 ## second wheel. Every slice says what it costs, or why it can't be had.
 
 ## The player asked to plan the rooms of `building`.
 signal rooms_requested(building: Node3D)
+## The Office's card for &"loan" or &"bury" was asked for: nothing is spent yet.
+signal card_requested(id: StringName)
 ## `building` got a trainee for `paperwork` and `money`.
 signal paid(building: Node3D, paperwork: float, money: float)
 
@@ -45,7 +48,7 @@ func items(building: Node3D, group := &"") -> Array[Dictionary]:
 				"note": "%d of %d at work" % [followers.sellers_in(i), followers.shop_slots(i)]})
 	if districts.is_base(building):
 		out.append(_slice(&"loan", "Loan $%d" % roundi(F.loan_money), Color(0.8, 0.62, 0.45),
-				_why_not_loan(), "%d paperwork" % roundi(F.loan_paperwork),
+				why_not_loan(), "%d paperwork" % roundi(F.loan_paperwork),
 				"pay back $%d" % roundi(F.loan_owed)))
 		out.append(_slice(&"bury", "Bury the File", Color(0.7, 0.7, 0.78),
 				inspectors.why_not_bury(), "%d paperwork" % roundi(inspectors.bury_cost()),
@@ -63,8 +66,9 @@ func choose(id: StringName, building: Node3D) -> bool:
 		&"rooms":
 			rooms_requested.emit(building)
 			return true
-		&"loan": return treasury.borrow()
-		&"bury": return inspectors.bury()
+		&"loan", &"bury":
+			card_requested.emit(id)
+			return true
 		&"seller_more", &"seller_less":
 			followers.change_sellers(i, 1 if id == &"seller_more" else -1)
 			return true
@@ -88,6 +92,13 @@ func why_not_train(rank: Resident.Rank) -> String:
 	if not treasury.can_afford(money):
 		return "needs $%d" % roundi(money)
 	return ""
+
+
+## Why the Office can't borrow now; "" when it can.
+func why_not_loan() -> String:
+	if treasury.owed > 0.0:
+		return "$%d still owed" % ceili(treasury.owed)
+	return "" if treasury.can_borrow() else "needs %d paperwork" % roundi(F.loan_paperwork)
 
 
 ## One follower leaves the pool and starts training at `building`.
@@ -128,12 +139,6 @@ func _why_not_decree(kind: StringName, building: Node3D) -> String:
 	if decrees.is_done(kind, building):
 		return "done"
 	return "" if decrees.can_afford(kind, building) else "needs " + decrees.price(kind, building)
-
-
-func _why_not_loan() -> String:
-	if treasury.owed > 0.0:
-		return "$%d still owed" % ceili(treasury.owed)
-	return "" if treasury.can_borrow() else "needs %d paperwork" % roundi(F.loan_paperwork)
 
 
 ## A slice that is greyed out with `why` when it can't be chosen, and shows `price`

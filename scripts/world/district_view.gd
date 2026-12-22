@@ -154,7 +154,7 @@ func _rings(block: int) -> Array[PackedVector2Array]:
 	var merged: Array[PackedVector2Array] = []
 	for i in districts.block_members(block):
 		var piece := districts.buildings[i]
-		var half := BuildingBox.size_of(piece) / 2.0 + Vector3.ONE * S.unit_ring_margin
+		var half := BuildingBox.size_of(piece) / 2.0 + Vector3.ONE * S.unit_ring_join
 		var shape := PackedVector2Array()
 		for corner in [Vector3(-half.x, 0, -half.z), Vector3(half.x, 0, -half.z),
 				Vector3(half.x, 0, half.z), Vector3(-half.x, 0, half.z)]:
@@ -172,7 +172,13 @@ func _rings(block: int) -> Array[PackedVector2Array]:
 				rest.append(other)
 		rest.append(shape)
 		merged = rest
-	return merged
+	# Joined across the yards and alleys between them, then drawn in to the walls again.
+	var out: Array[PackedVector2Array] = []
+	for ring in merged:
+		for poly in Geometry2D.offset_polygon(ring, S.unit_ring_margin - S.unit_ring_join, Geometry2D.JOIN_MITER):
+			if not Geometry2D.is_polygon_clockwise(poly):
+				out.append(poly)
+	return out
 
 
 ## Room for the dashes along one side of a ring, from `a` to `b`.

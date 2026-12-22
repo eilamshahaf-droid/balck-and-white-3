@@ -249,7 +249,7 @@ func _open_gate() -> void:
 	if order.is_empty():
 		return
 	if _habits.has("loan") and not _treasury.can_afford(_rooms.money_of(order[0], laundry)):
-		_menus.choose(&"loan", _districts.start_building())
+		_treasury.borrow()
 	for i in order:
 		if _rooms.place_anywhere(i, laundry):
 			_laundries += 1

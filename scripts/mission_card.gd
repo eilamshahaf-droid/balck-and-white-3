@@ -174,6 +174,7 @@ func _show(title: String, hint: String, value: float) -> void:
 	if _hint.text != hint:
 		_hint.text = hint
 		_hint.visible = hint != "" and not _folded
+		reset_size()
 	_bar.value = clampf(value, 0.0, 1.0)
 
 
