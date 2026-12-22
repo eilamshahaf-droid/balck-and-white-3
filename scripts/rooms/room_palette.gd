@@ -3,7 +3,7 @@ extends Control
 ## The rooms on offer in the room editor, a paper card each: its shape, name, price and
 ## what it gives. A room that comes in two shapes has one card with both; clicking a
 ## shape (or the picked card again) takes that one. A card that can't be had is faded and
-## says why.
+## says why; when nothing fits any more, one line over the cards says so for all of them.
 
 ## The player took the room `kind`.
 signal picked(kind: RoomKind)
@@ -11,6 +11,7 @@ signal picked(kind: RoomKind)
 const U: UiSettings = preload("res://data/ui.tres")
 const NAME_SIZE := 18
 const TEXT_SIZE := 16
+const FULL := "Full. Take a room out, or add floors."
 
 var settings: DollhouseSettings
 var rooms: Rooms
@@ -24,6 +25,7 @@ var _shape: Array[int] = []          # per card, the shape a click on it takes
 var _no_place: Array[String] = []    # per card, why no shape of it fits anywhere
 var _why: Array[String] = []         # per card, why it can't be had now
 var _hover := -1
+var _full := false
 
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
 @onready var _body: Font = get_theme_font(&"font", &"Label")
@@ -56,6 +58,7 @@ func offer(index: int, kinds: Array[RoomKind]) -> void:
 func find_places() -> void:
 	for k in _cards.size():
 		_no_place[k] = _why_no_place(_cards[k])
+	_full = not _no_place.has("")
 	refresh()
 
 
@@ -109,12 +112,17 @@ func _click(at: Vector2) -> void:
 # --- Layout ---
 
 func _step() -> float:
-	return minf(settings.card_most + settings.card_gap, size.y / maxi(_cards.size(), 1))
+	return minf(settings.card_most + settings.card_gap, (size.y - _top()) / maxi(_cards.size(), 1))
+
+
+## Room for the line that says the building is full.
+func _top() -> float:
+	return settings.full_line if _full else 0.0
 
 
 func _card_rect(card: int) -> Rect2:
 	var slide := settings.card_shift if in_hand and _cards[card].has(in_hand) else 0.0
-	return Rect2(slide, card * _step(), size.x - settings.card_shift, _step() - settings.card_gap)
+	return Rect2(slide, _top() + card * _step(), size.x - settings.card_shift, _step() - settings.card_gap)
 
 
 func _card_at(at: Vector2) -> int:
@@ -141,6 +149,11 @@ func _chip_at(card: int, at: Vector2) -> int:
 # --- Drawing ---
 
 func _draw() -> void:
+	if _full:
+		var strip := Rect2(0.0, 0.0, size.x - settings.card_shift, settings.full_line - settings.card_gap)
+		draw_rect(strip, settings.paper)
+		draw_string(_body, Vector2(12.0, strip.size.y / 2.0 + 6.0), FULL, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+				TEXT_SIZE, U.ink)
 	for k in _cards.size():
 		_draw_card(k)
 
@@ -165,7 +178,8 @@ func _draw_card(card: int) -> void:
 	if kind.upkeep > 0.0:
 		note += ", $%d/min" % roundi(kind.upkeep)
 	draw_string(_body, Vector2(x, top + 21.0), note if can else _why[card],
-			HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - 6.0, TEXT_SIZE, U.ink if can else U.red)
+			HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - 6.0, TEXT_SIZE,
+			U.ink if can else (U.muted.darkened(0.25) if _no_place[card] != "" else U.red))
 	_draw_price(kind, Vector2(r.end.x - 10.0, top))
 
 

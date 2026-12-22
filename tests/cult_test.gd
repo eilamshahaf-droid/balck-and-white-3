@@ -81,6 +81,7 @@ func _ready() -> void:
 	_test_reach()
 	await _test_impression()
 	_test_office_refund()
+	_test_menu()
 	_test_training_room_in_use()
 	_test_second_desks()
 	await _test_refusal_and_forms()
@@ -496,41 +497,72 @@ func _test_rooms() -> void:
 	_check(_rooms.remove(_near, piece.cells()[0]) and _followers.room_of(_near) == plain \
 			and is_equal_approx(_treasury.money, 1000.0 - price * (1.0 - kinds.refund_share)),
 			"taking a room out gives part of its money back")
+	_treasury.money = 1000.0
+	people = _followers.count_of(_near)
+	_rooms.place(_near, family, piece.origin)
+	_check(_followers.count_of(_near) <= people,
+			"a home put back where one stood brings nobody new")
+	_rooms.remove(_near, piece.cells()[0])
 
 
-## Rooms in the Office pay back just what was paid for them, whatever the order they are
-## bought and taken out in; a room with upkeep pays back a part.
+## Until the first building is taken the Office pays back just what was paid, whatever the
+## order rooms are bought and taken out in; then a part. No refund goes over the ceilings.
 func _test_office_refund() -> void:
 	var hq := _districts.headquarters
 	var office := _rooms.layout_of(hq)
 	var kinds := _rooms.settings
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 7
+	var stores := [kinds.base_money_cap, kinds.base_paperwork_cap]
+	kinds.base_money_cap = REFUND_PURSE * 2.0
+	kinds.base_paperwork_cap = REFUND_PURSE * 2.0
 	_treasury.money = REFUND_PURSE
 	_faith.belief_pool = REFUND_PURSE
+	_rooms._taken_any = false
 	var worth := REFUND_PURSE * 2.0 + _paid_in(office)
 	var steady := true
 	var bought := 0
 	for n in REFUND_ROUNDS:
 		var kind := kinds.kinds[dice.randi() % kinds.kinds.size()]
-		if dice.randf() < 0.6 and kind.upkeep <= 0.0:
+		if dice.randf() < 0.6:
 			bought += 1 if _fit(hq, kind.id) else 0
 		elif not office.pieces.is_empty():
-			var out := office.pieces[dice.randi() % office.pieces.size()]
-			if out.kind.upkeep <= 0.0:
-				_rooms.remove(hq, out.cells()[0])
+			_rooms.remove(hq, office.pieces[dice.randi() % office.pieces.size()].cells()[0])
 		steady = steady and is_equal_approx(worth, _treasury.money + _faith.belief_pool + _paid_in(office))
 	_check(steady and bought > 10,
 			"rooms bought and taken out of the Office in any order (%d bought) never make a profit" % bought)
 	for piece in office.pieces.duplicate():
 		if not piece.kind.is_a(&"shop"):
 			_rooms.remove(hq, piece.cells()[0])
-	var purse := _treasury.money
-	var guard := kinds.kind(&"guard")
-	var price := _rooms.money_of(hq, guard)
-	_check(_fit(hq, &"guard") and _rooms.remove(hq, office.pieces[-1].cells()[0])
-			and is_equal_approx(_treasury.money, purse - price * (1.0 - kinds.refund_share)),
-			"a room with upkeep still pays back a part there")
+	_fit(hq, &"guard")
+	var guard := office.pieces[-1]
+	kinds.base_money_cap = _treasury.money + 1.0 - (_followers.money_cap() - kinds.base_money_cap)
+	_check(is_equal_approx(_rooms.money_back(hq, guard), 1.0), "a refund stops at what the vaults hold")
+	kinds.base_money_cap = REFUND_PURSE * 2.0
+	_rooms._taken_any = true
+	_check(is_equal_approx(_rooms.money_back(hq, guard), guard.paid * kinds.refund_share)
+			and _rooms.paperwork_back(hq, guard) == 0.0,
+			"once a building has been taken the Office pays back a part too")
+	_rooms.remove(hq, guard.cells()[0])
+	kinds.base_money_cap = stores[0]
+	kinds.base_paperwork_cap = stores[1]
+
+
+## The Esc menu holds everything still and leaves the player's pause as it found it.
+func _test_menu() -> void:
+	var pause: Pause = _main.get_node("Pause")
+	var menu: GameMenu = _main.get_node("GameMenu")
+	var hand: GodHand = _main.get_node("GodHand")
+	for on: bool in [false, true]:
+		pause.set_paused(on)
+		menu.open()
+		_check(get_tree().paused and not hand.can_process(), "the menu holds the city and the hand still")
+		menu._open_settings()
+		menu._show_front()
+		menu.close()
+		_check(get_tree().paused == on and hand.can_process(),
+				"and leaves the game %s as it was" % ("paused" if on else "running"))
+	pause.set_paused(false)
 
 
 ## A Training Room stays while a Rep uses its place, or the place would cost nothing.

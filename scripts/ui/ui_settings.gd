@@ -11,6 +11,12 @@ extends Resource
 ## What the hand is on, and nothing else.
 @export var yellow := Color("ffe45c")
 
+@export var blue := Color("1f3f8a")
+@export var brass := Color("c79a34")
+@export var tape_color := Color("ecdeb4")
+@export var string_color := Color("f6f0e2")
+@export var paper_shadow := Color(0.08, 0.05, 0.02, 0.35)
+
 @export_group("Desk")
 ## Seconds between updates of the numbers on screen.
 @export var refresh := 0.25
@@ -25,6 +31,8 @@ extends Resource
 ## How far under the strip's top the line about the miracle in the hand sits.
 @export var held_below := 70.0
 @export var icon_size := 22.0
+## Pixels between one thing on the strip and the next.
+@export var strip_gap := 28
 ## Pixels more between a number and its small text.
 @export var number_gap := 5.0
 @export var coin_texture: Texture2D
@@ -102,6 +110,74 @@ extends Resource
 @export var note_helper := "a %s here"
 @export var note_helper_gain := "+%d impression"
 
+@export_group("Signs")
+@export var kraft_texture: Texture2D
+@export var kraft_tint := Color(1.1, 1.09, 0.95)
+@export var kraft_edge := Color(0.235, 0.157, 0.078, 0.6)
+@export var twine := Color("6b5a45")
+## The middle of a sign's left hole; the right one mirrors it.
+@export var sign_hole := Vector2(36, 18)
+@export var sign_hole_size := 6.0
+@export var pause_title := "BACK IN 5 MINUTES"
+@export var pause_line := "Paused, but you can still plan. Space to go on."
+@export var pause_sign_size := Vector2(460, 112)
+@export var pause_sign_at := Vector2(440, 104)
+## The strings: where they leave the number strip, and how far they lean in.
+@export var pause_string_top := 52.0
+@export var pause_string_lean := 14.0
+## Seconds the colour takes to go, and the pixels the sign drops meanwhile.
+@export var pause_fade := 0.2
+@export var pause_drop := 24.0
+
+@export_group("Menu")
+@export var menu_dim := Color(0.1, 0.08, 0.06, 0.5)
+@export var menu_header := "CITY HALL · WINDOW 3"
+@export var menu_title := "OUT TO\nLUNCH"
+@export var menu_line := "(the city waits; it is used to it)"
+@export var menu_back := "Back to work"
+@export var menu_settings := "Settings"
+@export var menu_quit := "Quit to title"
+## Goes when the game can be saved.
+@export var menu_warning := "Quitting ends this game: it is not saved yet"
+@export var ask_title := "Withdraw the request?"
+@export var ask_stay := "Stay"
+@export var ask_quit := "Quit"
+## Places from the middle of the screen's top edge.
+@export var menu_sign := Rect2(-270, 140, 540, 330)
+@export var menu_sign_tilt := -2.0
+@export var menu_pin := Vector2(0, 92)
+@export var menu_pin_size := 30.0
+@export var menu_clock := Vector2(462, 140)
+@export var menu_clock_size := 38.0
+@export var menu_buttons_at := 536.0
+@export var menu_warning_at := 640.0
+@export var ask_sign := Rect2(-250, 330, 500, 130)
+
+@export_group("City labels")
+## The strip of tape over a building being taken, and how high over its roof it hangs.
+@export var strip_tape := Vector2(178, 38)
+@export var strip_string := 58.0
+@export var strip_small := Vector2(64, 9)
+## A building nobody works on shows its bar from this share of its meter.
+@export var strip_least := 0.05
+@export var strip_pin := 17.0
+@export var strip_most_pins := 3
+@export var scrap_height := 24.0
+@export var strip_fast := "twice as fast"
+@export var strip_wants_you := "send a Rep"
+@export var ticket_size := Vector2(206, 82)
+@export var ticket_title := "Training a %s"
+@export var ticket_line := "%d%% · %d s left"
+## The push pin over a Rep's head (pixels wide).
+@export var head_pin := 20.0
+## Notes that rise from the city: seconds on screen (and more for every letter), the last
+## of them fading, pixels a second they rise, and where a long one wraps.
+@export var float_seconds := 1.5
+@export var float_per_letter := 0.04
+@export var float_fade := 0.5
+@export var float_rise := 26.0
+@export var float_widest := 320.0
+
 @export_group("World marks")
 ## Dashed outlines round a building: line width, dash, and how far off its walls (pixels).
 @export var mark_width := 3.5
@@ -120,7 +196,7 @@ extends Resource
 @export var alert_edge := 30.0
 
 @export_group("Audit forms")
-@export var form_width := 300.0
+@export var form_width := 316.0
 ## Pixels between forms, and how fast they slide.
 @export var form_gap := 8.0
 @export var form_slide := 9.0
@@ -130,8 +206,8 @@ extends Resource
 @export var dial_margin := 14.0
 @export var dial_rim := 5.0
 @export var dial_face := Color("f6f0e2")
-## A wedge this see-through over the paper shows the exposure.
-@export var dial_wedge_alpha := 0.8
+## The exposure is a red ring this wide round the words.
+@export var dial_ring := 17.0
 
 @export_group("Minutes slip")
 @export var peg_texture: Texture2D

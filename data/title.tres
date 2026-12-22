@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="TitleSettings" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="TitleSettings" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/title/title_settings.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/ui/title/backdrop.jpg" id="2"]
 [ext_resource type="Texture2D" path="res://assets/ui/title/clipboard.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/ui/title/stamp-logo.png" id="4"]
 [ext_resource type="Texture2D" path="res://assets/ui/tack.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/ui/title/backdrop-blur.png" id="6"]
 
 [resource]
 script = ExtResource("1")
@@ -12,3 +13,4 @@ backdrop = ExtResource("2")
 clipboard = ExtResource("3")
 logo = ExtResource("4")
 tack = ExtResource("5")
+loading_backdrop = ExtResource("6")

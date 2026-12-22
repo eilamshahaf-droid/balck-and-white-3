@@ -62,7 +62,10 @@ extends Resource
 
 @export_group("Tracing paper")
 @export var tracing := Color(0.97, 0.96, 0.92, 0.78)
-@export var bay_line := Color(0.14, 0.12, 0.1, 0.4)
+## With a room in the hand, how dark the places are that can't take it, and the line round
+## those that can.
+@export var closed_place := Color(0.13, 0.11, 0.1, 0.5)
+@export var open_width := 3.0
 @export var ghost_width := 3.5
 @export var ghost_dash := 9.0
 @export var note_pad := Vector2(12, 8)
@@ -90,14 +93,21 @@ extends Resource
 @export_range(0.0, 1.0) var sun_shadow := 0.6
 
 @export_group("Totals card")
-## As high as a line with an arrow in it, so the card never jumps.
-@export var line_height := 24.0
+@export var card := Color("f8f3e6")
+@export var rule_red := Color("e2655a")
+@export var rule_blue := Color("a9c1dc")
+@export var line_height := 25.0
+## From the card's top to its first line, under its last, and to where the writing starts.
+@export var card_top := 10.0
+@export var card_foot := 14.0
+@export var card_left := 22.0
 
 @export_group("Palette")
 @export var paper := Color("eee0c1")
 @export var paper_edge := Color("8d7a58")
 @export var card_most := 60.0
 @export var card_gap := 9.0
+@export var full_line := 40.0
 ## The picked card slides this far to the side.
 @export var card_shift := 16.0
 @export var chip := 11.0

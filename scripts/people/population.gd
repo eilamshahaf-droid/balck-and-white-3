@@ -97,7 +97,7 @@ func start_training(rank: Resident.Rank, building: Node3D) -> void:
 
 ## How far the furthest-along trainee for `rank` is, 0..1; 0 when nobody trains for it.
 func training_progress(rank: Resident.Rank) -> float:
-	var full := U.missionary_time if rank == Resident.Rank.MISSIONARY else U.agent_time
+	var full := U.time_of(rank)
 	var best := 0.0
 	for r in residents:
 		if r.job == Resident.Job.TRAIN and r.training_for == rank:

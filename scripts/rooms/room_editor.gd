@@ -10,6 +10,7 @@ const Sfx := preload("res://scripts/sfx.gd")
 const THEME: Theme = preload("res://data/ui_theme.tres")
 const S: DollhouseSettings = preload("res://data/dollhouse.tres")
 const HINT := "LEFT CLICK place   ·   RIGHT CLICK put it down   ·   ESC back"
+const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK stop   ·   ESC back"
 const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 24), Vector2(6, 18), Vector2(11, 28),
 		Vector2(15, 26), Vector2(10, 16), Vector2(18, 16)]
 
@@ -67,7 +68,7 @@ func _process(delta: float) -> void:
 	if _timer <= 0.0:
 		_timer = S.refresh
 		_palette.refresh()
-		_totals.refresh(_index, _view.ghost)
+		_totals.refresh(_index, _change())
 
 
 func _input(event: InputEvent) -> void:
@@ -117,10 +118,32 @@ func _name_of(index: int) -> String:
 	return districts.key_name(index) if districts.is_key(index) else city.address_of(index)
 
 
+## What a click would change now, or null: the room in the hand if it can be paid for, or
+## the room the hand would take out.
+func _change() -> RoomTotals.Change:
+	var change := RoomTotals.Change.new()
+	if _view.ghost:
+		change.kind = _view.ghost
+		if rooms.why_not_pay(_index, change.kind) == "":
+			change.money = -rooms.money_of(_index, change.kind)
+			change.paperwork = -rooms.paperwork_of(_index, change.kind)
+		return change
+	var piece := rooms.layout_of(_index).piece_at(_view.hover) if _view.taking_out else null
+	if piece == null or rooms.why_not_remove(_index, _view.hover) != "":
+		return null
+	change.kind = piece.kind
+	change.way = -1
+	change.money = rooms.money_back(_index, piece)
+	change.paperwork = rooms.paperwork_back(_index, piece)
+	return change
+
+
 ## Take `kind` in the hand, or with null put down what is there.
 func _hold(kind: RoomKind) -> void:
 	_view.ghost = kind
 	_view.taking_out = false
+	_view.find_open()
+	_set_hint(HINT)
 	_take_out.set_pressed_no_signal(false)
 	_palette.in_hand = kind
 	_refresh()
@@ -140,11 +163,19 @@ func _on_picked(kind: RoomKind) -> void:
 func _on_take_out(on: bool) -> void:
 	_hold(null)
 	_view.taking_out = on
+	_set_hint(HINT_OUT if on else HINT)
 	_take_out.set_pressed_no_signal(on)
+
+
+func _set_hint(text: String) -> void:
+	_hint.text = text
+	_hint.reset_size()
+	_hint.position.x = _view.position.x + (_view.size.x - _hint.size.x) / 2.0
 
 
 func _on_rooms_changed(index: int) -> void:
 	if index == _index and visible:
+		_view.find_open()
 		_palette.find_places()
 		_refresh()
 
@@ -160,6 +191,8 @@ func _on_gui_input(event: InputEvent) -> void:
 		if cell != _view.hover:
 			_view.hover = cell
 			_view.queue_redraw()
+			if _view.taking_out:
+				_timer = 0.0
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_click(_view.cell_at(event.position - _view.position))
@@ -234,8 +267,8 @@ func _lay_out() -> void:
 	_title.size = Vector2(_view.size.x, 40.0)
 	_side.position = Vector2(screen.x - right, S.title_room - 14.0)
 	_side.size = Vector2(S.card_width, 0.0)
-	_hint.position = Vector2(left + (_view.size.x - _hint.get_combined_minimum_size().x) / 2.0,
-			screen.y - 60.0)
+	_hint.position.y = screen.y - 60.0
+	_set_hint(_hint.text)
 	_board.queue_redraw()
 
 
