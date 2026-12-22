@@ -15,6 +15,9 @@ The first four of the UI designer's remaining screens.
 - **Provisional, from the Designer, Eilam hasn't seen this.** It replaces the refund rule of 0.37.0: a room taken out of the Office pays back all it cost only until your first building is taken, then half its money like anywhere else. No refund goes past what the vaults and archives hold. A home brings its first people once in each place.
 - Try it: press Space, then Esc. Then set a Rep down at a building and keep the hand on it.
 
+## Art (2026-12-22): what the craft Slums weighs
+- `docs/ART.md`, "The craft miniature": a table of the Slums kit's triangles, draw calls, memory and download size, three new rules (modelled bricks in step with the wall, tinted corner stones, joints that fade far away), and where the level 1 rooms stand. No change in the game.
+
 ## Pre-Alpha 0.38.0 (2026-12-22): the front is off
 The last step (5 of 5) of the UI brief "the god's desk".
 - **The room editor is a dollhouse.** A double click on a building of yours takes its front off, on a green cutting mat: every room has its wallpaper, a plank floor and real furniture, the stairs climb through the house, and your followers stand in their homes as clothes pegs. An empty place is a furnished plain flat, not a hole.
