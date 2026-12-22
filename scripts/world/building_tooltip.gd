@@ -25,6 +25,7 @@ const RAY_LENGTH := 2000.0
 @export var city: City
 @export var campaigns: Campaigns
 @export var office_cards: OfficeCards
+@export var breaches: Breaches
 
 var _timer := 0.0
 var _cuff := Vector2.ZERO   # the cuff on screen, from this label's corner
@@ -47,7 +48,8 @@ func _process(delta: float) -> void:
 		return
 	_timer = S.tooltip_interval
 	var building := _building_under(mouse)
-	if building == null or hand.is_pointing() or note.visible or office_cards.visible:
+	if building == null or hand.is_pointing() or note.visible or office_cards.visible \
+			or breaches.target == building:   # City Hall's pink card says it all
 		visible = false
 		return
 	var line := _describe(building)

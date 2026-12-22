@@ -1,11 +1,12 @@
 class_name RoomDesign
 extends RefCounted
-## The furniture of one room kind at one level, as the room designer edits it, and its
+## The furniture of one room kind, as the room designer edits it, and its
 ## file (format 1, shared with the Artist's browser editor): {room, level, bay_width,
 ## floor_height, depth, cells, items: [{model, cell: [col, row], x (metres from the
 ## cell's left to the item's middle), y (metres above that floor), z (metres from the
 ## room's middle, back negative), depth (0 back, 1 middle, 2 front), rot (quarter
-## turns), scale}]}. Rooms are designed unturned; the game may turn them.
+## turns), scale}]}. Rooms are designed unturned; the game may turn them. A room has one
+## level today: the file keeps the field, and a room saved at another level opens as 1.
 
 
 ## One piece of furniture. `x` is metres from the room's left edge (so it can move
@@ -34,23 +35,23 @@ class Item:
 		return o
 
 
+const LEVEL := 1
+
 var room: StringName
-var level := 1
 var items: Array[Item] = []
 
 
-func _init(room_id: StringName = &"", room_level := 1) -> void:
+func _init(room_id: StringName = &"") -> void:
 	room = room_id
-	level = room_level
 
 
-## The store's key for this room and level.
-static func key_of(room_id: StringName, room_level: int) -> String:
-	return "%s_%d" % [room_id, room_level]
+## The store's key for this room.
+static func key_of(room_id: StringName) -> String:
+	return "%s_%d" % [room_id, LEVEL]
 
 
 func key() -> String:
-	return key_of(room, level)
+	return key_of(room)
 
 
 ## 0 at the back, 1 in the middle, 2 at the front.
@@ -77,7 +78,7 @@ func to_dict(kind: RoomKind, s: RoomDesignerSettings) -> Dictionary:
 		})
 	return {
 		"format": s.format, "room": String(room), "title": kind.title,
-		"category": s.category_of(room), "level": level, "bay_width": s.bay_width,
+		"category": s.category_of(room), "level": LEVEL, "bay_width": s.bay_width,
 		"floor_height": s.floor_height, "depth": s.depth, "cells": cells, "items": out,
 	}
 
@@ -86,7 +87,7 @@ func to_dict(kind: RoomKind, s: RoomDesignerSettings) -> Dictionary:
 static func from_dict(d: Dictionary, s: RoomDesignerSettings) -> RoomDesign:
 	if not d.has("room") or not d.has("items"):
 		return null
-	var design := RoomDesign.new(StringName(str(d["room"])), int(d.get("level", 1)))
+	var design := RoomDesign.new(StringName(str(d["room"])))
 	var bay := float(d.get("bay_width", s.bay_width))
 	for raw: Variant in d["items"]:
 		if not raw is Dictionary:

@@ -11,6 +11,7 @@ const THEME: Theme = preload("res://data/ui_theme.tres")
 const BACKDROP: Shader = preload("res://shaders/won_backdrop.gdshader")
 const DESK := Vector2(1600, 900)   # laid out at this size, in the middle of any screen
 const CERTIFICATE := Rect2(380, 70, 840, 600)
+const FOOT := Rect2(560, 690, 480, 130)   # the button and the line under it
 const MINUTES := Rect2(1040, 500, 430, 150)
 
 @export var districts: Districts
@@ -38,6 +39,7 @@ func open(d: int) -> void:
 	_screen.show()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_certificate.play()
+	_dots.clear_of = Rect2(FOOT.position + (_dots.size - DESK) / 2.0, FOOT.size)
 	_dots.throw()
 	var tween := create_tween()
 	tween.tween_method(_set_blur, 0.0, 1.0, UI.won_land_seconds)

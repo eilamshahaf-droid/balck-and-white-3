@@ -91,7 +91,7 @@ func seconds_left() -> float:
 
 ## The Fixer stands at `building`'s door, ready for orders.
 func is_at(building: Node3D) -> bool:
-	return target == building and is_instance_valid(fixer.body) and fixer.body.errand_arrived
+	return target != null and target == building and is_instance_valid(fixer.body) and fixer.body.errand_arrived
 
 
 ## The Fixer's actions at key building `building`.
@@ -113,7 +113,7 @@ func why_not(building: Node3D) -> String:
 
 ## Past the exposure where he starts nothing, the words for it; "" below it.
 func lying_low() -> String:
-	return "exposure %d%%: lie low" % roundi(faith.exposure * 100.0) \
+	return "Exposure %d%%: lie low" % roundi(faith.exposure * 100.0) \
 			if faith.exposure >= settings.gate_exposure else ""
 
 
@@ -214,8 +214,7 @@ func _assign(who: Resident, building: Node3D) -> void:
 	fixer = who
 	target = building
 	doing = null
-	who.body.send_on_errand(_door_of(building), building.global_position, INF,
-			settings.line, settings.line_color)
+	who.body.send_on_errand(_door_of(building), building.global_position, INF, settings.line)
 	changed.emit(building)
 
 

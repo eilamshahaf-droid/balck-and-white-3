@@ -115,6 +115,7 @@ func _height(action: FixerAction) -> float:
 
 func _draw() -> void:
 	var f := breaches.settings
+	var low := breaches.lying_low()
 	for i in _actions.size():
 		var action := _actions[i]
 		var r := _rects[i]
@@ -136,11 +137,11 @@ func _draw() -> void:
 		_write(Vector2(x, y), f.card_opens % roundi(f.progress(action) * 100.0), &"Number", 19, ink)
 		_right(r, y, f.card_paperwork % roundi(f.paperwork(action)), ink)
 		y += 26.0
-		if why != "":
+		if why != "" and why != low:
 			_write(Vector2(x, y), why, &"Label", 17, S.red)
-		else:
+		else:   # why he lies low is on the pink card, once for all three
 			_write(Vector2(x, y), f.card_exposure % roundi(breaches.exposure_of(action) * 100.0),
-					&"Number", 19, S.red)
+					&"Number", 19, S.red if why == "" else ink)
 			_right(r, y, f.card_money % roundi(f.money(action)), ink)
 		if action.loud:
 			_write(Vector2(x, y + 26.0), f.card_inspector, &"Number", 19, S.red if why == "" else ink)

@@ -39,8 +39,9 @@ func _ready() -> void:
 	var back := RoomDesign.from_dict(JSON.parse_string(JSON.stringify(file)), d.settings)
 	_check(back.items.size() == 3 and absf(back.items[1].y - screen.y) < 0.002 \
 			and back.items[2].row == 1, "and reads back the same")
-	var again := DesignStore.new(d.settings).design_of(d.kind, 1)
+	var again := DesignStore.new(d.settings).design_of(d.kind)
 	_check(again.items.size() == 3, "the designer keeps the room between visits")
+	_check_old_file(file)
 	await get_tree().process_frame
 	_check(d._preview._nodes.size() == 3, "the 3D view builds the furniture")
 	var drawn := d._preview._nodes[d.design.items[0]] as Node3D
@@ -67,6 +68,18 @@ func _ready() -> void:
 		if arg.begins_with("--shot="):
 			return
 	get_tree().quit(1 if _failed > 0 else 0)
+
+
+## A file from when rooms had levels still opens, as the one room there is now.
+func _check_old_file(file: Dictionary) -> void:
+	var low := file.duplicate(true)
+	low["level"] = 2
+	var high := file.duplicate(true)
+	high["level"] = 3
+	high["items"] = []
+	_designer.store._take(JSON.stringify({"rooms": [high, low]}))
+	_check(_designer.design.items.size() == 3 and _designer.design.key() == RoomDesign.key_of(_designer.kind.id),
+			"a file with old levels opens with its lowest")
 
 
 func _index_of(id: StringName) -> int:

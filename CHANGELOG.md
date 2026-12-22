@@ -3,6 +3,13 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Pre-Alpha 0.41.0 (2026-12-22): mail order
+- **The Room Designer has its new look** (title screen, "Room Designer"): the furniture is a mail-order catalogue with names you can read, the room stands on the green cutting mat, and the piece you picked has an index card with its sliders. The name over the room is the list of rooms.
+- **No more levels in the designer.** A room has one level. The file format is the same, so every room file made before still loads; in a file that holds a room at several levels, the lowest is used.
+- **Clear room** stands apart from the other buttons and asks once. Undo still brings the room back.
+- **In the city, after the UI designer's review of 0.40.0:** what people say in the street is on small paper scraps; the Fixer's and the Secretary's names lie at their feet; a Rep behind a building has no pin (a red pin on a roof means a Rep at work there); a key building the Fixer left has its name on a string over its roof; "lie low" is written once, on the pink card; the folded file says "Freedom: 3 keys, 59% of people".
+- Try it: open the Room Designer, click a chair, click the floor, press R.
+
 ## Pre-Alpha 0.40.0 (2026-12-22): sign here
 The next four of the UI designer's screens.
 - **The loan and burying the file ask first.** The loan is a pawn ticket that says what you owe and how it is paid back; you sign it with a "G.", and what you owe hangs under the money until it is paid. Burying the file is a folder with a report to slide in, with the exposure before and after ("52% → 27%"). "Not now", Esc or a click beside the card changes nothing.

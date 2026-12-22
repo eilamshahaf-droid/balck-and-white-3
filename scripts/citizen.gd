@@ -16,9 +16,7 @@ const UPRIGHT := Quaternion.IDENTITY
 const OCCUPY_LINES: Array[String] = [
 	"We're not leaving.", "This floor is holy now.", "Form 7-C, signed.", "Sit-in for the Hand!",
 ]
-const OCCUPY_COLOR := Color(1.0, 0.85, 0.35)
 const FLEE_LINES: Array[String] = ["ROACHES!", "Not my kitchen!", "I'm never going back in there!", "It touched me!"]
-const FLEE_COLOR := Color(1.0, 0.55, 0.45)
 const B: Balance = preload("res://data/balance.tres")
 const U: UnitSettings = preload("res://data/units.tres")
 # Loaded at run time: a parse-time preload would load the element scripts before
@@ -71,12 +69,9 @@ var _events_seen := {}     # ids of miracle events already reacted to
 var _phone: MeshInstance3D
 var _phone_timer := 0.0
 var _look_at_target := Vector3.INF   # where a witness stares while stopped
-var _bubble: Label3D
-var _bubble_timer := 0.0
 var _errand_route: Array[Vector3] = []
 var _errand_time := 0.0
 var _errand_line := ""
-var _errand_color := Color.WHITE
 var _errand_face := Vector3.ZERO
 var _errand_say := 0.0
 var _occupy_time := 0.0
@@ -104,8 +99,7 @@ func _ready() -> void:
 	_body.visible = false
 	add_child(_body)
 	Crowd.join(self)
-	# The phone and the speech bubble are made the first time they are needed:
-	# most of the crowd never films or speaks.
+	# The phone is made the first time it is needed: most of the crowd never films.
 	set_process(false)
 
 	speed = randf_range(_people.walk_speed_min, _people.walk_speed_max)
@@ -182,15 +176,12 @@ func _physics_process(delta: float) -> void:
 				_step_toward(target, pace, delta)
 
 
-## Runs only while this person is filming or talking.
+## Runs only while this person is filming.
 func _process(delta: float) -> void:
 	_phone_timer -= delta
-	_bubble_timer -= delta
 	if _phone:
 		_phone.visible = _phone_timer > 0.0 and state == State.WALKING
-	if _bubble:
-		_bubble.visible = _bubble_timer > 0.0
-	if _phone_timer <= 0.0 and _bubble_timer <= 0.0:
+	if _phone_timer <= 0.0:
 		set_process(false)
 
 
@@ -255,7 +246,7 @@ func _turn_to(p: Vector3) -> void:
 
 ## Answer a divine sign: walk to `spot` (along the streets), then stand
 ## there facing `face` for `stay` seconds, now and then saying `line`.
-func send_on_errand(spot: Vector3, face: Vector3, stay: float, line: String, color: Color,
+func send_on_errand(spot: Vector3, face: Vector3, stay: float, line: String,
 		dance := false) -> void:
 	_dancing = dance
 	on_errand = true
@@ -264,7 +255,6 @@ func send_on_errand(spot: Vector3, face: Vector3, stay: float, line: String, col
 	_errand_route = [corner + lane_offset * 0.3, Vector3(spot.x, corner.y, spot.z)]
 	_errand_time = stay
 	_errand_line = line
-	_errand_color = color
 	_errand_face = face
 	# Start at different moments, so a group doesn't chant in unison.
 	_errand_say = randf_range(0.0, _people.errand_line_max)
@@ -305,7 +295,7 @@ func _walk_errand(delta: float) -> void:
 		_errand_say = randf_range(_people.errand_line_min, _people.errand_line_max)
 		# Only some speak each time, so a crowd's lines stay readable.
 		if randf() < _people.errand_line_chance:
-			_say_line(_errand_line, _errand_color, _people.errand_line_time)
+			SpeechScrap.say(self, _errand_line, _people.errand_line_time)
 	_errand_time -= delta
 	if _errand_time <= 0.0:
 		end_errand()
@@ -333,7 +323,7 @@ func _sit_in(delta: float) -> void:
 	if _errand_say <= 0.0:
 		_errand_say = randf_range(_people.errand_line_min, _people.errand_line_max)
 		if randf() < _people.errand_line_chance:
-			_say_line(OCCUPY_LINES[randi() % OCCUPY_LINES.size()], OCCUPY_COLOR, _people.errand_line_time)
+			SpeechScrap.say(self, OCCUPY_LINES[randi() % OCCUPY_LINES.size()], _people.errand_line_time)
 	if _people.occupy_time <= 0.0:
 		return
 	_occupy_time -= delta
@@ -356,23 +346,6 @@ func _stop_occupying() -> void:
 	occupying = false
 	idle = false
 	stopped_occupying.emit()
-
-
-func _say_line(text: String, color: Color, seconds: float) -> void:
-	if _bubble == null:
-		_bubble = Label3D.new()
-		_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_bubble.position.y = 2.6
-		_bubble.font_size = 40
-		_bubble.fixed_size = true       # readable from a god's height
-		_bubble.pixel_size = 0.0011
-		_bubble.outline_size = 12
-		_bubble.no_depth_test = true
-		add_child(_bubble)
-	_bubble.text = text
-	_bubble.modulate = color
-	_bubble_timer = seconds
-	set_process(true)
 
 
 func _film(seconds: float) -> void:
@@ -561,7 +534,7 @@ func flee(danger: Vector3) -> void:
 	grid = city.nearest_node(global_position + away.normalized() * _people.flee_distance)
 	target = city.node_position(grid) + lane_offset
 	_flee_time = _people.flee_time
-	_say_line(FLEE_LINES[randi() % FLEE_LINES.size()], FLEE_COLOR, _people.errand_line_time)
+	SpeechScrap.say(self, FLEE_LINES[randi() % FLEE_LINES.size()], _people.errand_line_time)
 
 
 ## The home (or post) changed while this person is out: from now on they wander

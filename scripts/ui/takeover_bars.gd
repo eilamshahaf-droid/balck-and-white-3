@@ -112,7 +112,7 @@ func _whole_rect(strip: Strip) -> Rect2:
 func _draw_strip(strip: Strip) -> void:
 	var whole := _whole_rect(strip)
 	var tape := Rect2(whole.position, S.strip_tape)
-	_draw_string(Vector2(strip.roof.x, whole.end.y), strip.roof)
+	Ink.tie(self, Vector2(strip.roof.x, whole.end.y), strip.roof)
 	if strip.fast:
 		draw_rect(tape.grow(3.0), S.yellow)
 	draw_rect(Rect2(tape.position + Vector2(1, 3), tape.size), S.paper_shadow)
@@ -142,7 +142,7 @@ func _draw_strip(strip: Strip) -> void:
 func _draw_bar_alone(strip: Strip) -> void:
 	var bar := Rect2(strip.roof - Vector2(S.strip_small.x / 2.0, S.strip_string * 0.5 + S.strip_small.y),
 			S.strip_small)
-	_draw_string(Vector2(strip.roof.x, bar.end.y), strip.roof)
+	Ink.tie(self, Vector2(strip.roof.x, bar.end.y), strip.roof)
 	draw_rect(bar.grow(3.0), S.tape_color)
 	_draw_bar(bar, strip.share)
 
@@ -151,10 +151,3 @@ func _draw_bar(r: Rect2, share: float) -> void:
 	draw_rect(r, S.note_paper.lightened(0.5))
 	draw_rect(Rect2(r.position, Vector2(r.size.x * share, r.size.y)), S.blue)
 	draw_rect(r, S.ink, false, 1.5)
-
-
-## The string from a label down to a brass dot on its roof.
-func _draw_string(from: Vector2, roof: Vector2) -> void:
-	draw_line(from, roof, S.string_color, 2.0, true)
-	draw_circle(roof, 6.0, S.ink)
-	draw_circle(roof, 5.0, S.brass)

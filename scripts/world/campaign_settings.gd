@@ -4,7 +4,6 @@ extends Resource
 ## change values in the Inspector.
 
 @export var tick := 0.5                     # seconds between steps
-@export var line_color := Color(1.0, 0.85, 0.3)
 
 @export_group("Reps at the door")
 ## Seconds one Rep takes to fill an ordinary building's meter.
