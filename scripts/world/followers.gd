@@ -39,7 +39,7 @@ func _ready() -> void:
 	districts.building_changed.connect(_on_building_changed)
 	decrees.decree_issued.connect(func(_kind: StringName, _building: Node3D) -> void: recount())
 	rooms.changed.connect(func(_index: int) -> void: recount())
-	rooms.placed.connect(_on_room_placed)
+	rooms.settled.connect(_on_room_settled)
 
 
 func _physics_process(delta: float) -> void:
@@ -245,11 +245,12 @@ func _on_building_changed(index: int, yours: bool) -> void:
 
 
 ## A new home brings part of the people it adds over plain flats at once, as a building
-## taken does (start_share); the rest grow in.
-func _on_room_placed(index: int, kind: RoomKind) -> void:
+## taken does (start_share); the rest grow in. Only once in a place, or taking a home out
+## and putting it back would make people.
+func _on_room_settled(index: int, kind: RoomKind, fresh: float) -> void:
 	var extra := kind.followers - kind.cells.size() * rooms.settings.followers_per_cell
 	if extra > 0 and not _count.is_empty() and districts.is_yours(index):
-		_count[index] = minf(_count[index] + extra * F.start_share, room_of(index))
+		_count[index] = minf(_count[index] + extra * F.start_share * fresh, room_of(index))
 		recount()
 
 

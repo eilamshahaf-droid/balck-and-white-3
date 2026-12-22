@@ -7,5 +7,5 @@ out by the UI thread (full-size originals in the project folder `ui/assets/`); s
 here for the game. Used through `data/ui_theme.tres` and `data/ui.tres`. `memo.png` (a pinned
 sheet, 9-slice), `tack.png` (a brass drawing pin) and `tape-button*.png` (buttons torn from
 tape: beige, yellow for the main one, grey when it can't be had) are rendered from the UI
-designer's pages. `pale-wood.jpg` is the floor of
+designer's pages. `kraft-tile.jpg` is the card of the signs (pause and menu). `pale-wood.jpg` is the floor of
 the dollhouse's rooms (the room editor). `title/` holds the title screen's pictures.

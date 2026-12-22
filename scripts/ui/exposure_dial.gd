@@ -1,7 +1,7 @@
 class_name ExposureDial
 extends Control
-## Top right, a round paper dial with a red rim: a red wedge grows with the exposure,
-## and under the percentage the time to the next inspector, or ON HIS WAY while one
+## Top right, a round paper dial with a red rim: a red ring fills with the exposure round
+## the words, and under the percentage the time to the next inspector, or ON HIS WAY while one
 ## is out (the UI brief).
 
 const S: UiSettings = preload("res://data/ui.tres")
@@ -43,19 +43,11 @@ func _draw() -> void:
 	var half := S.dial_size / 2.0
 	var mid := Vector2.ONE * half
 	draw_circle(mid, half, S.dial_face)
+	var ring := half - S.dial_rim - S.dial_ring / 2.0
+	draw_arc(mid, ring, 0.0, TAU, SEGMENTS, Color(S.red, 0.12), S.dial_ring)
 	if _share > 0.0:
-		var wedge := PackedVector2Array([mid])
-		var steps := maxi(2, ceili(SEGMENTS * _share))
-		for i in steps + 1:
-			wedge.append(mid + Vector2.from_angle(-PI / 2.0 + TAU * _share * i / steps) * (half - S.dial_rim))
-		var red := S.red
-		red.a = S.dial_wedge_alpha
-		draw_colored_polygon(wedge, red)
+		draw_arc(mid, ring, -PI / 2.0, -PI / 2.0 + TAU * _share, SEGMENTS, S.red, S.dial_ring)
 	draw_arc(mid, half - S.dial_rim / 2.0, 0.0, TAU, SEGMENTS, S.red, S.dial_rim, true)
-	for i in SEGMENTS:
-		if i % 2 == 0:
-			draw_arc(mid, half - S.dial_rim * 2.2, TAU * i / SEGMENTS, TAU * (i + 1) / SEGMENTS, 3,
-					S.red, 1.0, true)
 	_centred(&"Label", &"Caption", "EXPOSURE", half - 26.0, S.ink)
 	_centred(&"Number", &"Number", "%d%%" % roundi(_share * 100.0), half + 8.0, S.ink)
 	_centred(&"Label", &"Caption", _line, half + 32.0, S.red)

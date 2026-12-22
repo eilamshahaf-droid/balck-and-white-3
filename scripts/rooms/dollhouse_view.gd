@@ -22,6 +22,7 @@ var ghost: RoomKind
 ## The hand is taking rooms out.
 var taking_out := false
 
+var _open := {}   # places the room in the hand could cover (used as a set)
 var _note_box := StyleBoxFlat.new()
 
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
@@ -36,6 +37,20 @@ func _ready() -> void:
 	_note_box.shadow_offset = Vector2(2, 3)
 	pictures.taken.connect(func(_id: StringName) -> void: queue_redraw())
 	resized.connect(queue_redraw)
+
+
+## Look again for the places the room in the hand could go.
+func find_open() -> void:
+	_open.clear()
+	queue_redraw()
+	if ghost == null:
+		return
+	var layout := rooms.layout_of(index)
+	for y in layout.rows:
+		for x in layout.columns:
+			if layout.fits(ghost, Vector2i(x, y)):
+				for c in ghost.cells:
+					_open[Vector2i(x, y) + c] = true
 
 
 ## The place at screen point `at`, or (-1, -1).
@@ -251,7 +266,8 @@ func _draw_label(piece: BuildingLayout.Piece) -> void:
 			best = c
 	var lines: Array[String] = [rooms.settings.name_of(piece.kind)]
 	if not piece.open:
-		lines.append("closed")
+		lines.append("closed: upkeep unpaid" if _wide(_body, "closed: upkeep unpaid") + 14.0 \
+				<= most * bay.x - settings.slab_width * 2.0 else "unpaid")
 	elif bay.y >= settings.note_floor:
 		lines.append(piece.kind.note)
 	var right := _rect(piece.origin + best)
@@ -276,12 +292,20 @@ func _draw_label(piece: BuildingLayout.Piece) -> void:
 
 
 ## The room in the hand as tracing paper, green round the edge where it goes and red
-## where it doesn't, with the reason beside it.
+## where it doesn't, with the reason beside it. The places that could take it stand out
+## and the rest of the house is dimmed.
 func _draw_ghost(layout: BuildingLayout) -> void:
+	var open: Array[Vector2i] = []
 	for y in layout.rows:
 		for x in layout.columns:
-			if layout.is_free(Vector2i(x, y)):
-				_dashes(_rect(Vector2i(x, y)).grow(-6.0), settings.bay_line, 1.0, 4.0)
+			var cell := Vector2i(x, y)
+			if _open.has(cell):
+				open.append(cell)
+			else:
+				draw_rect(_rect(cell), settings.closed_place)
+	for cell in open:
+		draw_rect(_rect(cell).grow(-settings.slab_width / 2.0 - settings.open_width / 2.0), U.good,
+				false, settings.open_width)
 	if hover.x < 0:
 		return
 	var why := rooms.why_not(index, ghost, hover)
@@ -290,6 +314,8 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		var cell := hover + c
 		if cell.x < layout.columns and cell.y < layout.rows:
 			cells.append(cell)
+	for cell in cells:
+		draw_rect(_rect(cell), settings.tracing)
 	_trace(cells, U.good if why == "" else U.red)
 	if why != "":
 		_draw_note(_box(cells), ["%s: %s" % [rooms.settings.name_of(ghost), why]])
@@ -302,31 +328,40 @@ func _draw_hover(layout: BuildingLayout) -> void:
 		if layout.is_free(hover) and not taking_out:
 			_draw_note(_rect(hover), ["Plain flat: houses %d" % rooms.settings.followers_per_cell])
 		return
+	if taking_out:
+		_draw_leaving(piece)
+		return
 	var kind := piece.kind
 	var cells := piece.cells()
-	var lines: Array[String] = []
-	if taking_out:
-		var stuck := rooms.why_not_remove(index, hover)
-		_trace(cells, U.good if stuck == "" else U.red)
-		lines.append(stuck.left(1).to_upper() + stuck.substr(1) if stuck != "" else "Gives back $%d%s" % [
-				roundi(rooms.money_back(index, piece)), _paper(rooms.paperwork_back(index, piece))])
-	else:
-		_dashes(_box(cells).grow(-3.0), U.yellow, settings.ghost_width, settings.ghost_dash)
-		lines.append("%s: %s" % [rooms.settings.name_of(kind), kind.note])
-		if not piece.open:
-			lines.append("Closed: no money for its upkeep")
-		elif kind.upkeep > 0.0:
-			lines.append("Costs $%d a minute" % roundi(kind.upkeep))
+	_trace(cells, U.yellow)
+	var lines: Array[String] = ["%s: %s" % [rooms.settings.name_of(kind), kind.note]]
+	if not piece.open:
+		lines.append("Closed: there was no money for its upkeep")
+	elif kind.upkeep > 0.0:
+		lines.append("Costs $%d a minute" % roundi(kind.upkeep))
 	_draw_note(_box(cells), lines)
 
 
-func _paper(amount: float) -> String:
-	return " and %d paperwork" % roundi(amount) if amount > 0.0 else ""
+## The room the hand would take out, with what comes back written in it.
+func _draw_leaving(piece: BuildingLayout.Piece) -> void:
+	var cells := piece.cells()
+	var stuck := rooms.why_not_remove(index, hover)
+	_trace(cells, U.yellow if stuck == "" else U.red)
+	if stuck != "":
+		_draw_note(_box(cells), [stuck.left(1).to_upper() + stuck.substr(1)])
+		return
+	var r := _rect(hover)
+	var lines: Array[String] = ["Gives back", "$%d" % roundi(rooms.money_back(index, piece))]
+	var paperwork := roundi(rooms.paperwork_back(index, piece))
+	if paperwork > 0:
+		lines[1] += " + %d" % paperwork
+	var note := _note_rect(lines)
+	note.position = (r.get_center() - note.size / 2.0).floor()
+	_write_note(note, lines, paperwork > 0)
 
 
+## Dashes round all the places in `cells` as one shape.
 func _trace(cells: Array[Vector2i], edge: Color) -> void:
-	for cell in cells:
-		draw_rect(_rect(cell), settings.tracing if ghost else Color(settings.tracing, 0.45))
 	for cell in cells:
 		var r := _rect(cell)
 		if not cells.has(cell + Vector2i(0, 1)):
@@ -343,28 +378,36 @@ func _dash(from: Vector2, to: Vector2, color: Color) -> void:
 	draw_dashed_line(from, to, color, settings.ghost_width, settings.ghost_dash)
 
 
-func _dashes(r: Rect2, color: Color, width: float, dash: float) -> void:
-	var corners: Array[Vector2] = [r.position, Vector2(r.end.x, r.position.y), r.end,
-			Vector2(r.position.x, r.end.y)]
-	for k in 4:
-		draw_dashed_line(corners[k], corners[(k + 1) % 4], color, width, dash)
-
-
 ## A yellow note under `about` (over it where there is no room), never on it.
 func _draw_note(about: Rect2, lines: Array[String]) -> void:
-	var wide := 0.0
-	for line in lines:
-		wide = maxf(wide, _wide(_body, line))
-	var note := Rect2(Vector2.ZERO, Vector2(wide, lines.size() * settings.note_line)
-			+ settings.note_pad * 2.0)
+	var note := _note_rect(lines)
 	note.position = Vector2(about.get_center().x - note.size.x / 2.0, about.end.y + 8.0)
 	if note.end.y > size.y:
 		note.position.y = about.position.y - note.size.y - 8.0
 	note.position.x = clampf(note.position.x, 0.0, maxf(size.x - note.size.x, 0.0))
+	_write_note(note, lines)
+
+
+func _note_rect(lines: Array[String]) -> Rect2:
+	var wide := 0.0
+	for line in lines:
+		wide = maxf(wide, _wide(_body, line))
+	return Rect2(Vector2.ZERO, Vector2(wide, lines.size() * settings.note_line) + settings.note_pad * 2.0)
+
+
+## `lines` on `note`; the last one is an amount of paperwork when `sheets`.
+func _write_note(note: Rect2, lines: Array[String], sheets := false) -> void:
+	if sheets:
+		note = note.grow_individual(0.0, 0.0, TEXT + 2.0, 0.0)
 	draw_style_box(_note_box, note)
 	for k in lines.size():
 		draw_string(_body, note.position + settings.note_pad + Vector2(0.0, 16.0 + k * settings.note_line),
 				lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, U.ink)
+	if sheets:
+		var line := lines.size() - 1
+		UiIcon.draw_on(self, UiIcon.Kind.PAPERWORK, Rect2(note.position + settings.note_pad
+				+ Vector2(_wide(_body, lines[line]) + 2.0, 2.0 + line * settings.note_line),
+				Vector2.ONE * TEXT))
 
 
 func _box(cells: Array[Vector2i]) -> Rect2:

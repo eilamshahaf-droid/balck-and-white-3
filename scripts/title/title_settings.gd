@@ -49,6 +49,32 @@ extends Resource
 	"Engine: Godot (godotengine.org), MIT licence",
 ])
 
+@export_group("Loading")
+@export var loading_header := "CITY HALL · YOUR APPLICATION"
+@export var loading_title := "Processing..."
+@export var loading_from := "FROM THE SECRETARY"
+@export var loading_time := "Processing time: 6 to 8 weeks"
+## One at random. Only what is true in the game today.
+@export var loading_tips := PackedStringArray([
+	"Inspectors can be picked up. They do not like it, but they cannot file a complaint about something that has no form.",
+	"People work where they live. A shop with no homes above it is a very quiet shop.",
+	"A building under your hand comes round twice as fast. Nobody knows why. There is no form for it.",
+])
+@export var loading_backdrop: Texture2D
+@export var loading_card := Vector2(760, 400)
+## Pixels the card sits above the middle of the screen, and its writing's left margin.
+@export var loading_lift := 20.0
+@export var loading_margin := 90.0
+@export var loading_box := 40.0
+@export var loading_paper := Color("faf3e6")
+@export var loading_rule := Color("e2655a")
+@export var blue_pen := Color("1f3f8a")
+## Milliseconds of loading between two pictures, pictures of the new scene drawn behind
+## the card (the first ones compile the shaders), and the seconds the card takes to go.
+@export var loading_slice := 40
+@export var loading_frames := 6
+@export var loading_fade := 0.2
+
 @export_group("Look")
 @export var backdrop: Texture2D
 @export var clipboard: Texture2D

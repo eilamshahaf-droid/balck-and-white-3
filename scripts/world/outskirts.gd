@@ -44,6 +44,8 @@ func build() -> void:
 		columns += 1
 		if columns % S.columns_per_frame == 0:
 			await _land.get_tree().process_frame
+			if not is_instance_valid(_land) or not _land.is_inside_tree():
+				return   # the player has gone back to the title
 	_plant_trees()
 
 

@@ -35,7 +35,7 @@ func _ready() -> void:
 	theme_type_variation = &"TapeStrip"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 10)
+	row.add_theme_constant_override(&"separation", S.strip_gap)
 	add_child(row)
 	var kinds := [UiIcon.Kind.PAPERWORK, UiIcon.Kind.MONEY, UiIcon.Kind.FOLLOWER, UiIcon.Kind.REP,
 			UiIcon.Kind.BUILDING]
@@ -70,6 +70,7 @@ func _ready() -> void:
 			var cap := Label.new()
 			cap.theme_type_variation = &"Rate"
 			cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			item.add_child(_gap())
 			item.add_child(cap)
 			_caps.append(cap)
 		row.add_child(item)

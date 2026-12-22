@@ -79,6 +79,11 @@ func set_enabled(on: bool) -> void:
 		_apply(m)
 
 
+## How much of the city's colour has run out, 0 to 1 (Pause).
+func set_drain(share: float) -> void:
+	_screen_mat.set_shader_parameter("drain", share)
+
+
 func _process(_delta: float) -> void:
 	# Styled a frame late, once the scripts that built them have set their materials.
 	for m in _pending:
@@ -212,6 +217,8 @@ func _push_screen_params() -> void:
 	_screen_mat.set_shader_parameter("contrast", S.contrast)
 	_screen_mat.set_shader_parameter("wash_color", S.wash_color)
 	_screen_mat.set_shader_parameter("wash", S.wash)
+	_screen_mat.set_shader_parameter("drained_saturation", S.drained_saturation)
+	_screen_mat.set_shader_parameter("drained_light", S.drained_light)
 
 
 ## The higher the god looks from, the more the city looks like a miniature.

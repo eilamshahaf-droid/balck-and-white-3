@@ -30,6 +30,19 @@ var rows := 0
 var stairs := PackedInt32Array()
 var pieces: Array[Piece] = []
 
+var _lived_in := {}   # cells a room has stood on, so a home's first people come once
+
+
+## `piece` stands from now on: the share of its cells where no room has stood before.
+func settle(piece: Piece) -> float:
+	var fresh := 0
+	var cells := piece.cells()
+	for c in cells:
+		if not _lived_in.has(c):
+			_lived_in[c] = true
+			fresh += 1
+	return float(fresh) / cells.size()
+
 
 ## The piece covering `cell`, or null.
 func piece_at(cell: Vector2i) -> Piece:
