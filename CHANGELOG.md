@@ -33,6 +33,7 @@ The first four of the UI designer's remaining screens.
 - Try it: press Space, then Esc. Then set a Rep down at a building and keep the hand on it.
 
 ## Art (2026-12-22): what the craft Slums weighs
+- Same night, second pass: every building now has a full and a light version, and the numbers are the new ones.
 - `docs/ART.md`, "The craft miniature": a table of the Slums kit's triangles, draw calls, memory and download size, three new rules (modelled bricks in step with the wall, tinted corner stones, joints that fade far away), and where the level 1 rooms stand. No change in the game.
 
 ## Pre-Alpha 0.38.0 (2026-12-22): the front is off

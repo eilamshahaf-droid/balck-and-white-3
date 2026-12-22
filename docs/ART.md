@@ -137,20 +137,25 @@ come out heavier.
 
 | Part | Triangles |
 | --- | --- |
-| Buildings, all 97 | 1.28 million; half are under 11,800, the largest is 44,200 |
+| Buildings, full, all 97 | 1.29 million; half are under 11,900, the largest is 44,600 |
+| Buildings, light, all 97 | 434,000; half are under 4,100, the largest is 15,000 |
 | Person (peg) | 348 |
 | Small street objects | 74 to 415 (bench 108, meter 89, hydrant 246, thimble bin 280, lamp 415) |
 | Larger street objects | cafe table 640, vendor cart 667 |
 | Cars; trucks and bus | 830 to 1,320; 1,230 to 1,560 |
 
-- **Drawing:** a building is one mesh and one draw call (one more per shadow cascade). The whole town from a
-  high camera is 221 draw calls and 2.25 million triangles, shadows counted; a closer play camera 150 and 1.43 million.
-- **Memory:** 54 MB of video memory for textures (one shared set: two 9-layer arrays at 1024 px, a 512 px mask, a
-  512 x 1024 sheet of 64 painted people) and 126 MB for meshes.
-- **Download:** about 42 MB of meshes and 13 MB of textures, which is a lot for the browser build.
-- **Still open:** frame time is not measured; the Programmer does that in the trial. The game-dev advisors' target
-  was 300-400 thousand triangles for a district **[P]**, and the buildings alone are over three times that. If
-  the trial is slow, set `carve_steps` to 0 first, then make lighter buildings for the far view.
+- **Two versions of every building:** the full one up close, a light one from 35 m in the game's 75 degree
+  camera. The light one keeps the outline, windows, bricks and roof object, and drops undersides, cut edges and
+  anything narrower than 13 cm. The game opens at 135 m, so mostly the light ones are drawn. Every new building
+  is made in both.
+- **Drawing:** a version is one mesh and one draw call (one more per shadow cascade). With 300 pegs and shadows
+  counted, in the game's camera: 260 draw calls and 1.68 million triangles from 135 m, 306 and 2.07 million from 35 m.
+- **Textures:** one shared set, two 9-layer arrays, a mask and a sheet of 64 painted people. The arrays and the mask
+  are 512 px: at 1024 the picture was the same from 12 m.
+- **Memory and download:** 88 MB of video memory for the meshes, both versions loaded; a build grows by about 36 MB.
+- **Still open:** frame time is not measured; the Programmer does that in the trial. The light buildings come close
+  to the advisors' 300-400 thousand triangles for a district **[P]**, but people, street objects and shadows
+  come on top. If the trial is slow: `carve_steps` to 0 first, then shadows from the light buildings only.
 
 ## The look (what the game shows today)
 
