@@ -1,0 +1,113 @@
+{
+ "format": 1,
+ "room": "guard",
+ "title": "Guard Room",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 6.0,
+ "cells": [
+  [
+   0,
+   0
+  ]
+ ],
+ "items": [
+  {
+   "model": "desk",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.4,
+   "y": 0,
+   "z": -0.4,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "chairDesk",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.4,
+   "y": 0,
+   "z": -1.7,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "televisionVintage",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 0.9,
+   "y": 1.153,
+   "z": -0.4,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "desk_lamp",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.1,
+   "y": 1.153,
+   "z": -0.4,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "coatRackStanding",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.45,
+   "y": 0,
+   "z": -2.4,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "file_cabinet",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.75,
+   "y": 0,
+   "z": -2.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "wall_clock",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.4,
+   "y": 2.0,
+   "z": -2.75,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "cardboardBoxClosed",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.4,
+   "y": 0,
+   "z": 0.6,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ]
+}

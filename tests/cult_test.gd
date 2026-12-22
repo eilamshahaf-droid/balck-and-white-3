@@ -81,6 +81,7 @@ func _ready() -> void:
 	_test_reach()
 	await _test_impression()
 	_test_office_refund()
+	_test_training_room_in_use()
 	_test_second_desks()
 	await _test_refusal_and_forms()
 	await _test_capture()
@@ -160,6 +161,15 @@ func _test_start() -> void:
 	hand.own_building_double_clicked.emit(start)
 	_check(editor.visible and editor._shown.size() > 1,
 			"a double click on the Office opens its rooms, with every room that fits")
+	var store := DesignStore.new(load("res://data/room_designer.tres") as RoomDesignerSettings)
+	var bare: Array[StringName] = []
+	for kind in editor._shown:
+		if store.furnished(kind).items.is_empty():
+			bare.append(kind.id)
+	_check(bare.is_empty(), "every room on offer has furniture to show %s" % str(bare))
+	var twins := _rooms.settings.shapes_of(_rooms.settings.kind(&"shop_tall"))
+	_check(twins.size() == 2 and twins[0].id == &"shop",
+			"a Shop's two shapes share a card, a Corner Shop has its own")
 	editor.close()
 	var spent := 0.0
 	var paper := 0.0
@@ -521,6 +531,25 @@ func _test_office_refund() -> void:
 	_check(_fit(hq, &"guard") and _rooms.remove(hq, office.pieces[-1].cells()[0])
 			and is_equal_approx(_treasury.money, purse - price * (1.0 - kinds.refund_share)),
 			"a room with upkeep still pays back a part there")
+
+
+## A Training Room stays while a Rep uses its place, or the place would cost nothing.
+func _test_training_room_in_use() -> void:
+	var hq := _districts.headquarters
+	var office := _rooms.layout_of(hq)
+	_treasury.money = PLENTY
+	_faith.belief_pool = PLENTY
+	if not _fit(hq, &"training"):
+		_check(false, "a Training Room fits")
+		return
+	var cell := office.pieces[-1].cells()[0]
+	var out := _population.reps_out
+	_population.reps_out = _followers.rep_cap()
+	var used := _rooms.why_not_remove(hq, cell)
+	_population.reps_out = _followers.rep_cap() - 1
+	var free := _rooms.why_not_remove(hq, cell)
+	_population.reps_out = out
+	_check(used != "" and free == "", "a Training Room can't be taken out while a Rep uses its place (%s)" % used)
 
 
 ## The minutes ask for a second Desk Room only once an inspector has gone short.

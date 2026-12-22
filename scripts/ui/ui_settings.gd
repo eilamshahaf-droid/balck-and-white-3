@@ -7,6 +7,9 @@ extends Resource
 @export var ink := Color("2b2620")
 @export var muted := Color("6f665a")
 @export var red := Color("b3261e")
+@export var good := Color("2c6a35")
+## What the hand is on, and nothing else.
+@export var yellow := Color("ffe45c")
 
 @export_group("Desk")
 ## Seconds between updates of the numbers on screen.
@@ -22,6 +25,8 @@ extends Resource
 ## How far under the strip's top the line about the miracle in the hand sits.
 @export var held_below := 70.0
 @export var icon_size := 22.0
+## Pixels more between a number and its small text.
+@export var number_gap := 5.0
 @export var coin_texture: Texture2D
 @export var pin_texture: Texture2D
 @export var buildings_bar_width := 90.0
@@ -83,6 +88,8 @@ extends Resource
 ## Seconds it stays, how far the hand may move before it goes (pixels), and its fade.
 @export var note_seconds := 3.0
 @export var note_leave := 180.0
+## Pixels between the note and the outline of the building it is about.
+@export var note_clear := 10.0
 @export var note_fade := 0.2
 ## Impression is drawn as pips up to this many, then as numbers.
 @export var note_most_pips := 12
@@ -104,8 +111,6 @@ extends Resource
 @export_range(0.0, 1.0) var mark_under := 0.5
 @export var mark_helper := Color("fffdf4")
 @export var mark_helper_dash := 4.0
-## The inspector's way: dots this big.
-@export var route_dot := 4.0
 @export var target_texture: Texture2D
 @export var target_size := Vector2(30, 44)
 ## The red tag over an inspector, how far over his head it hangs, and how near the
@@ -124,7 +129,7 @@ extends Resource
 @export var dial_size := 164.0
 @export var dial_margin := 14.0
 @export var dial_rim := 5.0
-@export var dial_paper: Texture2D
+@export var dial_face := Color("f6f0e2")
 ## A wedge this see-through over the paper shows the exposure.
 @export var dial_wedge_alpha := 0.8
 

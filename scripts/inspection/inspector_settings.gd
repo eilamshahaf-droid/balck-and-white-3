@@ -41,6 +41,13 @@ extends Resource
 @export var hover_lift := 0.35
 @export var hover_seconds := 0.12
 
+## His way is red dots on the street: this wide, one every so many metres, this far over
+## the ground.
+@export var trail_dot := 0.7
+@export var trail_step := 1.9
+@export var trail_lift := 0.12
+@export var trail_color := Color("b3261e")
+
 @export_group("What he demands")
 ## Paperwork he takes at a building of yours: this much, and this much more for every
 ## building you hold; each Security level of the building divides it.
@@ -64,7 +71,7 @@ extends Resource
 @export var form_arrives := "Arrives in %s"
 @export var form_gives_up := "Gives up in %s"
 @export var form_delayed := "Delayed, off the street"
-@export var form_wants := "Wants %d · you have %d"
-@export var form_advice := "Pay at the door, or lift him off the street."
+@export var form_wants := "Wants %d paperwork · you have %d"
+@export var form_advice := "He takes it at the door. Or lift him off the street."
 @export var good_color := Color(0.75, 0.9, 1.0)
 @export var bad_color := Color(1.0, 0.4, 0.35)

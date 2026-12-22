@@ -1,7 +1,7 @@
 class_name RoomSettings
 extends Resource
 ## Every number of the rooms inside buildings: the grid, the kinds of room, the stores
-## with no room built, and the editor's look. Load with load(): its array is typed.
+## with no room built. Load with load(): its array is typed.
 
 @export var kinds: Array[RoomKind] = []
 
@@ -18,8 +18,6 @@ extends Resource
 ## Every building has a staircase, one place on every floor, that climbs this many
 ## floors in one column before it changes column.
 @export var stairs_flight := 2
-@export var stairs_color := Color(0.2, 0.2, 0.24)
-@export var stairs_line_color := Color(0.6, 0.6, 0.66)
 ## The main Office is raised to at least this many floors when the game starts, so the
 ## heart of the Committee has room to plan in.
 @export var office_min_rows := 6
@@ -52,20 +50,25 @@ extends Resource
 ## the player plans the Office from the start (the first lesson).
 @export var office_start: Array[StringName] = []
 
-@export_group("Editor")
-@export var cell_pixels := 76.0
-@export var flat_color := Color(0.32, 0.34, 0.42)
-@export var grid_color := Color(0.1, 0.1, 0.14)
-@export var ok_color := Color(0.4, 1.0, 0.5, 0.55)
-@export var bad_color := Color(1.0, 0.3, 0.3, 0.55)
-@export var closed_shade := 0.35
-@export var backdrop_color := Color(0.06, 0.06, 0.09, 0.95)
-@export var outline_color := Color(0.04, 0.04, 0.06)
-@export var outline_width := 3.0
-
 
 func kind(id: StringName) -> RoomKind:
 	for k in kinds:
 		if k.id == id:
 			return k
 	return null
+
+
+## `room` and the kinds that are the same room in another shape, in palette order: they
+## share a card there and the first one's name.
+func shapes_of(room: RoomKind) -> Array[RoomKind]:
+	var out: Array[RoomKind] = []
+	for k in kinds:
+		if k == room or (room.group != &"" and k.group == room.group and k.money == room.money
+				and k.sellers == room.sellers and k.cells.size() == room.cells.size()):
+			out.append(k)
+	return out
+
+
+## The name `room` goes by: that of its first shape.
+func name_of(room: RoomKind) -> String:
+	return shapes_of(room)[0].title
