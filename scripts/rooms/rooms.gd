@@ -30,10 +30,13 @@ class Totals:
 	var upkeep := 0.0
 
 
+const F: FollowersSettings = preload("res://data/followers.tres")
+
 @export var districts: Districts
 @export var treasury: Treasury
 @export var faith: Faith
 @export var decrees: Decrees
+@export var population: Population
 
 # Loaded at run time: its typed array holds custom resources.
 var settings: RoomSettings = load("res://data/rooms.tres")
@@ -134,6 +137,11 @@ func why_not(index: int, kind: RoomKind, origin: Vector2i) -> String:
 		if kind.needs_next != &"" and not layout.touches(kind.cells, origin, kind.needs_next):
 			return "must be next to a %s" % String(kind.needs_next).capitalize()
 		return "must touch the ground floor"
+	return why_not_pay(index, kind)
+
+
+## Why `kind` can't be paid for in building `index` now; "" when it can.
+func why_not_pay(index: int, kind: RoomKind) -> String:
 	if not treasury.can_afford(money_of(index, kind)):
 		return "needs $%d" % roundi(money_of(index, kind))
 	if faith.belief_pool < paperwork_of(index, kind):
@@ -194,7 +202,21 @@ func why_not_remove(index: int, cell: Vector2i) -> String:
 	if piece == null:
 		return ""
 	var leaning := layout.leaning_on(piece)
-	return "" if leaning.is_empty() else "the %s next to it needs it" % leaning[0].kind.title
+	if not leaning.is_empty():
+		return "the %s next to it needs it" % leaning[0].kind.title
+	# Otherwise its place would be free: buy it, train the Rep, take the money back.
+	if piece.open and piece.kind.reps > 0 and population.reps_out > rep_places() - piece.kind.reps:
+		return "a Rep is using this room's place"
+	return ""
+
+
+## Reps that may be out at once: the Committee's own places and one for each Training Room.
+func rep_places() -> int:
+	var n := F.rep_cap
+	for index: int in _totals:
+		if districts.is_yours(index):
+			n += (_totals[index] as Totals).reps
+	return n
 
 
 ## Fit `kind` into building `index` and pay for it. False when it can't be done.

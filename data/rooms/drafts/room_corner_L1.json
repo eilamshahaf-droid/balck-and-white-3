@@ -1,0 +1,89 @@
+{
+ "format": 1,
+ "room": "corner",
+ "title": "Corner Shop",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 6.0,
+ "cells": [
+  [
+   0,
+   0
+  ]
+ ],
+ "items": [
+  {
+   "model": "shelf_goods",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 0.8,
+   "y": 0,
+   "z": -2.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "shelf_goods",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.1,
+   "y": 0,
+   "z": -2.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "bookcaseOpen",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.35,
+   "y": 0,
+   "z": -2.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "counter_straight",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.0,
+   "y": 0,
+   "z": 0.3,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "counter_register",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.3,
+   "y": 0,
+   "z": 0.3,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "plant_fern",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.4,
+   "y": 0,
+   "z": 0.6,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ]
+}

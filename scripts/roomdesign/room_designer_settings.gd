@@ -144,6 +144,8 @@ extends Resource
 @export var store_path := "user://room_designs.json"
 ## Room files that ship with the game, one per room and level.
 @export var shipped_folder := "res://data/rooms/designs/"
+## Simple furnishing for the kinds with no design yet: only the game's room editor shows it.
+@export var draft_folder := "res://data/rooms/drafts/"
 @export var format := 1
 
 

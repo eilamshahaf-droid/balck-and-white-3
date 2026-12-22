@@ -1,4 +1,4 @@
-[gd_scene load_steps=50 format=3]
+[gd_scene load_steps=51 format=3]
 
 [ext_resource type="Script" path="res://scripts/city.gd" id="1_city"]
 [ext_resource type="Script" path="res://scripts/god_camera.gd" id="2_cam"]
@@ -50,6 +50,7 @@
 [ext_resource type="Script" path="res://scripts/ui/refusal_note.gd" id="91_refusal"]
 [ext_resource type="Script" path="res://scripts/ui/audit_forms.gd" id="91_forms"]
 [ext_resource type="Script" path="res://scripts/ui/world_marks.gd" id="91_marks"]
+[ext_resource type="Script" path="res://scripts/inspection/inspector_trails.gd" id="91_trails"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_city")
@@ -100,6 +101,10 @@ districts = NodePath("../Districts")
 script = ExtResource("7_miracles")
 treasury = NodePath("../Treasury")
 districts = NodePath("../Districts")
+
+[node name="InspectorTrails" type="Node3D" parent="." node_paths=PackedStringArray("inspectors")]
+script = ExtResource("91_trails")
+inspectors = NodePath("../Inspectors")
 
 [node name="KeyMarkers" type="Node3D" parent="." node_paths=PackedStringArray("districts", "decrees")]
 script = ExtResource("72_keys")
@@ -163,12 +168,13 @@ script = ExtResource("18_treasury")
 faith = NodePath("../Faith")
 followers = NodePath("../Followers")
 
-[node name="Rooms" type="Node" parent="." node_paths=PackedStringArray("districts", "treasury", "faith", "decrees")]
+[node name="Rooms" type="Node" parent="." node_paths=PackedStringArray("districts", "treasury", "faith", "decrees", "population")]
 script = ExtResource("73_rooms")
 districts = NodePath("../Districts")
 treasury = NodePath("../Treasury")
 faith = NodePath("../Faith")
 decrees = NodePath("../Decrees")
+population = NodePath("../Population")
 
 [node name="Followers" type="Node" parent="." node_paths=PackedStringArray("districts", "decrees", "rooms")]
 script = ExtResource("70_followers")
@@ -344,7 +350,7 @@ script = ExtResource("77_breach_marks")
 breaches = NodePath("../Breaches")
 districts = NodePath("../Districts")
 
-[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("rooms", "menus", "districts", "followers", "treasury", "faith")]
+[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("rooms", "menus", "districts", "followers", "treasury", "faith", "city")]
 script = ExtResource("74_editor")
 rooms = NodePath("../Rooms")
 menus = NodePath("../BuildingMenus")
@@ -352,6 +358,7 @@ districts = NodePath("../Districts")
 followers = NodePath("../Followers")
 treasury = NodePath("../Treasury")
 faith = NodePath("../Faith")
+city = NodePath("..")
 
 [node name="Pause" type="CanvasLayer" parent="." node_paths=PackedStringArray("keep_awake", "screens")]
 layer = 7

@@ -20,6 +20,7 @@ var _reason := ""
 var _remedy := ""
 var _filled := 0
 var _pips := 0         # 0: the reason has no pips
+var _building: Node3D  # the building refused, or null
 var _helper: Node3D    # the building that would help, or null
 var _left := 0.0       # seconds it still stays
 var _from := Vector2.ZERO
@@ -44,6 +45,7 @@ func refuse(building: Node3D, why: String) -> void:
 	_reason = _sentence(parts[0])
 	_remedy = _sentence(parts[1]) if parts.size() > 1 else ""
 	_helper = null
+	_building = building
 	var lines := PackedStringArray()
 	var i := districts.index_of(building) if building else -1
 	if i >= 0 and not districts.is_yours(i) and impression.why_not(i) == why:
@@ -93,15 +95,20 @@ func _leave() -> void:
 	marks.clear_refused()
 
 
-## Beside the cuff, on the side away from the building that would help, if there is room.
+## Beside the refused building, clear of its outline, on a string from the cuff: on the
+## side away from the building that would help, if there is room.
 func _hang() -> void:
 	var cuff := camera.unproject_position(hand.global_position + Vector3.UP * S.cuff_lift)
-	var room := S.cuff_string.x + size.x
-	var right := cuff.x + room < get_viewport_rect().size.x
-	if _helper and cuff.x > room:
+	var clear := Rect2(cuff, Vector2.ZERO).grow_individual(S.cuff_string.x, 0.0, S.cuff_string.x, 0.0)
+	if is_instance_valid(_building):
+		var outline := marks.bounds_of(_building)
+		if outline.has_area():
+			clear = clear.merge(outline.grow(S.note_clear))
+	var right := clear.end.x + size.x < get_viewport_rect().size.x
+	if _helper and clear.position.x > size.x:
 		right = right and camera.unproject_position(_helper.global_position).x < cuff.x
-	var at := cuff + Vector2(S.cuff_string.x if right else -S.cuff_string.x - size.x,
-			S.cuff_string.y - size.y / 2.0)
+	var x := clear.end.x if right else maxf(clear.position.x - size.x, 0.0)
+	var at := Vector2(x, cuff.y + S.cuff_string.y - size.y / 2.0)
 	at.y = clampf(at.y, 0.0, get_viewport_rect().size.y - size.y)
 	if not at.is_equal_approx(position) or not (cuff - at).is_equal_approx(_cuff):
 		position = at

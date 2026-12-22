@@ -1,0 +1,141 @@
+{
+ "format": 1,
+ "room": "laundry",
+ "title": "Laundry Room",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 6.0,
+ "cells": [
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ]
+ ],
+ "items": [
+  {
+   "model": "washer",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 0.75,
+   "y": 0,
+   "z": -2.3,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "washer",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.05,
+   "y": 0,
+   "z": -2.3,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "washer",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.35,
+   "y": 0,
+   "z": -2.3,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "dryer",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 0.75,
+   "y": 0,
+   "z": -2.3,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "dryer",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 2.05,
+   "y": 0,
+   "z": -2.3,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "dryer",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 3.3,
+   "y": 0,
+   "z": -2.3,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "table",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.6,
+   "y": 0,
+   "z": 0.6,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "pillow",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.2,
+   "y": 1.0,
+   "z": 0.6,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "cardboardBoxOpen",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 0.8,
+   "y": 0,
+   "z": 0.8,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "benchCushionLow",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 2.6,
+   "y": 0,
+   "z": 0.9,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ]
+}

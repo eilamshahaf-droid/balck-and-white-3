@@ -42,13 +42,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var half := S.dial_size / 2.0
 	var mid := Vector2.ONE * half
-	var paper := PackedVector2Array()
-	var uvs := PackedVector2Array()
-	for i in SEGMENTS:
-		var p := mid + Vector2.from_angle(TAU * i / SEGMENTS) * half
-		paper.append(p)
-		uvs.append(p / S.dial_size)
-	draw_colored_polygon(paper, Color.WHITE, uvs, S.dial_paper)
+	draw_circle(mid, half, S.dial_face)
 	if _share > 0.0:
 		var wedge := PackedVector2Array([mid])
 		var steps := maxi(2, ceili(SEGMENTS * _share))
