@@ -74,6 +74,52 @@ extends Resource
 ## Pixels from the tag's end to its punched hole.
 @export var cuff_hole_inset := 22.0
 
+@export_group("Refusal note")
+@export var note_paper := Color("f3e6c8")
+@export var note_padding := Vector2(18, 14)
+@export var note_line := 25.0
+## The torn lower edge: a tooth this wide, up to this deep.
+@export var note_tooth := Vector2(13, 7)
+## Seconds it stays, how far the hand may move before it goes (pixels), and its fade.
+@export var note_seconds := 3.0
+@export var note_leave := 180.0
+@export var note_fade := 0.2
+## Impression is drawn as pips up to this many, then as numbers.
+@export var note_most_pips := 12
+@export var note_pip := 5.0
+@export var note_title := "Not yet."
+@export var note_impression := "Impression here"
+@export var note_enough := "A %s nearby would do it."
+@export var note_helps := "A %s nearby would help."
+@export var note_no_place := "It needs more of your buildings nearby."
+@export var note_helper := "a %s here"
+@export var note_helper_gain := "+%d impression"
+
+@export_group("World marks")
+## Dashed outlines round a building: line width, dash, and how far off its walls (pixels).
+@export var mark_width := 3.5
+@export var mark_dash := 11.0
+@export var mark_margin := 7.0
+## How strong the line under the dashes is.
+@export_range(0.0, 1.0) var mark_under := 0.5
+@export var mark_helper := Color("fffdf4")
+@export var mark_helper_dash := 4.0
+## The inspector's way: dots this big.
+@export var route_dot := 4.0
+@export var target_texture: Texture2D
+@export var target_size := Vector2(30, 44)
+## The red tag over an inspector, how far over his head it hangs, and how near the
+## screen's edge it stops.
+@export var alert_size := Vector2(32, 38)
+@export var alert_above := 34.0
+@export var alert_edge := 30.0
+
+@export_group("Audit forms")
+@export var form_width := 300.0
+## Pixels between forms, and how fast they slide.
+@export var form_gap := 8.0
+@export var form_slide := 9.0
+
 @export_group("Exposure dial")
 @export var dial_size := 164.0
 @export var dial_margin := 14.0

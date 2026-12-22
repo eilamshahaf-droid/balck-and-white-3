@@ -67,6 +67,11 @@ func spend(amount: float, use := &"other") -> bool:
 	return true
 
 
+## Paperwork comes back (it may go over what the archives hold).
+func give(amount: float) -> void:
+	belief_pool += amount
+
+
 func _physics_process(delta: float) -> void:
 	exposure = maxf(exposure - B.exposure_decay * delta, 0.0)
 	# What the clerks make stops at what the archives hold; a gift may go over.

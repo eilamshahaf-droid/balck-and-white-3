@@ -121,7 +121,10 @@ extends Resource
 @export var mission_training := "Save up for a Training Room"
 @export var mission_training_hint := "Fit a Training Room in the Office: one more Rep at a time. The bar shows your money against its price."
 @export var mission_inspector := "An inspector!"
-@export var mission_inspector_hint := "A clerk from City Hall walks from a key building (red sign) to one of yours and takes the paperwork he asks for; short of it, he takes what there is and comes back. Lift him and throw him far away: it buys time."
+@export var mission_inspector_hint := "A clerk from City Hall walks from a key building (red sign) to one of yours and takes the paperwork he asks for; short of it, he takes what there is. Lift him and throw him far away: it buys time."
+@export var mission_second_desks := "A second Desk Room"
+@export var mission_second_desks_hint := "He took what there was. A second Desk Room makes enough for the next one."
+@export var mission_second_desks_count := 2
 ## Reps first: the Fixer's missions start once this many buildings are yours.
 @export var mission_fixer_from := 3
 @export var mission_fixer := "Train the Fixer"
@@ -130,7 +133,7 @@ extends Resource
 @export var mission_open_hint := "Set the Fixer down at a red-signed building, then hold the button on it for his actions. Quiet ones are cheap; a loud one fills more and sends an inspector. From 70% exposure he lies low."
 ## %d of %d: the key buildings of the district that are yours, and all of them.
 @export var mission_keys := "Key buildings: %d of %d"
-@export var mission_district_hint := "Two ways to win, shown bottom left: most of the key buildings, or a few of them and most of the people. Open key buildings with the Fixer, then take them with a Rep."
+@export var mission_district_hint := "Two ways to win, shown bottom right: most of the key buildings, or a few of them and most of the people. Open key buildings with the Fixer, then take them with a Rep."
 @export var mission_won := "The district is yours"
 
 @export_group("District captured")

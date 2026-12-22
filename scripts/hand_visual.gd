@@ -2,7 +2,7 @@ extends Node3D
 ## The god's hand: a white cloth glove whose arm crumbles away into holes.
 ## The model is the WebXR generic hand (MIT), made into a glove in Blender with
 ## sculpted seams and creases baked into its maps (see assets/models/god_hand).
-## Gameplay only calls set_pose(), set_power() and strain(); each pose curls the
+## Gameplay only calls set_pose(), set_power(), strain() and wag(); each pose curls the
 ## glove's finger bones.
 
 enum Pose { OPEN, POINT, GRAB, TAP }
@@ -47,6 +47,10 @@ var _settled := false
 var _glove := StandardMaterial3D.new()
 var _arm := StandardMaterial3D.new()
 var _strain := 0.0
+var _wag := 0.0           # seconds of finger wagging left
+var _wag_seconds := 1.0
+var _wag_angle := 0.0
+var _wag_swings := 0.0
 
 
 func _ready() -> void:
@@ -104,6 +108,18 @@ func strain() -> void:
 	_strain = 0.5
 
 
+## No: the pointing finger wags from side to side `swings` times.
+func wag(seconds: float, angle: float, swings: float) -> void:
+	_wag = seconds
+	_wag_seconds = seconds
+	_wag_angle = angle
+	_wag_swings = swings
+
+
+func is_wagging() -> bool:
+	return _wag > 0.0
+
+
 func _process(delta: float) -> void:
 	if not _settled:
 		var goal: Array = POSES[pose]
@@ -117,6 +133,8 @@ func _process(delta: float) -> void:
 		_apply()
 	_strain = maxf(_strain - delta, 0.0)
 	rotation.z = sin(_strain * 90.0) * 0.12 * _strain / 0.5
+	_wag = maxf(_wag - delta, 0.0)
+	rotation.y = sin((1.0 - _wag / _wag_seconds) * TAU * _wag_swings) * _wag_angle
 
 
 ## Curl every finger joint around its own side axis, fan the knuckles out around
