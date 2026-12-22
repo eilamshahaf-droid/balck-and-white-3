@@ -62,7 +62,7 @@ func issue(kind: StringName, building: Node3D) -> bool:
 	building.set_meta(&"decree_floors", building.get_meta(&"decree_floors", 0) + 1)
 	var growth := DecreeLooks.grow(building, D.floors_per_decree)
 	growth.roof_moved.connect(func(drop: float) -> void: roof_moved.emit(building, drop))
-	Sfx.play(get_tree(), building.global_position, &"chime", 0.7)
+	Sfx.play(get_tree(), building.global_position, &"new_floor")
 	decree_issued.emit(kind, building)
 	growth.start()
 	paid.emit(building, cost(kind), money)

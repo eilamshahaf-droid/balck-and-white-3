@@ -1,21 +1,84 @@
 class_name TitleSettings
 extends Resource
-## The title screen's words and look (scenes/title.tscn), and the credits it shows.
+## The title screen's words and looks: Form 1-A on a clipboard (the menu), Form 1-B
+## (the settings) and the memo with the credits. Its papers and fonts are in
+## data/ui_theme.tres and assets/ui/title/.
 
-@export var subtitle := "A god against the bureaucracy"
-@export var background_color := Color(0.09, 0.1, 0.13)
-@export var title_color := Color(1.0, 0.85, 0.35)
-@export var title_size := 72
-@export var button_width := 320.0
 ## Where the player's settings are kept between visits (the browser keeps user:// too).
 @export var settings_path := "user://settings.cfg"
+
+@export_group("Form 1-A")
+@export var menu_header := "CITY HALL · FORM 1-A · APPLICATION FOR A CITY"
+@export var tagline := "a god against the bureaucracy"
+@export var question := "PURPOSE OF REQUEST (TICK ONE BOX)"
+## Each row's name and the hint beside it.
+@export var rows := {
+	&"new_game": ["New Game", "begin a new term"],
+	&"designer": ["Room Designer", "furnish your cubicle"],
+	&"settings": ["Settings", "adjust your complaint"],
+	&"credits": ["Credits", "who filed this"],
+	&"quit": ["Quit", "withdraw the request"],
+	&"volume": ["Sound volume", "how loud the city complains"],
+	&"music": ["Music", "please hold"],
+	&"fullscreen": ["Full screen", "the whole desk"],
+	&"art_style": ["Miniature look", "blur, toy colours (V)"],
+	&"opening": ["Show the opening again", "for the forgetful"],
+}
+@export var note_header := "NOTE FROM THE SECRETARY"
+@export_multiline var note := "Please do not tick more than one box. The last applicant ticked two and is still waiting."
+
+@export_group("Form 1-B")
+@export var settings_header := "CITY HALL · FORM 1-B · ADJUSTMENT OF COMPLAINT"
+@export var settings_title := "Settings"
+@export var settings_line := "the page under Form 1-A"
+@export var back := "← Back"
+
+@export_group("Credits")
+@export var credits_header := "MEMO · WHO FILED THIS"
+@export var credits_line := "P.S. No forms were harmed. Several were misfiled."
 ## One line each; a model under CC-BY must be credited here once it ships in the game
 ## (the Artist keeps the list in art/kits/CREDITS.md).
 @export var credits := PackedStringArray([
 	"Made by Eilam, with Claude",
 	"Furniture and city modules: Kenney (kenney.nl), CC0",
-	"Sounds: Kenney's Interface Sounds, RPG Audio and Impact Sounds (kenney.nl), CC0",
+	"More sounds: Kenney's Interface Sounds, RPG Audio and Impact Sounds (kenney.nl), CC0",
+	"Hold music and the desk's sounds: made with ElevenLabs, and samples from VSCO 2 Community Edition and Freesound (CC0)",
 	"The god's glove: from the WebXR hand model, Copyright (c) 2019 Amazon, MIT licence",
 	"Props: made with Meshy",
+	"Fonts: Special Elite and Permanent Marker (Apache 2.0), Courier Prime and Caveat (SIL OFL 1.1)",
 	"Engine: Godot (godotengine.org), MIT licence",
 ])
+
+@export_group("Look")
+@export var backdrop: Texture2D
+@export var clipboard: Texture2D
+@export var logo: Texture2D
+@export var tack: Texture2D
+## The clipboard on screen: where the board's corner is, the picture's size, its tilt.
+@export var board_position := Vector2(70, 34)
+@export var board_size := Vector2(690, 890)
+@export var board_tilt := -1.5
+## The writing on the sheet, from the board's corner.
+@export var sheet := Rect2(64, 112, 492, 680)
+@export var version_at := Rect2(190, 68, 240, 24)
+@export var memo_position := Vector2(820, 100)
+@export var memo_width := 640.0
+@export var memo_tilt := 1.5
+
+@export_group("Rows")
+@export var ink := Color("24201c")
+@export var rule_color := Color("9bb7d4")
+@export var box_color := Color("fffaf0")
+@export var highlighter := Color(1.0, 0.894, 0.361, 0.6)
+@export var pencil := Color(0.169, 0.227, 0.549, 0.55)
+@export var red_pen := Color("c8372d")
+@export var hint_idle := 0.6
+## Seconds the faint pencil tick takes to appear, and the red one to be drawn.
+@export var pencil_seconds := 0.08
+@export var tick_seconds := 0.15
+
+@export_group("Rulers")
+@export var ruler_color := Color("f2d36b")
+@export var ruler_edge := Color("7a5a12")
+@export var ruler_ink := Color("3a2a10")
+@export var ruler_height := 30.0

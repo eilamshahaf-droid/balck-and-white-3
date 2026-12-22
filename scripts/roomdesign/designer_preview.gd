@@ -63,10 +63,11 @@ func _ready() -> void:
 	env.environment.background_color = BACKGROUND
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color(0.85, 0.82, 0.78)
+	env.environment.ambient_light_energy = settings.sky_energy
 	_viewport.add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.9, 0.45, 0.0)
-	sun.light_energy = 0.8
+	sun.light_energy = settings.sun_energy
 	_viewport.add_child(sun)
 	_camera.fov = FOV
 	_viewport.add_child(_camera)

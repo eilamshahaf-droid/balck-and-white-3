@@ -4,4 +4,7 @@ Stationery for the interface (the UI brief "the god's desk", 2026-11-18): maskin
 index card, kraft tag, clothes peg, a sewing button (coins), push pin, brass fastener,
 kraft card (tiles) and a pink carbon form. Made by Eilam with Google's image tools and cut
 out by the UI thread (full-size originals in the project folder `ui/assets/`); scaled down
-here for the game. Used through `data/ui_theme.tres` and `data/ui.tres`.
+here for the game. Used through `data/ui_theme.tres` and `data/ui.tres`. `memo.png` (a pinned
+sheet, 9-slice), `tack.png` (a brass drawing pin) and `tape-button*.png` (buttons torn from
+tape: beige, yellow for the main one, grey when it can't be had) are rendered from the UI
+designer's pages. `title/` holds the title screen's pictures.
