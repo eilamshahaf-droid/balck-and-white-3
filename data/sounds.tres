@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="SoundSettings" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SoundSettings" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/sound_settings.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/hold_organ.ogg" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -32,6 +33,7 @@ files = {
 &"caught": PackedStringArray("error_005.ogg"),
 &"reverted": PackedStringArray("drop_002.ogg"),
 &"set_down": PackedStringArray("book_place_1.ogg"),
+&"new_floor": PackedStringArray("maximize_006.ogg"),
 &"cloth": PackedStringArray("cloth_1.ogg", "cloth_2.ogg", "cloth_4.ogg"),
 &"concrete": PackedStringArray("footstep_concrete_000.ogg", "footstep_concrete_001.ogg", "footstep_concrete_002.ogg"),
 &"asphalt": PackedStringArray("footstep_concrete_000.ogg", "footstep_concrete_002.ogg"),
@@ -61,3 +63,65 @@ volumes = {
 &"trained": -4.0,
 &"district": 0.0
 }
+use_desk_set = true
+desk_files = {
+&"click": PackedStringArray("click_1.ogg", "click_2.ogg", "click_3.ogg", "click_4.ogg"),
+&"choose": PackedStringArray("choose_1.ogg", "choose_2.ogg"),
+&"wheel": PackedStringArray("wheel_1.ogg", "wheel_2.ogg"),
+&"open": PackedStringArray("open.ogg"),
+&"close": PackedStringArray("close.ogg"),
+&"error": PackedStringArray("error.ogg"),
+&"room_placed": PackedStringArray("room_placed_1.ogg", "room_placed_2.ogg", "room_placed_3.ogg"),
+&"room_removed": PackedStringArray("room_removed.ogg"),
+&"room_closed": PackedStringArray("room_closed.ogg"),
+&"room_reopened": PackedStringArray("room_reopened.ogg"),
+&"new_floor": PackedStringArray("new_floor.ogg"),
+&"inspector_out": PackedStringArray("inspector_out.ogg"),
+&"inspector_arrives": PackedStringArray("inspector_arrives.ogg"),
+&"stamp": PackedStringArray("stamp_1.ogg", "stamp_2.ogg"),
+&"short": PackedStringArray("short.ogg"),
+&"thrown": PackedStringArray("thrown.ogg"),
+&"gave_up": PackedStringArray("gave_up.ogg"),
+&"caught": PackedStringArray("caught.ogg"),
+&"trained": PackedStringArray("trained.ogg"),
+&"reverted": PackedStringArray("reverted.ogg"),
+&"ran_dry": PackedStringArray("ran_dry.ogg"),
+&"taken": PackedStringArray("taken.ogg"),
+&"key_open": PackedStringArray("key_open.ogg"),
+&"block": PackedStringArray("block.ogg"),
+&"district": PackedStringArray("district.ogg"),
+&"coins": PackedStringArray("coins_1.ogg", "coins_2.ogg"),
+&"pages": PackedStringArray("pages_1.ogg", "pages_2.ogg", "pages_3.ogg"),
+&"set_down": PackedStringArray("set_down.ogg")
+}
+desk_volumes = {
+&"click": -6.7,
+&"wheel": -8.8,
+&"choose": -7.1,
+&"open": -6.0,
+&"close": -6.1,
+&"error": -4.0,
+&"room_placed": -2.1,
+&"room_removed": -4.1,
+&"room_closed": -2.9,
+&"room_reopened": -3.1,
+&"new_floor": 0.0,
+&"inspector_out": 0.9,
+&"inspector_arrives": -0.1,
+&"stamp": 2.0,
+&"short": -0.1,
+&"thrown": 0.0,
+&"gave_up": -1.1,
+&"caught": 0.9,
+&"trained": -2.0,
+&"reverted": -4.0,
+&"ran_dry": -2.1,
+&"taken": -0.1,
+&"key_open": 0.0,
+&"block": 1.0,
+&"district": 2.0,
+&"coins": -3.7,
+&"pages": -1.2,
+&"set_down": -4.0
+}
+song = ExtResource("2")

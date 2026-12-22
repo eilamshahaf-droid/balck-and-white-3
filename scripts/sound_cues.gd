@@ -2,11 +2,10 @@ class_name SoundCues
 extends Node
 ## Listens to the game and plays what happened (Sfx events, files in data/sounds.tres):
 ## rooms fitted, money spent, paperwork taken, inspectors setting out and stamping,
-## buildings taken, Reps trained. Also keeps the city humming in the background and makes
-## every button click. Sound only: nothing here changes the game.
+## buildings taken, Reps trained. Also makes every button click. Sound only: nothing
+## here changes the game.
 
 const Sfx := preload("res://scripts/sfx.gd")
-const AMBIENCE_SECONDS := 6.0
 
 @export var districts: Districts
 @export var rooms: Rooms
@@ -19,8 +18,6 @@ const AMBIENCE_SECONDS := 6.0
 @export var unit_upkeep: UnitUpkeep
 
 var _money := 0.0
-var _hum: AudioStreamPlayer
-var _clock := 0.0
 
 @onready var _s: SoundSettings = Sfx.settings()
 
@@ -51,30 +48,6 @@ func _ready() -> void:
 		if complete:
 			_ui(&"block"))
 	districts.district_controlled.connect(func(_d: int) -> void: _ui(&"district"))
-	# Nobody hears a headless run, and a loop playing when a test quits leaks its stream.
-	if DisplayServer.get_name() == "headless":
-		set_process(false)
-		return
-	_hum = AudioStreamPlayer.new()
-	_hum.stream = Sfx.ambience(AMBIENCE_SECONDS)
-	_hum.volume_db = _s.ambience_db
-	_hum.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(_hum)
-	_hum.play()
-
-
-# A loop still playing when the game quits leaks its stream.
-func _exit_tree() -> void:
-	if _hum == null:
-		return
-	_hum.stop()
-	_hum.stream = null
-
-
-## The street swells and falls back, slowly.
-func _process(delta: float) -> void:
-	_clock += delta
-	_hum.volume_db = _s.ambience_db + _s.swell_db * sin(TAU * _clock / _s.swell_seconds)
 
 
 func _ui(event: StringName) -> void:

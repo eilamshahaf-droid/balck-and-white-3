@@ -1,7 +1,7 @@
 extends RefCounted
 ## Every sound the game plays. An event (a surface the hand touches, or something that
 ## happened: "coins", "stamp", "click") plays one of its recorded files from
-## `data/sounds.tres` (Kenney's CC0 packs); an event with no files is made here in code,
+## `data/sounds.tres` (the desk's own set, or Kenney's CC0 packs); an event with no files is made here in code,
 ## as all of them were before (one short sound per surface, rain, fire, chimes).
 
 const RATE := 22050
@@ -18,8 +18,9 @@ static func play(tree: SceneTree, where: Vector3, event: StringName, loudness :=
 	var s := settings()
 	var player := AudioStreamPlayer3D.new()
 	player.stream = _stream(event)
-	player.volume_db = linear_to_db(clampf(loudness, 0.05, 1.0)) + s.volumes.get(event, 0.0)
-	player.pitch_scale = randf_range(1.0 - s.pitch_spread, 1.0 + s.pitch_spread)
+	player.volume_db = linear_to_db(clampf(loudness, 0.05, 1.0)) + s.volume_of(event)
+	var spread := s.spread_of(event)
+	player.pitch_scale = randf_range(1.0 - spread, 1.0 + spread)
 	player.unit_size = s.unit_size
 	player.max_distance = s.max_distance
 	tree.current_scene.add_child(player)
@@ -33,8 +34,9 @@ static func ui(tree: SceneTree, event: StringName, loudness := 1.0) -> void:
 	var s := settings()
 	var player := AudioStreamPlayer.new()
 	player.stream = _stream(event)
-	player.volume_db = linear_to_db(clampf(loudness, 0.05, 1.0)) + s.volumes.get(event, 0.0)
-	player.pitch_scale = randf_range(1.0 - s.pitch_spread * 0.5, 1.0 + s.pitch_spread * 0.5)
+	player.volume_db = linear_to_db(clampf(loudness, 0.05, 1.0)) + s.volume_of(event)
+	var spread := s.spread_of(event) * 0.5
+	player.pitch_scale = randf_range(1.0 - spread, 1.0 + spread)
 	tree.root.add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()
@@ -99,13 +101,12 @@ static func surface_of(obj: Object) -> StringName:
 
 ## The stream for `event`: one of its files at random, or the sound made in code.
 static func _stream(event: StringName) -> AudioStream:
-	var s := settings()
-	var names: PackedStringArray = s.files.get(event, PackedStringArray())
-	if names.is_empty():
+	var paths := settings().paths_of(event)
+	if paths.is_empty():
 		if not _cache.has(event):
 			_cache[event] = _make(event)
 		return _cache[event]
-	var path := s.folder + names[randi() % names.size()]
+	var path := paths[randi() % paths.size()]
 	if not _cache.has(path):
 		_cache[path] = load(path)
 	return _cache[path]

@@ -1,0 +1,12 @@
+# The desk's sounds
+
+One set of effects for the interface and the events, by the Sound Designer (2026-12-22):
+real desk objects (pegs, paper, a stamp, a bell) with a note or two of the hold music's key,
+C major, all levelled alike. Made from the studio's own ElevenLabs generations and synthesis
+and CC0 samples (VSCO 2 Community Edition, a Freesound typewriter pack, Kenney). They must
+not be pitched up or down in play, or they fall out of tune with the music.
+
+`../music/hold_organ.ogg`: the hold music, a 68.57 second seamless loop made with ElevenLabs
+Music. Check the plan's commercial terms before any paid release.
+
+Which set plays is one line in `data/sounds.tres`: `use_desk_set`.

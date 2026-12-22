@@ -78,18 +78,24 @@ extends Resource
 		&"sofa_two", &"coffee_table_round", &"chair_plain", &"stool_round", &"floor_lamp",
 		&"bookcase_tall", &"rug_round", &"picture_landscape", &"picture_portrait",
 		&"picture_stripes", &"wall_clock",
+		&"bed_boucle", &"bed_carved", &"sofa_mustard", &"sofa_navy", &"armchair_red",
+		&"armchair_cream", &"chair_oak", &"table_marble", &"nightstand", &"dresser_carved",
+		&"dresser_rustic", &"fridge", &"lamp_thimble", &"plant_monstera", &"plant_thimble",
+		&"vase_blue",
 ]
 ## Each group is a regular expression on the model's name.
 @export var groups := {
 	"all": ".",
+	"handmade": "^(bed_|sofa_(mustard|navy)|armchair_(red|cream)|chair_oak|table_marble|nightstand|dresser_" \
+			+ "|fridge$|lamp_thimble|plant_(monstera|thimble)|vase_)",
 	"beds": "(?i)^bed|bunk",
 	"seats": "(?i)chair|sofa|lounge|bench|stool|ottoman",
-	"tables": "(?i)table|desk|bar|counter",
+	"tables": "(?i)table|nightstand|desk|bar|counter",
 	"shop": "(?i)counter|display|shelf_goods|register|safe",
 	"kitchen": "(?i)kitchen|toaster|hood|fridge|washer|dryer|trashcan",
 	"bath": "(?i)bath|toilet|shower|sink",
-	"storage": "(?i)cabinet|bookcase|shelf|drawer|coat|safe",
-	"decor": "(?i)lamp|plant|rug|pillow|bear|book|cardboard|picture|clock|wastebin",
+	"storage": "(?i)cabinet|bookcase|shelf|drawer|dresser|coat|safe",
+	"decor": "(?i)lamp|plant|vase|rug|pillow|bear|book|cardboard|picture|clock|wastebin",
 	"tech": "(?i)computer|laptop|radio|speaker|keyboard|mouse|television",
 }
 ## Things with a top other things can stand on, unless the name also matches surface_not
@@ -107,6 +113,11 @@ extends Resource
 }
 ## Things stacked on a surface must leave this much room under the ceiling.
 @export var ceiling_gap := 0.3
+
+@export_group("Light")
+## Low enough that white cloth and pale floors keep their shades.
+@export var sky_energy := 0.45
+@export var sun_energy := 0.55
 
 @export_group("Rooms")
 ## Each room kind's category (home, fear, shop, office, util): its colour, by level.

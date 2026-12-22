@@ -11,6 +11,16 @@ extends Resource
 @export var volumes := {}
 ## How far the pitch of a sound may wander each time, both ways (0.08: 8%).
 @export var pitch_spread := 0.08
+
+@export_group("The desk's set")
+## One line between the Sound Designer's set (true) and Kenney's sounds above (false).
+## Its events win over the ones above; what it doesn't have (surfaces) plays as before.
+@export var use_desk_set := true
+@export var desk_folder := "res://assets/audio/desk/"
+@export var desk_files := {}
+@export var desk_volumes := {}
+
+@export_group("In the world")
 ## Sounds in the world: how far they carry.
 @export var unit_size := 25.0
 @export var max_distance := 400.0
@@ -23,7 +33,39 @@ extends Resource
 ## How deep the rumble is: 0 hiss, near 1 a low roar.
 @export_range(0.0, 0.999) var ambience_smoothing := 0.985
 
+@export_group("Hold music")
+## None: no music.
+@export var song: AudioStream
+@export var song_db := -12.0
+## The song plays this many times, fades out over some seconds, and the city hums alone
+## for a while (at least, at most) before it starts again.
+@export var song_plays := 3
+@export var song_fade := 4.0
+@export var song_rest := Vector2(60.0, 90.0)
+
 @export_group("When money and paperwork make a sound")
 ## Money that goes or comes at once by at least this much clinks (a purchase, a gift),
 ## so the takings and the upkeep, a little each tick, stay quiet.
 @export var coins_min := 5.0
+
+
+## The files `event` plays one of, with their folder; none: Sfx makes the sound in code.
+func paths_of(event: StringName) -> PackedStringArray:
+	var ours := is_desk(event)
+	var out := PackedStringArray()
+	for file: String in (desk_files if ours else files).get(event, PackedStringArray()):
+		out.append((desk_folder if ours else folder) + file)
+	return out
+
+
+func volume_of(event: StringName) -> float:
+	return (desk_volumes if is_desk(event) else volumes).get(event, 0.0)
+
+
+## The desk's sounds carry notes in the music's key, so their pitch never wanders.
+func spread_of(event: StringName) -> float:
+	return 0.0 if is_desk(event) else pitch_spread
+
+
+func is_desk(event: StringName) -> bool:
+	return use_desk_set and desk_files.has(event)

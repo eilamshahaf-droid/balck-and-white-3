@@ -3,6 +3,15 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Pre-Alpha 0.36.0 (2026-12-22): Form 1-A, please hold, and Eilam's furniture
+- **Title screen "Form 1-A"** (approved by Eilam 2026-11-19): the menu is a City Hall form on a clipboard, over a picture of the model city. Tick one box: the row under the hand is swiped with a yellow highlighter, and choosing it ticks the box in red pen. Up, down and Enter work too. The version is on the clip.
+- **Settings is the next sheet, Form 1-B**: two yellow rulers with a brass pin (sound and music), and tick boxes. **Credits** are a memo pinned beside the form. Esc or Back returns.
+- **Hold music.** An organ plays from the title screen on into the game, also while paused. After three rounds it fades out, and the city hums alone for a minute or so before it starts again. Its volume is in Settings; at 0 it is off.
+- **New effects** for every event and button, by the Sound Designer: pegs, paper, stamps and a desk bell, in the music's key. A new floor has its own sound. Eilam hasn't heard these yet: `use_desk_set = false` in `data/sounds.tres` brings the old ones back, and no `song` there means no music.
+- **Eilam's furniture in the Room Designer**: sixteen pieces in a group of their own, "handmade"; Kenney's stay. The Family Flat and the Tenement Flat open furnished with them. The light in the designer is softer, so pale cloth and floors keep their shades.
+- **A smaller download**: the photographed textures are packed smaller (`tools/slim_textures.sh`). The game's data is 32 MB in the browser with all of the above; without this it would be 51.
+- Try it: open the page, turn the sound on, then Room Designer, "handmade".
+
 ## Pre-Alpha 0.35.0 (2026-12-22): the god's desk, step 3: what you pay for is seen
 From the UI brief "the god's desk" (step 3 of 5) and the add-a-floor animation Eilam approved (docs/ART.md).
 - **New floors push the building up.** It squats, the roof is shoved up and the new floors come out from under it, it hangs a moment and lands, in twelve poses a second like stop motion. Puffs of felt come out of the seam, forms fly out and stay where they land on the streets and roofs around, chips fall at the landing, and the windows of the new floors light up one by one. The roof plate, flag, laundry, signs and water tank ride up with it. Every play differs a little, and a second purchase starts it over.
