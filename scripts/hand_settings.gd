@@ -47,6 +47,12 @@ extends Resource
 @export var knock_radius := 5.0              # a tap on a wall opens a door this close
 @export var notice_radius := 15.0            # people this close turn toward a knock
 
+@export_group("Saying no")
+## The finger wags this long, this far to each side (radians), this many times.
+@export var wag_seconds := 0.4
+@export var wag_angle := 0.3
+@export var wag_swings := 2.0
+
 @export_group("Tool wheels")
 @export var wheel_hold_time := 0.5           # left button held still this long opens a wheel (signs on a building, miracles elsewhere)
 @export var wheel_radius_px := 150.0

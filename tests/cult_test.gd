@@ -21,6 +21,9 @@ const TS: TreasurySettings = preload("res://data/treasury.tres")
 const BAL: Balance = preload("res://data/balance.tres")
 const PULL_MINUTES := 2.0
 const PLENTY := 100000.0
+const RETURN_SECONDS := 5.0
+const REFUND_ROUNDS := 150
+const REFUND_PURSE := 5000.0
 
 var _main: Node3D
 var _population: Population
@@ -77,6 +80,9 @@ func _ready() -> void:
 	await _test_block()
 	_test_reach()
 	await _test_impression()
+	_test_office_refund()
+	_test_second_desks()
+	await _test_refusal_and_forms()
 	await _test_capture()
 	print("CULT TEST: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -482,6 +488,115 @@ func _test_rooms() -> void:
 			"taking a room out gives part of its money back")
 
 
+## Rooms in the Office pay back just what was paid for them, whatever the order they are
+## bought and taken out in; a room with upkeep pays back a part.
+func _test_office_refund() -> void:
+	var hq := _districts.headquarters
+	var office := _rooms.layout_of(hq)
+	var kinds := _rooms.settings
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	_treasury.money = REFUND_PURSE
+	_faith.belief_pool = REFUND_PURSE
+	var worth := REFUND_PURSE * 2.0 + _paid_in(office)
+	var steady := true
+	var bought := 0
+	for n in REFUND_ROUNDS:
+		var kind := kinds.kinds[dice.randi() % kinds.kinds.size()]
+		if dice.randf() < 0.6 and kind.upkeep <= 0.0:
+			bought += 1 if _fit(hq, kind.id) else 0
+		elif not office.pieces.is_empty():
+			var out := office.pieces[dice.randi() % office.pieces.size()]
+			if out.kind.upkeep <= 0.0:
+				_rooms.remove(hq, out.cells()[0])
+		steady = steady and is_equal_approx(worth, _treasury.money + _faith.belief_pool + _paid_in(office))
+	_check(steady and bought > 10,
+			"rooms bought and taken out of the Office in any order (%d bought) never make a profit" % bought)
+	for piece in office.pieces.duplicate():
+		if not piece.kind.is_a(&"shop"):
+			_rooms.remove(hq, piece.cells()[0])
+	var purse := _treasury.money
+	var guard := kinds.kind(&"guard")
+	var price := _rooms.money_of(hq, guard)
+	_check(_fit(hq, &"guard") and _rooms.remove(hq, office.pieces[-1].cells()[0])
+			and is_equal_approx(_treasury.money, purse - price * (1.0 - kinds.refund_share)),
+			"a room with upkeep still pays back a part there")
+
+
+## The minutes ask for a second Desk Room only once an inspector has gone short.
+func _test_second_desks() -> void:
+	var hq := _districts.headquarters
+	var card: MissionCard = _main.get_node("HUD/Desk/Mission")
+	card._shop = true
+	card._desks = true
+	card._homes = true
+	card._threw = true
+	card._short = false
+	card._more_desks = false
+	_treasury.money = PLENTY
+	_faith.belief_pool = PLENTY
+	for piece in _rooms.layout_of(hq).pieces.duplicate():
+		if piece.kind.is_a(&"desks"):
+			_rooms.remove(hq, piece.cells()[0])
+	_fit(hq, &"desks")
+	card._timer = 0.0
+	card._process(0.01)
+	var before := card._title.text
+	_inspectors.short_taken.emit(_districts.buildings[_near], 0.0)
+	card._timer = 0.0
+	card._process(0.01)
+	var asked := card._title.text
+	_fit(hq, &"desks")
+	card._timer = 0.0
+	card._process(0.01)
+	_check(before != DS.mission_second_desks and asked == DS.mission_second_desks
+			and card._title.text != DS.mission_second_desks,
+			"after a short visit the minutes ask for a second Desk Room, once")
+
+
+## What the hand is refused is said on a note, with the building that would help outlined;
+## an inspector out has a pink form until he is gone.
+func _test_refusal_and_forms() -> void:
+	var note: RefusalNote = _main.get_node("HUD/Desk/Refusal")
+	var marks: WorldMarks = _main.get_node("HUD/Desk/Marks")
+	var forms: AuditForms = _main.get_node("HUD/Desk/AuditForms")
+	var impression: Impression = _main.get_node("Impression")
+	var plain := -1
+	for i in _districts.buildings.size():
+		if _districts.buildings[i] and impression.applies(i) and not _districts.is_yours(i) \
+				and _districts.in_reach(i) and impression.why_not(i) != "":
+			plain = i
+			break
+	if plain >= 0:
+		_campaigns.mark_refused.emit(_districts.buildings[plain], impression.why_not(plain))
+		var advice := impression.advice(plain)
+		_check(note.visible and marks._refused == _districts.buildings[plain] \
+				and (advice == null or marks._helper == _districts.buildings[advice.helper]) \
+				and (advice == null or _districts.is_yours(advice.helper)),
+				"a refused building says why, and outlines the one of yours that would help")
+	else:
+		_check(false, "a building in reach that is not impressed yet")
+	note._process(3600.0)
+	_check(not note.visible and marks._refused == null, "and the note goes away again")
+	var inspector := _inspectors.send_to(_districts.buildings[_near])
+	forms._process(1.0)
+	_check(forms._forms.size() == 1 and forms._forms[0]._arrives.text.begins_with("Arrives") \
+			and forms._forms[0]._target.text != "" and inspector.seconds_away() > 0.0,
+			"an inspector out has an audit form with his address and arrival (%s, %s)"
+				% [forms._forms[0]._target.text, forms._forms[0]._arrives.text])
+	_inspectors._remove(inspector)
+	await _frames(120)
+	_check(forms._forms.is_empty(), "and it goes when he does")
+
+
+## The money and paperwork the rooms of `layout` would pay back in the Office.
+func _paid_in(layout: BuildingLayout) -> float:
+	var sum := 0.0
+	for piece in layout.pieces:
+		sum += piece.paid + piece.paid_paperwork
+	return sum
+
+
 ## About one block in four or five has a key building, spread over the district; they
 ## can't be taken by a Rep.
 func _test_key_buildings() -> void:
@@ -579,10 +694,19 @@ func _test_inspector() -> void:
 			"short of it he takes what there is, and the building stays yours")
 	out = _inspectors.out.size()
 	_inspectors.next_in = PLENTY
-	for step in ceili(I.return_seconds / I.tick) + 1:
+	var comes_back := _inspectors.return_seconds
+	for step in ceili(RETURN_SECONDS / I.tick) + 1:
 		_inspectors._physics_process(I.tick)
+	_check(comes_back > 0.0 or _inspectors.out.size() == out, "and he does not come back for the rest")
+	_inspectors.return_seconds = RETURN_SECONDS
+	_inspectors.send_to(b).arrived = true
+	_faith.belief_pool = 3.0
+	_inspectors._arrive(_inspectors.out[-1])
+	for step in ceili(RETURN_SECONDS / I.tick) + 1:
+		_inspectors._physics_process(I.tick)
+	_inspectors.return_seconds = comes_back
 	_check(_inspectors.out.size() == out + 1 and _inspectors.out[-1].building == b,
-			"and comes back to it %ds later" % roundi(I.return_seconds))
+			"unless the rule is switched on: then he is back %ds later" % roundi(RETURN_SECONDS))
 	for one in _inspectors.out.duplicate():
 		_inspectors._remove(one)
 

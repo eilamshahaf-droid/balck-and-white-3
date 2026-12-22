@@ -44,6 +44,13 @@ class Unit:
 
 const NODE_CELL := 12.0   # spatial hash cell for nearest_node
 
+## A place along a road: which road, how far along it, on which side.
+class Spot:
+	var road := 0
+	var along := 0.0
+	var left := false
+
+
 var size := Vector2.ONE
 var roads: Array[Road] = []
 var nodes := PackedVector2Array()
@@ -104,6 +111,25 @@ func nearest_node(p: Vector2) -> int:
 		if best >= 0 and sqrt(best_d) <= ring * NODE_CELL:
 			return best
 	return best if best >= 0 else 0
+
+
+## The place on a road nearest `p`.
+func on_road(p: Vector2) -> Spot:
+	var spot := Spot.new()
+	var best := INF
+	for r in roads.size():
+		var points := roads[r].points
+		var along := 0.0
+		for k in points.size() - 1:
+			var near := Geometry2D.get_closest_point_to_segment(p, points[k], points[k + 1])
+			var d := near.distance_squared_to(p)
+			if d < best:
+				best = d
+				spot.road = r
+				spot.along = along + points[k].distance_to(near)
+				spot.left = (points[k + 1] - points[k]).cross(p - points[k]) > 0.0
+			along += points[k].distance_to(points[k + 1])
+	return spot
 
 
 func _read(data: Dictionary) -> void:

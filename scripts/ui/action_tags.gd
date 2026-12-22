@@ -44,6 +44,13 @@ func open(at: Vector2, p_items: Array[Dictionary]) -> void:
 	queue_redraw()
 
 
+## Why the tag pointed at can't be had; "" when it can, or when none is pointed at.
+func refusal() -> String:
+	if highlighted < 0 or items[highlighted].get("enabled", true):
+		return ""
+	return items[highlighted].get("note", "")
+
+
 ## Close the tags and return the chosen id (&"" for none).
 func close() -> StringName:
 	visible = false

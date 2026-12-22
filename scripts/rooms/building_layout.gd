@@ -10,9 +10,10 @@ class Piece:
 	var origin := Vector2i.ZERO
 	## Closed for want of upkeep: it gives nothing until there is money again.
 	var open := true
-	## What it cost (part comes back when it is taken out); a room given at the start
-	## was not bought and doesn't raise the price of the next one.
+	## The money and paperwork it cost (Rooms.money_back, paperwork_back); a room given
+	## at the start was not bought and doesn't raise the price of the next one.
 	var paid := 0.0
+	var paid_paperwork := 0.0
 	var bought := true
 
 	func cells() -> Array[Vector2i]:

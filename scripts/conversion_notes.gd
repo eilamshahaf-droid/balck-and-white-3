@@ -12,7 +12,6 @@ const ABOVE := Vector3(0, 2.6, 0)
 const LOST_COLOR := Color(0.7, 0.7, 0.75)
 
 @export var population: Population
-@export var campaigns: Campaigns
 @export var inspectors: Inspectors
 @export var rooms: Rooms
 @export var breaches: Breaches
@@ -23,13 +22,11 @@ var _budget := 0.0
 
 func _ready() -> void:
 	population.rank_changed.connect(_on_rank_changed)
-	campaigns.mark_refused.connect(_on_mark_refused)
-	inspectors.sent.connect(func(_inspector: Inspector, from: Node3D) -> void:
-		_over(from, I.sent_note, I.bad_color))
 	inspectors.papers_shown.connect(func(b: Node3D, cost: float) -> void:
 		_over(b, I.papers_note % roundi(cost), I.good_color))
 	inspectors.short_taken.connect(func(b: Node3D, taken: float) -> void:
-		_over(b, I.short_note % roundi(taken), I.bad_color))
+		var line := I.short_return_note if inspectors.return_seconds > 0.0 else I.short_note
+		_over(b, line % roundi(taken), I.bad_color))
 	rooms.room_closed.connect(func(i: int, kind: RoomKind) -> void:
 		_over(districts.buildings[i], "%s closed: no money for upkeep" % kind.title, I.bad_color))
 	rooms.room_reopened.connect(func(i: int, kind: RoomKind) -> void:
@@ -58,10 +55,6 @@ func _on_rank_changed(r: Resident, old: Resident.Rank, new: Resident.Rank) -> vo
 		color = LOST_COLOR
 	_budget -= 1.0
 	FloatingNote.pop(self, r.body.global_position + ABOVE, text, color)
-
-
-func _on_mark_refused(building: Node3D, why: String) -> void:
-	_over(building, why, LOST_COLOR)
 
 
 func _over(building: Node3D, line: String, color: Color) -> void:

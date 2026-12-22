@@ -235,6 +235,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_trail.points = _gesture
 
 
+## No: wag the finger (RefusalNote says why).
+func refuse() -> void:
+	_visual.wag(S.wag_seconds, S.wag_angle, S.wag_swings)
+
+
 # --- Pointing at a wheel ---
 
 ## Whether a wheel of tags is open and the hand points at it.
@@ -601,9 +606,13 @@ func _update_hover(h: Node3D) -> void:
 		return
 	if hovered and is_instance_valid(hovered):
 		_set_outline(hovered, false)
+		if hovered is Inspector:
+			(hovered as Inspector).show_liftable(false)
 	hovered = h
 	if hovered:
 		_set_outline(hovered, true)
+		if hovered is Inspector:
+			(hovered as Inspector).show_liftable(true)
 
 
 func _set_outline(node: Node, on: bool) -> void:
@@ -662,6 +671,10 @@ func _update_pose(delta: float) -> void:
 		_visual.set_pose(HandVisual.Pose.TAP)
 	elif held or _press == Press.DRAG_GROUND:
 		_visual.set_pose(HandVisual.Pose.GRAB)
+	elif _visual.is_wagging():
+		_visual.set_pose(HandVisual.Pose.POINT)
+	elif hovered is Inspector:
+		_visual.set_pose(HandVisual.Pose.OPEN)   # ready to lift him
 	elif hovered or _point_anchor != Vector3.INF:
 		_visual.set_pose(HandVisual.Pose.POINT)
 	else:

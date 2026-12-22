@@ -20,8 +20,9 @@ extends Resource
 @export var first_seconds := 150.0
 @export var interval_seconds := 120.0
 @export var per_exposure := 3.0
-## One who could not get all he asked for comes back to the same building this much later.
-@export var return_seconds := 90.0
+## One who could not get all he asked for comes back to the same building this much later;
+## 0 = he takes what there is and never returns.
+@export var return_seconds := 0.0
 
 @export_group("The inspector")
 @export var speed := 2.4
@@ -36,10 +37,9 @@ extends Resource
 @export var arrive_radius := 2.5
 @export var coat_color := Color(0.45, 0.4, 0.3)
 @export var skin_color := Color(0.9, 0.75, 0.6)
-@export var alert_color := Color(1.0, 0.25, 0.2)
-@export var alert_text := "! INSPECTOR"
-@export var alert_font_size := 40
-@export var alert_pixel_size := 0.0012
+## Metres he rises while the hand is over him, and how long that takes.
+@export var hover_lift := 0.35
+@export var hover_seconds := 0.12
 
 @export_group("What he demands")
 ## Paperwork he takes at a building of yours: this much, and this much more for every
@@ -55,9 +55,16 @@ extends Resource
 @export var bury_exposure := 0.25
 
 @export_group("Texts")
-@export var sent_note := "Inspector on the way"
 @export var papers_note := "Papers in order: -%d paperwork"
-@export var short_note := "Short of papers: -%d paperwork. He'll be back"
+@export var short_note := "Short of papers: -%d paperwork"
+@export var short_return_note := "Short of papers: -%d paperwork. He'll be back"
 @export var gave_up_note := "Inspector gave up"
+@export var form_title := "FORM 27-B · AUDIT NOTICE"
+@export var form_target := "Inspector on his way to"
+@export var form_arrives := "Arrives in %s"
+@export var form_gives_up := "Gives up in %s"
+@export var form_delayed := "Delayed, off the street"
+@export var form_wants := "Wants %d · you have %d"
+@export var form_advice := "Pay at the door, or lift him off the street."
 @export var good_color := Color(0.75, 0.9, 1.0)
 @export var bad_color := Color(1.0, 0.4, 0.35)
