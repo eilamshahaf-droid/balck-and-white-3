@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/hud.gd" id="5_hud"]
 [ext_resource type="Theme" path="res://data/ui_theme.tres" id="90_ui_theme"]
 [ext_resource type="Script" path="res://scripts/ui/desk.gd" id="90_desk"]
+[ext_resource type="Script" path="res://scripts/ui/paid_feedback.gd" id="90_paid"]
 [ext_resource type="Script" path="res://scripts/ui/exposure_dial.gd" id="90_dial"]
 [ext_resource type="Script" path="res://scripts/help_label.gd" id="5_help"]
 [ext_resource type="Script" path="res://scripts/mission_card.gd" id="5_mission"]
@@ -97,9 +98,10 @@ script = ExtResource("7_miracles")
 treasury = NodePath("../Treasury")
 districts = NodePath("../Districts")
 
-[node name="KeyMarkers" type="Node3D" parent="." node_paths=PackedStringArray("districts")]
+[node name="KeyMarkers" type="Node3D" parent="." node_paths=PackedStringArray("districts", "decrees")]
 script = ExtResource("72_keys")
 districts = NodePath("../Districts")
+decrees = NodePath("../Decrees")
 
 [node name="Inspectors" type="Node3D" parent="." node_paths=PackedStringArray("districts", "campaigns", "followers", "faith", "breaches")]
 script = ExtResource("71_inspectors")
@@ -287,6 +289,14 @@ population = NodePath("../../../Population")
 camera = NodePath("../../../CameraRig/Camera3D")
 impression = NodePath("../../../Impression")
 hand = NodePath("../../../GodHand")
+
+[node name="Paid" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("hud", "camera", "decrees", "menus", "breaches")]
+script = ExtResource("90_paid")
+hud = NodePath("../Stats")
+camera = NodePath("../../../CameraRig/Camera3D")
+decrees = NodePath("../../../Decrees")
+menus = NodePath("../../../BuildingMenus")
+breaches = NodePath("../../../Breaches")
 
 [node name="Breaches" type="Node" parent="." node_paths=PackedStringArray("districts", "population", "faith", "hand", "treasury", "rooms")]
 script = ExtResource("76_breaches")

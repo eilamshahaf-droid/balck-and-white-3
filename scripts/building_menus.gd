@@ -7,6 +7,8 @@ extends Node
 
 ## The player asked to plan the rooms of `building`.
 signal rooms_requested(building: Node3D)
+## `building` got a trainee for `paperwork` and `money`.
+signal paid(building: Node3D, paperwork: float, money: float)
 
 const F: FollowersSettings = preload("res://data/followers.tres")
 const U: UnitSettings = preload("res://data/units.tres")
@@ -33,7 +35,7 @@ func items(building: Node3D, group := &"") -> Array[Dictionary]:
 				_price(F.rep_paperwork, F.rep_money)))
 		out.append(_slice(&"train_fixer", "Train " + U.title(Resident.Rank.AGENT),
 				U.color(Resident.Rank.AGENT), why_not_train(Resident.Rank.AGENT),
-				_price(F.fixer_paperwork, F.fixer_money) + ": opens key buildings"))
+				_price(F.fixer_paperwork, F.fixer_money), "opens key buildings"))
 	out.append({"id": &"rooms", "label": "Rooms", "color": Color(0.6, 0.85, 1.0),
 			"note": "room for %d followers" % followers.room_of(i)})
 	out.append(_slice(&"floors", "+%d Floors" % D.floors_per_decree, Color(0.95, 0.7, 0.35),
@@ -43,9 +45,11 @@ func items(building: Node3D, group := &"") -> Array[Dictionary]:
 				"note": "%d of %d at work" % [followers.sellers_in(i), followers.shop_slots(i)]})
 	if districts.is_base(building):
 		out.append(_slice(&"loan", "Loan $%d" % roundi(F.loan_money), Color(0.8, 0.62, 0.45),
-				_why_not_loan(), "%d paperwork, pay back $%d" % [roundi(F.loan_paperwork), roundi(F.loan_owed)]))
+				_why_not_loan(), "%d paperwork" % roundi(F.loan_paperwork),
+				"pay back $%d" % roundi(F.loan_owed)))
 		out.append(_slice(&"bury", "Bury the File", Color(0.7, 0.7, 0.78),
-				inspectors.why_not_bury(), "%d paperwork: less exposure" % roundi(inspectors.bury_cost())))
+				inspectors.why_not_bury(), "%d paperwork" % roundi(inspectors.bury_cost()),
+				"less exposure"))
 	return out
 
 
@@ -91,11 +95,13 @@ func _train(rank: Resident.Rank, building: Node3D) -> bool:
 	if why_not_train(rank) != "":
 		return false
 	var rep := rank == Resident.Rank.MISSIONARY
-	if not faith.spend(F.rep_paperwork if rep else F.fixer_paperwork, &"rep" if rep else &"fixer") \
-			or not followers.take_one():
+	var paperwork := F.rep_paperwork if rep else F.fixer_paperwork
+	if not faith.spend(paperwork, &"rep" if rep else &"fixer") or not followers.take_one():
 		return false
-	treasury.spend_money(F.rep_money if rep else F.fixer_money)
+	var money := F.rep_money if rep else F.fixer_money
+	treasury.spend_money(money)
 	population.start_training(rank, building)
+	paid.emit(building, paperwork, money)
 	return true
 
 
@@ -131,7 +137,11 @@ func _why_not_loan() -> String:
 
 
 ## A slice that is greyed out with `why` when it can't be chosen, and shows `price`
-## when it can.
-func _slice(id: StringName, label: String, color: Color, why: String, price: String) -> Dictionary:
-	return {"id": id, "label": label, "color": color, "note": why if why != "" else price,
+## when it can; `effect` says what it does.
+func _slice(id: StringName, label: String, color: Color, why: String, price: String,
+		effect := "") -> Dictionary:
+	var out := {"id": id, "label": label, "color": color, "note": why if why != "" else price,
 			"enabled": why == ""}
+	if effect != "":
+		out.effect = effect
+	return out

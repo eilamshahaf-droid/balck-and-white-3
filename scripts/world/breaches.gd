@@ -12,6 +12,8 @@ extends Node
 
 ## The Fixer started `action` at `building`.
 signal action_started(building: Node3D, action: FixerAction)
+## `paperwork` and `money` were paid for an action at `building`.
+signal paid(building: Node3D, paperwork: float, money: float)
 ## A loud action at `building`: City Hall sends someone to the door.
 signal loud(building: Node3D)
 ## The Fixer finished at `building`: Reps can take it now.
@@ -121,11 +123,14 @@ func why_not_act(building: Node3D, action: FixerAction) -> String:
 	return ""
 
 
-## "20 paperwork, $20: +15%" for the wheel.
+## "20 paperwork, $20" for the wheel.
 func price_of(action: FixerAction) -> String:
-	return "%d paperwork, $%d: +%d%%%s" % [roundi(settings.paperwork(action)),
-			roundi(settings.money(action)), roundi(settings.progress(action) * 100.0),
-			", loud" if action.loud else ""]
+	return "%d paperwork, $%d" % [roundi(settings.paperwork(action)), roundi(settings.money(action))]
+
+
+## "opens 15%, loud" for the wheel.
+func gain_of(action: FixerAction) -> String:
+	return "opens %d%%%s" % [roundi(settings.progress(action) * 100.0), ", loud" if action.loud else ""]
 
 
 ## Is there a Guard Room in any building of yours (it covers for the Fixer).
@@ -152,6 +157,7 @@ func act(building: Node3D, action: FixerAction) -> bool:
 	doing = action
 	_left = settings.seconds(action)
 	action_started.emit(building, action)
+	paid.emit(building, settings.paperwork(action), settings.money(action))
 	changed.emit(building)
 	if action.loud:
 		loud.emit(building)

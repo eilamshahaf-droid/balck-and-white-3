@@ -32,7 +32,7 @@ func _process(delta: float) -> void:
 	_timer = S.refresh
 	var share := clampf(faith.exposure, 0.0, 1.0)
 	var line := "ON HIS WAY" if not inspectors.out.is_empty() \
-			else "INSPECTOR %d:%02d" % [floori(inspectors.next_in / 60.0), ceili(inspectors.next_in) % 60]
+			else "VISIT IN %d:%02d" % [floori(inspectors.next_in / 60.0), ceili(inspectors.next_in) % 60]
 	if not is_equal_approx(share, _share) or line != _line:
 		_share = share
 		_line = line
@@ -62,9 +62,9 @@ func _draw() -> void:
 		if i % 2 == 0:
 			draw_arc(mid, half - S.dial_rim * 2.2, TAU * i / SEGMENTS, TAU * (i + 1) / SEGMENTS, 3,
 					S.red, 1.0, true)
-	_centred(&"Label", &"Caption", "EXPOSURE", half - 22.0, S.ink)
+	_centred(&"Label", &"Caption", "EXPOSURE", half - 26.0, S.ink)
 	_centred(&"Number", &"Number", "%d%%" % roundi(_share * 100.0), half + 8.0, S.ink)
-	_centred(&"Label", &"Caption", _line, half + 28.0, S.red)
+	_centred(&"Label", &"Caption", _line, half + 32.0, S.red)
 
 
 ## `text` centred across the dial with its baseline at `y`, in the font of the theme's

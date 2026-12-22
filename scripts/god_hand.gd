@@ -67,7 +67,6 @@ var _shadow_mat := StandardMaterial3D.new()
 var _arc_mesh := ImmediateMesh.new()
 var _arc_mat := StandardMaterial3D.new()
 var _outline_mat := StandardMaterial3D.new()
-var _point_outline_mat := StandardMaterial3D.new()
 
 var _press := Press.NONE
 var _press_time := 0.0
@@ -145,12 +144,6 @@ func _ready() -> void:
 	_outline_mat.cull_mode = BaseMaterial3D.CULL_FRONT
 	_outline_mat.grow = true
 	_outline_mat.grow_amount = 0.08
-	# A dark rim on the hand while it points at a wheel, so it reads on a white roof.
-	_point_outline_mat.albedo_color = Color(0.15, 0.12, 0.2)
-	_point_outline_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_point_outline_mat.cull_mode = BaseMaterial3D.CULL_FRONT
-	_point_outline_mat.grow = true
-	_point_outline_mat.grow_amount = 0.06
 
 	# The pick and the wind only look at what is near the hand; the physics
 	# engine already knows where everything is.
@@ -257,15 +250,11 @@ func start_pointing(screen_pos: Vector2) -> void:
 	var px_per_m := _screen_radius(get_viewport().get_camera_3d(), global_position, 1.0)
 	var hand_px := px_per_m * S.hand_scale * HandVisual.LENGTH
 	_point_zoom = maxf(1.0, S.wheel_dead_zone_px * 1.3 / maxf(hand_px, 0.01))
-	for mesh in _visual.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_overlay = _point_outline_mat
 
 
 func stop_pointing() -> void:
 	_point_anchor = Vector3.INF
 	_point_zoom = 1.0
-	for mesh in _visual.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_overlay = null
 
 
 ## Grow or shrink the drawn hand. While pointing, its middle (not its

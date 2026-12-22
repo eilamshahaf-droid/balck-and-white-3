@@ -7,6 +7,7 @@ extends Node3D
 ## node, sharing the prop's mesh and material.
 
 const SETTINGS_PATH := "res://data/city_props.tres"
+const ROOF_GAP := &"roof_gap"   # how far a roof marker's origin is above the roof
 
 ## Decrees tell which building changed its use.
 @export var decrees: Decrees
@@ -18,6 +19,7 @@ var _markers := {}   # building (Node3D) -> Array[MeshInstance3D]
 func _ready() -> void:
 	_s = load(SETTINGS_PATH)
 	decrees.decree_issued.connect(_on_decree_issued)
+	decrees.roof_moved.connect(_on_roof_moved)
 
 
 func _on_decree_issued(kind: StringName, building: Node3D) -> void:
@@ -31,6 +33,14 @@ func _on_decree_issued(kind: StringName, building: Node3D) -> void:
 			_place(building, size, marker)
 	if _markers.has(building) and not building.tree_exiting.is_connected(_clear):
 		building.tree_exiting.connect(_clear.bind(building))
+
+
+## A marker on the roof rides up with it while new floors push it.
+func _on_roof_moved(building: Node3D, drop: float) -> void:
+	var roof := building.global_position.y + BuildingBox.size_of(building).y / 2.0
+	for mesh: MeshInstance3D in _markers.get(building, []):
+		if mesh.has_meta(ROOF_GAP):
+			mesh.global_position.y = roof - drop + mesh.get_meta(ROOF_GAP)
 
 
 func _place(building: Node3D, size: Vector3, marker: UseMarker) -> void:
@@ -52,6 +62,8 @@ func _place(building: Node3D, size: Vector3, marker: UseMarker) -> void:
 	mesh.transform = frame
 	mesh.visibility_range_end = _s.visible_distance
 	add_child(mesh)
+	if marker.on_roof:
+		mesh.set_meta(ROOF_GAP, frame.origin.y - (at.y + size.y / 2.0))
 	if not _markers.has(building):
 		_markers[building] = []
 	(_markers[building] as Array).append(mesh)
