@@ -2,7 +2,7 @@
 
 Kept by the Programmer. Read this first when you pick the code up again; update it when a round ships or the queue changes. What shipped is in `CHANGELOG.md`.
 
-**Saved 2026-12-22: Pre-Alpha 0.34.0** (softer, warmer light; built 2026-11-18). `main` and `alpha` hold the same game. The restore point is the tag `save-2026-12-22-pre-alpha-0.34.0`: to see the game exactly as it was, check that tag out. The main and planning scenes start with no errors or warnings, and the hand, cult and room designer tests pass. No code was written after 0.34.0, so nothing is half done.
+**Saved 2026-12-22: Pre-Alpha 0.34.0** (softer, warmer light; built 2026-11-18). `main` and `alpha` hold the same game. The restore point is commit `76172a8` on `main`: to see the game exactly as it was, check that commit out. The branch `claude/project-thread-4zlb47-save` keeps the same game and is frozen: don't push to it or delete it. There is no tag, because this project's cloud sessions are refused when they push one. The main and planning scenes start with no errors or warnings, and the hand, cult and room designer tests pass. No code was written after 0.34.0, so nothing is half done.
 
 ## Queue, in order
 
