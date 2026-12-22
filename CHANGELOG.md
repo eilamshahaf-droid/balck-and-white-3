@@ -3,6 +3,9 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Docs (2026-12-22): the design saved as it stands
+- `docs/GDD.md` sections 1 to 13 synced with the Designer's page: reach and impression, room prices, Reps that cost paperwork, inspectors on a timer, furnishing, the empty-Office opening, the story through decrees and the Secretary's reactions, and the interface direction. No change in the game.
+
 ## Pre-Alpha 0.34.0 (2026-11-18): softer, warmer light
 Approved by Eilam, from the Artist's lighting pass.
 - **Shaded sides keep their colour.** More light from the sky fills the shadows (the sun is about three times the sky fill on a lit wall, it was about six), cast shadows keep more colour and lean cool blue, their edges are softer, and the sun is warmer. The streets are a lighter grey, so they no longer pull the picture down.
