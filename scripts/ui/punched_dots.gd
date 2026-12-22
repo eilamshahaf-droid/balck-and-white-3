@@ -6,6 +6,9 @@ extends Control
 const S: UiSettings = preload("res://data/ui.tres")
 const SWAY := 26.0
 
+## Nothing comes to rest here (what is read or clicked).
+var clear_of := Rect2()
+
 var _rest := PackedVector2Array()
 var _colors := PackedColorArray()
 var _age := INF
@@ -20,7 +23,11 @@ func throw() -> void:
 	_rest.clear()
 	_colors.clear()
 	for i in S.won_dots:
-		_rest.append(Vector2(randf() * size.x, randf_range(0.03, 0.98) * size.y))
+		var spot := Vector2(randf() * size.x, randf_range(0.03, 0.98) * size.y)
+		if clear_of.has_point(spot):   # to the nearer side of it
+			spot.x = clear_of.end.x if spot.x > clear_of.get_center().x else clear_of.position.x
+			spot.x += randf_range(-40.0, 40.0) + (60.0 if spot.x > clear_of.get_center().x else -60.0)
+		_rest.append(spot)
 		_colors.append([S.string_color, S.string_color, S.red, S.gold][randi() % 4])
 	_age = 0.0
 	set_process(true)

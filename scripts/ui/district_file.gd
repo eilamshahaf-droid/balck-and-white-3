@@ -101,14 +101,14 @@ func _goal(share: float) -> int:
 	return ceili(share * _all - 0.001)
 
 
-## What a way to win still needs: "1 key, 19%"; "" when nothing.
-func _needs(key_share: float, people_share: float, of_people := "") -> String:
+## What a way to win still needs: "1 key, 19% of people"; "" when nothing.
+func _needs(key_share: float, people_share: float) -> String:
 	var parts := PackedStringArray()
 	var keys := _goal(key_share) - _held
 	if keys > 0:
 		parts.append("%d key%s" % [keys, "" if keys == 1 else "s"])
 	if _people < people_share:
-		parts.append("%d%%%s" % [maxi(roundi(people_share * 100.0) - _percent(), 1), of_people])
+		parts.append("%d%%%s" % [maxi(roundi(people_share * 100.0) - _percent(), 1), S.file_of_people])
 	return ", ".join(parts)
 
 
@@ -132,12 +132,12 @@ func _draw() -> void:
 func _draw_folded(yours: bool) -> void:
 	_kraft(Rect2(Vector2.ZERO, size))
 	var title := districts.district_name(_district).to_upper()
-	_write(Vector2(18.0, 30.0), title, &"FormHeader", 18)
+	_write(Vector2(14.0, 30.0), title, &"FormHeader", 16)
 	if yours:
 		_draw_yours(size.x - 18.0, 30.0)
 		return
 	var free := progress.freedom(_district) > progress.control(_district)
-	_right(size.x - 18.0, 30.0, S.file_needs % ([S.file_freedom,
+	_right(size.x - 14.0, 30.0, S.file_needs % ([S.file_freedom,
 			_needs(D.key_part_share, D.control_share)] if free
 			else [S.file_control, _needs(D.key_win_share, 0.0)]))
 
@@ -165,7 +165,7 @@ func _draw_open(yours: bool) -> void:
 	var right := size.x - PAD
 	draw_line(Vector2(PAD, top + 208.0), Vector2(right, top + 208.0), S.ink, 2.0)
 	var ways := [[S.file_control, _needs(D.key_win_share, 0.0)],
-			[S.file_freedom, _needs(D.key_part_share, D.control_share, " of people")]]
+			[S.file_freedom, _needs(D.key_part_share, D.control_share)]]
 	for i in 2:
 		var y := top + 240.0 + 39.0 * i
 		var needs: String = ways[i][1]

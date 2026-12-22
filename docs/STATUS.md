@@ -2,13 +2,13 @@
 
 Kept by the Programmer. Read this first when you pick the code up again; update it when a round ships or the queue changes. What shipped is in `CHANGELOG.md`.
 
-**Now: Pre-Alpha 0.40.0** (2026-12-22): the loan ticket, burying the file, the Fixer's cards, the district's file and its certificate. `main` and `alpha` hold the same game.
+**Now: Pre-Alpha 0.41.0** (2026-12-22): the room designer as a mail-order catalogue on the cutting mat, on top of 0.40.0 (loan ticket, bury folder, the Fixer's cards, the district's file and certificate). `main` and `alpha` hold the same game.
 
 **Restore point: Pre-Alpha 0.34.0**, saved 2026-12-22 on Eilam's word before the night's work: commit `76172a8` on `main`. The branch `claude/project-thread-4zlb47-save` keeps the same game and is frozen: don't push to it or delete it. There is no tag, because this project's cloud sessions are refused when they push one.
 
 ## Queue, in order
 
-1. **The other screens**, in the order of `ui/screens/SCREENS-BRIEF.md` in the project folder. Done: 1 to 4 (0.39.0), 5 to 8 (0.40.0). Next: the room designer (9). Not the opening: it waits for Eilam's own document.
+1. **The other screens**, in the order of `ui/screens/SCREENS-BRIEF.md` in the project folder. Done: 1 to 4 (0.39.0), 5 to 8 (0.40.0), 9 (0.41.0). Left: the opening, which waits for Eilam's own document.
 2. **The craft look as a separate trial**, kept off `main` and `alpha`, and measured. The kit has arrived: `art/craft-city/kit-slums/` in the project folder.
 
 All five interface steps have shipped, 0.32.0 to 0.38.0.

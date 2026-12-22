@@ -121,12 +121,21 @@ func _draw_card(building: Node3D) -> void:
 
 
 func _draw_label(building: Node3D, line: String) -> void:
-	var box := marks.bounds_of(building)
-	var font := get_theme_font(&"font", &"Label")
-	var wide := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17).x + 24.0
-	var r := Rect2(box.get_center().x - wide / 2.0, box.position.y - S.case_gap - 32.0, wide, 32.0)
+	var top := building.global_position + Vector3.UP * BuildingBox.size_of(building).y / 2.0
+	if camera.is_position_behind(top):
+		return
+	var roof := camera.unproject_position(top)
+	var title := districts.key_name(districts.index_of(building))
+	var wide := maxf(get_theme_font(&"font", &"Heading").get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18).x,
+			get_theme_font(&"font", &"Label").get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17).x) + 24.0
+	var r := Rect2(roof - Vector2(wide / 2.0, S.strip_string + 54.0), Vector2(wide, 54.0))
+	r.position.y = maxf(r.position.y, S.case_top)   # under the numbers strip
+	if r.end.y > roof.y:
+		return
+	Ink.tie(self, Vector2(roof.x, r.end.y), roof)
 	Ink.paper(self, r, S.pink, Color(S.red, 0.5))
-	_write(r.position + Vector2(12.0, 22.0), line, &"Label", 17)
+	_write(r.position + Vector2(12.0, 23.0), title, &"Heading", 18)
+	_write(r.position + Vector2(12.0, 44.0), line, &"Label", 17)
 
 
 func _write(at: Vector2, text: String, face: StringName, px: int) -> void:

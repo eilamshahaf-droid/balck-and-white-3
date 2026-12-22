@@ -161,7 +161,7 @@ func _on_canvasser_set_down(r: Resident, building: Node3D) -> void:
 	# Lifted from this very door and set down again: the errand ended in the hand.
 	if not r.body.on_errand:
 		r.body.send_on_errand(_spot_outside(building), building.global_position, INF,
-				S.missionary_line, S.line_color)
+				S.missionary_line)
 	if not c.agents.has(r.body):
 		c.agents.append(r.body)
 
@@ -230,7 +230,7 @@ func _send_nearest(c: Campaign) -> void:
 			best_d = d
 			best = r.body
 	if best:
-		best.send_on_errand(_spot_outside(c.building), from, INF, S.missionary_line, S.line_color)
+		best.send_on_errand(_spot_outside(c.building), from, INF, S.missionary_line)
 		c.agents.append(best)
 
 

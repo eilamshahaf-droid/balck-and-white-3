@@ -57,6 +57,12 @@ func _init(s: RoomDesignerSettings) -> void:
 		_wall_heights.append(float(s.wall_heights[pattern]))
 
 
+## `model`'s name for people: "kitchenFridgeSmall" is "Kitchen fridge small".
+static func name_of(model: StringName) -> String:
+	var words := String(model).to_snake_case().replace("_", " ")
+	return words.left(1).to_upper() + words.substr(1)
+
+
 func group_names() -> Array[String]:
 	var out: Array[String] = []
 	for g: String in _groups:
@@ -69,7 +75,7 @@ func models_in(group: String, search: String) -> Array[StringName]:
 	var re: RegEx = _groups.get(group, _groups.get("all"))
 	var out: Array[StringName] = []
 	for m in settings.models + settings.artist_models:
-		if re.search(m) and (search == "" or String(m).to_lower().contains(search.to_lower())):
+		if re.search(m) and (search == "" or name_of(m).to_lower().contains(search.to_lower())):
 			out.append(m)
 	return out
 

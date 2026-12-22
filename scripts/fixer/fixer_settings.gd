@@ -44,7 +44,7 @@ extends Resource
 @export var line_color := Color(0.75, 0.6, 1.0)
 @export var open_note := "Open: send a Rep"
 @export var caught_note := "Fixer sent back to the Office"
-@export var left_note := "Fixer left: %d%% open"
+@export var left_note := "%d%% open, no Fixer"
 @export var case_header := "KEY BUILDING"
 @export var case_open := "%d%% open"
 @export var case_foreseen := "%d%% → %d%% open, in %d seconds"

@@ -169,7 +169,8 @@ extends Resource
 @export var file_people := "People with you"
 @export var file_control := "Control"
 @export var file_freedom := "Freedom"
-@export var file_needs := "%s needs %s"
+@export var file_needs := "%s: %s"
+@export var file_of_people := " of people"
 @export var file_won := "yours"
 @export var file_met := "done"
 
@@ -253,6 +254,11 @@ extends Resource
 @export var ticket_line := "%d%% · %d s left"
 ## The push pin over a Rep's head (pixels wide).
 @export var head_pin := 20.0
+## A name lies this far under its owner's feet (pixels).
+@export var scrap_below := 8.0
+## What somebody says hangs this high over the ground (metres), and that much higher (pixels).
+@export var speech_lift := 2.3
+@export var speech_gap := 8.0
 ## Notes that rise from the city: seconds on screen (and more for every letter), the last
 ## of them fading, pixels a second they rise, and where a long one wraps.
 @export var float_seconds := 1.5
