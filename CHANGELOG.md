@@ -3,6 +3,16 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Pre-Alpha 0.35.0 (2026-12-22): the god's desk, step 3: what you pay for is seen
+From the UI brief "the god's desk" (step 3 of 5) and the add-a-floor animation Eilam approved (docs/ART.md).
+- **New floors push the building up.** It squats, the roof is shoved up and the new floors come out from under it, it hangs a moment and lands, in twelve poses a second like stop motion. Puffs of felt come out of the seam, forms fly out and stay where they land on the streets and roofs around, chips fall at the landing, and the windows of the new floors light up one by one. The roof plate, flag, laundry, signs and water tank ride up with it. Every play differs a little, and a second purchase starts it over.
+- **What it cost leaves the numbers strip.** Sewing buttons fly from the money and pages from the paperwork to the roof of the building paid for (floors, a Rep or the Fixer in training, the Fixer's actions). The strip shows the amount in red, "-$120", for a second and a half. That goes for everything paid for, the inspector's demand too.
+- **Text you can read.** All small text on the desk is 16 px now (it was 11 to 13). The action tags and the exposure dial grew to hold it, and a tag has a second line for what the action does.
+- **The interface grows with the window.** On a 1440p or 4K screen it no longer stays tiny.
+- Fixed: a black shape covered the glove while it pointed at the tags.
+- For whoever tunes it: `data/growth.tres` (the animation), `data/ui.tres` ("Paid actions").
+- Try it: hold the button still on the Office and choose +3 Floors.
+
 ## Art (2026-12-22): the marble table repaired
 - `table_marble` in `assets/models/artist_furniture/`: a thin flat top in place of the swollen one, and a brass foot. Same name, same footprint. Not on offer in the Room Designer yet, like the rest of the set, so nothing changes in the game.
 

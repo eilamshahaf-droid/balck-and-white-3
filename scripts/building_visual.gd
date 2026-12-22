@@ -17,6 +17,9 @@ const TOP := ["building-windows-high-top-square", "building-windows-high-top-rou
 const ROOF := "roof-flat-center"
 const SKINS := ["Textures/colormap.png", "Textures/variation-a.png", "Textures/variation-b.png"]
 
+const GLASS_U := 0.72         # where the kit's colour map keeps the window glass
+const PANE_GAP := 0.012       # a lit pane stands this far (module units) off the real one
+
 static var _meshes := {}
 static var _skins := []
 
@@ -25,36 +28,41 @@ static var _skins := []
 ## Tall glass towers get large windows on every floor. The look has its own
 ## random seed so it never changes the city's layout.
 static func build(size: Vector3, seed_value: int, glass: bool) -> MeshInstance3D:
+	return build_part(size, seed_value, glass, 0, floors_of(size), true)
+
+
+## How many floors a building of `size` shows.
+static func floors_of(size: Vector3) -> int:
+	return maxi(1, roundi(size.y / (BAY * MODULE_HEIGHT)))
+
+
+## The floors `from` up to (not with) `to` of the same mesh, in the same place, with or
+## without the roof: the pieces a growing building is animated in (FloorGrowth).
+static func build_part(size: Vector3, seed_value: int, glass: bool, from: int, to: int,
+		roof: bool) -> MeshInstance3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var cols := maxi(1, roundi(size.x / BAY))
 	var rows := maxi(1, roundi(size.z / BAY))
-	var floors := maxi(1, roundi(size.y / (BAY * MODULE_HEIGHT)))
+	var floors := floors_of(size)
 	var cell := Vector3(size.x / cols, size.y / floors / MODULE_HEIGHT, size.z / rows)
 	var ground: String = _pick(GROUND, rng)
 	var upper: String = _pick(GLASS if glass else UPPER, rng)
 	var top: String = _pick(TOP, rng) if floors > 3 and not glass else upper
 
 	var st := SurfaceTool.new()
-	var origin := Vector3(-size.x / 2.0, -size.y / 2.0, -size.z / 2.0)
-	for f in floors:
+	var origin := -size / 2.0
+	for f in range(from, to):
 		var module := ground if f == 0 else (top if f == floors - 1 else upper)
-		var y := f * MODULE_HEIGHT * cell.y
-		# Long walls (facing the streets, +z and -z), then the short ends (+x, -x).
+		for at in _long_walls(size, f):
+			st.append_from(_mesh(module), 0, at)
+		for at in _end_walls(size, f):
+			st.append_from(_mesh(upper if f > 0 else module), 0, at)
+	if roof:
 		for c in cols:
-			var x := (c + 0.5) * size.x / cols
-			_add(st, module, origin + Vector3(x, y, size.z - 0.5 * cell.z), 0.0, cell)
-			if rows > 1:
-				_add(st, module, origin + Vector3(x, y, 0.5 * cell.z), PI, cell)
-		# The corner cubes already belong to the long walls.
-		for r in range(1, rows - 1):
-			var z := (r + 0.5) * size.z / rows
-			_add(st, upper if f > 0 else module, origin + Vector3(size.x - 0.5 * cell.x, y, z), PI / 2.0, Vector3(cell.z, cell.y, cell.x))
-			_add(st, upper if f > 0 else module, origin + Vector3(0.5 * cell.x, y, z), -PI / 2.0, Vector3(cell.z, cell.y, cell.x))
-	for c in cols:
-		for r in rows:
-			var p := Vector3((c + 0.5) * size.x / cols, size.y, (r + 0.5) * size.z / rows)
-			_add(st, ROOF, origin + p, 0.0, Vector3(cell.x, cell.x, cell.z))
+			for r in rows:
+				var p := Vector3((c + 0.5) * size.x / cols, size.y, (r + 0.5) * size.z / rows)
+				st.append_from(_mesh(ROOF), 0, _module_at(origin + p, 0.0, Vector3(cell.x, cell.x, cell.z)))
 
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = st.commit()
@@ -62,9 +70,79 @@ static func build(size: Vector3, seed_value: int, glass: bool) -> MeshInstance3D
 	return mesh
 
 
-static func _add(st: SurfaceTool, module: String, pos: Vector3, yaw: float, scale: Vector3) -> void:
-	var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(scale)
-	st.append_from(_mesh(module), 0, Transform3D(basis, pos))
+## The glass alone of the windows on the floors `from` up to (not with) `to`, none of them
+## the ground or top floor, a little in front of the real glass: one pane mesh and where
+## each of them stands, floor after floor (`GrowthEffects` lights them).
+static func panes(size: Vector3, seed_value: int, glass: bool, from: int, to: int) -> MultiMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	_pick(GROUND, rng)   # the look's first choice, as in build_part
+	var spots: Array[Transform3D] = []
+	for f in range(from, to):
+		spots.append_array(_long_walls(size, f))
+		spots.append_array(_end_walls(size, f))
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
+	many.mesh = _glass_of(_pick(GLASS if glass else UPPER, rng))
+	many.instance_count = spots.size()
+	for i in spots.size():
+		many.set_instance_transform(i, spots[i])
+	return many
+
+
+static func _glass_of(module: String) -> ArrayMesh:
+	var arrays := _mesh(module).surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var corners: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var out := PackedVector3Array()
+	for i in range(0, corners.size(), 3):
+		if absf(uvs[corners[i]].x - GLASS_U) > 0.02:
+			continue
+		for k in 3:
+			out.append(points[corners[i + k]] + normals[corners[i + k]] * PANE_GAP)
+	var made := []
+	made.resize(Mesh.ARRAY_MAX)
+	made[Mesh.ARRAY_VERTEX] = out
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, made)
+	return mesh
+
+
+## Where the wall modules of floor `f` stand along the two long walls (facing the
+## streets, +z and -z).
+static func _long_walls(size: Vector3, f: int) -> Array[Transform3D]:
+	var cols := maxi(1, roundi(size.x / BAY))
+	var rows := maxi(1, roundi(size.z / BAY))
+	var cell := Vector3(size.x / cols, size.y / floors_of(size) / MODULE_HEIGHT, size.z / rows)
+	var y := f * MODULE_HEIGHT * cell.y - size.y / 2.0
+	var spots: Array[Transform3D] = []
+	for c in cols:
+		var x := (c + 0.5) * cell.x - size.x / 2.0
+		spots.append(_module_at(Vector3(x, y, size.z / 2.0 - 0.5 * cell.z), 0.0, cell))
+		if rows > 1:
+			spots.append(_module_at(Vector3(x, y, 0.5 * cell.z - size.z / 2.0), PI, cell))
+	return spots
+
+
+## The same for the short ends (+x, -x), whose corner cubes the long walls already have.
+static func _end_walls(size: Vector3, f: int) -> Array[Transform3D]:
+	var cols := maxi(1, roundi(size.x / BAY))
+	var rows := maxi(1, roundi(size.z / BAY))
+	var cell := Vector3(size.z / rows, size.y / floors_of(size) / MODULE_HEIGHT, size.x / cols)
+	var y := f * MODULE_HEIGHT * cell.y - size.y / 2.0
+	var spots: Array[Transform3D] = []
+	for r in range(1, rows - 1):
+		var z := (r + 0.5) * cell.x - size.z / 2.0
+		spots.append(_module_at(Vector3(size.x / 2.0 - 0.5 * cell.z, y, z), PI / 2.0, cell))
+		spots.append(_module_at(Vector3(0.5 * cell.z - size.x / 2.0, y, z), -PI / 2.0, cell))
+	return spots
+
+
+static func _module_at(at: Vector3, yaw: float, scale: Vector3) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(scale), at)
 
 
 static func _mesh(module: String) -> Mesh:

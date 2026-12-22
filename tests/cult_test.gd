@@ -352,6 +352,15 @@ func _test_shop_and_floors() -> void:
 	var room := _followers.room_of(_near)
 	_check(_decrees.issue(&"floors", b) and _followers.room_of(_near) > room,
 			"more floors make room for more followers (%d to %d)" % [room, _followers.room_of(_near)])
+	var growth := b.get_node(^"FloorGrowth") as FloorGrowth
+	var paid := get_tree().root.find_child("Paid", true, false) as PaidFeedback
+	var drops := PackedFloat32Array()
+	growth.roof_moved.connect(func(drop: float) -> void: drops.append(drop))
+	var flying := paid.flying()
+	growth._process(0.4)
+	growth._process(2.0)   # past its end
+	_check(flying > 0 and drops.size() == 2 and drops[0] > 0.0 and drops[1] == 0.0,
+			"the floors push the roof up into place, and what they cost flies there (%d pieces)" % flying)
 
 
 ## One loan at a time, opened with paperwork; money from outside pays it off first.
