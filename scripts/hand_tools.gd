@@ -14,6 +14,11 @@ extends Node
 
 const Sfx = preload("res://scripts/sfx.gd")
 
+## The hand chose something that can't be had at `building` (null on the ground), and why.
+signal refused(building: Node3D, why: String)
+## A wheel of tags opened.
+signal opened
+
 enum Mode { NONE, MIRACLES, BUILDING, SECOND }
 
 ## Slices of the building wheel that open a second wheel.
@@ -109,6 +114,7 @@ func _open(hit: Dictionary, at: Vector2) -> void:
 		_cast_charged(hit)
 		return
 	_target = hit
+	opened.emit()
 	hand.start_pointing(at)
 	var building := BuildingBox.building_of(hit.collider)
 	if building:
@@ -127,8 +133,11 @@ func _open(hit: Dictionary, at: Vector2) -> void:
 
 
 func _choose() -> void:
+	var why := _wheel.refusal()
 	var id: StringName = _wheel.close()
 	var building: Node3D = BuildingBox.building_of(_target.collider) if is_instance_valid(_target.collider) else null
+	if why != "":
+		Sfx.ui(get_tree(), &"error")
 	if id != &"":
 		match _mode:
 			Mode.MIRACLES:
@@ -156,6 +165,8 @@ func _choose() -> void:
 				if building:
 					Sfx.ui(get_tree(), &"choose" if menus.choose(id, building) else &"error")
 	_close()
+	if why != "":
+		refused.emit(building, why)
 
 
 func _close() -> void:

@@ -202,9 +202,12 @@ func place(index: int, kind: RoomKind, origin: Vector2i) -> bool:
 	if why_not(index, kind, origin) != "":
 		return false
 	var money := money_of(index, kind)
+	var paperwork := paperwork_of(index, kind)
 	treasury.spend_money(money)
-	faith.spend(paperwork_of(index, kind), &"room")
-	layout_of(index).add(kind, origin).paid = money
+	faith.spend(paperwork, &"room")
+	var piece := layout_of(index).add(kind, origin)
+	piece.paid = money
+	piece.paid_paperwork = paperwork
 	_count(index)
 	placed.emit(index, kind)
 	return true
@@ -217,14 +220,37 @@ func place_anywhere(index: int, kind: RoomKind) -> bool:
 	return spot.x >= 0 and place(index, kind, spot)
 
 
-## Take out the room covering `cell` of building `index`; part of its money comes back.
+## Is `kind` paid back in full when it is taken out of building `index`: in the Office,
+## so the first plan can be corrected. Not a room with upkeep, which the player would
+## otherwise take out and put back to dodge it.
+func refunds_in_full(index: int, kind: RoomKind) -> bool:
+	return index == districts.headquarters and kind.upkeep <= 0.0
+
+
+## The money that comes back when `piece` is taken out of building `index`: what was paid
+## for that very room, so prices rising since never make a profit.
+func money_back(index: int, piece: BuildingLayout.Piece) -> float:
+	return piece.paid * (1.0 if refunds_in_full(index, piece.kind) else settings.refund_share)
+
+
+func paperwork_back(index: int, piece: BuildingLayout.Piece) -> float:
+	return piece.paid_paperwork if refunds_in_full(index, piece.kind) else 0.0
+
+
+## Is there a place in building `index` where `kind` would fit now.
+func has_place(index: int, kind: RoomKind) -> bool:
+	return _first_fit(layout_of(index), kind).x >= 0
+
+
+## Take out the room covering `cell` of building `index`; what it pays back comes back.
 func remove(index: int, cell: Vector2i) -> bool:
 	var layout := layout_of(index)
 	var piece := layout.piece_at(cell)
 	if piece == null or why_not_remove(index, cell) != "":
 		return false
 	layout.pieces.erase(piece)
-	treasury.add_money(piece.paid * settings.refund_share)
+	treasury.add_money(money_back(index, piece))
+	faith.give(paperwork_back(index, piece))
 	_count(index)
 	return true
 

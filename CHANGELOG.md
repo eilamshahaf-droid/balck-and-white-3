@@ -3,6 +3,18 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Pre-Alpha 0.37.0 (2026-12-22): "Not yet.", and Form 27-B
+From the UI brief "the god's desk" (step 4 of 5), and a small brief from the Designer.
+- **The glove says no.** Set a Rep down at a building that can't be taken, or choose a dimmed tag, and the finger wags. A torn note hangs from the cuff: why not, and what would help. The refused building is outlined in red dashes. If it isn't impressed yet the note shows its impression as dots, and the building of yours where a room would do it is outlined in white, with the room's name.
+- **City Hall gives notice.** An inspector on his way has a pink Form 27-B under the exposure dial: where he is going, when he arrives, what he wants and what you have. With several out, the first to arrive is on top and the others are folded. In the city he carries a red tag, his way is a line of red dots, and a brass tack marks the roof he is after. Under the hand he rises a little: he can be lifted.
+- **Buildings have addresses**, on the building's tag and on the form ("78 Eldridge St.").
+- **Provisional, Eilam hasn't seen these** (from the Designer, so that one bad visit isn't the end of the paperwork):
+  - An inspector who finds too little paperwork takes what there is and does not come back. `return_seconds = 90.0` in `data/inspectors.tres` brings the old rule back.
+  - After the first such visit the minutes ask for a second Desk Room.
+  - Taking a room with no upkeep out of the Office pays back exactly what it cost, paperwork too. Other buildings, and rooms with upkeep, still pay back half the money.
+- Fixed: the last mission said the district card is bottom left; it is bottom right.
+- Try it: hold the button on a building next to the Office and choose the dimmed "Send a Rep".
+
 ## Pre-Alpha 0.36.0 (2026-12-22): Form 1-A, please hold, and Eilam's furniture
 - **Title screen "Form 1-A"** (approved by Eilam 2026-11-19): the menu is a City Hall form on a clipboard, over a picture of the model city. Tick one box: the row under the hand is swiped with a yellow highlighter, and choosing it ticks the box in red pen. Up, down and Enter work too. The version is on the clip.
 - **Settings is the next sheet, Form 1-B**: two yellow rulers with a brass pin (sound and music), and tick boxes. **Credits** are a memo pinned beside the form. Esc or Back returns.

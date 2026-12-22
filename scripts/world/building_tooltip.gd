@@ -20,6 +20,8 @@ const RAY_LENGTH := 2000.0
 @export var camera: Camera3D
 @export var impression: Impression
 @export var hand: GodHand
+@export var note: RefusalNote
+@export var city: City
 
 var _timer := 0.0
 var _cuff := Vector2.ZERO   # the cuff on screen, from this label's corner
@@ -40,7 +42,7 @@ func _process(delta: float) -> void:
 		return
 	_timer = S.tooltip_interval
 	var building := _building_under(mouse)
-	if building == null or hand.is_pointing():
+	if building == null or hand.is_pointing() or note.visible:
 		visible = false
 		return
 	var line := _describe(building)
@@ -94,7 +96,8 @@ func _describe(building: Node3D) -> String:
 	var kind := "The Office" if districts.is_base(building) else (use if use != "" else "Homes")
 	var d := districts.district_at(building.global_position)
 	var lines := PackedStringArray()
-	lines.append("%s%s" % [kind, "  (core of %s)" % districts.district_name(d) if districts.core_of(d) == i else ""])
+	lines.append("%s, %s%s" % [kind, city.address_of(i),
+			"  (core of %s)" % districts.district_name(d) if districts.core_of(d) == i else ""])
 	if districts.is_yours(i):
 		var manager := population.manager_of(building)
 		if manager:

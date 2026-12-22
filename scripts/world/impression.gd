@@ -8,6 +8,15 @@ extends Node
 ## with every ordinary building you hold. Key buildings (the Fixer opens them) and the
 ## Office skip it. The player sees it only on the card under the hand.
 
+## The cheapest way to impress a building more: `kind` fitted into building `helper` of
+## yours, worth `gain`; `enough` when that alone does it.
+class Advice:
+	var helper := -1
+	var kind: RoomKind
+	var gain := 0.0
+	var enough := false
+
+
 const S: DistrictSettings = preload("res://data/districts.tres")
 
 @export var districts: Districts
@@ -50,6 +59,32 @@ func why_not(index: int) -> String:
 	var need := required(districts.district_of(index))
 	return "" if have >= need else "impression %d of %s: %s" % [floori(have), _num(need),
 			S.impression_remedy]
+
+
+## Which room, in which of your buildings near building `index`, would impress it most
+## for the least: the cheapest that is enough by itself, else the one worth the most.
+## Null when no room fits anywhere near.
+func advice(index: int) -> Advice:
+	var gap := required(districts.district_of(index)) - of(index)
+	var best: Advice = null
+	var best_price := INF
+	for j in districts.yours_within(index, districts.reach):
+		for kind in rooms.settings.kinds:
+			if kind.impression <= 0.0 or not rooms.offers(j, kind) or not rooms.has_place(j, kind):
+				continue
+			var enough := kind.impression >= gap
+			var price := rooms.money_of(j, kind)
+			var better := best == null or (enough and not best.enough)
+			if best and enough == best.enough:
+				better = price < best_price if enough else kind.impression > best.gain
+			if better:
+				best = Advice.new()
+				best.helper = j
+				best.kind = kind
+				best.gain = kind.impression
+				best.enough = enough
+				best_price = price
+	return best
 
 
 ## One decimal when it has one: 3, 3.3.

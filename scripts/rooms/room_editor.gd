@@ -288,8 +288,19 @@ func _draw_palette() -> void:
 	_board.draw_rect(remove, Color(1, 0.4, 0.4, 0.3 if _picked == REMOVE else 0.12))
 	_text(remove.position + Vector2(64.0, remove.size.y * 0.42), "Take a room out", TEXT_SIZE,
 			Color.WHITE)
-	_text(remove.position + Vector2(64.0, remove.size.y * 0.82), "%d%% of its money back" % roundi(_s.refund_share * 100.0),
-			SMALL_SIZE, Color(1, 1, 1, 0.65))
+	_text(remove.position + Vector2(64.0, remove.size.y * 0.82), _refund_line(), SMALL_SIZE,
+			Color(1, 1, 1, 0.65))
+
+
+## What taking a room out pays back: the one under the hand, or the rule of this building.
+func _refund_line() -> String:
+	var piece := rooms.layout_of(_index).piece_at(_hover)
+	if piece and _picked == REMOVE:
+		return "gives back $%d and %d paperwork" % [roundi(rooms.money_back(_index, piece)),
+				roundi(rooms.paperwork_back(_index, piece))]
+	var part := "%d%% of its money back" % roundi(_s.refund_share * 100.0)
+	return "its full price back (with upkeep: %s)" % part if _index == rooms.districts.headquarters \
+			else part
 
 
 func _draw_totals() -> void:
