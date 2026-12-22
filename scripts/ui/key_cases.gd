@@ -1,0 +1,133 @@
+class_name KeyCases
+extends Control
+## City Hall's pink card over a key building the Fixer is at: its name, how far open it
+## is, what he is doing and, while one of his cards is under the hand (FixerCards), what
+## that would add and its joke. One he has left has a small pink label, and so has one
+## that is open and waits for a Rep. One Control draws them all.
+
+const S: UiSettings = preload("res://data/ui.tres")
+
+@export var breaches: Breaches
+@export var districts: Districts
+@export var hand: GodHand
+@export var camera: Camera3D
+@export var marks: WorldMarks
+
+## What the hand points at on the Fixer's cards, or null.
+var foreseen: FixerAction:
+	set(value):
+		foreseen = value
+		queue_redraw()
+## His cards are open beside the building.
+var cards_open := false
+
+var _told: Array[Node3D] = []   # key buildings with something to say
+var _timer := 0.0
+var _seen := Transform3D()
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	breaches.changed.connect(_look_at)
+	breaches.opened.connect(_look_at)
+	districts.building_changed.connect(func(i: int, _yours: bool) -> void:
+		_look_at(districts.buildings[i]))
+
+
+func _process(delta: float) -> void:
+	if _told.is_empty():
+		return
+	_timer -= delta
+	if _timer <= 0.0 or camera.global_transform != _seen:
+		_timer = S.refresh
+		queue_redraw()
+
+
+## The room the card over `building` takes on screen (FixerCards keeps clear of it).
+func card_of(building: Node3D) -> Rect2:
+	var box := marks.bounds_of(building)
+	var tall := S.case_height + (S.case_joke if cards_open else 0.0)
+	var at := Vector2(box.get_center().x - S.case_width / 2.0, box.position.y - S.case_gap - tall)
+	at.x = clampf(at.x, S.case_gap, size.x - S.case_width - S.case_gap)
+	at.y = maxf(at.y, S.case_top)
+	return Rect2(at, Vector2(S.case_width, tall))
+
+
+func _look_at(building: Node3D) -> void:
+	_told.erase(building)
+	if building:
+		var i := districts.index_of(building)
+		if i >= 0 and districts.is_key(i) and not districts.is_yours(i) and (breaches.target == building
+				or districts.is_key_open(i) or breaches.bar_of(building) > 0.0):
+			_told.append(building)
+	queue_redraw()
+
+
+func _draw() -> void:
+	_seen = camera.global_transform
+	for building in _told:
+		if not is_instance_valid(building) or not marks.bounds_of(building).has_area():
+			continue
+		if breaches.target == building:
+			_draw_card(building)
+		else:
+			var f := breaches.settings
+			_draw_label(building, f.open_note if districts.is_key_open(districts.index_of(building))
+					else f.left_note % roundi(breaches.bar_of(building) * 100.0))
+
+
+func _draw_card(building: Node3D) -> void:
+	var f := breaches.settings
+	var r := card_of(building)
+	var fast := breaches.doing != null and hand.pointed_part == building
+	if fast:
+		draw_rect(r.grow(3.0), S.yellow)
+	Ink.paper(self, r, S.pink, Color(S.red, 0.5))
+	var x := r.position.x + 18.0
+	var wide := r.size.x - 36.0
+	_write(Vector2(x, r.position.y + 24.0), f.case_header, &"FormHeader", 16)
+	_write(Vector2(x, r.position.y + 53.0), districts.key_name(districts.index_of(building)), &"Heading", 25)
+	var bar := breaches.bar_of(building)
+	var now := roundi(bar * 100.0)
+	var line := f.case_open % now
+	var would := 0.0
+	if foreseen:
+		would = minf(bar + f.progress(foreseen), 1.0)
+		line = f.case_foreseen % [now, roundi(would * 100.0), roundi(f.seconds(foreseen))]
+	elif breaches.doing:
+		# The bar moves on while he works; what is not yet done stays hatched.
+		would = minf(bar + f.progress(breaches.doing), 1.0)
+		bar = lerpf(bar, would, breaches.action_progress())
+		line = f.case_doing % [breaches.doing.title, ceili(breaches.seconds_left())]
+		if fast:
+			line += " · " + S.strip_fast
+	elif not breaches.is_at(building):
+		line = f.case_coming % now
+	elif not cards_open:
+		line = f.case_waiting % now
+	Ink.bar(self, Rect2(x, r.position.y + 63.0, wide, 16.0), bar, would)
+	_write(Vector2(x, r.position.y + 101.0), line, &"Label", 17)
+	if not cards_open:
+		return
+	var low := breaches.lying_low()
+	var words := "\"%s\"" % foreseen.joke if foreseen else low
+	if words == "":
+		return
+	draw_dashed_line(Vector2(x, r.position.y + 114.0), Vector2(x + wide, r.position.y + 114.0),
+			Color(S.red, 0.6), 1.5, 5.0)
+	draw_multiline_string(get_theme_font(&"font", &"Label"), Vector2(x, r.position.y + 136.0), words,
+			HORIZONTAL_ALIGNMENT_LEFT, wide, 17, 3, S.ink if foreseen else S.red)
+
+
+func _draw_label(building: Node3D, line: String) -> void:
+	var box := marks.bounds_of(building)
+	var font := get_theme_font(&"font", &"Label")
+	var wide := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17).x + 24.0
+	var r := Rect2(box.get_center().x - wide / 2.0, box.position.y - S.case_gap - 32.0, wide, 32.0)
+	Ink.paper(self, r, S.pink, Color(S.red, 0.5))
+	_write(r.position + Vector2(12.0, 22.0), line, &"Label", 17)
+
+
+func _write(at: Vector2, text: String, face: StringName, px: int) -> void:
+	draw_string(get_theme_font(&"font", face), at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, S.ink)
