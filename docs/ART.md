@@ -28,7 +28,107 @@ The game changed a great deal on 2026-11-13 and 14: read `docs/GDD.md` section 0
 5. **Missing from this document:** any direction for the UI (HUD, wheels, icons, font), for the miracles' effects, for sound, and for people beyond coloured capsules (a comedy needs people you can read).
 6. **Where the effort goes.** Most of this document is facade realism (cornices, window pairs, the Cratial kit) that the god camera with its blur will not show. The problems above are all at the coarse level: palette, silhouette, scale, who holds what. The Cratial licence for shipping is still unchecked.
 
-## The look
+## The craft miniature (working direction, awaiting Eilam's final word)
+
+Since 2026-11-18 every new picture of the city is made in this look, and Eilam has steered it round by
+round. He has **not** yet said that it replaces the look the game shows today ("The look" below); the
+coordinator set it as the working direction on 2026-12-22. New art follows this section. The game's
+code does not change for it until he decides; the Programmer first tries it in a separate trial.
+
+Each rule says where it stands: **[E]** Eilam decided it, **[P]** built or proposed, his verdict is open.
+Where two decisions disagree, the later one is written here and the earlier one is under "Replaced".
+
+**The idea [E].** The city is a handmade miniature that a master model maker built on a work table. Not
+scrap, not a child's craft. The player's imagination completes it.
+
+### Material
+1. **Real material at the wrong size [E].** A model maker's material is not scaled down with the object:
+   big bricks, coarse weave, big wood grain, thick frames and legs. When unsure, exaggerate: he picked the
+   bolder version every time. But a texture must fit the detail modelled beside it (a painted brick is as
+   big as a modelled brick), each material at its own size, never one scale for all.
+2. **Materials pretend [E].** A "metal" pipe is smooth painted plastic, glass is a sheet with a painted
+   sheen. Never true PBR metal; metal also renders black in the Compatibility renderer.
+3. **Every material has its own surface [E]**, never one shared grain: foam cells on brick, palette-knife
+   filler on stucco and pavement, long brush strokes on painted wood, sandpaper only on road and tar.
+4. **Every material takes light its own way [P].** Lacquer, varnish, toy plastic and glass carry a painted
+   reflection; brick, plaster and paving stay matte. One matte value for everything read as "painted".
+5. **Organic things: a simple shape and a photographed material [E].** Trees are soft lumpy clumps on a
+   twisted-wire trunk with his sponge texture (tile 0.55). Modelled leaves and buttons were rejected.
+
+### Buildings
+6. **Carved walls [E].** Brick is carved in relief (height map with parallax), not printed. The brick is
+   **Eilam's own set** at size 0.62 with **his own numbers** (normal 9.73, height 2.5): never swap his
+   values for ours. Files: `craft-city/textures/eilam-bricks-2026-11-21/`.
+7. **Framing is real volume [E].** Corners, floor bands and lintels are separate simple pieces standing
+   proud, a paler cousin of the wall in a plain material. The wall texture is never stretched over them.
+8. **Windows [E].** Thick dark frames, truly recessed, clean. Under a brick arch the window itself rises
+   into the arch. **No flower boxes, shutters, air conditioners, washing or balconies on a facade**: they
+   are kept for the game's outside-decorations mechanic.
+9. **Many small, different buildings [E]**, dense, never a few large ones. Neighbours do not share wall,
+   roofline or window type. Heights in one band with a few exceptions **[P]**.
+10. **Roofs [E].** Flat, calm, thick slabs at stepped heights. One big household object per roof, never the
+    same as its neighbours', and the middle left clear for the mark that says whose building it is. Pale
+    cornices that turn the corner; every wall top has a pale coping.
+11. **Key buildings are one whole household object [E]**, a biscuit tin today.
+12. **Set by hand, not wavy [E direction, strength P].** Each part is straight, but placed a little off as a
+    rigid piece: more shift, less turn, full on big parts and half on small ones. No leaning walls, no
+    bent walls, no visible glue.
+13. **Dirt is welcome [E, 2026-11-19]** when it comes from the building: streaks under sills and cornices, a
+    splash band at the foot, wash in the joints. Clustered: most walls clean, some buildings much dirtier.
+    Evenly spread dirt reads as "planned" and was rejected. Decided for the Slums; other districts open.
+
+### Everything small
+14. **Household objects [E].** Everything small beside or on a building is a recognisable object, in detail
+    (the dimples of a thimble, the crimps of a bottle cap are what make it readable): pin street lamp,
+    push-pin hydrant, thimble bins, pencil or eraser chimneys, cork water tank, dice, cotton reels,
+    masking-tape road lines.
+15. **Mixed scale stays [E].** Every reviewer asks to unify it; it is his choice and the charm.
+16. **Vehicles [E]** are matchboxes, erasers, toy bricks and lolly sticks with button wheels, in full colour.
+17. **People [E]** are old wooden dolly pegs, only painted: no added hair, hats, skirts or arms, and not
+    bigger. They waddle from prong to prong (version 16 stays).
+
+### Light, table and camera
+18. **Desk-lamp light [E].** A warm wide pool that follows the camera, a cool dim surround that is never
+    black, lit shops, cream lit windows. Full saturation belongs to objects, people and ownership; walls,
+    roofs and ground are quieter.
+19. **The map ends on the builder's work table [E].** Only a table with a few tools, always a blurred
+    background, judged from the game camera. No other models and no unbuilt boards behind it.
+20. **Judge from the game camera first**, then close up. Tilt-shift stays weak at play zoom **[P]**.
+
+### Motion [E]
+Flowing, with weight and life: anticipation, one landing, a small bounce. No stop-and-go, no jitter, and not
+an even lift either (see "Adding a floor").
+
+### Rooms [E]
+Large furniture is a fine 1:12 doll's-house miniature in real wood and fabric; the small things round it are
+household objects, and are only decoration. Eilam's own models keep their shape and textures. The catalogue
+is under "Eilam's furniture set".
+
+### Replaced (do not go back to)
+| Earlier rule | Replaced by |
+| --- | --- |
+| No dirt at all (2026-11-18) | dirt tied to the building (13) |
+| Texture scale 2.4 on everything | each material fitted to its details (1), his brick at 0.62 (6) |
+| Clean, with a slight bend (`wobble`) | straight parts, set a little off (12) |
+| Dark slab cornices, mansards, turrets, coloured roofs | flat calm roofs, pale cornices (10) |
+| Peg people with wool, hats and arms; small roof props in number | painted pegs (17), one big object per roof (10) |
+| Studio room and white unbuilt boards round the map | the work table only (19) |
+
+### Open for Eilam
+1. Does this replace the game's current look everywhere?
+2. How strong the hand-set shift should be, and whether his brick is final.
+3. The hero building's way of baking a detailed model onto a light one, for some buildings or none.
+4. Dirt outside the Slums; street width (a wider street is also the Designer's and the Programmer's call).
+
+### For whoever builds it
+- It must run on the Compatibility renderer: no real reflections or bounced light, so sheen, crevice
+  darkening and soft shadows are painted or baked.
+- Nothing that runs along a wall is made per piece, and an effect is looked at bare before it is coloured.
+- The Slums scene was 2.6 million triangles after the last cut, most of what is left in props and people;
+  the target from the game-dev advisors is 300-400 thousand for a district **[P]**.
+- Files, flags and history: `/mnt/project-files/art/craft-city/HANDOFF.md`; reviews in `craft-city/reviews/`.
+
+## The look (what the game shows today)
 
 Realistic objects, stylized like a toy or dollhouse miniature, seen from above like a diorama.
 
@@ -246,6 +346,49 @@ Blender.
    scripted rounds, binned 2026-11-17) showed code does not reach photo quality on soft furniture.
    Eilam makes the image and the TRELLIS model; the Artist cleans, reduces and applies 1-8.
 
+## Eilam's furniture set (2026-12-22, ready for the room catalogue)
+
+Sixteen pieces Eilam made (Google image, then TRELLIS), reduced by the protocol below with his shapes and
+textures kept, in `assets/models/artist_furniture/` with an icon and a placement file each. His word on
+the set as a whole is still open.
+
+| Piece | Triangles | Real size, metres (wide x deep x high) |
+| --- | --- | --- |
+| `armchair_cream` | 6,000 | 0.95 x 0.86 x 0.82 |
+| `armchair_red` | 6,000 | 0.63 x 0.67 x 1.04 |
+| `bed_boucle` | 6,000 | 1.78 x 2.15 x 1.13 |
+| `bed_carved` | 8,000 | 1.90 x 2.15 x 1.79 |
+| `chair_oak` | 3,000 | 0.50 x 0.54 x 0.82 |
+| `dresser_carved` | 6,000 | 1.15 x 0.61 x 1.13 |
+| `dresser_rustic` | 8,000 | 1.30 x 0.74 x 1.04 |
+| `fridge` | 3,000 | 0.80 x 0.81 x 1.74 |
+| `lamp_thimble` | 3,000 | 0.86 x 0.68 x 1.44 |
+| `nightstand` | 3,000 | 0.52 x 0.45 x 0.60 |
+| `plant_monstera` | 1,999 | 1.17 x 1.20 x 0.94 |
+| `plant_thimble` | 3,000 | 0.76 x 0.40 x 0.94 |
+| `sofa_mustard` | 6,000 | 2.05 x 0.91 x 0.92 |
+| `sofa_navy` | 6,000 | 1.85 x 1.07 x 1.02 |
+| `table_marble` | 3,000 | 0.86 x 0.86 x 0.76 |
+| `vase_blue` | 3,000 | 0.24 x 0.24 x 0.43 |
+
+- **Files are at true size; the room draws them at 1.5** (`scale` in each `.place.json`). The room designer's
+  world is a doll's house about one and a half times true size: a Kenney fridge stands 2.76 m there and a
+  chair 1.41 m. At 1.0 these pieces looked like children's furniture beside them. This replaces the
+  "real-size models use 1" note of the placement plan; it is one number per file if the rooms change.
+- **Footprints** are whole 0.5 m squares; up to 15 cm may hang over the edge. A plant takes the squares of
+  its pot, its leaves may hang over a neighbour.
+- **Textures** are 1024 px for large pieces and 512 for small ones, colour (with crevice darkening painted in)
+  and normal only, no metal.
+- **Known weak spots:** the marble table is swollen (its top came out of TRELLIS as a pillow, and its dark metal
+  foot is baked as pale paint), leaves of the small plant are thick. A flat Kenney piece beside these reads as
+  from another game, so furnish a room with one family or the other.
+- **Left out:** the wicker lamp (his model has a gap down one side, it needs a new TRELLIS run), the burlap
+  sofa (replaced by the mustard one in his own test room), the corduroy sofa (he dropped it).
+- **Rebuild a piece:** `tools/blender/reduce_furniture.py` (original to light model), then
+  `tools/blender/finish_furniture.py` (size, icon, placement file). The originals stay in the project
+  files, `art/trellis-02` to `08`, `art/batch2`, `art/bed-boucle` and `art/plant`.
+- **AI disclosure (Steam):** all sixteen are image-to-3D models.
+
 ## Models from Eilam and from photos: the low-poly protocol (tested 2026-11-17)
 
 Two cases. **A photo only**: image-to-3D (Meshy, one run, `should_remesh: false`, shape only),
@@ -267,6 +410,10 @@ and only reduce it. Judge every result in Godot (Compatibility, warm light) besi
 | Thin and open (ropes, wicker) | rattan lamp | alpha shell: a lathe shell of about 900 triangles with a baked colour + alpha texture (misses are transparent, glTF `MASK` 0.5), plus the bulb and base as a small normal mesh | about 1,400 |
 | Leaves | monstera | plain Decimate keeps UV and alpha texture | 2,000 |
 
+   Since 2026-12-22 the clean method has a sealed version, `tools/blender/reduce_furniture.py`: it thickens the
+   thin TRELLIS skin inward before the remesh, bakes the crevice darkening and tames burnt-out whites. It beat
+   every older result on the same models (fridge, sofa, chair, bed, armchair), also on hard objects, so use it
+   first and plain Decimate only for leaves.
 3. **The clean method**: voxel remesh the original (size = longest side / 220, finer = 450 for
    layers), Decimate to the budget, Smart UV, then bake normal and colour from the original at
    2048 with a **cage** (the low mesh pushed out by about longest side / 120, rays 2.5 times
@@ -423,6 +570,9 @@ For the game (from the reviewers; the prototype cannot show these):
 
 ## Decisions
 
+- 2026-12-22 (coordinator, for the night Eilam handed him approvals): the craft miniature is the **working
+  direction** for new art, awaiting Eilam's final word. If he adopts it, the Cratial facade plan below is
+  dropped.
 - 2026-11-11: **Building look = simplified Cratial modules** (decimated by about half, clean UV per
   module, one 1024 px atlas, one merged mesh per building). Tested against Kenney as it is, and
   Kenney's shapes with Cratial brick (`art/compare-*.png`): the brick-only hybrid loses the trim

@@ -3,6 +3,24 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Pre-Alpha 0.35.0 (2026-12-22): the god's desk, step 3: what you pay for is seen
+From the UI brief "the god's desk" (step 3 of 5) and the add-a-floor animation Eilam approved (docs/ART.md).
+- **New floors push the building up.** It squats, the roof is shoved up and the new floors come out from under it, it hangs a moment and lands, in twelve poses a second like stop motion. Puffs of felt come out of the seam, forms fly out and stay where they land on the streets and roofs around, chips fall at the landing, and the windows of the new floors light up one by one. The roof plate, flag, laundry, signs and water tank ride up with it. Every play differs a little, and a second purchase starts it over.
+- **What it cost leaves the numbers strip.** Sewing buttons fly from the money and pages from the paperwork to the roof of the building paid for (floors, a Rep or the Fixer in training, the Fixer's actions). The strip shows the amount in red, "-$120", for a second and a half. That goes for everything paid for, the inspector's demand too.
+- **Text you can read.** All small text on the desk is 16 px now (it was 11 to 13). The action tags and the exposure dial grew to hold it, and a tag has a second line for what the action does.
+- **The interface grows with the window.** On a 1440p or 4K screen it no longer stays tiny.
+- Fixed: a black shape covered the glove while it pointed at the tags.
+- For whoever tunes it: `data/growth.tres` (the animation), `data/ui.tres` ("Paid actions").
+- Try it: hold the button still on the Office and choose +3 Floors.
+
+## Art (2026-12-22): Eilam's furniture set, and the craft miniature in the art bible
+- Sixteen pieces Eilam made (two beds, two sofas, two armchairs, chair, table, nightstand, two dressers, fridge, floor lamp, two plants, vase) in `assets/models/artist_furniture/`, light enough for the game (75,000 triangles and 4.3 MB for all), each with an icon and a placement file. They are not on offer in the Room Designer until the Programmer adds their names, so nothing changes in the game yet.
+- `docs/ART.md`: "The craft miniature", the working direction for new art, awaiting Eilam's final word; "Eilam's furniture set".
+- `tools/blender/reduce_furniture.py` and `finish_furniture.py`: from an image-to-3D model to a catalogue piece.
+
+## Docs (2026-12-22): the design saved as it stands
+- `docs/GDD.md` sections 1 to 13 synced with the Designer's page: reach and impression, room prices, Reps that cost paperwork, inspectors on a timer, furnishing, the empty-Office opening, the story through decrees and the Secretary's reactions, and the interface direction. No change in the game.
+
 ## Pre-Alpha 0.34.0 (2026-11-18): softer, warmer light
 Approved by Eilam, from the Artist's lighting pass.
 - **Shaded sides keep their colour.** More light from the sky fills the shadows (the sun is about three times the sky fill on a lit wall, it was about six), cast shadows keep more colour and lean cool blue, their edges are softer, and the sun is warmer. The streets are a lighter grey, so they no longer pull the picture down.

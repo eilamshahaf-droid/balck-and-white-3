@@ -208,6 +208,7 @@ func _building_items(building: Node3D) -> Array[Dictionary]:
 				items.append({"id": StringName(FIXER_ACT + str(n)), "label": actions[n].title,
 						"color": color.lerp(LOUD_TINT, 0.5) if actions[n].loud else color,
 						"note": why_act if why_act != "" else breaches.price_of(actions[n]),
+						"effect": breaches.gain_of(actions[n]),
 						"enabled": why_act == ""})
 	return items
 

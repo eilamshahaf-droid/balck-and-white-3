@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Godministration"
-config/version="0.34.0"
+config/version="0.35.0"
 config/release_stage="Pre-Alpha"
 run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
@@ -19,6 +19,8 @@ ArtStyle="*res://scripts/art_style.gd"
 
 window/size/viewport_width=1600
 window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [rendering]
 

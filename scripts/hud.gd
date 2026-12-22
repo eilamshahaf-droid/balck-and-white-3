@@ -4,7 +4,8 @@ extends PanelContainer
 ## icon, a number and what comes in a second: paperwork (net of what the Reps cost, so a
 ## falling pool shows before it is empty), money, followers (and how many sell and keep
 ## the books), Reps free out of the cap, and the buildings of yours as a bar. The
-## exposure has its own dial (ExposureDial). Under the strip, what the hand holds.
+## exposure has its own dial (ExposureDial). What is paid shows in red over the rate for a
+## moment, "-$120". Under the strip, what the hand holds.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const U: UnitSettings = preload("res://data/units.tres")
@@ -24,6 +25,9 @@ var _numbers: Array[Label] = []
 var _rates: Array[Label] = []
 var _bar := ProgressBar.new()
 var _held := Label.new()
+var _spent: Array[Label] = []           # paperwork and money: the amount just paid
+var _spent_sum := PackedFloat32Array([0.0, 0.0])
+var _spent_left := PackedFloat32Array([0.0, 0.0])
 
 
 func _ready() -> void:
@@ -54,15 +58,34 @@ func _ready() -> void:
 		rate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		item.add_child(rate)
 		_rates.append(rate)
+		if i <= Item.MONEY:
+			var spent := Label.new()
+			spent.theme_type_variation = &"Spent"
+			spent.visible = false
+			rate.add_child(spent)
+			_spent.append(spent)
 		row.add_child(item)
 	_held.theme_type_variation = &"HintTape"
 	_held.visible = false
 	_held.top_level = true
 	_held.position = Vector2(S.strip_position.x, S.strip_position.y + S.held_below)
 	add_child(_held)
+	faith.spent.connect(func(amount: float, use: StringName) -> void:
+		if use != UnitUpkeep.USE:   # it goes out all the time: the rate tells it
+			_show_spent(amount, Item.PAPERWORK))
+	treasury.spent.connect(_show_spent.bind(Item.MONEY))
+
+
+## The middle of the number for `kind` (paperwork or money) on screen.
+func counter_of(kind: UiIcon.Kind) -> Vector2:
+	var item := Item.MONEY if kind == UiIcon.Kind.MONEY else Item.PAPERWORK
+	return _numbers[item].get_global_rect().get_center()
 
 
 func _process(delta: float) -> void:
+	for i in _spent.size():
+		if _spent_left[i] > 0.0:
+			_fade_spent(i, delta)
 	_timer -= delta
 	if _timer > 0.0:
 		return
@@ -96,3 +119,24 @@ func _show(i: Item, number: String, rate: String, trend: float) -> void:
 		_rates[i].text = rate
 		_rates[i].theme_type_variation = &"RateUp" if trend > 0.0 \
 				else (&"RateDown" if trend < 0.0 else &"Rate")
+
+
+## `amount` was paid out of item `i`; what is paid while it still shows adds up.
+func _show_spent(amount: float, i: Item) -> void:
+	_spent_sum[i] += amount
+	_spent_left[i] = S.spent_seconds + S.spent_fade
+	_spent[i].text = ("-$%d" if i == Item.MONEY else "-%d") % roundi(_spent_sum[i])
+	_spent[i].visible = roundi(_spent_sum[i]) > 0
+	_spent[i].modulate.a = 1.0
+	_rates[i].self_modulate.a = 0.0 if _spent[i].visible else 1.0
+	_timer = 0.0   # the number itself changes at once
+
+
+func _fade_spent(i: int, delta: float) -> void:
+	_spent_left[i] -= delta
+	if _spent_left[i] < S.spent_fade:
+		_spent[i].modulate.a = maxf(_spent_left[i] / S.spent_fade, 0.0)
+		_rates[i].self_modulate.a = 1.0 - _spent[i].modulate.a
+	if _spent_left[i] <= 0.0:
+		_spent_sum[i] = 0.0
+		_spent[i].visible = false

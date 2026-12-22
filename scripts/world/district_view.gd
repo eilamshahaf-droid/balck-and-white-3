@@ -32,7 +32,7 @@ func _ready() -> void:
 	districts.meter_changed.connect(_on_meter_changed)
 	districts.district_controlled.connect(_on_district_controlled)
 	districts.core_changed.connect(_place_core)
-	get_node("../Decrees").decree_issued.connect(_on_decree_issued)
+	(get_node("../Decrees") as Decrees).roof_moved.connect(_on_roof_moved)
 
 
 func _build() -> void:
@@ -148,8 +148,14 @@ func _on_building_changed(index: int, yours: bool) -> void:
 	if not yours or b == null:
 		_roofs.set_instance_transform(index, _hidden)
 		return
+	_place_plate(index)
+
+
+## The gold plate on building `index`, `drop` metres under the roof it will have.
+func _place_plate(index: int, drop := 0.0) -> void:
+	var b := districts.buildings[index]
 	var size := BuildingBox.size_of(b)  # live: decrees add floors
-	var top := b.global_position + Vector3.UP * (size.y / 2.0 + ROOF_LIFT)
+	var top := b.global_position + Vector3.UP * (size.y / 2.0 + ROOF_LIFT - drop)
 	var turn := b.global_basis.orthonormalized() * Basis.from_scale(Vector3(size.x, 1.0, size.z) * ROOF_INSET)
 	_roofs.set_instance_transform(index, Transform3D(turn, top))
 
@@ -166,11 +172,11 @@ func _on_block_changed(block: int, complete: bool) -> void:
 	FloatingNote.pop(self, middle + Vector3.UP * NOTE_LIFT, S.block_note, S.controlled_border_color)
 
 
-## +3 Floors lifts the roof, so the plate follows it.
-func _on_decree_issued(_kind: StringName, building: Node3D) -> void:
+## The plate lies on the roof while new floors push it up.
+func _on_roof_moved(building: Node3D, drop: float) -> void:
 	var i := districts.index_of(building)
-	if i >= 0:
-		_on_building_changed(i, districts.is_yours(i))
+	if i >= 0 and districts.is_yours(i):
+		_place_plate(i, drop)
 
 
 func _on_district_controlled(_d: int) -> void:

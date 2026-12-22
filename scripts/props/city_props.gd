@@ -13,7 +13,6 @@ extends Node3D
 signal dressed
 
 const SETTINGS_PATH := "res://data/city_props.tres"
-const D: DecreeSettings = preload("res://data/decrees.tres")
 const DecreeLooks := preload("res://scripts/decree_looks.gd")
 const BuildingVisual := preload("res://scripts/building_visual.gd")
 const LAYER_WORLD := 1
@@ -54,7 +53,7 @@ func _ready() -> void:
 	_s = load(SETTINGS_PATH)
 	_rng.seed = 11
 	if decrees:
-		decrees.decree_issued.connect(_on_decree_issued)
+		decrees.roof_moved.connect(_on_roof_moved)
 	await city.ready
 	_dress()
 
@@ -153,21 +152,13 @@ func _roof_frame(building: Node3D, size: Vector3) -> Transform3D:
 	return Transform3D(Basis.IDENTITY, building.global_position + Vector3.UP * size.y / 2.0)
 
 
-func _on_decree_issued(kind: StringName, building: Node3D) -> void:
-	if kind == &"luxury":
-		# Central air and a penthouse: the window units and roof tanks go.
-		for p: Placement in _on_building.get(building, []):
-			p.multimesh.set_instance_transform(p.index, HIDDEN)
+## Roof props ride up with the roof while new floors push it.
+func _on_roof_moved(building: Node3D, drop: float) -> void:
+	if not _roofs.has(building):
 		return
-	if kind != &"floors" or not _roofs.has(building):
-		return
-	# Move up once the new floors have risen out of the old roof.
-	await get_tree().create_timer(D.grow_time).timeout
-	if not is_instance_valid(building) or building.get_meta(&"decree_luxury", false):
-		return
-	var size := BuildingBox.size_of(building)
+	var frame := _roof_frame(building, BuildingBox.size_of(building)).translated(Vector3.DOWN * drop)
 	for p: Placement in _roofs[building]:
-		p.multimesh.set_instance_transform(p.index, _roof_frame(building, size) * p.local)
+		p.multimesh.set_instance_transform(p.index, frame * p.local)
 
 
 func _on_building_gone(building: Node3D) -> void:
