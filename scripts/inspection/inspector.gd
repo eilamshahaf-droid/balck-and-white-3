@@ -7,6 +7,8 @@ extends RigidBody3D
 
 ## The hand let go of him (thrown or set down).
 signal thrown
+## He set out along a new way (InspectorTrails draws it).
+signal set_out
 
 enum State { WALKING, HELD, FLYING }
 
@@ -97,6 +99,7 @@ func head_for(city: City, goal: Vector3) -> void:
 	_route.append(Vector3(goal.x, 0.0, goal.z))
 	arrived = false
 	_state = State.WALKING
+	set_out.emit()
 
 
 func _physics_process(delta: float) -> void:

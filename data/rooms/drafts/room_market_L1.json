@@ -1,0 +1,205 @@
+{
+ "format": 1,
+ "room": "market",
+ "title": "Market",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 6.0,
+ "cells": [
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   2,
+   0
+  ]
+ ],
+ "items": [
+  {
+   "model": "shelf_goods",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 0.8,
+   "y": 0,
+   "z": -2.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "shelf_goods",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.1,
+   "y": 0,
+   "z": -2.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "shelf_goods",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.4,
+   "y": 0,
+   "z": -2.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "shelf_goods",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 0.7,
+   "y": 0,
+   "z": -2.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "display_case",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 2.7,
+   "y": 0,
+   "z": -2.2,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "display_case",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 1.4,
+   "y": 0,
+   "z": -2.2,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "bookcaseOpen",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 3.3,
+   "y": 0,
+   "z": -2.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "counter_straight",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.6,
+   "y": 0,
+   "z": 0.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "counter_straight",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.9,
+   "y": 0,
+   "z": 0.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "counter_register",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 0.2,
+   "y": 0,
+   "z": 0.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "counter_straight",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 3.2,
+   "y": 0,
+   "z": 0.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "counter_straight",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 0.5,
+   "y": 0,
+   "z": 0.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "counter_register",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 1.8,
+   "y": 0,
+   "z": 0.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "plant_bigleaf",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 3.3,
+   "y": 0,
+   "z": 0.9,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "cardboardBoxOpen",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 1.7,
+   "y": 0,
+   "z": 1.4,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ]
+}

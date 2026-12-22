@@ -196,11 +196,7 @@ func clerk_slots() -> int:
 
 ## Reps the player may have out at once.
 func rep_cap() -> int:
-	var n := F.rep_cap
-	for i in _count.size():
-		if districts.is_yours(i):
-			n += rooms.totals_of(i).reps
-	return n
+	return rooms.rep_places()
 
 
 ## How secure building `index` is (its guard rooms).

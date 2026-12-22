@@ -3,6 +3,17 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Pre-Alpha 0.38.0 (2026-12-22): the front is off
+The last step (5 of 5) of the UI brief "the god's desk".
+- **The room editor is a dollhouse.** A double click on a building of yours takes its front off, on a green cutting mat: every room has its wallpaper, a plank floor and real furniture, the stairs climb through the house, and your followers stand in their homes as clothes pegs. An empty place is a furnished plain flat, not a hole.
+- **Your own furnishing shows.** A room you arranged in the Room Designer looks that way in the game. Rooms nobody has designed yet have a simple draft.
+- **One card per room.** A room that comes in two shapes has one card with both; click the shape you want, or the card again. Cards say why a room can't be had ("needs a Shop beside it").
+- **The room in your hand is tracing paper**, green round the edge where it goes and red where it doesn't, with the reason beside it. The index card on the right shows what each number would become ("22 → 25"). Rest the hand on a room to read what it does.
+- **Strip, dial and marks, after the UI designer's review:** the caps on the strip read as notes ("of 150") and turn red only when income is being lost; the exposure dial is plain paper; the inspector's way is dots on the street itself, hidden by buildings; the "Not yet" note no longer covers the building it is about.
+- **Provisional, Eilam hasn't seen this:** a Training Room can't be taken out while a Rep is using its place. Otherwise the place was free: buy the room, train the Rep, take the money back.
+- For whoever tunes it: `data/dollhouse.tres`; the draft furniture is in `data/rooms/drafts/`.
+- Try it: double click the Office, pick a Shop and move it over the house.
+
 ## Pre-Alpha 0.37.0 (2026-12-22): "Not yet.", and Form 27-B
 From the UI brief "the god's desk" (step 4 of 5), and a small brief from the Designer.
 - **The glove says no.** Set a Rep down at a building that can't be taken, or choose a dimmed tag, and the finger wags. A torn note hangs from the cuff: why not, and what would help. The refused building is outlined in red dashes. If it isn't impressed yet the note shows its impression as dots, and the building of yours where a room would do it is outlined in white, with the room's name.

@@ -2,8 +2,8 @@ class_name WorldMarks
 extends Control
 ## What a message on the desk points at in the city (the UI brief): the refused building
 ## in a red dashed outline and the one that would help in a dotted white one with a short
-## slip, and for every inspector out a red tag over his head, his way in red dots, and
-## his destination outlined with a brass tack on its roof (red push pins are Reps only).
+## slip, and for every inspector out a red tag over his head and a brass tack on the roof
+## he is after (red push pins are Reps only; his way there is InspectorTrails).
 ## One Control draws them all over the city and under the paper, and draws again only
 ## while something moves.
 
@@ -53,9 +53,7 @@ func _draw() -> void:
 	_seen = camera.global_transform
 	_blank = inspectors.out.is_empty() and _refused == null
 	for inspector in inspectors.out:
-		_draw_route(inspector)
 		if is_instance_valid(inspector.building):
-			_outline(inspector.building, S.red, S.mark_dash)
 			_draw_tack(inspector.building)
 	if is_instance_valid(_refused):
 		_outline(_refused, S.red, S.mark_dash)
@@ -78,6 +76,17 @@ func _outline(building: Node3D, color: Color, dash: float) -> void:
 		draw_dashed_line(hull[i], hull[i + 1], color, S.mark_width, dash)
 
 
+## Where the outline of `building` lies on screen; empty when it can't be seen.
+func bounds_of(building: Node3D) -> Rect2:
+	var hull := _silhouette(building)
+	if hull.is_empty():
+		return Rect2()
+	var box := Rect2(hull[0], Vector2.ZERO)
+	for p in hull:
+		box = box.expand(p)
+	return box
+
+
 ## The outline of `building`'s box on screen, a little off its walls; the first point
 ## again at the end. Empty when part of it is behind the camera.
 func _silhouette(building: Node3D) -> PackedVector2Array:
@@ -98,21 +107,6 @@ func _silhouette(building: Node3D) -> PackedVector2Array:
 	var out: PackedVector2Array = grown[0]
 	out.append(out[0])
 	return out
-
-
-## Dots along the streets from the door back to the inspector, so they stand still while
-## he walks over them.
-func _draw_route(inspector: Inspector) -> void:
-	var way := inspector.route_left()
-	if way.is_empty():
-		return
-	var from := way[-1]
-	for i in range(way.size() - 2, -2, -1):
-		var to := way[i] if i >= 0 else inspector.global_position
-		if not camera.is_position_behind(from) and not camera.is_position_behind(to):
-			draw_dashed_line(camera.unproject_position(from), camera.unproject_position(to), S.red,
-					S.route_dot, S.route_dot * 1.4)
-		from = to
 
 
 func _draw_tack(building: Node3D) -> void:

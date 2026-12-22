@@ -29,6 +29,16 @@ func design_of(kind: RoomKind, level: int) -> RoomDesign:
 	return design if design else RoomDesign.new(kind.id, level)
 
 
+## The furniture the game shows in `kind`: its design, or while nobody has made one, a
+## simple draft that ships with the game.
+func furnished(kind: RoomKind) -> RoomDesign:
+	var design := design_of(kind, 1)
+	if not design.items.is_empty():
+		return design
+	var d: Variant = _read_json(settings.draft_folder + file_name(kind.id, 1))
+	return RoomDesign.from_dict(d, settings) if d is Dictionary else design
+
+
 func keep(design: RoomDesign, kind: RoomKind) -> void:
 	_all[design.key()] = design.to_dict(kind, settings)
 	var f := FileAccess.open(settings.store_path, FileAccess.WRITE)
