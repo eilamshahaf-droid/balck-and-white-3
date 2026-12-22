@@ -47,3 +47,7 @@ extends Resource
 @export var wash_color := Color(1.0, 0.93, 0.82)     # a soft wash over the whole picture, like The Sims
 @export_range(0.0, 0.5) var wash := 0.1
 
+@export_group("Paused")
+@export_range(0.0, 1.0) var drained_saturation := 0.45   # what is left of the colour
+@export_range(0.0, 1.0) var drained_light := 0.85        # and of the light
+

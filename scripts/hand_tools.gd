@@ -96,6 +96,13 @@ func _notification(what: int) -> void:
 ## While a wheel is open it owns the mouse buttons, so the hand never sees the
 ## release that picks a slice.
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel") and (_mode != Mode.NONE or charged != &""):
+		if _mode != Mode.NONE:
+			_close()
+		else:
+			_charge(&"")
+		get_viewport().set_input_as_handled()
+		return
 	if _mode == Mode.NONE or not event is InputEventMouseButton:
 		return
 	if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:

@@ -11,6 +11,9 @@ extends Node
 signal changed(index: int)
 ## `kind` was fitted into building `index` (after it was paid for).
 signal placed(index: int, kind: RoomKind)
+## `kind` was fitted into building `index`, `fresh` of it (0 to 1) over places no room
+## has stood on before: only there does a home bring people of its own.
+signal settled(index: int, kind: RoomKind, fresh: float)
 ## A room of building `index` closed for want of upkeep, or opened again.
 signal room_closed(index: int, kind: RoomKind)
 signal room_reopened(index: int, kind: RoomKind)
@@ -37,6 +40,7 @@ const F: FollowersSettings = preload("res://data/followers.tres")
 @export var faith: Faith
 @export var decrees: Decrees
 @export var population: Population
+@export var followers: Followers
 
 # Loaded at run time: its typed array holds custom resources.
 var settings: RoomSettings = load("res://data/rooms.tres")
@@ -44,6 +48,7 @@ var settings: RoomSettings = load("res://data/rooms.tres")
 var _layouts := {}   # building index -> BuildingLayout
 var _totals := {}    # building index -> Totals
 var _timer := 0.0
+var _taken_any := false   # a building other than the base has been taken
 
 
 func _ready() -> void:
@@ -232,6 +237,7 @@ func place(index: int, kind: RoomKind, origin: Vector2i) -> bool:
 	piece.paid_paperwork = paperwork
 	_count(index)
 	placed.emit(index, kind)
+	settled.emit(index, kind, layout_of(index).settle(piece))
 	return true
 
 
@@ -242,21 +248,25 @@ func place_anywhere(index: int, kind: RoomKind) -> bool:
 	return spot.x >= 0 and place(index, kind, spot)
 
 
-## Is `kind` paid back in full when it is taken out of building `index`: in the Office,
-## so the first plan can be corrected. Not a room with upkeep, which the player would
-## otherwise take out and put back to dodge it.
-func refunds_in_full(index: int, kind: RoomKind) -> bool:
-	return index == districts.headquarters and kind.upkeep <= 0.0
+## Is a room taken out of building `index` paid back in full: in the Office until the first
+## building is taken, so the first plan can be corrected.
+func refunds_in_full(index: int) -> bool:
+	return index == districts.headquarters and not _taken_any
 
 
-## The money that comes back when `piece` is taken out of building `index`: what was paid
-## for that very room, so prices rising since never make a profit.
+## The money that comes back when `piece` is taken out of building `index`: from what was
+## paid for that very room, so prices rising since never make a profit, and never past
+## what the vaults will hold (what is owed on a loan goes there first).
 func money_back(index: int, piece: BuildingLayout.Piece) -> float:
-	return piece.paid * (1.0 if refunds_in_full(index, piece.kind) else settings.refund_share)
+	var space := followers.money_cap() - _held(piece, piece.kind.money_cap) - treasury.money + treasury.owed
+	return clampf(piece.paid * (1.0 if refunds_in_full(index) else settings.refund_share), 0.0, maxf(space, 0.0))
 
 
 func paperwork_back(index: int, piece: BuildingLayout.Piece) -> float:
-	return piece.paid_paperwork if refunds_in_full(index, piece.kind) else 0.0
+	if not refunds_in_full(index):
+		return 0.0
+	var space := followers.paperwork_cap() - _held(piece, piece.kind.paperwork_cap) - faith.belief_pool
+	return clampf(piece.paid_paperwork, 0.0, maxf(space, 0.0))
 
 
 ## Is there a place in building `index` where `kind` would fit now.
@@ -270,9 +280,11 @@ func remove(index: int, cell: Vector2i) -> bool:
 	var piece := layout.piece_at(cell)
 	if piece == null or why_not_remove(index, cell) != "":
 		return false
+	var money := money_back(index, piece)
+	var paperwork := paperwork_back(index, piece)
 	layout.pieces.erase(piece)
-	treasury.add_money(money_back(index, piece))
-	faith.give(paperwork_back(index, piece))
+	treasury.add_money(money)
+	faith.give(paperwork)
 	_count(index)
 	return true
 
@@ -299,6 +311,11 @@ func plain_room(index: int) -> int:
 	var layout := BuildingLayout.new()
 	_measure(layout, index)
 	return layout.free_cells() * settings.followers_per_cell
+
+
+## What an open room keeps of the stores, gone with it; a closed one keeps nothing.
+func _held(piece: BuildingLayout.Piece, cap: float) -> float:
+	return cap if piece.open else 0.0
 
 
 func _free(index: int, kind: RoomKind, origin: Vector2i) -> bool:
@@ -376,6 +393,7 @@ func _count(index: int) -> void:
 
 ## A building that is lost loses its rooms.
 func _on_building_changed(index: int, yours: bool) -> void:
+	_taken_any = _taken_any or (yours and index != districts.headquarters)
 	if not yours and _layouts.has(index):
 		_layouts.erase(index)
 		_totals.erase(index)

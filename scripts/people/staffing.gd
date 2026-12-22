@@ -42,7 +42,7 @@ func unassign(r: Resident) -> void:
 func train(r: Resident, rank: Resident.Rank, building: Node3D) -> void:
 	post(r, Resident.Job.TRAIN, building)
 	r.training_for = rank
-	r.training_left = U.missionary_time if rank == Resident.Rank.MISSIONARY else U.agent_time
+	r.training_left = U.time_of(rank)
 
 
 ## Count down `r`'s training by `dt`; when it is done they take the new rank.

@@ -63,8 +63,8 @@ extends Resource
 @export var light_at := 0.75
 @export var light_step := 0.04               # seconds between one window and the next
 @export var light_all_within := 0.6          # but every window within this
-@export var light_hold := 4.0                # seconds lit, then they fade
-@export var light_fade := 1.5
+@export var light_hold := 10.0               # seconds lit; then they settle to the
+@export var light_fade := 40.0               # building's own, too slowly to notice
 
 
 ## The roof's place at `t` seconds (see pose_roof).

@@ -151,18 +151,15 @@ extends Resource
 @export var core_color := Color(0.62, 0.3, 0.85)           # beacon on each district's core building
 @export var core_beacon := Vector3(1.2, 7.0, 1.2)          # its size, above the roof
 @export var tooltip_interval := 0.1                        # seconds between looks under the cursor
-@export var roof_color := Color(1.0, 0.7, 0.0)              # the plate on a building of yours
-@export var border_color := Color(1.0, 1.0, 1.0, 0.85)
-@export var controlled_border_color := Color(1.0, 0.7, 0.0, 1.0)
-@export var border_width := 0.6
-## The takeover bar over a building: least width, thickness and depth (metres), the
-## widest it gets, how far above the roof, and its colours (filling, and full: it wants you).
-@export var meter_bar := Vector3(6.0, 1.0, 2.4)
-@export var meter_bar_max := 12.0
-@export var meter_bar_lift := 3.0
-@export var meter_back_color := Color(0.1, 0.1, 0.14)
-@export var meter_fill_color := Color(1.0, 0.75, 0.15)
-@export var meter_ready_color := Color(0.35, 0.9, 0.4)
+## Gold leaf on a building of yours: its edge (metres wide), and how solid the sheet is.
+@export var roof_color := Color("e0ad3c")
+@export var roof_edge := 0.7
+@export_range(0.0, 1.0) var roof_sheet_alpha := 0.45
+## The tape on the ground round a block you have a building in; dashed until it is complete.
+@export var controlled_border_color := Color("e0ad3c")
+@export var border_width := 0.7
+@export var dash_length := 2.6
+@export var dash_gap := 1.5
 @export var unit_ring_margin := 1.5             # how far a unit's ring stands out from its walls
 
 

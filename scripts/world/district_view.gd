@@ -1,26 +1,25 @@
 class_name DistrictView
 extends Node3D
-## Shows who holds what: a gold plate on the roof of every building of yours, and a
-## ring on the ground round each block that warms toward gold as more of the block is
-## yours and is solid gold once it is complete (the block bonus), and a bar over every
-## building whose takeover meter is moving: how far along it is, green once it wants you.
-## All MultiMeshes, so hundreds of roofs cost one draw call. The takeover marks (skull,
-## dollar, sky sign) are campaign_marks.gd.
+## Shows who holds what: a sheet of gold leaf on the roof of every building of yours, and
+## gold tape on the ground round a block you have a building in, dashed until the whole
+## block is yours (the block bonus) and solid from then on. All MultiMeshes, so hundreds of
+## roofs cost one draw call. How a takeover goes is TakeoverBars' strip.
 
 const S: DistrictSettings = preload("res://data/districts.tres")
 const ROOF_LIFT := 1.4      # above the roof modules (Kenney roofs stand about a metre proud of the box)
 const ROOF_INSET := 0.8     # plate size as a share of the roof
 const BORDER_LIFT := 0.08   # just above the asphalt
 const NOTE_LIFT := 14.0     # the "block complete" note floats this far up
-const PARTLY := 0.7         # how far toward gold a nearly complete block's ring goes
+const EDGES := 4
 
 var _roofs := MultiMesh.new()
 var _borders := MultiMesh.new()
 var _cores := MultiMesh.new()
-var _bar_backs := MultiMesh.new()
-var _bar_fills := MultiMesh.new()
 var _hidden := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
-var _first_strip := PackedInt32Array()    # per block: its first ring strip (one more at the end)
+var _first_dash := PackedInt32Array()     # per block: its first dash (one more at the end)
+var _dash_middle := PackedVector3Array()
+var _dash_turn := PackedFloat32Array()    # each dash's angle round the vertical
+var _dash_room := PackedFloat32Array()    # and the length it fills with its gap
 
 @onready var districts: Districts = get_node("../Districts")
 
@@ -29,66 +28,41 @@ func _ready() -> void:
 	districts.layout_ready.connect(_build)
 	districts.building_changed.connect(_on_building_changed)
 	districts.block_changed.connect(_on_block_changed)
-	districts.meter_changed.connect(_on_meter_changed)
 	districts.district_controlled.connect(_on_district_controlled)
 	districts.core_changed.connect(_place_core)
 	(get_node("../Decrees") as Decrees).roof_moved.connect(_on_roof_moved)
 
 
 func _build() -> void:
-	var plate := BoxMesh.new()
-	plate.size = Vector3(1.0, 0.25, 1.0)
-	plate.material = _unshaded(S.roof_color, false)
+	var leaf := BoxMesh.new()
+	leaf.size = Vector3(1.0, 0.12, 1.0)
+	leaf.material = _unshaded(Color.WHITE, true)
 	_roofs.transform_format = MultiMesh.TRANSFORM_3D
-	_roofs.mesh = plate
-	_roofs.instance_count = districts.buildings.size()
-	for i in _roofs.instance_count:
-		_roofs.set_instance_transform(i, _hidden)
+	_roofs.use_colors = true
+	_roofs.mesh = leaf
+	# A see-through sheet and the four edges round it for every building.
+	_roofs.instance_count = districts.buildings.size() * (EDGES + 1)
+	for k in _roofs.instance_count:
+		_roofs.set_instance_transform(k, _hidden)
+		_roofs.set_instance_color(k, S.roof_color if k % (EDGES + 1) > 0
+				else Color(S.roof_color, S.roof_sheet_alpha))
 	_add_instance(_roofs)
 
 	var strip := BoxMesh.new()
 	strip.size = Vector3(1.0, 0.05, 1.0)
-	strip.material = _unshaded(Color.WHITE, true)
+	strip.material = _unshaded(S.controlled_border_color, false)
 	_borders.transform_format = MultiMesh.TRANSFORM_3D
-	_borders.use_colors = true
 	_borders.mesh = strip
-	var edges := PackedVector2Array()   # two points per strip, block after block
-	var strips := 0
-	_first_strip = PackedInt32Array([0])
+	_first_dash = PackedInt32Array([0])
 	for block in districts.block_count():
 		for ring in _rings(block):
 			for k in ring.size():
-				edges.append(ring[k])
-				edges.append(ring[(k + 1) % ring.size()])
-				strips += 1
-		_first_strip.append(strips)
-	_borders.instance_count = _first_strip[-1]
-	for k in _borders.instance_count:
-		var a := edges[k * 2]
-		var b := edges[k * 2 + 1]
-		var mid := (a + b) / 2.0
-		var turn := Basis(Vector3.UP, -(b - a).angle()) \
-				* Basis.from_scale(Vector3(a.distance_to(b), 1.0, S.border_width))
-		_borders.set_instance_transform(k, Transform3D(turn, Vector3(mid.x, BORDER_LIFT, mid.y)))
+				_lay_dashes(ring[k], ring[(k + 1) % ring.size()])
+		_first_dash.append(_dash_middle.size())
+	_borders.instance_count = _dash_middle.size()
 	for block in districts.block_count():
-		_colour_block(block)
+		_tape_block(block)
 	_add_instance(_borders)
-
-	var slab := BoxMesh.new()
-	slab.size = Vector3.ONE
-	# Opaque: two see-through slabs one over the other would be drawn in either order.
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.vertex_color_use_as_albedo = true
-	slab.material = paint
-	for bars: MultiMesh in [_bar_backs, _bar_fills]:
-		bars.transform_format = MultiMesh.TRANSFORM_3D
-		bars.use_colors = true
-		bars.mesh = slab
-		bars.instance_count = districts.buildings.size()
-		for i in bars.instance_count:
-			bars.set_instance_transform(i, _hidden)
-		_add_instance(bars)
 
 	var beacon := BoxMesh.new()
 	beacon.size = Vector3.ONE
@@ -115,53 +89,41 @@ func _place_core(d: int) -> void:
 	_cores.set_instance_color(d, S.roof_color if districts.is_yours(core) else S.core_color)
 
 
-## The bar over building `index`: a dark slab the width of the building with a fill
-## growing from its left end; hidden at nothing and once the building is yours.
-func _on_meter_changed(index: int, value: float) -> void:
-	var b: Node3D = districts.buildings[index]
-	if b == null or value <= 0.0 or districts.is_yours(index):
-		_bar_backs.set_instance_transform(index, _hidden)
-		_bar_fills.set_instance_transform(index, _hidden)
-		return
-	var size := BuildingBox.size_of(b)
-	var width := clampf(size.x, S.meter_bar.x, S.meter_bar_max)
-	var turn := b.global_basis.orthonormalized()
-	var top := b.global_position + Vector3.UP * (size.y / 2.0 + ROOF_LIFT + S.meter_bar_lift)
-	_bar_backs.set_instance_transform(index, Transform3D(
-			turn * Basis.from_scale(Vector3(width, S.meter_bar.y, S.meter_bar.z)), top))
-	_bar_backs.set_instance_color(index, S.meter_back_color)
-	var filled := width * value
-	var at := top + turn * Vector3((filled - width) / 2.0, S.meter_bar.y * 0.6, 0.0)
-	_bar_fills.set_instance_transform(index, Transform3D(
-			turn * Basis.from_scale(Vector3(filled, S.meter_bar.y, S.meter_bar.z * 0.7)), at))
-	_bar_fills.set_instance_color(index,
-			S.meter_ready_color if value >= 1.0 else S.meter_fill_color)
-
-
 func _on_building_changed(index: int, yours: bool) -> void:
-	_on_meter_changed(index, districts.meter_of(index))
 	for d in districts.district_count():
 		if districts.core_of(d) == index:
 			_place_core(d)
-	_colour_block(districts.block_of(index))
+	_tape_block(districts.block_of(index))
 	var b: Node3D = districts.buildings[index]
 	if not yours or b == null:
-		_roofs.set_instance_transform(index, _hidden)
+		for k in EDGES + 1:
+			_roofs.set_instance_transform(index * (EDGES + 1) + k, _hidden)
 		return
 	_place_plate(index)
 
 
-## The gold plate on building `index`, `drop` metres under the roof it will have.
+## The gold leaf on building `index`, `drop` metres under the roof it will have.
 func _place_plate(index: int, drop := 0.0) -> void:
 	var b := districts.buildings[index]
-	var size := BuildingBox.size_of(b)  # live: decrees add floors
-	var top := b.global_position + Vector3.UP * (size.y / 2.0 + ROOF_LIFT - drop)
-	var turn := b.global_basis.orthonormalized() * Basis.from_scale(Vector3(size.x, 1.0, size.z) * ROOF_INSET)
-	_roofs.set_instance_transform(index, Transform3D(turn, top))
+	var size := BuildingBox.size_of(b) * ROOF_INSET  # live: decrees add floors
+	var top := b.global_position + Vector3.UP * (size.y / ROOF_INSET / 2.0 + ROOF_LIFT - drop)
+	var turn := b.global_basis.orthonormalized()
+	var first := index * (EDGES + 1)
+	_roofs.set_instance_transform(first, Transform3D(
+			turn * Basis.from_scale(Vector3(size.x, 1.0, size.z)), top))
+	var wide := S.roof_edge
+	for k in EDGES:
+		var side := 1.0 if k % 2 == 0 else -1.0
+		var along_x := k < 2
+		var at := Vector3(0.0, 0.05, side * (size.z - wide) / 2.0) if along_x \
+				else Vector3(side * (size.x - wide) / 2.0, 0.05, 0.0)
+		var stretch := Vector3(size.x, 1.0, wide) if along_x else Vector3(wide, 1.0, size.z - wide * 2.0)
+		_roofs.set_instance_transform(first + 1 + k, Transform3D(turn * Basis.from_scale(stretch),
+				top + turn * at))
 
 
 func _on_block_changed(block: int, complete: bool) -> void:
-	_colour_block(block)
+	_tape_block(block)
 	if not complete:
 		return
 	var middle := Vector3.ZERO
@@ -169,7 +131,7 @@ func _on_block_changed(block: int, complete: bool) -> void:
 	for i in members:
 		if districts.buildings[i]:
 			middle += districts.buildings[i].global_position / districts.block_size(block)
-	FloatingNote.pop(self, middle + Vector3.UP * NOTE_LIFT, S.block_note, S.controlled_border_color)
+	FloatingNote.pop(self, middle + Vector3.UP * NOTE_LIFT, S.block_note, FloatingNote.Look.GAIN)
 
 
 ## The plate lies on the roof while new floors push it up.
@@ -181,7 +143,7 @@ func _on_roof_moved(building: Node3D, drop: float) -> void:
 
 func _on_district_controlled(_d: int) -> void:
 	for block in districts.block_count():
-		_colour_block(block)
+		_tape_block(block)
 
 
 ## The ground round `block`: the outline of its buildings' walls grown by the margin and
@@ -213,15 +175,28 @@ func _rings(block: int) -> Array[PackedVector2Array]:
 	return merged
 
 
-## A block's ring: white, warming toward gold with the share of it that is yours, and
-## solid gold once it is complete or its district is yours.
-func _colour_block(block: int) -> void:
-	var held := float(districts.block_held(block)) / maxi(districts.block_size(block), 1)
-	var color := S.border_color.lerp(S.controlled_border_color, held * PARTLY)
-	if districts.is_block_complete(block) or districts.is_controlled(_district_of_block(block)):
-		color = S.controlled_border_color
-	for k in range(_first_strip[block], _first_strip[block + 1]):
-		_borders.set_instance_color(k, color)
+## Room for the dashes along one side of a ring, from `a` to `b`.
+func _lay_dashes(a: Vector2, b: Vector2) -> void:
+	var count := maxi(roundi(a.distance_to(b) / (S.dash_length + S.dash_gap)), 1)
+	for k in count:
+		var mid := a.lerp(b, (k + 0.5) / count)
+		_dash_middle.append(Vector3(mid.x, BORDER_LIFT, mid.y))
+		_dash_turn.append(-(b - a).angle())
+		_dash_room.append(a.distance_to(b) / count)
+
+
+## The tape round `block`: none while nothing in it is yours, dashes from the first
+## building, and one solid line once it is complete or its district is yours.
+func _tape_block(block: int) -> void:
+	var solid := districts.is_block_complete(block) or districts.is_controlled(_district_of_block(block))
+	var held := solid or districts.block_held(block) > 0
+	for k in range(_first_dash[block], _first_dash[block + 1]):
+		if not held:
+			_borders.set_instance_transform(k, _hidden)
+			continue
+		var length := _dash_room[k] if solid else maxf(_dash_room[k] - S.dash_gap, S.dash_gap)
+		_borders.set_instance_transform(k, Transform3D(Basis(Vector3.UP, _dash_turn[k])
+				* Basis.from_scale(Vector3(length, 1.0, S.border_width)), _dash_middle[k]))
 
 
 func _district_of_block(block: int) -> int:

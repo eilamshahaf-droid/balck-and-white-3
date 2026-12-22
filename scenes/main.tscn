@@ -27,7 +27,6 @@
 [ext_resource type="Script" path="res://scripts/props/core_markers.gd" id="23_core_markers"]
 [ext_resource type="Script" path="res://scripts/world/treasury.gd" id="18_treasury"]
 [ext_resource type="Script" path="res://scripts/world/campaigns.gd" id="19_campaigns"]
-[ext_resource type="Script" path="res://scripts/world/campaign_marks.gd" id="20_marks"]
 [ext_resource type="Script" path="res://scripts/world/building_tooltip.gd" id="22_tooltip"]
 [ext_resource type="Script" path="res://scripts/conversion_notes.gd" id="40_notes"]
 [ext_resource type="Script" path="res://scripts/priest_marker.gd" id="41_priest"]
@@ -44,13 +43,16 @@
 [ext_resource type="Script" path="res://scripts/props/breach_marks.gd" id="77_breach_marks"]
 [ext_resource type="Script" path="res://scripts/world/impression.gd" id="80_impression"]
 [ext_resource type="Script" path="res://scripts/world/stage_screens.gd" id="66_stage"]
-[ext_resource type="Script" path="res://scripts/props/training_marks.gd" id="81_training_marks"]
 [ext_resource type="Script" path="res://scripts/people/unit_upkeep.gd" id="82_unit_upkeep"]
 [ext_resource type="Script" path="res://scripts/sound_cues.gd" id="83_sound_cues"]
 [ext_resource type="Script" path="res://scripts/ui/refusal_note.gd" id="91_refusal"]
 [ext_resource type="Script" path="res://scripts/ui/audit_forms.gd" id="91_forms"]
 [ext_resource type="Script" path="res://scripts/ui/world_marks.gd" id="91_marks"]
 [ext_resource type="Script" path="res://scripts/inspection/inspector_trails.gd" id="91_trails"]
+[ext_resource type="Script" path="res://scripts/ui/takeover_bars.gd" id="92_bars"]
+[ext_resource type="Script" path="res://scripts/ui/training_ticket.gd" id="92_ticket"]
+[ext_resource type="Script" path="res://scripts/ui/people_marks.gd" id="92_people"]
+[ext_resource type="Script" path="res://scripts/ui/game_menu.gd" id="93_menu"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_city")
@@ -60,6 +62,12 @@ script = ExtResource("2_cam")
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
 far = 3000.0
+
+[node name="GameMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("pause", "screens")]
+layer = 20
+script = ExtResource("93_menu")
+pause = NodePath("../Pause")
+screens = NodePath("../StageScreens")
 
 [node name="CityProps" type="Node3D" parent="." node_paths=PackedStringArray("city", "decrees", "districts")]
 script = ExtResource("18_city_props")
@@ -123,7 +131,7 @@ breaches = NodePath("../Breaches")
 script = ExtResource("41_priest")
 population = NodePath("../Population")
 
-[node name="ConversionNotes" type="Node3D" parent="." node_paths=PackedStringArray("population", "inspectors", "rooms", "breaches", "districts")]
+[node name="ConversionNotes" type="Node" parent="." node_paths=PackedStringArray("population", "inspectors", "rooms", "breaches", "districts")]
 script = ExtResource("40_notes")
 population = NodePath("../Population")
 inspectors = NodePath("../Inspectors")
@@ -168,8 +176,9 @@ script = ExtResource("18_treasury")
 faith = NodePath("../Faith")
 followers = NodePath("../Followers")
 
-[node name="Rooms" type="Node" parent="." node_paths=PackedStringArray("districts", "treasury", "faith", "decrees", "population")]
+[node name="Rooms" type="Node" parent="." node_paths=PackedStringArray("districts", "treasury", "faith", "decrees", "population", "followers")]
 script = ExtResource("73_rooms")
+followers = NodePath("../Followers")
 districts = NodePath("../Districts")
 treasury = NodePath("../Treasury")
 faith = NodePath("../Faith")
@@ -201,11 +210,6 @@ script = ExtResource("80_impression")
 districts = NodePath("../Districts")
 rooms = NodePath("../Rooms")
 
-[node name="CampaignMarks" type="Node3D" parent="." node_paths=PackedStringArray("campaigns", "districts")]
-script = ExtResource("20_marks")
-campaigns = NodePath("../Campaigns")
-districts = NodePath("../Districts")
-
 [node name="StageScreens" type="CanvasLayer" parent="."]
 layer = 6
 script = ExtResource("66_stage")
@@ -230,6 +234,31 @@ grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("90_ui_theme")
 script = ExtResource("90_desk")
+
+[node name="People" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("population", "camera")]
+script = ExtResource("92_people")
+population = NodePath("../../../Population")
+camera = NodePath("../../../CameraRig/Camera3D")
+
+[node name="Bars" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "campaigns", "hand", "camera")]
+script = ExtResource("92_bars")
+districts = NodePath("../../../Districts")
+campaigns = NodePath("../../../Campaigns")
+hand = NodePath("../../../GodHand")
+camera = NodePath("../../../CameraRig/Camera3D")
+
+[node name="Ticket" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("population", "districts", "camera")]
+script = ExtResource("92_ticket")
+population = NodePath("../../../Population")
+districts = NodePath("../../../Districts")
+camera = NodePath("../../../CameraRig/Camera3D")
+
+[node name="Notes" type="Control" parent="HUD/Desk" groups=["city_notes"]]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
 [node name="Marks" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("inspectors", "districts", "camera")]
 script = ExtResource("91_marks")
@@ -274,7 +303,7 @@ Click: tap / knock on a wall    Double-click: fly there    Middle-drag: orbit   
 Hold LEFT still on the ground: miracle wheel (pick one, then click to cast it)    On a building of yours: rooms, floors, sellers, and at the Office training, loan, bury the file    On a building next to yours: Send a Rep
 Lift a Rep and set them down at a door to take that building; keep the hand over a building at work and it goes faster
 Inspectors (red !) walk from key buildings to your Reps and want paperwork: lift one and set him down far away to buy time
-Space: pause (the hand, the wheels and the room editor still work)
+Space: pause (the hand, the tags and the room editor still work) · Esc: menu
 Key buildings (red sign): train a Fixer at the Office and send him there; when he has opened one, send a Rep"
 
 [node name="District" type="Label" parent="HUD/Desk" node_paths=PackedStringArray("districts", "followers", "rig")]
@@ -339,11 +368,6 @@ faith = NodePath("../Faith")
 hand = NodePath("../GodHand")
 treasury = NodePath("../Treasury")
 rooms = NodePath("../Rooms")
-
-[node name="TrainingMarks" type="Node3D" parent="." node_paths=PackedStringArray("population", "districts")]
-script = ExtResource("81_training_marks")
-population = NodePath("../Population")
-districts = NodePath("../Districts")
 
 [node name="BreachMarks" type="Node3D" parent="." node_paths=PackedStringArray("breaches", "districts")]
 script = ExtResource("77_breach_marks")

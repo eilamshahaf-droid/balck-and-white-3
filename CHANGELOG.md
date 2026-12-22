@@ -3,6 +3,21 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Pre-Alpha 0.39.0 (2026-12-22): back in five minutes
+The first four of the UI designer's remaining screens.
+- **Loading is a City Hall card**: "Processing...", twelve boxes and a word from the Secretary. A box is ticked when a part of the city really is loaded.
+- **Everything written in the city is on paper now.** A building being taken has a strip of tape on a string to its own roof: how far along, and a red push pin for every Rep at the door. Under your hand it is edged in yellow and says "twice as fast"; when work is held up it says why. Training is a ticket over the Office. A Rep in the street has a push pin over the head, the Fixer and the Secretary a scrap with their name. "+ Rep" and the other notes are scraps that rise and fade.
+- **Gold leaf** on the roofs of your buildings, and gold tape on the pavement round the block: dashed while the block is partly yours, one line once it is complete.
+- **Pause (Space)** hangs a small sign from the numbers strip, "BACK IN 5 MINUTES", and the city loses some of its colour. You can go on planning.
+- **Esc opens a menu**, "OUT TO LUNCH": back to work, settings, quit to the title. The city waits while it is up. Quitting asks once, because the game is not saved yet. Esc first closes whatever is open: the tags, the rooms, the controls card. It also puts away a miracle in the hand.
+- **The dollhouse, after the UI designer's review:** the places that can take the room in your hand are outlined and the rest dims; taking a room out shows what comes back and what each number becomes; the totals card is ruled like the others.
+- **The exposure dial** is a red ring that fills, and Form 27-B lines up under it. The windows of new floors stay lit for a while and dim slowly.
+- **Provisional, from the Designer, Eilam hasn't seen this.** It replaces the refund rule of 0.37.0: a room taken out of the Office pays back all it cost only until your first building is taken, then half its money like anywhere else. No refund goes past what the vaults and archives hold. A home brings its first people once in each place.
+- Try it: press Space, then Esc. Then set a Rep down at a building and keep the hand on it.
+
+## Art (2026-12-22): what the craft Slums weighs
+- `docs/ART.md`, "The craft miniature": a table of the Slums kit's triangles, draw calls, memory and download size, three new rules (modelled bricks in step with the wall, tinted corner stones, joints that fade far away), and where the level 1 rooms stand. No change in the game.
+
 ## Pre-Alpha 0.38.0 (2026-12-22): the front is off
 The last step (5 of 5) of the UI brief "the god's desk".
 - **The room editor is a dollhouse.** A double click on a building of yours takes its front off, on a green cutting mat: every room has its wallpaper, a plank floor and real furniture, the stairs climb through the house, and your followers stand in their homes as clothes pegs. An empty place is a furnished plain flat, not a hole.
