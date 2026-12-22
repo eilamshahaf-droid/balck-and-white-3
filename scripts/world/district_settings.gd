@@ -141,8 +141,18 @@ extends Resource
 @export var captured_title := "%s is yours!"
 ## One line from the Secretary's meeting minutes, by district (wraps around).
 @export var captured_minutes: PackedStringArray = [
-	"Minutes, item 1: the district is ours. Item 2: someone keeps eating the biscuits. Motion carried.",
+	"Item 1: the district is ours. Item 2: someone keeps eating the biscuits. Motion carried.",
 ]
+## What the certificate says and what its seal says, by the way it was won.
+@export var won_freedom := "This certifies that the district named above is now run by the Committee, by a real majority of its people."
+@export var won_freedom_seal := "FREEDOM"
+@export var won_control := "This certifies that the district named above is now run by the Committee, which holds the offices, the forms and the stamps."
+@export var won_control_seal := "CONTROL"
+@export var won_header := "CITY HALL · CERTIFICATE OF OCCUPANCY"
+@export var won_form := "FORM 9-Z · ISSUED UNDER PROTEST"
+@export var won_signature := "G."
+@export var won_signed := "On behalf of the applicant"
+@export var won_minutes := "MINUTES"
 @export var next_stage_note := "The next district opens in a later version."
 @export var keep_playing_label := "Keep playing"
 @export var captured_color := Color(1.0, 0.8, 0.25)
@@ -161,6 +171,7 @@ extends Resource
 @export var dash_length := 2.6
 @export var dash_gap := 1.5
 @export var unit_ring_margin := 1.5             # how far a unit's ring stands out from its walls
+@export var unit_ring_join := 9.0               # buildings within twice this share one ring
 
 
 # Accessors rather than indexing the arrays from a const preload: in the editor the

@@ -12,6 +12,8 @@ const TITLE := "res://scenes/title.tscn"
 
 @export var pause: Pause
 @export var screens: StageScreens
+## What hangs in the city, out of sight while the menu is up.
+@export var labels: Array[CanvasItem] = []
 
 var _desk := Control.new()
 var _front := Control.new()          # the sign and the first buttons
@@ -55,6 +57,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func open() -> void:
 	visible = true
 	pause.hold(true)
+	_show_labels(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_show_front()
 
@@ -63,7 +66,14 @@ func close() -> void:
 	_drop_settings()
 	visible = false
 	pause.hold(false)
+	_show_labels(true)
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+
+
+## By their alpha: some of them show and hide themselves.
+func _show_labels(on: bool) -> void:
+	for item in labels:
+		item.modulate.a = 1.0 if on else 0.0
 
 
 func _show_front() -> void:
@@ -81,6 +91,7 @@ func _ask() -> void:
 
 func _open_settings() -> void:
 	_front.hide()
+	_asking.hide()
 	_settings = Clipboard.new()
 	_desk.add_child(_settings)
 	var sheet := SettingsSheet.new(PlayerSettings.new(_settings.s.settings_path), false)

@@ -13,6 +13,7 @@ const SEGMENTS := 48
 var _timer := 0.0
 var _share := 0.0
 var _line := ""
+var _foreseen := -1.0   # what the exposure would become; below 0: nothing to foresee
 
 
 func _ready() -> void:
@@ -25,14 +26,25 @@ func _ready() -> void:
 	offset_bottom = S.dial_margin + S.dial_size
 
 
+## Show what the exposure would become under the dial, "18% → 21%"; below 0: nothing.
+func foresee(exposure: float) -> void:
+	var to := minf(exposure, 1.0)
+	if to != _foreseen:
+		_foreseen = to
+		queue_redraw()
+
+
 func _process(delta: float) -> void:
 	_timer -= delta
-	if _timer > 0.0:
+	var now := clampf(faith.exposure, 0.0, 1.0)
+	var turning := absf(now - _share) > S.dial_turn * delta and absf(now - _share) > 0.005
+	if _timer > 0.0 and not turning:
 		return
 	_timer = S.refresh
-	var share := clampf(faith.exposure, 0.0, 1.0)
+	# A jump turns the ring, forward or back.
+	var share := move_toward(_share, now, S.dial_turn * delta) if turning else now
 	var line := "ON HIS WAY" if not inspectors.out.is_empty() \
-			else "VISIT IN %d:%02d" % [floori(inspectors.next_in / 60.0), ceili(inspectors.next_in) % 60]
+			else "VISIT %d:%02d" % [floori(inspectors.next_in / 60.0), ceili(inspectors.next_in) % 60]
 	if not is_equal_approx(share, _share) or line != _line:
 		_share = share
 		_line = line
@@ -51,6 +63,20 @@ func _draw() -> void:
 	_centred(&"Label", &"Caption", "EXPOSURE", half - 26.0, S.ink)
 	_centred(&"Number", &"Number", "%d%%" % roundi(_share * 100.0), half + 8.0, S.ink)
 	_centred(&"Label", &"Caption", _line, half + 32.0, S.red)
+	if _foreseen >= 0.0:
+		_draw_foreseen()
+
+
+## White on red when it rises, on green when it falls; beside the dial while a form hangs
+## under it.
+func _draw_foreseen() -> void:
+	var text := "%d%% → %d%%" % [roundi(faith.exposure * 100.0), roundi(_foreseen * 100.0)]
+	var font := get_theme_font(&"font", &"Number")
+	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 24.0
+	var at := Vector2(S.dial_size - wide, S.dial_size + 8.0) if inspectors.out.is_empty() \
+			else Vector2(-wide - 10.0, S.dial_size / 2.0 - 16.0)
+	draw_rect(Rect2(at, Vector2(wide, 32.0)), S.red if _foreseen > faith.exposure else S.good)
+	draw_string(font, at + Vector2(12.0, 24.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
 
 
 ## `text` centred across the dial with its baseline at `y`, in the font of the theme's

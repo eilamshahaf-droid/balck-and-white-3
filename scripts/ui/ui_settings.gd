@@ -23,8 +23,6 @@ extends Resource
 ## How much the paper dims while the game is paused (1 = not at all).
 @export var pause_dim := 0.8
 @export var version_alpha := 0.5
-## The district card, bottom right, wraps its lines at this width.
-@export var district_width := 380.0
 
 @export_group("Tape strip")
 @export var strip_position := Vector2(14, 8)
@@ -73,8 +71,7 @@ extends Resource
 @export var tag_slots := {
 	&"rooms": 0, &"floors": 1, &"shop": 2, &"train_rep": 3, &"train_fixer": 4,
 	&"loan": 5, &"bury": 6,
-	&"send": 0, &"fixer": 1, &"fixer_act_0": 2, &"fixer_act_1": 3, &"fixer_act_2": 4,
-	&"fixer_act_3": 5,
+	&"send": 0, &"fixer": 1,
 	&"seller_more": 0, &"seller_less": 1,
 	&"water": 0, &"money": 1, &"party": 2, &"frogs": 3,
 }
@@ -84,8 +81,10 @@ extends Resource
 @export var cuff_lift := 1.6
 ## Where the tag hangs from the cuff (pixels across and down).
 @export var cuff_string := Vector2(46, 10)
+@export var cuff_height := 78.0
 ## Pixels from the tag's end to its punched hole.
-@export var cuff_hole_inset := 22.0
+@export var cuff_hole_inset := 32.0
+@export var cuff_eyelet := 10.0
 
 @export_group("Refusal note")
 @export var note_paper := Color("f3e6c8")
@@ -110,6 +109,86 @@ extends Resource
 @export var note_helper := "a %s here"
 @export var note_helper_gain := "+%d impression"
 
+@export_group("Papers")
+@export var card := Color("f1dfb6")
+@export var manila := Color("e3c27e")
+@export var pink := Color("f4c9c4")
+@export var gold := Color("e0ad3c")
+@export var ticket_paper := Color("f3e7c4")
+
+@export_group("Fixer's cards")
+@export var fixer_width := 320.0
+@export var fixer_height := 106.0
+## Between two cards, and from the building to the column.
+@export var fixer_gap := 18.0
+@export var fixer_clear := 60.0
+## The pink card over the key building he is at: its size, how much longer it is with a
+## joke, how far over the building, and how high on the screen it may go.
+@export var case_width := 330.0
+@export var case_height := 116.0
+@export var case_joke := 76.0
+@export var case_gap := 14.0
+@export var case_top := 70.0
+
+@export_group("Office cards")
+@export var card_dim := Color(0.06, 0.04, 0.02, 0.45)
+@export var card_side := 170.0
+@export var card_lift := 30.0
+@export var card_no := "Not now"
+## Seconds to sign (or to slide the report in), and for the paper to go.
+@export var card_sign_seconds := 0.3
+@export var card_go_seconds := 0.45
+@export var loan_size := Vector2(560, 430)
+@export var loan_header := "CITY PAWN & LOAN · I.O.U."
+@export var loan_title := "$%d now"
+@export var loan_words := "You owe [b]$%d[/b], paid back from [b]%d%% of your takings[/b].\nSigning costs [b]%d paperwork[/b]. One loan at a time."
+@export var loan_sign_here := "Sign here"
+@export var loan_signature := "G."
+@export var loan_stub := "No. 0001 · KEEP THIS"
+@export var loan_yes := "Sign for it"
+## What hangs under the money on the strip until it is paid.
+@export var loan_owed := "owe $%d"
+@export var bury_size := Vector2(580, 400)
+@export var bury_title := "Bury the File"
+@export var bury_report := "REPORT ON THE COMMITTEE"
+@export var bury_words := "It goes to the bottom of a very deep drawer.\n[b]Exposure %d%% → %d%%[/b] · costs [b]%d paperwork[/b]\nThe next time costs %d: deep drawers fill up."
+@export var bury_yes := "Bury it"
+
+@export_group("District file")
+@export var file_tab := Vector2(490, 46)
+@export var file_open_height := 344.0
+## From the right edge and from the bottom, clear of the hint tape.
+@export var file_margin := Vector2(40, 52)
+## Seconds the folder takes to come up.
+@export var file_seconds := 0.25
+@export var squared_paper := Color("f8f4e8")
+@export var squared_line := Color("cfe0cf")
+@export var seal_texture: Texture2D
+@export var file_keys := "Key buildings"
+@export var file_keys_held := "%d of %d yours"
+@export var file_people := "People with you"
+@export var file_control := "Control"
+@export var file_freedom := "Freedom"
+@export var file_needs := "%s needs %s"
+@export var file_won := "yours"
+@export var file_met := "done"
+
+@export_group("Certificate")
+## How far and how dark the city behind it goes.
+@export var won_blur := 5.0
+@export var won_dim := Color(0.06, 0.04, 0.02, 0.6)
+@export var won_edge := Color("8a6a2e")
+@export var won_paper := Color("fffaf0")
+@export var won_paper_edge := Color("efe4c9")
+## Seconds the certificate takes to land, and those until its seal, the minutes and the
+## button have followed it.
+@export var won_land_seconds := 0.45
+@export var won_step_seconds := 0.3
+## The paper dots out of the hole punch: how many, how big, and how long they fall.
+@export var won_dots := 60
+@export var won_dot_size := 6.0
+@export var won_dot_seconds := 2.2
+
 @export_group("Signs")
 @export var kraft_texture: Texture2D
 @export var kraft_tint := Color(1.1, 1.09, 0.95)
@@ -128,6 +207,10 @@ extends Resource
 ## Seconds the colour takes to go, and the pixels the sign drops meanwhile.
 @export var pause_fade := 0.2
 @export var pause_drop := 24.0
+## Seconds the whole sign hangs before it pulls up, and the pixels that still show then.
+@export var pause_whole_seconds := 2.0
+@export var pause_peek := 40.0
+@export var pause_foot := "Paused. Space to go on."
 
 @export_group("Menu")
 @export var menu_dim := Color(0.1, 0.08, 0.06, 0.5)
@@ -208,6 +291,8 @@ extends Resource
 @export var dial_face := Color("f6f0e2")
 ## The exposure is a red ring this wide round the words.
 @export var dial_ring := 17.0
+## Share of the ring it turns in a second after a jump.
+@export var dial_turn := 0.5
 
 @export_group("Minutes slip")
 @export var peg_texture: Texture2D

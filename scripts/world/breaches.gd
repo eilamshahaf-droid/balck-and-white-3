@@ -2,8 +2,8 @@ class_name Breaches
 extends Node
 ## The Fixer at a key building (round C of the model). A key building can't be taken by
 ## a Rep until the Fixer has filled its bar. The hand sets him down at its door (or the
-## wheel sends him), and there the wheel offers that building's own actions
-## (data/fixer.tres): each costs paperwork, money and exposure, takes a while, and fills
+## wheel sends him), and there holding on the building opens its own actions
+## (FixerCards; data/fixer.tres): each costs paperwork, money and exposure, takes a while, and fills
 ## part of the bar. Quiet ones are small; loud ones are big and send an inspector to his
 ## door. Past a certain exposure he starts nothing. Opening is his talent: he goes to any
 ## key building, next to yours or not (taking it still needs a Rep next door). A full bar opens the building: a Rep
@@ -84,6 +84,11 @@ func action_progress() -> float:
 	return 1.0 - _left / settings.seconds(doing) if doing else 0.0
 
 
+## Seconds left of the action in hand, with nobody's hand on it.
+func seconds_left() -> float:
+	return maxf(_left, 0.0) if doing else 0.0
+
+
 ## The Fixer stands at `building`'s door, ready for orders.
 func is_at(building: Node3D) -> bool:
 	return target == building and is_instance_valid(fixer.body) and fixer.body.errand_arrived
@@ -106,6 +111,12 @@ func why_not(building: Node3D) -> String:
 	return ""
 
 
+## Past the exposure where he starts nothing, the words for it; "" below it.
+func lying_low() -> String:
+	return "exposure %d%%: lie low" % roundi(faith.exposure * 100.0) \
+			if faith.exposure >= settings.gate_exposure else ""
+
+
 ## Why the Fixer can't do `action` at `building` now; "" when he can.
 func why_not_act(building: Node3D, action: FixerAction) -> String:
 	if target != building:
@@ -114,23 +125,13 @@ func why_not_act(building: Node3D, action: FixerAction) -> String:
 		return "on the way"
 	if doing:
 		return "busy: %s" % doing.title
-	if faith.exposure >= settings.gate_exposure:
-		return "exposure %d%%: lie low" % roundi(faith.exposure * 100.0)
+	if lying_low() != "":
+		return lying_low()
 	if faith.belief_pool < settings.paperwork(action):
 		return "needs %d paperwork" % roundi(settings.paperwork(action))
 	if not treasury.can_afford(settings.money(action)):
 		return "needs $%d" % roundi(settings.money(action))
 	return ""
-
-
-## "20 paperwork, $20" for the wheel.
-func price_of(action: FixerAction) -> String:
-	return "%d paperwork, $%d" % [roundi(settings.paperwork(action)), roundi(settings.money(action))]
-
-
-## "opens 15%, loud" for the wheel.
-func gain_of(action: FixerAction) -> String:
-	return "opens %d%%%s" % [roundi(settings.progress(action) * 100.0), ", loud" if action.loud else ""]
 
 
 ## Is there a Guard Room in any building of yours (it covers for the Fixer).
