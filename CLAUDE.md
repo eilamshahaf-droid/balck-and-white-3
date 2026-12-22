@@ -269,7 +269,7 @@ The Designer's page is the design; the GDD's last section says what is built. In
   A later stage is harder by its numbers, never by new rules; before a second stage the
   per-stage numbers move into one profile.
 - **Decided, not built** (GDD section 9; section 14 is what is built): the planner inside the
-  building as a doll's house, advanced and luxury blocks, fear and attractiveness as two dials,
+  building as a doll's house, advanced and luxury blocks, fear and impression as two dials,
   outside decorations, divine powers paid in faith from a Shrine that City Hall fines (GDD
   section 6), stamp and tear.
 - Names on screen (the code keeps the old identifiers): `BELIEVER` a Member, `MISSIONARY` a Rep,

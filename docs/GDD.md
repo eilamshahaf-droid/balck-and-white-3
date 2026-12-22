@@ -1,6 +1,6 @@
 # Godministration: Game Design Document
 
-The repo's copy of the Designer's page (https://claude.ai/artifact/3SbaznH5KKjxk2jop61iBf), which is the source: owned by the Game Designer thread, with Eilam as Creative Director. Synced from the page's v39 on 2026-11-15. The last section, "The rules as built", is the Programmer's and says what the game does today (Pre-Alpha 0.22.2); where the two differ in a number, the build is the newer one.
+The repo's copy of the Designer's page (https://claude.ai/artifact/3SbaznH5KKjxk2jop61iBf), which is the source: owned by the Game Designer thread, with Eilam as Creative Director. Synced from the page's v46 on 2026-12-22. The last section, "The rules as built", is the Programmer's and says what the game does today (Pre-Alpha 0.34.0); where the two differ in a number, the build is the newer one.
 
 Working title (formerly Spin Cycle). PC, Godot 4, toy-like 3D with tilt-shift. The god's hand is a white cloth glove and is the whole interface.
 
@@ -15,6 +15,10 @@ You play a god nobody asked for, in a city run by paperwork. It starts when a Ci
 It is a comedy, and it is meant to feel considered, not like a fast takeover of everything. The player has time to put into each building and the people in it. There is no good or evil, and there is no cult taking over: the god stands for resistance to bureaucracy.
 
 **The hand is the whole interface.** It lifts only Reps, the Fixer, inspectors and street props. It never converts anyone and never builds anything itself.
+
+### The interface and the look
+
+The interface is **the god's desk**: stationery on the model builder's table, coming out of the glove. The numbers sit on a strip of tape, the next step on an index card held by a peg, the actions on kraft tags at the glove's fingertip, and exposure on its own red dial. The title screen is a City Hall form, Form 1-A. The look of the city belongs to the art bible, docs/ART.md. This is a PC game; the browser only carries test builds.
 
 ## 2. The story and two ways to resist
 
@@ -42,25 +46,31 @@ The game opens on a short scene, in the narrator's deadpan voice.
 
 The forms the god is missing are the paperwork the player makes, and the key buildings are where they are kept. The Secretary used to work in City Hall, so he knows the building code and its habits.
 
+### How the story moves
+
+The story advances through the way you play, in two voices and no letters. On the **control** way, every key building you take lets you choose one of three divine decrees. The decrees change how the city looks, and through them the player watches the god turn selfish: for the first key building, say, statues of the god on the street corners, a gold stamp on every shop sign, or queue lines painted on the pavements. On the **freedom** way the player sees the story through the Secretary's reactions to what the city is becoming as it grows freer: people repainting their doors, a street party, a cafe that opens without a permit, each with a dry line.
+
+The ending is chosen by the way the district is actually won. A player who leaned one way and won the other way hears the Secretary point out the contradiction.
+
 ### Control
 
-You take the offices over yourself. It is fast and focused, with little spreading out, an allegory for the few who dictate the rule. In the end you are the new City Hall, and the game laughs at you. In play: the Fixer opens key buildings, Reps are sent from door to door, and fear rooms hold residents in place.
+You take the offices over yourself. It is fast and focused, with little spreading out, an allegory for the few who dictate the rule. In the end you hold City Hall, and you grant only the Secretary's own request: a god gone more selfish, and the game laughs at you. In play: the Fixer opens key buildings, Reps are sent from door to door, and fear rooms hold residents in place.
 
 ### Freedom
 
-People follow you because they choose to. It needs a real majority and it is slower, and the time goes into the buildings and the people: Managers who stay, homes people like, shops that earn. In the end nobody needs a permit for anything.
+People follow you because they choose to. It needs a real majority and it is slower, and the time goes into the buildings and the people: Managers who stay, homes people like, shops that earn. In the end the Secretary's request is granted for everyone: nobody needs a permit for anything, and the whole city goes on holiday.
 
 ### What the two ways are made of
 
 Both ways are paid for from the same pocket, upkeep, so they pull against each other. Winning the people means running homes and utilities, and the upkeep of those utilities eats the paperwork and money that the key buildings' special talents need. Chasing key buildings leaves little for the people. A player who focuses on the majority can use fewer talents and takes fewer key buildings, and the other way round.
 
-Two dials decide how you grow. **Attractiveness** is a requirement, not a bonus. Every ordinary building has a conversion threshold, and a Rep can only convert it once your attractiveness in its area reaches that threshold. The player sees the attractiveness level and the threshold. Every building you convert raises the threshold for the rest, so each step is a little harder than the last. Attractiveness comes from rooms that serve the residents (good homes, the utilities they want, even when not adjacent), and it also lets your residents work at full output. The first buildings need none, and the meter appears at about the third building, so the opening teaches it.
+Two dials decide how you grow. **Impression** is a requirement, not a bonus: what the buildings around a door make its residents think of you. An ordinary building asks for a certain impression before a Rep can take it, and every building you take raises what the rest ask for, so each step is a little harder than the last. Impression comes from your buildings nearby and from the rooms in them that serve people: homes, shops and utilities. It shows only while the hand is over a building.
 
-**Fear** is power. Fear rooms (the Guard Room first) help the player cope with the consequences of the Fixer's actions and make him more efficient. Outside decorations help protect against the problems the city sends, and the player pays for that instead of for attractiveness. Space is the price: the bays given to fear rooms are not homes, so they cost residents, and the player chooses between rooms that add power and rooms that add attractiveness. Fear that is not kept up, because upkeep is unpaid, stops working.
+**Fear** is power. Fear rooms (the Guard Room first) help the player cope with the consequences of the Fixer's actions and make him more efficient. Outside decorations help protect against the problems the city sends, and the player pays for that instead of for impression. Space is the price: the bays given to fear rooms are not homes, so they cost residents, and the player chooses between rooms that add power and rooms that add impression. Fear that is not kept up, because upkeep is unpaid, stops working.
 
-Opened key buildings need no attractiveness. The Fixer's way in is the control way and skips the threshold; the freedom way has to climb it.
+Key buildings ask for no impression. The Fixer's way in is the control way and skips the requirement; the freedom way has to climb it.
 
-That is how a demanding luxury building can be taken over without meeting its needs: plan enough fear to keep its people at bay, and spend the time on the win condition. The control way leans on fear. The freedom way leans on attractiveness and welfare, and takes a real majority.
+That is how a demanding luxury building can be taken over without meeting its needs: plan enough fear to keep its people at bay, and spend the time on the win condition. The control way leans on fear. The freedom way leans on impression and welfare, and takes a real majority.
 
 ### The opposition
 
@@ -70,15 +80,23 @@ That is how a demanding luxury building can be taken over without meeting its ne
 
 One district of 97 buildings in nine large blocks, plus the core. The only stage for now.
 
-The player starts with the main **Office** at the edge of the Slums. Buildings are taken one at a time and only next to one you hold. A block of eight to thirteen buildings has one **key building**, nine in all, except the Office's own block. When all the ordinary buildings of a block are yours the block is complete: followers come to it faster and inspectors do not audit it.
+The player starts with the main **Office** at the edge of the Slums. Buildings are taken one at a time, within the reach of the ones you hold. A block of eight to thirteen buildings has one **key building**, nine in all, except the Office's own block. When all the ordinary buildings of a block are yours the block is complete: followers come to it faster, its upkeep is half, and inspectors do not audit it.
 
 ### People
 
-Followers are a number per building, in one pool. A building has room by its rooms, starts half full when taken and fills by itself, and no building is ever empty. People work where they live. **Clerks** at desks make **paperwork**; **sellers** in shops make **money**, and each further seller in a shop brings less and is paid the same, so only those worth their pay are taken on. A follower with no role is only counted.
+Followers are a number per building, in one pool. A building has room by its rooms, starts half full when taken and fills by itself, and no building is ever empty. People work only where they live, so a shop or an office needs homes in the same building. **Clerks** at desks make **paperwork**; **sellers** in shops make **money**, and each further seller in a shop brings less and is paid the same, so only those worth their pay are taken on. A follower with no role is only counted.
 
 ### Reps
 
-A **Rep** is trained at the Office from one follower for 30 paperwork. Only Reps work on buildings, two at a time, one more per Training Room. A Rep at a door fills the building's bar and stays on as its **Manager**, so every building costs a Rep. The bar fills by the building's size and the Reps at the door, twice as fast under the hand. Inside a complete or half-won block, the neighbours of your buildings fill slowly by themselves and then only need a Rep.
+A **Rep** is trained at the Office from one follower for 30 paperwork. Only Reps work on buildings, two at a time, one more per Training Room. A Rep at a door fills the building's bar and stays on as its **Manager**, so every building costs a Rep. The bar fills by the building's size and the Reps at the door, twice as fast under the hand. Sending a Rep with a click is the main way; setting him down at the door by hand is the faster one. Inside a block, the neighbours of your buildings fill slowly by themselves and then only need a Rep.
+
+People in the field cost paperwork all the time: a Rep 0.1 a second, a Manager 0.025, the Fixer 0.2. A clerk makes 0.25, and at most twelve clerks count. When the paperwork reaches 0, every ten seconds one Rep who is not a Manager goes back to being a plain follower, and then the Fixer. Nothing else is lost.
+
+### Reach and impression
+
+A Rep works only within your **reach**, which grows slowly with your followers and has no limit: 1 building away at first, 2 at 60 followers, 3 at 240, 4 at 540. That is one more reason to build homes. A key building must border one of yours before a Rep can take it, but the Fixer can go to any of them.
+
+A building's **impression** counts every building of yours within that reach as 1, plus 1 for each home, 2 for each shop and 5 for each Laundry Room in it. It changes only when something is built or taken, never with time. The next ordinary building asks for 3, plus 0.3 for each ordinary building you hold past the second.
 
 ### Winning
 
@@ -88,15 +106,25 @@ The district is won with 80% of its key buildings (control), or 30% of them toge
 
 Each building of yours is a grid you can plan, like a dollhouse.
 
-A building is a grid of bays and floors. An empty place is a plain flat for one follower, so planning can be ignored. Rooms are shapes fitted in for money and sometimes paperwork, and can be turned. Every floor has one stairs place that nothing fits over; the stairs climb two floors and then change column. Some rooms must touch another (an Archive a Desk Room; a Vault and a Stock Room a shop), and a room leaned on cannot be taken out. More floors, by decree, add rows. There are fourteen kinds of room.
+A building is a grid of bays and floors. An empty place is a plain flat for one follower, so planning can be ignored. Rooms are shapes fitted in for money and sometimes paperwork. They are never turned: each orientation is its own kind of room with its own furniture. There are twenty kinds, six of them orientations of older ones: a Tall Family Flat, a Tall Laundry Room, a Tall Shop, a mirrored Desk Room, a flipped Training Room and a Wide Archive. A room is only its content; it cannot be stretched or reshaped, and every room has one level.
 
-Paperwork and money stop at what the Archives and Vaults hold, 150 and $600 with none. Every building of yours costs $4 a minute in upkeep, scaled by the money you have (nothing at $0, in full from $250), so a poor player can always recover. Some rooms cost money a minute: the Guard Room, the Stock Room, the Laundry Room, the Slums' utility. When it cannot be paid, the dearest room closes until there is money again. The Slums offer only basic homes (Family Flat, Row Flat), so the puzzle is in the offices. A **loan** at the Office turns paperwork into money now, paid back from the takings.
+Every floor has one stairs place that nothing fits over; the stairs climb two floors and then change column. Some rooms must touch another (an Archive a Desk Room; a Vault and a Stock Room a shop), and a room leaned on cannot be taken out. More floors, by decree, add rows. The Office has six.
+
+### Prices and upkeep
+
+A Shop costs $150. Each room already bought in a building makes the next one there a quarter dearer; the Training Room, the Archive and the Vault keep their price, and so do the first four rooms bought in the Office. A Family Flat houses five and a Row Flat nine, the only homes the Slums offer, so the puzzle is in the offices.
+
+Paperwork and money stop at what the Archives and Vaults hold, 150 and $600 with none. Every building of yours costs $4 a minute in upkeep, scaled by the money you have (nothing at $0, in full from $250), so a poor player can always recover. Some rooms cost money a minute: the Guard Room, the Stock Room and the Laundry Room, the Slums' utility. When it cannot be paid, the dearest room closes until there is money again. A **loan** at the Office turns paperwork into money now, paid back from the takings.
+
+### Furnishing
+
+Furnishing is a sandbox: a purposeless, enjoyable corner for players who want to invest in how their buildings look, and it affects nothing in play. Furniture snaps to half-metre squares and turns a quarter at a time; chairs, stools and rugs take no space, so a chair fits under a table; pictures and clocks slide along the back wall only. The main pieces show what the room is.
 
 ## 5. Exposure, inspectors and the Fixer
 
 The one brake on the player, and the one way into a key building.
 
-Reps at work, buildings taken and the Fixer's actions raise **exposure**, which fades. Inspectors leave the nearest key building for a Rep's door, and above 35% exposure also for a building of yours. When one arrives he demands paperwork: with none, the Rep is sent home or the building is lost. The hand can lift and throw an inspector; he gets up and walks again, and gives up after two and a half minutes. More exposure means more of them at once. Guard Rooms make audits cheaper, and **Bury the File** at the Office spends paperwork to lower exposure, a little dearer each time.
+Reps at work, buildings taken and the Fixer's actions raise **exposure**, which fades. **Inspectors** are City Hall clerks who come on a timer, the first after two and a half minutes and then every two, and exposure decides how many come at once, from one to four. Each walks to one of your buildings and takes 15 paperwork plus 1 for every building you hold. If you are short he takes what there is and comes back a minute and a half later. No building is lost and no Rep is held. The hand can lift and throw an inspector; he gets up and walks again, and gives up after two and a half minutes. Guard Rooms make his visits cheaper, and **Bury the File** at the Office spends paperwork to lower exposure, a little dearer each time.
 
 ### Key buildings and special talents
 
@@ -108,7 +136,7 @@ This is a small game of balance. The player can work with small actions that rai
 
 Actions on the wheel range from quiet (small progress, little exposure) to loud (big progress, a lot of exposure), so the control and freedom choice happens again at small scale. Once the bar is full the key building is open, and a Rep takes it like any other building. A key building you have taken becomes a new office: it makes much-needed paperwork, trains special talents, brings special upkeeps and special moves for taking more key buildings, and sends no more inspectors.
 
-Each key building has its own set of actions with their own jokes: at the landlord's office the Fixer forges a lease, at the post office he loses a form. A loud action sends an inspector out from another key building, and if there is no paperwork for him the Fixer is sent back and the bar loses 30%. A quiet action costs 20 paperwork and $20, adds 3% exposure and fills 15% of the bar; a loud one costs 60 paperwork and $60, adds 12% and fills 45%. Each action takes 30 seconds, and the 70% exposure gate applies. A key building the Fixer leaves slowly loses its bar, so the player cannot park paperwork in quiet actions far away and stop taking buildings.
+Each key building has its own set of actions with their own jokes: at the landlord's office the Fixer forges a lease, at the post office he loses a form. A loud action sends an inspector out from another key building, and if there is no paperwork for him the Fixer is sent back and the bar loses 30%. A Guard Room anywhere of yours covers for him: a fifth less exposure from his actions, and 15% of the bar lost in place of 30%. A quiet action costs 20 paperwork and $20, adds 3% exposure and fills 15% of the bar; a loud one costs 60 paperwork and $60, adds 12% and fills 45%. Each action takes 30 seconds, and the 70% exposure gate applies. A key building the Fixer leaves slowly loses its bar, so the player cannot park paperwork in quiet actions far away and stop taking buildings.
 
 ## 6. Divine powers
 
@@ -163,35 +191,46 @@ The Slums hold only homeless and blue collar people. Each later district brings 
 
 ## 9. Decided, not yet built
 
-- **The planner as a doll's house.** Double click a building of yours: the camera goes to its front, the background blurs, and the furnished rooms show in a simple isometric view. Room colours by kind: blue homes, red fear, yellow shops, purple offices; the strength of the colour is the level.
+- **The planner as a doll's house.** A double click on a building of yours opens its rooms as a cutaway doll's house: the camera goes to its front, the background blurs, and the furnished rooms show in the building itself. Room colours by kind: blue homes, red fear, yellow shops, purple offices; the strength of the colour is the level.
 - **The block system.** Shapes get harder as blocks get more advanced: basic blocks are 1, 2 or 3 in a row; advanced are L, S, T and 4 in a row; luxury are plus, C, 2 by 3, 3 by 2 with a tail and 4 high. Basic blocks house simple people and give basic income. Advanced ones must sit near some blocks or away from others (an advanced home dislikes a basic home or a utility; a storage room belongs by a shop, an archive by an office), so price, upkeep, space and fit form the difficulty curve. Advanced homes want a level, and an elevator on their floors in place of the stairs; an advanced shop wants an energy block; the most advanced residents want a boiler, a gym and a laundry in the building.
 - **Wider buildings.** A bigger, wider building has more blocks but takes longer to convert, which is riskier and trickier. Adding a floor adds a row and costs more money and paperwork each time.
 - **The utility rule.** Utility blocks cost money, paperwork or both a minute. When you cannot keep up, the utility is shut and the blocks that depend on it take a hit to income, or their residents lose faith because comfort is unmet, and eventually leave. A shut utility opens again when the income is balanced.
 - **Upkeep in full**: utilities that also cost paperwork; dependents who earn less or leave when a utility is closed.
-- **Outside decoration**: switchable inside the planner view. Click and drag locks an item under each window (flowers, camera, air conditioner), for tiny, capped bonuses that cost a little money. They help attractiveness or protect the building from hostile forces.
+- **Outside decoration**: switchable inside the planner view. Click and drag locks an item under each window (flowers, camera, air conditioner), for tiny, capped bonuses that cost a little money. They help impression or protect the building from hostile forces. Until then, windows stay clean: planters and shutters are kept for this mechanic.
+- **Utility rooms that climb.** A utility room gains levels and changes what it is: a laundry at the lowest level, a gym or a spa higher up, and some buildings need more than one utility room.
+- **More places for furnishing.** Small items on marked spots of a table or a shelf, and later pieces that hang from the ceiling. Decoration only, like the rest.
+- **The player's own walls.** Walls that divide a building along its grid lines, for looks only.
 - **Dictating one plan** to similar buildings.
 - **Stamp and tear**: the hand's two verbs, your own rules in place of City Hall's, or no rules.
 - **Missions** that give special coins, optional bonuses that push the player's style: operations (the Fixer opens a set of buildings without being noticed) and dilemmas (an extreme believer to restrain, channel or fling away with a dry remark).
 
 ## 10. The first ten minutes
 
-One new thing at a time, never two. The existing next-step line guides it.
+One new thing at a time, never two. The next-step card shows one real step at a time. Later stages build on the same lesson with more kinds of rooms.
 
-1. **Minute 0 to 1: the opening scene**: The camera drops through the clouds and zooms in on City Hall. The player sees the story below, then one line says what to do: take the first building. The first run only, and skippable.
-2. **Minute 1 to 3: the first building**: The first Rep is trained free, and only one. Set at the neighbour's door, the bar fills, and the hand makes it twice as fast. The hand's first verb is setting down. The building you win holds the Shrine.
-3. **Minute 3 to 5: the planner**: A double click on the Office opens the planner and offers one desk room. Skipping it changes nothing, since an empty place is a plain flat. The second building is taken by minute five, and the third shows the attractiveness meter for the first time, with its threshold.
-4. **Minute 5 to 7: the inspector**: The first inspector demands paperwork. The hand lifts and throws him, and he comes back. The hand's second verb is throwing, and it never solves anything for good. This is where the player learns what exposure is.
-5. **Minute 7 to 10: the key building**: One closed key building shows in the block. The player trains the Fixer for 80 paperwork and uses the wheel, one quiet and one loud action, with exposure nearing the gate. The ten minutes end without a win and with a clear goal: one key building of nine.
+1. **The opening scene**: Five panels tell the scene above. The first run only, and skippable.
+2. **The empty Office**: The player starts with an empty Office, $600, 100 paperwork and one free Rep, and builds a Shop, a Desk Room and two Family Flats. That costs exactly $600 and 50 paperwork, and shows that people work where they live.
+3. **The first building**: The player sends the Rep, and the bar at the neighbour's door fills, twice as fast under the hand. The first buildings ask for almost no impression, and the number is there whenever the hand is over a building.
+4. **The Training Room**: The player saves for it, and learns that Reps are trained and that people in the field cost paperwork.
+5. **The inspector**: He comes on his timer and demands paperwork. The hand lifts and throws him, and he comes back: throwing never solves anything for good. This is where the player learns what exposure is.
+6. **The key building**: The player trains the Fixer for 80 paperwork and uses his wheel, quiet and loud, with exposure nearing the gate. The ten minutes end without a win and with a clear goal: one key building of nine.
 
-By minute ten the player has taken three to five buildings, thrown at least one inspector, trained a Rep and the Fixer, seen the planner once and knows what comes next. Divine powers and the Shrine are not part of the ten minutes; faith is the slowest resource, and the first building only makes room for it.
+Divine powers and the Shrine are not part of the ten minutes; faith is the slowest resource.
 
 ## 11. Starting numbers
 
-Every number is provisional and lives in the game's data files, so it can change without touching code. The bot with no hand holds about 42% of the bar and one key building of nine after an hour.
+Every number is provisional and lives in the game's data files, so it can change without touching code. Eilam's own play decides the balance.
 
-30 paperwork to train a Rep; 80 to train the Fixer; 20 or 60 paperwork for a quiet or loud Fixer action, 30 seconds each; inspectors also go for buildings from 35% exposure; 150 paperwork and $600 are the ceilings with no Archive or Vault; no time limits on a stage.
+- **30** paperwork to train a Rep
+- **80** paperwork to train the Fixer
+- **20 / 60** paperwork for a quiet / loud Fixer action, 30 seconds each
+- **+25%** on the next room's price for each room bought in the building
+- **15 + 1** paperwork an inspector takes, plus one for each building held
+- **120 s** between inspectors, the first at 150 s
+- **150 / $600** paperwork and money ceiling with no Archive or Vault
+- **0** time limits on a stage
 
-Paperwork is the short resource: Reps, the Fixer, inspectors and Bury the File all draw on it, while money is plentiful unless Vaults and rooms are bought. The first district is the shortest and teaches the game; later districts grow toward three to four hours.
+Paperwork is the short resource: Reps, the Fixer, inspectors and Bury the File all draw on it. Money is short at the start, when every room bought makes the next one dearer. The first district is the shortest and teaches the game; later districts grow toward three to four hours.
 
 ## 12. Parked for later districts
 
