@@ -11,6 +11,8 @@ Game Designer thread) and the look is `docs/ART.md` (owned by the Artist thread)
 they say. `README.md` is the player-facing guide in Hebrew; `CHANGELOG.md` is the update log
 in English.
 
+`docs/STATUS.md` says where the work stopped and what comes next; the Programmer keeps it current.
+
 Eilam, the owner, is not a programmer. Code quality is our responsibility, not his.
 He chats in Hebrew; everything in the repo and in the game (UI, dialogue, code, comments,
 commits) is in English.
@@ -41,7 +43,7 @@ assets/audio/kenney/ Kenney CC0 sounds (Interface Sounds, RPG Audio, Impact Soun
 assets/models/       third-party models (Kenney CC0, the god's glove from the WebXR hand, MIT) and our Meshy props (meshy/), with licence notes
 tests/               headless tests that drive the real game (run before pushing), and pace_sim (a bot that plays the Slums fast, for balance)
 tools/maplab/        the Map Lab generator and the stage map exporter (Node)
-docs/                GDD.md (design), ART.md (art bible), screenshot for the README
+docs/                STATUS.md (where the work stopped and the queue), GDD.md (design), ART.md (art bible), screenshot for the README
 ```
 
 ### Main game (`scenes/main.tscn`)
