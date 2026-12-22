@@ -368,7 +368,7 @@ the set as a whole is still open.
 | `plant_thimble` | 3,000 | 0.76 x 0.40 x 0.94 |
 | `sofa_mustard` | 6,000 | 2.05 x 0.91 x 0.92 |
 | `sofa_navy` | 6,000 | 1.85 x 1.07 x 1.02 |
-| `table_marble` | 3,000 | 0.86 x 0.86 x 0.76 |
+| `table_marble` | 3,000 | 0.94 x 0.95 x 0.84 |
 | `vase_blue` | 3,000 | 0.24 x 0.24 x 0.43 |
 
 - **Files are at true size; the room draws them at 1.5** (`scale` in each `.place.json`). The room designer's
@@ -379,9 +379,14 @@ the set as a whole is still open.
   its pot, its leaves may hang over a neighbour.
 - **Textures** are 1024 px for large pieces and 512 for small ones, colour (with crevice darkening painted in)
   and normal only, no metal.
-- **Known weak spots:** the marble table is swollen (its top came out of TRELLIS as a pillow, and its dark metal
-  foot is baked as pale paint), leaves of the small plant are thick. A flat Kenney piece beside these reads as
-  from another game, so furnish a room with one family or the other.
+- **Marble table, repaired (2026-12-22):** its top came out of TRELLIS as a pillow and its metal foot as pale
+  paint. The top is pressed flat and thin and the foot painted brass; the marble is Eilam's own.
+- **Known weak spot:** the leaves of the small plant are thick.
+- **One family to a room:** a flat Kenney piece beside these reads as from another game. In the catalogue the
+  set gets a group of its own, "handmade"; the Kenney pieces stay, so rooms made with them still open.
+- **Level 1 drafts** for the Slums homes (Family Flat, Tall Family Flat, Row Flat), made with this set only, and
+  the change that puts it on offer, wait for the Programmer in the project files, `art/furniture-set/`.
+  Still missing: a desk, a shop counter and a washer (prompts for Eilam are in the same folder).
 - **Left out:** the wicker lamp (his model has a gap down one side, it needs a new TRELLIS run), the burlap
   sofa (replaced by the mustard one in his own test room), the corduroy sofa (he dropped it).
 - **Rebuild a piece:** `tools/blender/reduce_furniture.py` (original to light model), then
