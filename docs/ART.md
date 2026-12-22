@@ -61,6 +61,9 @@ scrap, not a child's craft. The player's imagination completes it.
    values for ours. Files: `craft-city/textures/eilam-bricks-2026-11-21/`.
 7. **Framing is real volume [E].** Corners, floor bands and lintels are separate simple pieces standing
    proud, a paler cousin of the wall in a plain material. The wall texture is never stretched over them.
+   Modelled bricks (arches, corners, lintels) keep the wall brick's own course and length, 0.367 m and
+   0.795 m, or they fall out of step with it **[P]**. White corner stones are tinted to old stone: lighter
+   than the wall, never the brightest thing in the street **[P]**.
 8. **Windows [E].** Thick dark frames, truly recessed, clean. Under a brick arch the window itself rises
    into the arch. **No flower boxes, shutters, air conditioners, washing or balconies on a facade**: they
    are kept for the game's outside-decorations mechanic.
@@ -124,9 +127,30 @@ is under "Eilam's furniture set".
 - It must run on the Compatibility renderer: no real reflections or bounced light, so sheen, crevice
   darkening and soft shadows are painted or baked.
 - Nothing that runs along a wall is made per piece, and an effect is looked at bare before it is coloured.
-- The Slums scene was 2.6 million triangles after the last cut, most of what is left in props and people;
-  the target from the game-dev advisors is 300-400 thousand for a district **[P]**.
+- Brick joints go flat beyond about 45 m from the camera (`carve_far`), or walls turn blotchy.
+- The Slums as game parts, with a README on how to drop them in: `/mnt/project-files/art/craft-city/kit-slums/`.
 - Files, flags and history: `/mnt/project-files/art/craft-city/HANDOFF.md`; reviews in `craft-city/reviews/`.
+
+### What the Slums kit weighs (2026-12-22)
+Measured by the senior artist on the finished kit; not a limit anyone has approved. New districts should not
+come out heavier.
+
+| Part | Triangles |
+| --- | --- |
+| Buildings, all 97 | 1.28 million; half are under 11,800, the largest is 44,200 |
+| Person (peg) | 348 |
+| Small street objects | 74 to 415 (bench 108, meter 89, hydrant 246, thimble bin 280, lamp 415) |
+| Larger street objects | cafe table 640, vendor cart 667 |
+| Cars; trucks and bus | 830 to 1,320; 1,230 to 1,560 |
+
+- **Drawing:** a building is one mesh and one draw call (one more per shadow cascade). The whole town from a
+  high camera is 221 draw calls and 2.25 million triangles, shadows counted; a closer play camera 150 and 1.43 million.
+- **Memory:** 54 MB of video memory for textures (one shared set: two 9-layer arrays at 1024 px, a 512 px mask, a
+  512 x 1024 sheet of 64 painted people) and 126 MB for meshes.
+- **Download:** about 42 MB of meshes and 13 MB of textures, which is a lot for the browser build.
+- **Still open:** frame time is not measured; the Programmer does that in the trial. The game-dev advisors' target
+  was 300-400 thousand triangles for a district **[P]**, and the buildings alone are over three times that. If
+  the trial is slow, set `carve_steps` to 0 first, then make lighter buildings for the far view.
 
 ## The look (what the game shows today)
 
@@ -346,7 +370,7 @@ Blender.
    scripted rounds, binned 2026-11-17) showed code does not reach photo quality on soft furniture.
    Eilam makes the image and the TRELLIS model; the Artist cleans, reduces and applies 1-8.
 
-## Eilam's furniture set (2026-12-22, ready for the room catalogue)
+## Eilam's furniture set (2026-12-22, in the Room Designer since that night)
 
 Sixteen pieces Eilam made (Google image, then TRELLIS), reduced by the protocol below with his shapes and
 textures kept, in `assets/models/artist_furniture/` with an icon and a placement file each. His word on
@@ -384,8 +408,9 @@ the set as a whole is still open.
 - **Known weak spot:** the leaves of the small plant are thick.
 - **One family to a room:** a flat Kenney piece beside these reads as from another game. In the catalogue the
   set gets a group of its own, "handmade"; the Kenney pieces stay, so rooms made with them still open.
-- **Level 1 drafts** for the Slums homes (Family Flat, Tall Family Flat, Row Flat), made with this set only, and
-  the change that puts it on offer, wait for the Programmer in the project files, `art/furniture-set/`.
+- **Level 1 rooms** made with this set only: the Family Flat and the Row Flat are in the game; the Tall Family
+  Flat waits for Eilam in the project files, `art/furniture-set/`, as it replaces an older design. The game looks
+  into a room straight from the front, a little from above: the back wall and the first two metres of floor show.
   Still missing: a desk, a shop counter and a washer (prompts for Eilam are in the same folder).
 - **Left out:** the wicker lamp (his model has a gap down one side, it needs a new TRELLIS run), the burlap
   sofa (replaced by the mustard one in his own test room), the corduroy sofa (he dropped it).

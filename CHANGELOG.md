@@ -3,6 +3,9 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Art (2026-12-22): what the craft Slums weighs
+- `docs/ART.md`, "The craft miniature": a table of the Slums kit's triangles, draw calls, memory and download size, three new rules (modelled bricks in step with the wall, tinted corner stones, joints that fade far away), and where the level 1 rooms stand. No change in the game.
+
 ## Pre-Alpha 0.38.0 (2026-12-22): the front is off
 The last step (5 of 5) of the UI brief "the god's desk".
 - **The room editor is a dollhouse.** A double click on a building of yours takes its front off, on a green cutting mat: every room has its wallpaper, a plank floor and real furniture, the stairs climb through the house, and your followers stand in their homes as clothes pegs. An empty place is a furnished plain flat, not a hole.
