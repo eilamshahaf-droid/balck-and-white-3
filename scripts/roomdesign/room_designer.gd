@@ -62,8 +62,8 @@ func _ready() -> void:
 	store = DesignStore.new(settings)
 	store.file_loaded.connect(_on_file_loaded)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_build()
 	_preview.settings = settings
+	_build()
 	_preview.catalog = catalog
 	_preview.edit_started.connect(_snapshot)
 	_preview.edited.connect(_on_edited)

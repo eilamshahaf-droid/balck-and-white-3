@@ -57,6 +57,8 @@ jobs:
       - name: Export the web build
         run: |
           ~/godot/godot --headless --path . --import || true
+          tools/slim_textures.sh
+          ~/godot/godot --headless --path . --import || true
           mkdir -p build/web
           ~/godot/godot --headless --path . --export-release Web build/web/index.html
           test -s build/web/index.pck

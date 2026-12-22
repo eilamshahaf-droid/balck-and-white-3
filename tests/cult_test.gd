@@ -106,6 +106,10 @@ func _test_stage_map() -> void:
 		for file: String in sounds.files[event]:
 			if not ResourceLoader.exists(sounds.folder + file):
 				missing.append(file)
+	for event: StringName in sounds.desk_files:
+		for path in sounds.paths_of(event):
+			if not ResourceLoader.exists(path):
+				missing.append(path)
 	_check(missing.is_empty(), "every sound file named in data/sounds.tres is there %s" % missing)
 	var city: City = _main
 	var count := _districts.buildings.size()

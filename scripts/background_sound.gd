@@ -1,0 +1,56 @@
+extends Node
+## What is heard behind everything (autoload `BackgroundSound`): the city's low hum, and
+## the hold music, which plays a few times, fades out, leaves the hum alone for a while and
+## starts again. It runs on from the title screen into the game and while the game is
+## paused. Numbers and the song in data/sounds.tres; the player's volume is the Music bus.
+
+const Sfx := preload("res://scripts/sfx.gd")
+const HUM_SECONDS := 6.0
+
+var _s: SoundSettings
+var _hum := AudioStreamPlayer.new()
+var _music := AudioStreamPlayer.new()
+var _clock := 0.0
+
+
+func _ready() -> void:
+	add_child(_hum)
+	add_child(_music)
+	# Nobody hears a headless run, and a loop playing when a test quits leaks its stream.
+	if DisplayServer.get_name() == "headless":
+		set_process(false)
+		return
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_s = Sfx.settings()
+	_hum.stream = Sfx.ambience(HUM_SECONDS)
+	_hum.play()
+	if _s.song:
+		if _s.song is AudioStreamOggVorbis:
+			(_s.song as AudioStreamOggVorbis).loop = true   # here, as .import files aren't kept in git
+		_music.stream = _s.song
+		_music.bus = &"Music"
+		_start_song()
+
+
+func _exit_tree() -> void:
+	for player: AudioStreamPlayer in [_hum, _music]:
+		player.stop()
+		player.stream = null
+
+
+## The street swells and falls back, slowly.
+func _process(delta: float) -> void:
+	_clock += delta
+	_hum.volume_db = _s.ambience_db + _s.swell_db * sin(TAU * _clock / _s.swell_seconds)
+
+
+## Play the song from the top; one tween carries it through its plays, its fade and its rest.
+func _start_song() -> void:
+	_music.volume_db = _s.song_db
+	_music.play()
+	var turn := create_tween()
+	turn.tween_interval(_s.song.get_length() * _s.song_plays - _s.song_fade)
+	turn.tween_property(_music, ^"volume_db", _s.song_db - 40.0, _s.song_fade)
+	turn.tween_callback(_music.stop)
+	turn.tween_interval(randf_range(_s.song_rest.x, _s.song_rest.y))
+	turn.tween_callback(_start_song)
