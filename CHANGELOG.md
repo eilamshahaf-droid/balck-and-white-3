@@ -13,6 +13,11 @@ From the UI brief "the god's desk" (step 3 of 5) and the add-a-floor animation E
 - For whoever tunes it: `data/growth.tres` (the animation), `data/ui.tres` ("Paid actions").
 - Try it: hold the button still on the Office and choose +3 Floors.
 
+## Art (2026-12-22): Eilam's furniture set, and the craft miniature in the art bible
+- Sixteen pieces Eilam made (two beds, two sofas, two armchairs, chair, table, nightstand, two dressers, fridge, floor lamp, two plants, vase) in `assets/models/artist_furniture/`, light enough for the game (75,000 triangles and 4.3 MB for all), each with an icon and a placement file. They are not on offer in the Room Designer until the Programmer adds their names, so nothing changes in the game yet.
+- `docs/ART.md`: "The craft miniature", the working direction for new art, awaiting Eilam's final word; "Eilam's furniture set".
+- `tools/blender/reduce_furniture.py` and `finish_furniture.py`: from an image-to-3D model to a catalogue piece.
+
 ## Docs (2026-12-22): the design saved as it stands
 - `docs/GDD.md` sections 1 to 13 synced with the Designer's page: reach and impression, room prices, Reps that cost paperwork, inspectors on a timer, furnishing, the empty-Office opening, the story through decrees and the Secretary's reactions, and the interface direction. No change in the game.
 
