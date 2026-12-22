@@ -13,6 +13,9 @@ From the UI brief "the god's desk" (step 3 of 5) and the add-a-floor animation E
 - For whoever tunes it: `data/growth.tres` (the animation), `data/ui.tres` ("Paid actions").
 - Try it: hold the button still on the Office and choose +3 Floors.
 
+## Art (2026-12-22): the marble table repaired
+- `table_marble` in `assets/models/artist_furniture/`: a thin flat top in place of the swollen one, and a brass foot. Same name, same footprint. Not on offer in the Room Designer yet, like the rest of the set, so nothing changes in the game.
+
 ## Art (2026-12-22): Eilam's furniture set, and the craft miniature in the art bible
 - Sixteen pieces Eilam made (two beds, two sofas, two armchairs, chair, table, nightstand, two dressers, fridge, floor lamp, two plants, vase) in `assets/models/artist_furniture/`, light enough for the game (75,000 triangles and 4.3 MB for all), each with an icon and a placement file. They are not on offer in the Room Designer until the Programmer adds their names, so nothing changes in the game yet.
 - `docs/ART.md`: "The craft miniature", the working direction for new art, awaiting Eilam's final word; "Eilam's furniture set".
