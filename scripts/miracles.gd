@@ -186,7 +186,7 @@ func _party(ground: Vector3, size: float, length: float) -> Node3D:
 	for i in dancers.size():
 		var spot: Vector3 = party.dance_spot(i, dancers.size())
 		dancers[i].send_on_errand(spot, ground, M.party_time * length,
-				M.party_lines[randi() % M.party_lines.size()], Color(1.0, 0.6, 0.9), true)
+				M.party_lines[randi() % M.party_lines.size()], true)
 	faith.report(party, &"see_party", M.party_intensity, M.party_situation, M.party_time * length,
 			true, M.party_deniability, dancers, M.party_seen_from)
 	return party
@@ -213,7 +213,7 @@ func _frogs(ground: Vector3, size: float, length: float) -> Node3D:
 		var a := randf() * TAU
 		var spot := ground + Vector3(cos(a), 0.0, sin(a)) * radius * randf_range(0.6, 1.0)
 		c.send_on_errand(spot, ground, M.frog_time * length,
-				M.frog_lines[randi() % M.frog_lines.size()], Color(0.6, 0.95, 0.45))
+				M.frog_lines[randi() % M.frog_lines.size()])
 	var luck := randf()
 	var situation := lerpf(M.frog_situation_min, M.frog_situation_max, luck)
 	_proof.leave(ground, M.proof_radius * size, lerpf(M.frog_proof_min, M.frog_proof_max, luck))

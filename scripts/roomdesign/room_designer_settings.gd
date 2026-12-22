@@ -120,7 +120,7 @@ extends Resource
 @export var sun_energy := 0.55
 
 @export_group("Rooms")
-## Each room kind's category (home, fear, shop, office, util): its colour, by level.
+## Each room kind's category (home, fear, shop, office, util), and each category's colour.
 @export var categories := {
 	&"family": "home", &"tenement": "home", &"duplex": "home", &"common": "home",
 	&"guard": "fear", &"shop": "shop", &"corner": "shop", &"market": "shop", &"stock": "shop",
@@ -130,29 +130,48 @@ extends Resource
 	&"training_down": "office",
 }
 @export var colors := {
-	"home": [Color("bcd0f0"), Color("8fb0e8"), Color("5b8dd9")],
-	"fear": [Color("f0b0ae"), Color("e27d79"), Color("d9534f")],
-	"shop": [Color("f8e4a0"), Color("f5d462"), Color("f0c030")],
-	"office": [Color("d6bdea"), Color("b98ad8"), Color("9a5cc8")],
-	"util": [Color("b8e0dc"), Color("86cdc6"), Color("4fb3aa")],
+	"home": Color("bcd0f0"),
+	"fear": Color("f0b0ae"),
+	"shop": Color("f8e4a0"),
+	"office": Color("d6bdea"),
+	"util": Color("b8e0dc"),
 }
-@export var levels := 3
 @export var undo_steps := 60
+
+@export_group("Screen")
+@export var head_line := "ROOM DESIGNER · TOOL FOR THE STUDIO"
+@export var foot_line := "Click a piece, then a floor, or drag it in · R turns · Delete removes · pictures slide along the back wall · drag empty space to look around, wheel to zoom"
+@export var page_title := "Furniture catalogue"
+@export var page_header := "MAIL ORDER · SPRING EDITION"
+@export var page_search := "search furniture"
+@export var page_color := Color("fbf6ea")
+## The catalogue page and the buttons' column, from the screen's edges.
+@export var page_place := Rect2(36, 44, 440, 44)
+@export var page_padding := 24
+@export var page_cell := Vector2(120, 162)
+@export var page_picture := 90.0
+@export var side_width := 280.0
+@export var side_margin := 50.0
+@export var side_top := 150.0
+## Between the page, the room and the buttons.
+@export var side_gap := 30.0
+@export var room_top := 110.0
+@export var room_bottom := 80.0
+@export var clear_words := "Clear room"
+@export var clear_ask := "Really clear it?"
 
 @export_group("Files")
 ## Where the designer keeps every room between visits (in the browser too).
 @export var store_path := "user://room_designs.json"
-## Room files that ship with the game, one per room and level.
+## Room files that ship with the game, one per room.
 @export var shipped_folder := "res://data/rooms/designs/"
 ## Simple furnishing for the kinds with no design yet: only the game's room editor shows it.
 @export var draft_folder := "res://data/rooms/drafts/"
 @export var format := 1
 
 
-## The colour of room kind `id` at `level` (1 to levels).
-func color_of(id: StringName, level: int) -> Color:
-	var shades: Array = colors.get(categories.get(id, "home"), [Color.WHITE])
-	return shades[clampi(level - 1, 0, shades.size() - 1)]
+func color_of(id: StringName) -> Color:
+	return colors.get(categories.get(id, "home"), Color.WHITE)
 
 
 func category_of(id: StringName) -> String:

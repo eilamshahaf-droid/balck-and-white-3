@@ -14,6 +14,13 @@ static func paper(on: CanvasItem, r: Rect2, color: Color, edge := Color.TRANSPAR
 		on.draw_rect(r, edge, false, 1.5)
 
 
+## A string from a label down to a brass dot on the roof it is about.
+static func tie(on: CanvasItem, from: Vector2, roof: Vector2) -> void:
+	on.draw_line(from, roof, S.string_color, 2.0, true)
+	on.draw_circle(roof, 6.0, S.ink)
+	on.draw_circle(roof, 5.0, S.brass)
+
+
 ## A bar over `r`, `done` of it (0 to 1) solid and up to `would` hatched.
 static func bar(on: CanvasItem, r: Rect2, done: float, would := 0.0, ink := S.ink) -> void:
 	on.draw_rect(r, S.note_paper.lightened(0.5))

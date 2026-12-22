@@ -23,15 +23,13 @@ const MIN_PITCH := -0.1
 const MAX_PITCH := 1.3
 const FOV := 35.0
 ## How much room to leave around the room when the view frames it.
-const FIT_MARGIN := 1.35
-const BACKGROUND := Color("ddd6c6")
+const FIT_MARGIN := 1.55
 const SIDE_WALL := Color("555048")
-const HIGHLIGHT := Color("d9534f")
+const HIGHLIGHT := Color("ffe45c")
 
 var settings: RoomDesignerSettings
 var catalog: FurnitureCatalog
 var kind: RoomKind
-var level := 1
 var design: RoomDesign
 var selected: RoomDesign.Item
 var armed: StringName = &""
@@ -55,12 +53,11 @@ func _ready() -> void:
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_viewport.own_world_3d = true
+	_viewport.transparent_bg = true   # the room stands on the cutting mat
 	_viewport.msaa_3d = Viewport.MSAA_2X
 	add_child(_viewport)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
-	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = BACKGROUND
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color(0.85, 0.82, 0.78)
 	env.environment.ambient_light_energy = settings.sky_energy
@@ -77,7 +74,7 @@ func _ready() -> void:
 	mat.albedo_color = HIGHLIGHT
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color.a = 0.25
+	mat.albedo_color.a = 0.35
 	box.material = mat
 	_outline.mesh = box
 	_outline.visible = false
@@ -96,7 +93,7 @@ func rebuild() -> void:
 	var fh := settings.floor_height
 	var w := _width()
 	var floor_mat := StandardMaterial3D.new()
-	floor_mat.albedo_color = settings.color_of(kind.id, level)
+	floor_mat.albedo_color = settings.color_of(kind.id)
 	var wall_mat := StandardMaterial3D.new()
 	wall_mat.albedo_color = floor_mat.albedo_color.lerp(Color.WHITE, 0.35)
 	var side_mat := StandardMaterial3D.new()

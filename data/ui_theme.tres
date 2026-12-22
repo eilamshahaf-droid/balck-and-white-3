@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=32 format=3]
+[gd_resource type="Theme" load_steps=42 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/SpecialElite-Regular.woff2" id="1_body"]
 [ext_resource type="FontFile" path="res://assets/fonts/CourierPrime-Bold.woff2" id="2_num"]
@@ -14,6 +14,8 @@
 [ext_resource type="Texture2D" path="res://assets/ui/tape-button-off.png" id="12_btnoff"]
 [ext_resource type="Texture2D" path="res://assets/ui/memo.png" id="13_memo"]
 [ext_resource type="Texture2D" path="res://assets/ui/pink-form.jpg" id="14_pink"]
+[ext_resource type="Texture2D" path="res://assets/ui/tack-small.png" id="15_tack"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu-arrow.png" id="16_arrow"]
 
 [sub_resource type="StyleBoxTexture" id="tape_strip"]
 texture = ExtResource("5_tape")
@@ -153,6 +155,76 @@ variation_embolden = 0.7
 [sub_resource type="FontVariation" id="spaced_num"]
 base_font = ExtResource("2_num")
 spacing_glyph = 4
+
+[sub_resource type="StyleBoxFlat" id="page_tab"]
+bg_color = Color(0.984, 0.965, 0.918, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.141, 0.125, 0.11, 1)
+content_margin_left = 9.0
+content_margin_top = 4.0
+content_margin_right = 9.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxFlat" id="page_tab_hot"]
+bg_color = Color(1, 0.894, 0.361, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.141, 0.125, 0.11, 1)
+content_margin_left = 9.0
+content_margin_top = 4.0
+content_margin_right = 9.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxFlat" id="page_tab_on"]
+bg_color = Color(0.141, 0.125, 0.11, 1)
+content_margin_left = 9.0
+content_margin_top = 4.0
+content_margin_right = 9.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxFlat" id="page_white"]
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.784, 0.737, 0.643, 1)
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="page_picked"]
+bg_color = Color(1, 0.894, 0.361, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.141, 0.125, 0.11, 1)
+
+[sub_resource type="StyleBoxFlat" id="menu_paper"]
+bg_color = Color(0.965, 0.941, 0.886, 1)
+shadow_color = Color(0.08, 0.05, 0.02, 0.35)
+shadow_size = 6
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="groove"]
+bg_color = Color(0.435, 0.4, 0.353, 1)
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxFlat" id="scroll_grab"]
+bg_color = Color(0.435, 0.4, 0.353, 0.8)
+content_margin_left = 4.0
+content_margin_right = 4.0
 
 [resource]
 default_font = ExtResource("1_body")
@@ -307,3 +379,65 @@ CardLine/base_type = &"Label"
 CardLine/font_sizes/font_size = 20
 CardLine/colors/font_color = Color(0.247, 0.204, 0.165, 1)
 CardLine/constants/line_spacing = 6
+MatHeader/base_type = &"FormHeader"
+MatHeader/colors/font_color = Color(0.965, 0.941, 0.886, 1)
+MatLine/base_type = &"Label"
+MatLine/font_sizes/font_size = 17
+MatLine/colors/font_color = Color(0.965, 0.941, 0.886, 1)
+MatMenu/base_type = &"OptionButton"
+MatMenu/fonts/font = ExtResource("4_head")
+MatMenu/font_sizes/font_size = 34
+MatMenu/icons/arrow = ExtResource("16_arrow")
+MatMenu/constants/h_separation = 14
+MatMenu/colors/font_color = Color(0.965, 0.941, 0.886, 1)
+MatMenu/colors/font_hover_color = Color(1, 0.894, 0.361, 1)
+MatMenu/colors/font_pressed_color = Color(1, 0.894, 0.361, 1)
+MatMenu/colors/font_hover_pressed_color = Color(1, 0.894, 0.361, 1)
+MatMenu/colors/font_focus_color = Color(0.965, 0.941, 0.886, 1)
+MatMenu/styles/normal = SubResource("none")
+MatMenu/styles/hover = SubResource("none")
+MatMenu/styles/pressed = SubResource("none")
+MatMenu/styles/focus = SubResource("none")
+PopupMenu/colors/font_color = Color(0.169, 0.149, 0.125, 1)
+PopupMenu/colors/font_hover_color = Color(0.169, 0.149, 0.125, 1)
+PopupMenu/font_sizes/font_size = 18
+PopupMenu/styles/panel = SubResource("menu_paper")
+PopupMenu/styles/hover = SubResource("page_tab_hot")
+PageTab/base_type = &"Button"
+PageTab/font_sizes/font_size = 16
+PageTab/colors/font_color = Color(0.141, 0.125, 0.11, 1)
+PageTab/colors/font_hover_color = Color(0.141, 0.125, 0.11, 1)
+PageTab/colors/font_pressed_color = Color(0.984, 0.965, 0.918, 1)
+PageTab/colors/font_hover_pressed_color = Color(0.984, 0.965, 0.918, 1)
+PageTab/styles/normal = SubResource("page_tab")
+PageTab/styles/hover = SubResource("page_tab_hot")
+PageTab/styles/pressed = SubResource("page_tab_on")
+PageButton/base_type = &"PageTab"
+PageButton/colors/font_pressed_color = Color(0.141, 0.125, 0.11, 1)
+PageButton/colors/font_hover_pressed_color = Color(0.141, 0.125, 0.11, 1)
+PageButton/styles/pressed = SubResource("page_tab_hot")
+PageSearch/base_type = &"LineEdit"
+PageSearch/font_sizes/font_size = 17
+PageSearch/colors/font_color = Color(0.141, 0.125, 0.11, 1)
+PageSearch/colors/font_placeholder_color = Color(0.42, 0.373, 0.314, 1)
+PageSearch/colors/caret_color = Color(0.141, 0.125, 0.11, 1)
+PageSearch/styles/normal = SubResource("page_white")
+PageSearch/styles/focus = SubResource("none")
+PageCell/base_type = &"Button"
+PageCell/styles/normal = SubResource("page_white")
+PageCell/styles/hover = SubResource("page_picked")
+PageCell/styles/pressed = SubResource("page_picked")
+PageCell/styles/hover_pressed = SubResource("page_picked")
+PageName/base_type = &"Label"
+PageName/font_sizes/font_size = 16
+PageName/constants/line_spacing = 0
+PageSlider/base_type = &"HSlider"
+PageSlider/styles/slider = SubResource("groove")
+PageSlider/styles/grabber_area = SubResource("groove")
+PageSlider/styles/grabber_area_highlight = SubResource("groove")
+PageSlider/icons/grabber = ExtResource("15_tack")
+PageSlider/icons/grabber_highlight = ExtResource("15_tack")
+VScrollBar/styles/scroll = SubResource("none")
+VScrollBar/styles/grabber = SubResource("scroll_grab")
+VScrollBar/styles/grabber_highlight = SubResource("scroll_grab")
+VScrollBar/styles/grabber_pressed = SubResource("scroll_grab")

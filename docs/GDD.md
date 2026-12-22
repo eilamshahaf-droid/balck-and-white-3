@@ -242,7 +242,7 @@ Decided against, and gone from the game: landmarks, murals and the Vandalist; aw
 
 ## 14. The rules as built (the Programmer's)
 
-What Pre-Alpha 0.40.0 does. Numbers live in `data/*.tres`.
+What Pre-Alpha 0.41.0 does. Numbers live in `data/*.tres`.
 
 - **Map.** One district, the Slums: 97 buildings in nine large blocks (8 to 13 buildings) plus the core. Every block but the Office's own has one key building (nine in all). Buildings are taken one at a time, only within the influence radius of one you hold. A block whose ordinary buildings are all yours is complete: followers come to it faster, its buildings cost half the upkeep, and inspectors don't audit it.
 - **The opening.** The opening scene (five panels) shows on the first run only. You start with $600 and 100 paperwork, an empty Office and one free Rep. The mission card follows the first ten minutes: a Shop, a Desk Room and two Family Flats in the Office (its first four rooms bought keep their base price, so this costs exactly $600 and 50 paperwork), send the Rep, take the first building, save up for a Training Room, throw the inspector, train the Fixer, open a key building, then "Key buildings: 1 of 9".

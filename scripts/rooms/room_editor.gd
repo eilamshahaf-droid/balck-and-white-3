@@ -22,7 +22,7 @@ const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 24), Vector2(6, 18), 
 @export var faith: Faith
 @export var city: City
 
-var _board := Control.new()
+var _board := CuttingMat.new()
 var _title := Label.new()
 var _hint := Label.new()
 var _view := DollhouseView.new()
@@ -45,7 +45,6 @@ func _ready() -> void:
 	_board.theme = THEME
 	_board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_board.mouse_filter = Control.MOUSE_FILTER_STOP
-	_board.draw.connect(_draw_mat)
 	_board.gui_input.connect(_on_gui_input)
 	_board.resized.connect(_lay_out)
 	add_child(_board)
@@ -273,18 +272,6 @@ func _lay_out() -> void:
 
 
 # --- Drawing ---
-
-func _draw_mat() -> void:
-	_board.draw_rect(Rect2(Vector2.ZERO, _board.size), S.mat)
-	for axis: int in [0, 1]:
-		var far := _board.size[1 - axis]
-		for k in ceili(_board.size[axis] / S.mat_step):
-			var from := Vector2.ZERO
-			from[axis] = k * S.mat_step
-			var to := from
-			to[1 - axis] = far
-			_board.draw_line(from, to, S.mat_line_strong if k % S.mat_every == 0 else S.mat_line, 1.0)
-
 
 ## The game hides the system pointer (the hand stands in for it, and here the hand is
 ## behind this screen), so the editor draws its own, last, over everything.

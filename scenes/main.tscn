@@ -239,8 +239,9 @@ mouse_filter = 2
 theme = ExtResource("90_ui_theme")
 script = ExtResource("90_desk")
 
-[node name="People" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("population", "camera")]
+[node name="People" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("population", "camera", "breaches")]
 script = ExtResource("92_people")
+breaches = NodePath("../../../Breaches")
 population = NodePath("../../../Population")
 camera = NodePath("../../../CameraRig/Camera3D")
 
@@ -344,8 +345,9 @@ followers = NodePath("../../../Followers")
 progress = NodePath("../../../DistrictProgress")
 rig = NodePath("../../../CameraRig")
 
-[node name="Tooltip" type="Label" parent="HUD/Desk" node_paths=PackedStringArray("districts", "followers", "decrees", "population", "camera", "impression", "hand", "note", "city", "campaigns", "office_cards")]
+[node name="Tooltip" type="Label" parent="HUD/Desk" node_paths=PackedStringArray("districts", "followers", "decrees", "population", "camera", "impression", "hand", "note", "city", "campaigns", "office_cards", "breaches")]
 script = ExtResource("22_tooltip")
+breaches = NodePath("../../../Breaches")
 office_cards = NodePath("../OfficeCards")
 campaigns = NodePath("../../../Campaigns")
 districts = NodePath("../../../Districts")

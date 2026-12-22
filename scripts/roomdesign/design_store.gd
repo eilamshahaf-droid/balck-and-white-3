@@ -19,23 +19,23 @@ func _init(s: RoomDesignerSettings) -> void:
 		_all = parsed
 
 
-## The design of `kind` at `level`: as last kept, else as shipped, else empty.
-func design_of(kind: RoomKind, level: int) -> RoomDesign:
-	var key := RoomDesign.key_of(kind.id, level)
+## The design of `kind`: as last kept, else as shipped, else empty.
+func design_of(kind: RoomKind) -> RoomDesign:
+	var key := RoomDesign.key_of(kind.id)
 	var d: Variant = _all.get(key)
 	if d == null:
-		d = _read_json(settings.shipped_folder + file_name(kind.id, level))
+		d = _read_json(settings.shipped_folder + file_name(kind.id))
 	var design: RoomDesign = RoomDesign.from_dict(d, settings) if d is Dictionary else null
-	return design if design else RoomDesign.new(kind.id, level)
+	return design if design else RoomDesign.new(kind.id)
 
 
 ## The furniture the game shows in `kind`: its design, or while nobody has made one, a
 ## simple draft that ships with the game.
 func furnished(kind: RoomKind) -> RoomDesign:
-	var design := design_of(kind, 1)
+	var design := design_of(kind)
 	if not design.items.is_empty():
 		return design
-	var d: Variant = _read_json(settings.draft_folder + file_name(kind.id, 1))
+	var d: Variant = _read_json(settings.draft_folder + file_name(kind.id))
 	return RoomDesign.from_dict(d, settings) if d is Dictionary else design
 
 
@@ -51,8 +51,8 @@ func all_rooms() -> Array:
 	return _all.values()
 
 
-static func file_name(id: StringName, level: int) -> String:
-	return "room_%s_L%d.json" % [id, level]
+static func file_name(id: StringName) -> String:
+	return "room_%s_L%d.json" % [id, RoomDesign.LEVEL]
 
 
 ## Give the player `data` as a file called `name`: a download in the browser; on a PC a
@@ -109,10 +109,14 @@ func _take(text: String) -> void:
 	if parsed is Dictionary:
 		var d: Dictionary = parsed
 		list = d["rooms"] if d.get("rooms") is Array else [d]
+	# An old file may hold a room at several levels: the lowest is the room.
+	list.sort_custom(func(a: Variant, b: Variant) -> bool: return _level_in(a) < _level_in(b))
 	var designs: Array[RoomDesign] = []
+	var read := {}
 	for raw: Variant in list:
 		var design: RoomDesign = RoomDesign.from_dict(raw, settings) if raw is Dictionary else null
-		if design:
+		if design and not read.has(design.room):
+			read[design.room] = true
 			_all[design.key()] = raw
 			designs.append(design)
 	if not designs.is_empty():
@@ -120,6 +124,10 @@ func _take(text: String) -> void:
 		if f:
 			f.store_string(JSON.stringify(_all))
 	file_loaded.emit(designs)
+
+
+static func _level_in(raw: Variant) -> int:
+	return int((raw as Dictionary).get("level", RoomDesign.LEVEL)) if raw is Dictionary else 0
 
 
 func _read_json(path: String) -> Variant:
