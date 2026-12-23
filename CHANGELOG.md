@@ -3,8 +3,6 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
-<<<<<<< HEAD
-=======
 ## Design (2026-12-23): the new economy in the GDD
 - `docs/GDD.md` now describes the economy of Eilam's own document: blocks that are taken or freed, rooms with levels and needs, and a small income from the headquarters at the start. The game has not changed: it is first built as a separate trial, and section 14 still says what the live build does.
 
@@ -138,7 +136,6 @@ From the UI brief "the god's desk" (step 3 of 5) and the add-a-floor animation E
 - `docs/ART.md`: "The craft miniature", the working direction for new art, awaiting Eilam's final word; "Eilam's furniture set".
 - `tools/blender/reduce_furniture.py` and `finish_furniture.py`: from an image-to-3D model to a catalogue piece.
 
->>>>>>> origin/main
 ## Docs (2026-12-22): the design saved as it stands
 - `docs/GDD.md` sections 1 to 13 synced with the Designer's page: reach and impression, room prices, Reps that cost paperwork, inspectors on a timer, furnishing, the empty-Office opening, the story through decrees and the Secretary's reactions, and the interface direction. No change in the game.
 
