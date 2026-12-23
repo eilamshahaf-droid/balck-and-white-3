@@ -3,6 +3,10 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Art (2026-12-23): pictures and coats for the walls of the rooms
+- Two pictures in gold frames and a rack of coats for the trial's rooms, in place of most of the repeated clocks. The game has not changed.
+- `tools/blender/sculpt_kit.py` no longer cuts away a face that can be seen only past a thin bar (it left a black hole in the radio's cloth).
+
 ## Art (2026-12-23): sculpted furniture and the scale Eilam picked
 - `tools/blender/sculpt_kit.py` and `sculpt_pieces.py` model furniture with curves, carving, folds and wear, to stand beside Eilam's set: the bed, the desk and the barber's chair again, and nine new pieces from an iron stove to a rag rug. `peg_people.py` paints the people of the planner. They go to the separate trial only; the game has not changed.
 - `docs/ART.md`: the rooms' new sizes (lower, shallower, fuller), what did not work, and how the pieces are made.

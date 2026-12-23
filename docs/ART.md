@@ -457,6 +457,9 @@ pieces the same way: `stove_iron`, `shelf_kitchen`, `clock_wall`, `tea_set`, `ra
 - **What makes them belong beside Eilam's:** an old-fashioned, curved outline; posts clearly thicker than bars; joints
   nearly black, edges rubbed pale; a few separate dents, never an even wobble (that reads as melted); grain along each
   part; one deep fold in cloth instead of many small ones.
+- **For the walls** (senior artist): `picture_oval`, `picture_landscape_gilt`, `rack_coats`. Pictures hang larger than
+  life (scale 1.5 to 1.7), or they are a brown dot in the planner. The coats are in the Barber Shop only: hanging clothes
+  are the sign of the Clothing Shop.
 - **Still better from TRELLIS:** soft upholstery and rich carving.
 - **The people of the planner** are painted clothes pegs, `tools/blender/peg_people.py`: one sheet of pictures, eight people
   plain, with the hat of level 2, and as the old tenants, and a dashed one for somebody missing.
