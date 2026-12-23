@@ -55,7 +55,7 @@ func _draw() -> void:
 	var scraps: Array[Rect2] = []
 	for r in _marked:
 		if is_instance_valid(r.body) and r.rank != Resident.Rank.MISSIONARY and _on_screen(r.body.global_position):
-			scraps.append(_draw_scrap(camera.unproject_position(r.body.global_position), U.title(r.rank)))
+			scraps.append(_draw_scrap(camera.unproject_position(r.body.global_position), U.title(r.rank), scraps))
 	var pin := S.pin_texture.get_size() * (S.head_pin / S.pin_texture.get_width())
 	for r in _marked:
 		if not is_instance_valid(r.body) or r.rank != Resident.Rank.MISSIONARY or not _on_screen(_head(r)):
@@ -72,11 +72,15 @@ func _on_screen(p: Vector3) -> bool:
 	return not camera.is_position_behind(p) and get_rect().has_point(camera.unproject_position(p))
 
 
-## A name on the street under the feet at `at`, clear of the building behind them.
-func _draw_scrap(at: Vector2, line: String) -> Rect2:
+## A name on the street under the feet at `at`, clear of the building behind them and
+## under the names already there (`others`).
+func _draw_scrap(at: Vector2, line: String, others: Array[Rect2]) -> Rect2:
 	var font := get_theme_font(&"font", &"Label")
 	var wide := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 18.0
 	var scrap := Rect2(at + Vector2(-wide / 2.0, S.scrap_below), Vector2(wide, S.scrap_height))
+	for other in others:
+		if scrap.intersects(other):
+			scrap.position.y = other.end.y + 2.0
 	draw_rect(Rect2(scrap.position + Vector2(1, 3), scrap.size), S.paper_shadow)
 	draw_rect(scrap, S.tape_color)
 	draw_string(font, scrap.position + Vector2(9.0, 17.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
