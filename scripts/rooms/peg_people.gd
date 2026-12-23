@@ -32,14 +32,14 @@ static func draw_room(on: CanvasItem, piece: BuildingLayout.Piece, rect_of: Call
 		first += count
 
 
-## The people in `seats` standing on the floor of the place `r`; `seed` keeps each where he
+## The people in `seats` standing on the floor of the place `r`; `spot` keeps each where he
 ## is. Of the tenants (`old`) the first here is number `first` of the room.
-static func draw(on: CanvasItem, r: Rect2, seats: Array[Vector2i], seed: int, s: DollhouseSettings,
+static func draw(on: CanvasItem, r: Rect2, seats: Array[Vector2i], spot: int, s: DollhouseSettings,
 		old := false, wave := 0.0, first := 0) -> void:
 	var count := seats.size()
 	var tall := r.size.y * s.peg_height
 	var wide := tall * s.peg_width
-	var seat := absi(seed)
+	var seat := absi(spot)
 	# They stand closer together when there are many.
 	var step := minf(tall * s.peg_step, (r.size.x - wide * 1.6) / maxi(count - 1, 1))
 	var aside := (0.2 * (seat % 5) / 4.0 - 0.1) * r.size.x if count < 3 else 0.0
