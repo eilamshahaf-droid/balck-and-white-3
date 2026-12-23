@@ -3,6 +3,14 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Pre-Alpha 0.42.3 (2026-12-23): late in the game
+Bugs only, found by playing a district that is almost all yours.
+- **Managers stay inside.** Once nearly everybody in the district was out on the street, a new Manager stayed out there too and looked like a free Rep. Now he goes in.
+- **No small hitch every second** in a big Committee: finding work for the sellers took longer the more shops there were (about 6 ms at the end of the district, now about 1). Who works where is the same as before.
+- **The mouse pointer comes back.** Switching to another window and back with the loan ticket, the bury folder or the certificate open left no pointer at all, and so did closing the certificate over an open ticket.
+- The Fixer's and the Secretary's names don't cover each other when the two stand together.
+- For testing: `tests/monkey_test.tscn -- --taken=80` puts random hands on a district near its end.
+
 ## Pre-Alpha 0.42.2 (2026-12-23): against the wall
 Bugs only.
 - **Things on the walls are on the walls.** Since the streets became crooked (0.9.0), air conditioners, laundry, banners, flags, bins and the core building's portico stood where a straight building would have been: some hung in the air, some were inside a wall. About a hundred bags and bins were squeezed inside walls, and some fell through the ground. Now all of them stand by their building, and none falls. This also cut the drawing steps again, from about 600 to about 400.

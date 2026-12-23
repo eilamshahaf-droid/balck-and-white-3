@@ -1130,13 +1130,33 @@ func _test_capture() -> void:
 	_check(got[0] and _districts.is_controlled(d), "a full bar wins the district")
 	var won: DistrictWon = _main.get_node("DistrictWon")
 	_check(won._screen.visible, "and City Hall's certificate lands on the desk")
+	var office_cards: OfficeCards = _main.get_node("HUD/Desk/OfficeCards")
+	office_cards.open(&"loan")
 	won.close()
 	_check(not won._screen.visible, "Keep playing puts it away")
+	_check(Pointer.is_wanted(), "the loan ticket under it still has the pointer")
+	office_cards.close()
+	_check(not Pointer.is_wanted(), "and with both gone the glove is the pointer again")
 	var empty := 0
 	for i in _districts.buildings.size():
 		if _districts.buildings[i] and _population.residents_in(_districts.buildings[i]) == 0:
 			empty += 1
 	_check(empty == 0, "no building stands empty (%d do)" % empty)
+	_test_crowded_out()
+
+
+## With nobody left indoors to take his body over, a Manager still leaves the street.
+func _test_crowded_out() -> void:
+	for r in _population.residents:
+		if r.job == Resident.Job.FREE and r.rank <= Resident.Rank.BELIEVER:
+			# A member's body is nobody else's, so the next one out needs a new one.
+			_population.convert_to(r, Resident.Rank.BELIEVER)
+			_population.bring_out(r)
+	var rep := _population.recruit(Vector3.ZERO)
+	_population.convert_to(rep, Resident.Rank.MISSIONARY)
+	_population.bring_out(rep)
+	_population.make_manager(rep, _districts.buildings[_districts.keys[0]])
+	_check(rep.body == null, "a Manager goes in even when everyone else is already out")
 
 
 func _campaign_tick() -> float:

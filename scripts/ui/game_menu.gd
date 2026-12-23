@@ -64,7 +64,7 @@ func open() -> void:
 	_promise.reset_size()
 	_promise.position.x = -_promise.size.x / 2.0
 	_show_labels(false)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Pointer.ask(self, true)
 	_show_front()
 
 
@@ -73,7 +73,7 @@ func close() -> void:
 	visible = false
 	pause.hold(false)
 	_show_labels(true)
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	Pointer.ask(self, false)
 
 
 ## By their alpha: some of them show and hide themselves.
