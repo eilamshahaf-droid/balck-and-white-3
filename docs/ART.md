@@ -195,7 +195,7 @@ City Hall: stone grey and civic green; the rival cult: a colour not used by a di
 - People are small coloured capsules in the crowd MultiMesh. Group colour is the
   readable layer; clothing detail is never needed.
 
-## The 7 districts (one per stage, in order)
+## The 6 districts (one per stage, in order)
 
 Each district gets one dominant colour, one building type and one signature prop family, so a
 screenshot tells you where you are.
@@ -204,14 +204,13 @@ screenshot tells you where you are.
 | --- | --- | --- | --- | --- | --- |
 | 1 | Slums | crowded, patched, warm and shabby | faded browns, mustard, peeling teal; dim warm light | low brick walk-ups, many abandoned | laundry lines, boarded windows, dumpsters, fire escapes, trash bags, water tanks |
 | 2 | Workers | honest, grey, loud | steel blue, rust orange, smoke grey | factories, tenements, loading docks | loading docks, cooling units, hot dog carts, security gates |
-| 3 | Students (university) | young, messy, bright | primary pastels, banners | dorms, a lecture hall, cheap cafes | easels, bike racks, cafe tables, posters, podium |
-| 4 | Gentrification | half old, half new, smug | clean white and sage against old brick | converted lofts, glass condos | flower boxes, topiary planters, real estate signs, scaffolding |
-| 5 | Tourism and nightlife | loud, lit, shiny | neon pink, cyan, gold; night-leaning light | hotels, bars, theatres | awnings, neon signs, taxis, revolving doors |
-| 6 | Financial | cold, tall, tidy | glass blue, steel, one gold accent | towers, banks | bank entrances, security cameras, plazas |
-| 7 | Old civic quarter | proud, stone, pompous | warm limestone, green copper roofs | City Hall, courts, monuments | bell tower, statues, flags, portico |
+| 3 | Students (university) | young, messy, bright; new cafes among the old tenants | primary pastels, banners; clean white and sage where the cafes moved in | dorms, a lecture hall, cheap cafes, a few converted lofts | easels, bike racks, cafe tables, posters, podium, flower boxes, real estate signs, scaffolding |
+| 4 | Tourism and nightlife | loud, lit, shiny | neon pink, cyan, gold; night-leaning light | hotels, bars, theatres | awnings, neon signs, taxis, revolving doors |
+| 5 | Financial | cold, tall, tidy | glass blue, steel, one gold accent | towers, banks | bank entrances, security cameras, plazas |
+| 6 | Old civic quarter | proud, stone, pompous | warm limestone, green copper roofs | City Hall, courts, monuments | bell tower, statues, flags, portico |
 
-The game has only the Slums for now (a Map Lab map, `data/maps/slums/`); the other six wait
-for the freeze to end.
+The game has only the Slums for now (a Map Lab map, `data/maps/slums/`); the other five wait.
+Gentrification was dropped on 2026-12-23 (Eilam); its streets and props are part of the Students.
 
 ## Residents (8 archetypes)
 
@@ -378,8 +377,8 @@ Blender.
 ## Eilam's furniture set (2026-12-22, in the Room Designer since that night)
 
 Sixteen pieces Eilam made (Google image, then TRELLIS), reduced by the protocol below with his shapes and
-textures kept, in `assets/models/artist_furniture/` with an icon and a placement file each. His word on
-the set as a whole is still open.
+textures kept, in `assets/models/artist_furniture/` with an icon and a placement file each. Eilam
+approved the set for the game on 2026-12-23.
 
 | Piece | Triangles | Real size, metres (wide x deep x high) |
 | --- | --- | --- |
@@ -416,13 +415,32 @@ the set as a whole is still open.
 - **Level 1 rooms** made with this set only: the Family Flat and the Row Flat are in the game; the Tall Family
   Flat waits for Eilam in the project files, `art/furniture-set/`, as it replaces an older design. The game looks
   into a room straight from the front, a little from above: the back wall and the first two metres of floor show.
-  Still missing: a desk, a shop counter and a washer (prompts for Eilam are in the same folder).
+  What the set lacked is in the next section.
 - **Left out:** the wicker lamp (his model has a gap down one side, it needs a new TRELLIS run), the burlap
   sofa (replaced by the mustard one in his own test room), the corduroy sofa (he dropped it).
 - **Rebuild a piece:** `tools/blender/reduce_furniture.py` (original to light model), then
   `tools/blender/finish_furniture.py` (size, icon, placement file). The originals stay in the project
   files, `art/trellis-02` to `08`, `art/batch2`, `art/bed-boucle` and `art/plant`.
 - **AI disclosure (Steam):** all sixteen are image-to-3D models.
+
+### Thirteen built pieces (2026-12-23, waiting for Eilam's eye)
+
+Shops, offices and utility rooms had no furniture in this look, so the Artist built it in Blender from
+code: `mail_cabinet`, `desk_oak`, `counter_shop`, `bed_metal`, `chair_barber`, `door_practice` (Rep Center),
+`board_secret` (Secret Office), `washer_front`, `shelf_goods_wood`, `shelf_files`, `rack_clothes`,
+`barrier_guard`, `desk_screens`. Models, icons, placement files, pictures and the catalogue patch are in the project files,
+`art/furniture-set/new-pieces/`, until he has seen them.
+
+- **How:** `tools/blender/craft_pieces.py` and `craft_pieces2.py` build them with `craft_kit.py`: plain solid parts
+  with cut edges, then wood, brushed paint, wool, cork and paper made in Blender and baked into one colour and one
+  normal picture of 1024 px. `finish_furniture.py` does the rest. 1,000 to 7,000 triangles, no AI in the models.
+- **When to build and when to ask Eilam for a model:** hard things made of boards, tubes and boxes are built and
+  sit well beside his. Soft or carved things (sofas, armchairs, ornaments) still come from him.
+- **What made them fit the set:** quiet wood (fine fibres, only a hint of arches; strong stripes read as a cartoon),
+  dulled reds and creams (the room's light brightens them), dark in the crevices, paint rubbed off at the edges.
+- **Design for the front:** the game looks straight into the room. Clothes hung edge-on read as carrots from there;
+  turned a little to the front they read as coats.
+- The `mojulo` 3D tool was tried first on the mail cabinet: exact shapes, but one flat colour a part and no surface.
 
 ## Models from Eilam and from photos: the low-poly protocol (tested 2026-11-17)
 

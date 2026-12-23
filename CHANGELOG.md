@@ -3,6 +3,10 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Art (2026-12-23): tools for built furniture, six districts
+- `tools/blender/craft_kit.py`, `craft_pieces.py` and `craft_pieces2.py` build thirteen pieces of furniture for shops, offices and utility rooms, to stand beside Eilam's set. The models go in once Eilam has seen them; the game has not changed.
+- `docs/ART.md`: how they are made, Eilam's yes to the sixteen pieces, and six districts instead of seven (Gentrification's streets and props are the Students').
+
 ## Design (2026-12-23): six districts
 - `docs/GDD.md`: the Gentrification district is gone (Eilam's decision) and its streets are part of the Students district. The first asks of the last three districts moved down to close the gap. The game has not changed.
 
