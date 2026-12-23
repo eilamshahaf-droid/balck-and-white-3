@@ -34,9 +34,10 @@ signal circle_drawn(screen_pos: Vector2, screen_radius: float)
 signal gesture_unrecognised
 ## A right click without drawing anything.
 signal right_clicked
-## A double click on a building of yours, or a click on its sign (it opens its rooms;
-## elsewhere the camera flies).
+## A double click on a building of yours (it opens its rooms; elsewhere the camera flies).
 signal own_building_double_clicked(building: Node3D)
+## A short click on the paper that stands for `what` (`papers`).
+signal paper_clicked(what: Node3D)
 const RAY_LENGTH := 3000.0
 const RIGID_GRAVITY := 9.8
 const LAYER_WORLD := 1
@@ -67,8 +68,8 @@ var carrying_tool := false
 ## Whose sign is at a place on the screen (Vector2 -> Node3D or null): grabbing the sign grabs
 ## whoever is under it. Set by whoever draws the signs (WorldMarks).
 var handle_at := Callable()
-## Papers that stand for a building (Vector2 on the screen -> Node3D or null): a press on one
-## is a press on its building. Whoever draws them adds how to find them.
+## Papers that stand for a building or an inspector (Vector2 on the screen -> Node3D or null): a press on one
+## is a press on that. Whoever draws them adds how to find them.
 var papers: Array[Callable] = []
 
 var _visual: Node3D
@@ -330,7 +331,7 @@ func _on_press(event: InputEventMouseButton) -> void:
 	_press_hit = hit
 	_press_paper = paper
 	# While the player has the game paused nothing can be lifted: the city stands still.
-	_press_target = null if carrying_tool or get_tree().paused else _pick_target(hit)
+	_press_target = null if carrying_tool or get_tree().paused or paper else _pick_target(hit)
 	if _press_target == null and not get_tree().paused and not paper:
 		_press_target = near_inspector(S.near_miss_px)   # a near miss never drags the city
 	# Over empty sky the city can still be grabbed: the grip goes on the street plane.
@@ -346,10 +347,7 @@ func _on_release() -> void:
 				if carrying_tool:
 					tool_clicked.emit(_press_hit)
 				elif is_instance_valid(_press_paper):
-					if districts.owns(_press_paper):
-						own_building_double_clicked.emit(_press_paper)
-					else:
-						rig.fly_to(_press_paper.global_position, false)
+					paper_clicked.emit(_press_paper)
 				else:
 					_knock(_press_hit.position, Sfx.surface_of(_press_hit.collider))
 		Press.DRAG_GROUND:

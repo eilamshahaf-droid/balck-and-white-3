@@ -60,6 +60,8 @@ var reached := 0
 var unseen: Array[RoomKind] = []
 
 var _last: Edit
+var _homes_asked := true   # `_home_fits` is out of date
+var _home_fits := true
 var _built := {}   # ids of the kinds that were ever fitted in (used as a set)
 var _layouts: Dictionary[int, BuildingLayout] = {}   # building index -> its rooms
 
@@ -68,6 +70,8 @@ func _ready() -> void:
 	districts.building_changed.connect(_on_building_changed)
 	districts.block_changed.connect(func(_b: int, _s: Districts.State) -> void: _open_kinds())
 	decrees.decree_issued.connect(_on_decree_issued)
+	changed.connect(func(_i: int) -> void: _homes_asked = true)
+	kinds_opened.connect(func() -> void: _homes_asked = true)
 
 
 func _physics_process(delta: float) -> void:
@@ -196,6 +200,18 @@ func count(kind: RoomKind) -> int:
 ## Is there a place in building `index` where `kind` would fit now.
 func has_place(index: int, kind: RoomKind) -> bool:
 	return first_place(index, kind).x >= 0
+
+
+## Does one more home fit in any house of yours, without a swap.
+func has_home_place() -> bool:
+	if _homes_asked:
+		_homes_asked = false
+		_home_fits = districts.converted_buildings().any(func(b: Node3D) -> bool:
+			var index := districts.index_of(b)
+			return settings.kinds.any(func(kind: RoomKind) -> bool:
+				return kind.sort == RoomKind.Sort.HOME and offers(index, kind) and not is_locked(kind) \
+						and has_place(index, kind)))
+	return _home_fits
 
 
 ## The first place `kind` goes in building `index`, from the ground floor up, or (-1, -1).

@@ -48,6 +48,7 @@ func _ready() -> void:
 	_outline.grow_amount = 0.3
 
 	hand.long_pressed.connect(_open)
+	hand.paper_clicked.connect(_on_paper_clicked)
 	cards.gone.connect(_close)
 
 
@@ -100,6 +101,18 @@ func _open(hit: Dictionary, at: Vector2) -> void:
 	else:
 		_mode = Mode.BUILDING
 		_wheel.open(at, items)
+
+
+## A click on a paper: a sign over a house of yours opens its rooms, the Fixer's card his orders,
+## and anything else is shown where it is.
+func _on_paper_clicked(what: Node3D) -> void:
+	if districts.owns(what):
+		menus.choose(&"rooms", what)
+	elif breaches.has_fixer(what) and cards.cases.takes_orders(what):
+		_open({"collider": what}, hand.get_viewport().get_mouse_position())
+		_let_go = true
+	else:
+		hand.rig.fly_to(what.global_position, false)
 
 
 ## The button came up with the Fixer's cards open. On a card, that is the choice; the

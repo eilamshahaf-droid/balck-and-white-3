@@ -33,6 +33,8 @@ func _init(settings: PlayerSettings) -> void:
 	_toggle(&"art_style", player.art_style, func(on: bool) -> void:
 		player.art_style = on
 		_changed())
+	space(8.0)
+	label(self, s.settings_keys, &"HandwritingSmall")
 	var rest := Control.new()
 	rest.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(rest)

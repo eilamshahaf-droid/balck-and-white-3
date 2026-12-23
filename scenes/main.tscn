@@ -282,8 +282,9 @@ inspectors = NodePath("../../../Inspectors")
 districts = NodePath("../../../Districts")
 camera = NodePath("../../../CameraRig/Camera3D")
 
-[node name="Cases" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("breaches", "districts", "hand", "camera", "marks", "hud", "forms")]
+[node name="Cases" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("campaigns", "breaches", "districts", "hand", "camera", "marks", "hud", "forms")]
 script = ExtResource("94_cases")
+campaigns = NodePath("../../../Campaigns")
 forms = NodePath("../AuditForms")
 hud = NodePath("../Stats")
 breaches = NodePath("../../../Breaches")
@@ -342,13 +343,6 @@ rooms = NodePath("../../../Rooms")
 script = ExtResource("5_help")
 tools = NodePath("../../../HandTools")
 hand = NodePath("../../../GodHand")
-text = "Left-drag the ground: move the city    Left-drag a person or taxi: pick up, flick to throw
-Click: tap / knock on a wall    Double-click: fly there, or plan the rooms of a building of yours    Middle-drag: orbit    Wheel: zoom    Keys: WASD, Q/E, R/F
-Hold LEFT still on a building: what can be done there. On yours: rooms, a floor more; on a closed block: win it over, or send the Fixer to its office
-Keep the hand over a building that joins you, an office being taken or a training room: twice as fast
-Inspectors walk from closed blocks to your buildings and want paperwork: lift one, by the sign over him too, and throw him far away
-A paper flag on a roof: something is missing there; the tag under the hand says what
-Space: pause (the tags and the room editor still work, but the hand lifts nobody) · Esc: menu · F1: what happened when"
 
 [node name="Tooltip" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "economy", "pull", "camera", "hand", "note", "forms", "city", "campaigns", "office_cards", "breaches", "rooms")]
 script = ExtResource("22_tooltip")
@@ -390,12 +384,13 @@ hand = NodePath("../../../GodHand")
 marks = NodePath("../Marks")
 forms = NodePath("../AuditForms")
 
-[node name="AuditForms" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("inspectors", "districts", "faith", "city")]
+[node name="AuditForms" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("dial", "inspectors", "districts", "faith", "city")]
 script = ExtResource("91_forms")
 inspectors = NodePath("../../../Inspectors")
 districts = NodePath("../../../Districts")
 faith = NodePath("../../../Faith")
 city = NodePath("../../..")
+dial = NodePath("../Dial")
 
 [node name="Paid" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("hud", "camera", "decrees", "breaches")]
 script = ExtResource("90_paid")

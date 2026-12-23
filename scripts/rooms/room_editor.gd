@@ -9,6 +9,7 @@ extends CanvasLayer
 const Sfx := preload("res://scripts/sfx.gd")
 const THEME: Theme = preload("res://data/ui_theme.tres")
 const S: DollhouseSettings = preload("res://data/dollhouse.tres")
+const UI: UiSettings = preload("res://data/ui.tres")
 const HINT := "LEFT CLICK place   ·   RIGHT CLICK put it down   ·   ESC back"
 const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK stop   ·   ESC back"
 const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 24), Vector2(6, 18), Vector2(11, 28),
@@ -38,6 +39,7 @@ var _photos := TablePhotos.new()
 var _back := Button.new()
 var _pointer := Control.new()
 var _index := -1
+var _wagging := 0.0                # runs down while the glove says no
 var _arrows: Array[Button] = []    # to the house of yours before and after this one
 var _shown: Array[RoomKind] = []   # the kinds on offer for this building, in palette order
 var _timer := 0.0
@@ -269,11 +271,19 @@ func _click(cell: Vector2i) -> void:
 				_view.wave()
 			if rooms.is_too_dear(_view.ghost):
 				_palette.jump_price()
+				_wag()
 			Sfx.ui(get_tree(), &"error")
 	else:
 		var piece := rooms.layout_of(_index).piece_at(cell)
 		if piece and not piece.open and not rooms.reopen(_index, piece):
 			Sfx.ui(get_tree(), &"error")
+
+
+## No: a glove stands in for the pointer and wags its finger.
+func _wag() -> void:
+	create_tween().tween_method(func(left: float) -> void:
+		_wagging = left
+		_pointer.queue_redraw(), 1.0, 0.0, S.price_jump_seconds)
 
 
 func _on_undo() -> void:
@@ -377,6 +387,11 @@ func _lay_out() -> void:
 ## The game hides the system pointer (the hand stands in for it, and here the hand is
 ## behind this screen), so the editor draws its own, last, over everything.
 func _draw_pointer() -> void:
+	if _wagging > 0.0:
+		var glove := UI.teach_size
+		_pointer.draw_set_transform(Vector2(0.0, glove.y), sin(_wagging * TAU * S.wag_swings) * S.wag_angle)
+		_pointer.draw_texture_rect(UI.glove_texture, Rect2(Vector2(-glove.x * 0.45, -glove.y), glove), false)
+		return
 	var arrow := PackedVector2Array(POINTER)
 	_pointer.draw_colored_polygon(arrow, Color.WHITE)
 	arrow.append(arrow[0])

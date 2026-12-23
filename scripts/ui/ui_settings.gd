@@ -98,7 +98,34 @@ extends Resource
 @export var house_on_tag := Vector2(190, 100)
 @export var house_on_sign := Vector2(150, 88)
 
+@export_group("Help (H)")
+@export var help_hold := "HOLD on a building for its tags"
+@export var help_lift := "LIFT Reps and inspectors"
+@export var help_more := "H your hand"
+@export var help_size := Vector2(740, 300)
+@export var help_margin := 90.0
+@export var help_paper := Color(0.98, 0.955, 0.905)
+@export var help_ruled := Color(0.55, 0.68, 0.88, 0.45)
+@export var help_rule := 28.0
+@export var help_title := "YOUR HAND CAN"
+@export var help_heads: Array[String] = ["Throw him", "Press and hold", "Double click", "Stay close"]
+@export var help_lines: Array[String] = ["inspectors, as far\nas you can", "on a building:\nwhat you can do",
+		"on your house:\nits rooms", "and work goes\ntwice as fast"]
+@export var help_tags: Array[String] = ["Rooms", "Send", "+ Floor"]
+## A key and what it does, by turns.
+@export var help_keys: Array[String] = ["drag", "move the city", "wheel", "zoom", "SPACE", "pause", "ESC", "menu"]
+@export var help_suit := Color(0.23, 0.29, 0.42)
+@export var help_skin := Color(0.96, 0.78, 0.58)
+@export var help_kraft := Color(0.79, 0.63, 0.44)
+@export var help_wall := Color(0.53, 0.58, 0.87)
+## The little rooms behind a double click.
+@export var help_rooms: Array[Color] = [Color(0.62, 0.74, 0.92), Color(0.66, 0.84, 0.8), Color(1, 1, 1),
+		Color(0.91, 0.75, 0.42), Color(0.55, 0.35, 0.21)]
+
 @export_group("Two ways to win a block, on the minutes")
+## The slip under one that is more urgent: how far it sticks out, and its tilt.
+@export var slip_under := Vector2(10, 12)
+@export var slip_under_tilt := 2.0
 @export var ways_height := 128.0
 @export var ways_gap := 44.0
 @export var ways_or := Color("1f3f8f")
@@ -217,6 +244,10 @@ extends Resource
 @export var case_joke_seconds := 6.0
 @export var case_gap := 14.0
 @export var case_top := 70.0
+## The yellow button on a card, and the cards of buildings out of sight at the right edge.
+@export var case_button := Vector2(104, 34)
+@export var edge_height := 104.0
+@export var edge_height_reps := 78.0
 
 @export_group("Office cards")
 @export var card_dim := Color(0.06, 0.04, 0.02, 0.45)
@@ -392,6 +423,20 @@ extends Resource
 @export var dial_face := Color("f6f0e2")
 ## The exposure is a red ring this wide round the words.
 @export var dial_ring := 17.0
+## The hat that says how many inspectors come at once: how big, and what the scrap with the
+## clock says (while there is nothing to hide, while there is, and with one out).
+@export var dial_hat := 25.0
+@export var dial_word := "NOTICED"
+@export var dial_clock_alone := "inspector in %s"
+@export var dial_clock := "next in %s"
+@export var dial_out := "on his way"
+@export var dial_scrap := Vector2(190, 32)
+@export var dial_tag := "City Hall has noticed"
+@export var dial_tag_one := "One inspector at a time now."
+@export var dial_tag_more := "%s inspectors at a time now."
+@export var dial_tag_next := " At the next hat, %s."
+@export var dial_tag_lower := "To lower it: bury the file, at headquarters."
+@export var dial_tag_width := 330.0
 ## Share of the ring it turns in a second after a jump.
 @export var dial_turn := 0.5
 
@@ -435,3 +480,12 @@ func way_title(i: int) -> String:
 
 func way_line(i: int) -> String:
 	return ways_lines[i]
+
+
+## The words under picture `k` of the help card.
+func help_head(k: int) -> String:
+	return help_heads[k]
+
+
+func help_line(k: int) -> String:
+	return help_lines[k]

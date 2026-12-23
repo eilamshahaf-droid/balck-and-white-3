@@ -26,6 +26,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hand.handle_at = _inspector_at
+	hand.papers.append(_far_inspector_at)
 
 
 ## Outline `building` as refused.
@@ -139,6 +140,24 @@ func _inspector_at(at: Vector2) -> Node3D:
 	return null
 
 
+## The inspector out of sight whose sign at the edge of the screen is at `at`, or null.
+func _far_inspector_at(at: Vector2) -> Node3D:
+	for inspector in inspectors.out:
+		if not _sign_of(inspector).has_area() and _edge_sign_of(inspector).has_point(at):
+			return inspector
+	return null
+
+
+## Where the sign of an inspector out of sight is: at the edge, on his side.
+func _edge_sign_of(inspector: Inspector) -> Rect2:
+	var head := inspector.global_position + HEAD
+	var at := camera.unproject_position(head)
+	if camera.is_position_behind(head):
+		at = Vector2(size.x - at.x, size.y)
+	var edge := S.alert_size / 2.0 + Vector2.ONE * S.alert_edge
+	return Rect2(at.clamp(edge, size - edge) - S.alert_size / 2.0, S.alert_size)
+
+
 ## Where the sign over `inspector` stands on screen; empty when he is off it.
 func _sign_of(inspector: Inspector) -> Rect2:
 	var head := inspector.global_position + HEAD
@@ -162,12 +181,7 @@ func _draw_alert(inspector: Inspector) -> void:
 		draw_arc(Vector2.ZERO, S.alert_ring, 0.0, TAU, 40, Color.WHITE, S.alert_ring_width, true)
 		draw_set_transform(Vector2.ZERO)
 	else:
-		var head := inspector.global_position + HEAD
-		var at := camera.unproject_position(head)
-		if camera.is_position_behind(head):
-			at = Vector2(size.x - at.x, size.y)
-		var edge := S.alert_size / 2.0 + Vector2.ONE * S.alert_edge
-		r = Rect2(at.clamp(edge, size - edge) - S.alert_size / 2.0, S.alert_size)
-	if hand.hovered == inspector:
+		r = _edge_sign_of(inspector)
+	if hand.hovered == inspector or _far_inspector_at(get_local_mouse_position()) == inspector:
 		draw_rect(Rect2(r.position, S.alert_grab).grow(4.0), S.yellow)
 	draw_texture_rect(S.alert_texture, r, false)

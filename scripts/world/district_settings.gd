@@ -80,6 +80,7 @@ extends Resource
 @export var mission_laundry := "It needs a laundry"
 @export var mission_laundry_hint := "Without one it is half empty."
 @export var mission_blocks := "Win all three blocks"
+@export var mission_full := "No room left. Add a floor, or swap an old flat."
 @export var mission_done := "All the blocks are won"
 @export var mission_done_hint := "That is the end of this trial. Play on as long as you like."
 

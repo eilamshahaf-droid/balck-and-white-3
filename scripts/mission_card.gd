@@ -26,6 +26,7 @@ var _timer := 0.0
 var _item := 0
 var _caption := Label.new()
 var _done := StrikeLabel.new()
+var _before := Node2D.new()   # the slip that something urgent lies on: its edge
 var _title := RichTextLabel.new()
 var _task := ""           # the step now, as it stands in the settings
 var _parts: Array = []    # which of its parts are done
@@ -56,6 +57,11 @@ func _ready() -> void:
 		_washed = _washed or piece.kind.after_blocks > 0 and piece.kind.sort == RoomKind.Sort.UTILITY
 		_began = _began or _item == WIN and (piece.kind.sort == RoomKind.Sort.HOME or piece.kind.fixers > 0))
 	theme_type_variation = &"Slip"
+	_before.show_behind_parent = true
+	_before.visible = false
+	_before.draw.connect(_draw_before)
+	add_child(_before)
+	resized.connect(_before.queue_redraw)
 	custom_minimum_size.x = S.mission_width
 	mouse_entered.connect(_unfold)
 	var box := VBoxContainer.new()
@@ -74,6 +80,7 @@ func _ready() -> void:
 	_title.scroll_active = false
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.theme_type_variation = &"SlipTask"
+	_title.minimum_size_changed.connect(reset_size, CONNECT_DEFERRED)   # it wraps a frame late
 	box.add_child(_title)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.theme_type_variation = &"SlipText"
@@ -90,6 +97,12 @@ func _ready() -> void:
 func _draw() -> void:
 	var peg := Rect2(Vector2(size.x * 0.62, -UI.peg_size.y * 0.55), UI.peg_size)
 	draw_texture_rect(UI.peg_texture, peg, false)
+
+
+## The edge of the slip that was here before, sticking out under this one.
+func _draw_before() -> void:
+	_before.draw_set_transform(size / 2.0, deg_to_rad(UI.slip_under_tilt))
+	_before.draw_style_box(get_theme_stylebox(&"panel"), Rect2(-size / 2.0 + UI.slip_under, size))
 
 
 func _process(delta: float) -> void:
@@ -125,18 +138,24 @@ func _process(delta: float) -> void:
 	elif not _chose:
 		_show(4, S.mission_choose, S.mission_choose_hint, 0.0)
 	elif won == 0:
-		_show(WIN, S.mission_win, "", 0.0)
+		_show(WIN, S.mission_win, _full_line(), 0.0)
 		_ways.refresh([pull.won_share(), _forced()], [pull.reached_share(), _forced(true)])
 	elif not _better:
 		_show(6, S.mission_rooms, S.mission_rooms_hint, 0.0)
 	elif not _washed:
 		_show(6, S.mission_laundry, S.mission_laundry_hint, 0.5)
 	else:
-		_show(BLOCKS, S.mission_blocks, "", 0.0)
+		_show(BLOCKS, S.mission_blocks, _full_line(), 0.0)
 	_row.show_blocks(districts.freed_count(), won - districts.freed_count())
 	_row.visible = _item == BLOCKS
 	_ways.visible = _item == WIN
 	_bar.visible = _item != BLOCKS and _item != WIN
+
+
+## Said when the pull is too short for the next building and no home fits anywhere any more.
+func _full_line() -> String:
+	return S.mission_full if pull.target >= 0 and economy.points_to_be < pull.next_price() \
+			and not rooms.has_home_place() else ""
 
 
 ## Which of `wanted` (room ids; any home does for the small apartment) stand in building `index`.
@@ -194,6 +213,7 @@ func _show(item: int, title: String, hint: String, value: float, done: Array = [
 			_done.text = _task.replace("[", "").replace("]", "")
 			_done.strike = 0.0
 			create_tween().tween_property(_done, ^"strike", 1.0, UI.strike_seconds)
+		_before.visible = item == 0 and _item > 0
 		_item = item
 		_caption.text = S.mission_item % item if item > 0 else S.mission_urgent
 		_write(title, done)
@@ -202,7 +222,7 @@ func _show(item: int, title: String, hint: String, value: float, done: Array = [
 		_write(title, done)
 	if _hint.text != hint:
 		_hint.text = hint
-		_lay_out()
+		_unfold()
 	_bar.value = clampf(value, 0.0, 1.0)
 
 

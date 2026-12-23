@@ -2,13 +2,15 @@ class_name KeyCases
 extends Control
 ## City Hall's pink card over a key building the Fixer is at: its name, how far open it
 ## is, what he is doing and, while one of his cards is under the hand (FixerCards), what
-## that would add and its joke. The hand on the card is the hand on the building. One he has
-## left has a small pink label; one that is open has TakeoverBars' strip. One Control draws
-## them all.
+## that would add and its joke. The hand on the card is the hand on the building; while he
+## waits, a click on it opens his cards (HandTools). One he has left has a small pink label;
+## one that is open has TakeoverBars' strip. Those out of sight have a card at the right edge,
+## under the audit forms, that flies there. One Control draws them all.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
 @export var breaches: Breaches
+@export var campaigns: Campaigns
 @export var districts: Districts
 @export var hand: GodHand
 @export var camera: Camera3D
@@ -26,6 +28,7 @@ var in_use: Node3D
 
 var _joking: Dictionary[Node3D, float] = {}   # seconds the joke of a new action still shows
 var _told: Array[Node3D] = []   # key buildings with something to say
+var _edges: Dictionary[Node3D, Rect2] = {}   # those out of sight, and their cards
 var _timer := 0.0
 var _seen := Transform3D()
 var _held: Node3D             # the card under the hand stands still
@@ -44,8 +47,6 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _told.is_empty():
-		return
 	for building: Node3D in _joking:
 		_joking[building] -= delta
 	var under := _building_at(get_local_mouse_position())
@@ -57,11 +58,37 @@ func _process(delta: float) -> void:
 	_timer -= delta
 	if _timer <= 0.0 or camera.global_transform != _seen:
 		_timer = S.refresh
-		queue_redraw()
+		var before := _edges.size()
+		_lay_edges()
+		if not _told.is_empty() or before + _edges.size() > 0:
+			queue_redraw()
+
+
+## Is `building` where the player can see it.
+func is_in_sight(building: Node3D) -> bool:
+	var box := marks.bounds_of(building)
+	return box.has_area() and get_rect().has_point(box.get_center())
+
+
+## A card for every closed office out of sight where the Fixer or a Rep is, one under another.
+func _lay_edges() -> void:
+	_edges.clear()
+	var y := forms.foot()
+	for index in districts.keys:
+		var building := districts.buildings[index]
+		var fixer := _told.has(building) and breaches.has_fixer(building)
+		if building == in_use or is_in_sight(building) or not fixer and campaigns.crew_at(index) == 0 \
+				or districts.is_yours(index):
+			continue
+		var tall := S.edge_height if fixer else S.edge_height_reps
+		_edges[building] = Rect2(size.x - S.dial_margin - S.form_width, y, S.form_width, tall)
+		y += tall + S.form_gap
 
 
 ## The room the card over `building` takes on screen (FixerCards keeps clear of it).
 func card_of(building: Node3D) -> Rect2:
+	if _edges.has(building):
+		return _edges[building]
 	var box := marks.bounds_of(building)
 	var tall := S.case_height + (S.case_joke if _is_tall(building) else 0.0)
 	var at := Vector2(box.get_center().x - S.case_width / 2.0, box.position.y - S.case_gap - tall)
@@ -74,8 +101,11 @@ func card_of(building: Node3D) -> Rect2:
 
 ## The building whose card is at `at`, or null.
 func _building_at(at: Vector2) -> Node3D:
+	for building in _edges:
+		if is_instance_valid(building) and _edges[building].has_point(at):
+			return building
 	for building in _told:
-		if breaches.has_fixer(building) and _on_screen(building) and card_of(building).has_point(at):
+		if breaches.has_fixer(building) and is_in_sight(building) and card_of(building).has_point(at):
 			return building
 	return null
 
@@ -111,11 +141,11 @@ func _draw() -> void:
 	_seen = camera.global_transform
 	var f := breaches.settings
 	for building in _told:
-		if _on_screen(building) and not breaches.has_fixer(building):
-			_draw_label(building, f.left_note % roundi(breaches.bar_of(building) * 100.0))
+		if is_in_sight(building) and not breaches.has_fixer(building):
+			_draw_label(building, f.left_note)
 	# Over the labels, the cards with a Fixer: first the one in use or under the hand; one
 	# that would lie on another is only a label.
-	var at_work := _told.filter(func(b: Node3D) -> bool: return breaches.has_fixer(b) and _on_screen(b))
+	var at_work := _told.filter(func(b: Node3D) -> bool: return breaches.has_fixer(b) and (is_in_sight(b) or b == in_use))
 	at_work.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _rank(a) > _rank(b))
 	var taken: Array[Rect2] = []
 	for building: Node3D in at_work:
@@ -125,21 +155,73 @@ func _draw() -> void:
 		else:
 			taken.append(r)
 			_draw_card(building)
+	for building in _edges:
+		if is_instance_valid(building):
+			_draw_edge(building, _edges[building])
+
+
+## The card of `building` at the edge of the screen: where, who, how far, and a button when he
+## waits for the player.
+func _draw_edge(building: Node3D, r: Rect2) -> void:
+	var f := breaches.settings
+	var title := districts.key_name(districts.index_of(building))
+	var x := r.position.x + 16.0
+	var wide := r.size.x - 32.0
+	if building == _held:
+		draw_rect(r.grow(3.0), S.yellow)
+	Ink.paper(self, r, S.pink, Color(S.red, 0.5))
+	if not breaches.has_fixer(building):   # Reps
+		var index := districts.index_of(building)
+		_write(Vector2(x, r.position.y + 25.0), f.case_reps % title.to_upper(), &"FormHeader", 16)
+		var pin := S.pin_texture.get_size() * (S.strip_pin / S.pin_texture.get_width())
+		draw_texture_rect(S.pin_texture, Rect2(Vector2(x, r.position.y + 50.0 - pin.y / 2.0), pin), false)
+		var left := ceili(campaigns.seconds_left(index))
+		Ink.bar(self, Rect2(x + pin.x + 8.0, r.position.y + 42.0, wide - pin.x - 66.0, 16.0),
+				campaigns.progress_of(index), 0.0, S.blue)
+		_write(Vector2(r.end.x - 58.0, r.position.y + 56.0), "%d:%02d" % [floori(left / 60.0), left % 60], &"Number", 18)
+		return
+	_write(Vector2(x, r.position.y + 25.0), title.to_upper(), &"FormHeader", 16)
+	_write(Vector2(x, r.position.y + 51.0), _small_line(building), &"Heading", 20)
+	var waits := _is_waiting(building)
+	var bar := Rect2(x, r.position.y + 68.0, wide - (S.case_button.x + 12.0 if waits else 0.0), 16.0)
+	var doing := breaches.doing_at(building)
+	var done := breaches.bar_of(building)
+	var would := minf(done + f.progress(doing), 1.0) if doing else 0.0
+	Ink.bar(self, bar, lerpf(done, would, breaches.action_progress(building)) if doing else done, would)
+	if waits:
+		_draw_button(Vector2(r.end.x - 16.0, bar.get_center().y), f.case_show)
+
+
+## A yellow button with its right end at `at`.
+func _draw_button(at: Vector2, word: String) -> void:
+	var r := Rect2(at - Vector2(S.case_button.x, S.case_button.y / 2.0), S.case_button)
+	draw_rect(Rect2(r.position + Vector2(1, 3), r.size), S.paper_shadow)
+	draw_rect(r, S.yellow)
+	draw_rect(r, S.ink, false, 2.0)
+	var wide := get_theme_font(&"font", &"Label").get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18).x
+	_write(Vector2(r.get_center().x - wide / 2.0, r.get_center().y + 6.0), word, &"Label", 18)
+
+
+## The Fixer stands at the door of `building` with nothing to do.
+func _is_waiting(building: Node3D) -> bool:
+	return breaches.is_at(building) and breaches.doing_at(building) == null
+
+
+## Does a click on the card of `building` open the Fixer's cards: he waits there, in sight.
+func takes_orders(building: Node3D) -> bool:
+	return is_in_sight(building) and _is_waiting(building)
 
 
 func _rank(building: Node3D) -> int:
 	return 2 if building == in_use else int(building == hand.pointed_part)
 
 
-## How far the Fixer at `building` is, in a few words.
+## What the Fixer at `building` is at, in a few words.
 func _small_line(building: Node3D) -> String:
 	var doing := breaches.doing_at(building)
-	return breaches.settings.case_doing % [doing.title, ceili(breaches.seconds_left(building))] if doing \
-			else breaches.settings.left_note % roundi(breaches.bar_of(building) * 100.0)
-
-
-func _on_screen(building: Node3D) -> bool:
-	return is_instance_valid(building) and marks.bounds_of(building).has_area()
+	if doing:
+		return breaches.settings.case_doing % [doing.title, ceili(breaches.seconds_left(building))]
+	return breaches.settings.case_waiting if breaches.is_at(building) else breaches.settings.case_coming
 
 
 func _draw_card(building: Node3D) -> void:
@@ -154,12 +236,11 @@ func _draw_card(building: Node3D) -> void:
 	_write(Vector2(x, r.position.y + 24.0), f.case_header, &"FormHeader", 16)
 	_write(Vector2(x, r.position.y + 53.0), districts.key_name(districts.index_of(building)), &"Heading", 25)
 	var bar := breaches.bar_of(building)
-	var now := roundi(bar * 100.0)
-	var line := f.case_open % now
+	var line := ""
 	var would := 0.0
 	if foreseen and in_use == building:
 		would = minf(bar + f.progress(foreseen), 1.0)
-		line = f.case_foreseen % [now, roundi(would * 100.0), roundi(f.seconds(foreseen))]
+		line = f.case_foreseen % roundi(f.seconds(foreseen))
 	elif breaches.doing_at(building):
 		# The bar moves on while he works; what is not yet done stays hatched.
 		would = minf(bar + f.progress(breaches.doing_at(building)), 1.0)
@@ -168,9 +249,11 @@ func _draw_card(building: Node3D) -> void:
 		if fast:
 			line += " · " + S.strip_fast
 	elif not breaches.is_at(building):
-		line = f.case_coming % now
+		line = f.case_coming
 	elif in_use != building:
-		line = f.case_waiting % now
+		line = f.case_here
+		_draw_button(Vector2(r.end.x - 18.0, r.position.y + 83.0), f.case_orders)
+		wide -= S.case_button.x + 12.0
 	Ink.bar(self, Rect2(x, r.position.y + 63.0, wide, 16.0), bar, would)
 	_write(Vector2(x, r.position.y + 101.0), line, &"Label", 17)
 	if not _is_tall(building):
@@ -194,7 +277,7 @@ func _draw_label(building: Node3D, line: String) -> void:
 	var title := districts.key_name(districts.index_of(building))
 	var wide := maxf(get_theme_font(&"font", &"Heading").get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18).x,
 			get_theme_font(&"font", &"Label").get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17).x) + 24.0
-	var r := Rect2(roof - Vector2(wide / 2.0, S.strip_string + 54.0), Vector2(wide, 54.0))
+	var r := Rect2(roof - Vector2(wide / 2.0, S.strip_string + 66.0), Vector2(wide, 66.0))
 	r.position.y = maxf(r.position.y, S.case_top)   # under the numbers strip
 	if r.end.y > roof.y:
 		return
@@ -203,7 +286,8 @@ func _draw_label(building: Node3D, line: String) -> void:
 	Ink.tie(self, Vector2(roof.x, r.end.y), roof)
 	Ink.paper(self, r, S.pink, Color(S.red, 0.5))
 	_write(r.position + Vector2(12.0, 23.0), title, &"Heading", 18)
-	_write(r.position + Vector2(12.0, 44.0), line, &"Label", 17)
+	_write(r.position + Vector2(12.0, 43.0), line, &"Label", 17)
+	Ink.bar(self, Rect2(r.position + Vector2(12.0, 50.0), Vector2(wide - 24.0, 9.0)), breaches.bar_of(building))
 
 
 func _write(at: Vector2, text: String, face: StringName, px: int) -> void:

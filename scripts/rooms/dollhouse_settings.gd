@@ -107,6 +107,9 @@ extends Resource
 @export var placed_size := 50.0
 @export var price_jump := 9.0
 @export var price_jump_seconds := 0.33
+## Meanwhile the glove wags its finger: so often, this far to each side (radians).
+@export var wag_swings := 2.0
+@export var wag_angle := 0.3
 @export var shake_px := 14.0
 @export var shake_seconds := 0.4
 @export var placed_seconds := 1.0

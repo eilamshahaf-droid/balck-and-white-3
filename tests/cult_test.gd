@@ -52,6 +52,8 @@ func _ready() -> void:
 	await _open()
 	await _test_inspectors()
 	await _open()
+	_test_full_house()
+	await _open()
 	_test_upkeep()
 	await _open()
 	_test_holiday_pay()
@@ -446,6 +448,17 @@ func _test_inspectors() -> void:
 		for i in _districts.block_members(_districts.block_of(key)):
 			_districts.join(i)
 	_check(_inspectors.send_to(_districts.buildings[plain]) == null, "with no closed block nobody comes")
+
+
+func _test_full_house() -> void:
+	print("No room left")
+	_rich()
+	_check(_rooms.has_home_place(), "a home fits in an empty house")
+	while _rooms.place_anywhere(_hq, _kind(&"small_apartment")):
+		_rich()
+	_check(not _rooms.has_home_place(), "in a full one none does")
+	_rooms.remove(_hq, _rooms.layout_of(_hq).pieces[0].cells()[0])
+	_check(_rooms.has_home_place(), "and one fits again where one was taken out")
 
 
 func _test_upkeep() -> void:

@@ -282,6 +282,9 @@ func _draw_wait(kind: RoomKind, at: Vector2) -> void:
 				else settings.wait_words_long % ceili(wait.seconds / 60.0), _number, TEXT_SIZE, U.muted.darkened(0.25)) - 5.0
 	var picture := U.icon(UiIcon.Kind.PAPERWORK if wait.for_paper else UiIcon.Kind.MONEY)
 	var shape := picture.get_size()
+	if kind == in_hand and _jumping > 0.0:   # a click too early: it blinks once
+		draw_circle(Vector2(at.x - shape.x / shape.y * settings.wait_coin / 2.0, at.y - 5.0), settings.wait_coin * 0.7,
+				Color(U.red, sin(_jumping * PI) * 0.6))
 	var box := Rect2(Vector2(at.x, at.y - 5.0) - Vector2(shape.x / shape.y, 0.5) * settings.wait_coin,
 			Vector2(shape.x / shape.y, 1.0) * settings.wait_coin)
 	draw_texture_rect(picture, box, false, Color(1.0, 1.0, 1.0, 0.3))

@@ -10,6 +10,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var districts: Districts
 @export var faith: Faith
 @export var city: City
+@export var dial: ExposureDial
 
 var _forms: Array[AuditForm] = []
 var _timer := 0.0
@@ -61,7 +62,7 @@ func _process(delta: float) -> void:
 func clear_to(top: float, bottom: float) -> float:
 	var edge := get_viewport_rect().size.x
 	if top < _top():
-		edge -= S.dial_size + S.dial_margin
+		edge = dial.whole_rect().position.x
 	for form in _forms:
 		if form.position.y < bottom and form.position.y + form.size.y > top:
 			edge = minf(edge, global_position.x + form.position.x)
@@ -83,6 +84,14 @@ static func _order(form: AuditForm) -> float:
 	return -1.0 if form.leaving else form.inspector.seconds_away()
 
 
+## Where the paper under the last form begins.
+func foot() -> float:
+	var y := _top()
+	for form in _forms:
+		y += form.size.y + S.form_gap
+	return y
+
+
 ## Under the dial.
 func _top() -> float:
-	return S.dial_margin * 2.0 + S.dial_size
+	return dial.whole_rect().end.y + S.dial_margin
