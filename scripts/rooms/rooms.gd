@@ -219,11 +219,11 @@ func to_save() -> Dictionary:
 	var saved := {}
 	for index in _layouts:
 		saved[index] = _layouts[index].to_save()
-	return saved
+	return {"layouts": saved}
 
 
 ## Back to a saved city: after Districts, which says what is yours, and Decrees.
 func from_save(saved: Dictionary) -> void:
-	for index: int in saved:
-		layout_of(index).from_save(saved[index], settings)
+	for index: int in saved.layouts:
+		layout_of(index).from_save(saved.layouts[index], settings)
 		_count(index)
