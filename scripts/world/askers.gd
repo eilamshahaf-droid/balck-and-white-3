@@ -16,6 +16,12 @@ var _clock := 0.0
 
 func _ready() -> void:
 	districts.house_asked.connect(_climb)
+	districts.building_lost.connect(func(index: int) -> void:
+		if _people.has(index):
+			_people[index].visible = false)
+	districts.building_joined.connect(func(index: int) -> void:
+		if districts.asks(index):
+			_climb(index))
 	decrees.roof_moved.connect(func(building: Node3D, drop: float) -> void:
 		var index := districts.index_of(building)
 		if _people.has(index):
@@ -44,6 +50,7 @@ static func _feet_on(building: Node3D) -> Vector3:
 
 func _climb(index: int) -> void:
 	if _people.has(index):
+		_people[index].visible = true
 		return
 	var who := Node3D.new()
 	add_child(who)

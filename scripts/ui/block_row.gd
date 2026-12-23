@@ -48,6 +48,15 @@ func show_blocks(free: int, taken: int, tied_free := 0, tied_taken := 0) -> void
 	queue_redraw()
 
 
+## How `districts` stands now, with the block City Hall appeals for tied up.
+func show_wanted_back(districts: Districts) -> void:
+	var free := districts.freed_count()
+	var tied := districts.state_of(districts.block_of(districts.appealed)) if districts.appealed >= 0 \
+			else Districts.State.CLOSED
+	show_blocks(free, districts.settled_count() - free, int(tied == Districts.State.FREE),
+			int(tied == Districts.State.TAKEN))
+
+
 func _slots() -> int:
 	return maxi(D.blocks_to_win, _free + _taken)
 

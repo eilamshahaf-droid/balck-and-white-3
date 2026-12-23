@@ -86,6 +86,8 @@ func why_not(block: int) -> String:
 		Districts.State.FREE: return "free already"
 		Districts.State.OPEN, Districts.State.TAKEN: return "already yours"
 		Districts.State.LEFT: return "nobody runs it any more"
+	if districts.is_partly_yours(block):
+		return "only its office is missing: send the Fixer"
 	if not districts.borders_open(block):
 		return "too far: win a block beside it first"
 	return ""

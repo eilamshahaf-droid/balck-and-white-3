@@ -7,6 +7,7 @@ extends Node
 ## --way=free wins blocks over with homes, --way=take with the Fixer and Reps.
 ## --every=15 seconds between its looks at the city. --lift=0.8 the share of inspectors it
 ## carries off (each once), 0 for a player who ignores them. --seed for another run.
+## --answer=0 for one who lets City Hall's clerks have what they came for; else it pays them.
 ## It prints a line every two minutes, then the minute of each event (EventLog), the
 ## longest time with nothing bought, joined or started, and the share of the paperwork the
 ## inspectors took, and the forms and files it spent some on. It never keeps its hand over a building.
@@ -33,12 +34,16 @@ var _breaches: Breaches
 var _treasury: Treasury
 var _faith: Faith
 var _inspectors: Inspectors
+var _appeals: Appeals
+var _answers: Array[int] = [0, 0, 0, 0]   # by Appeals.How
+var _losses := 0
 var _population: Population
 var _events: EventLog
 var _way := "free"
 var _minutes := 40.0
 var _every := 15.0
 var _lift := 0.8
+var _answer := true
 var _clock := 0.0
 var _next_act := 2.0
 var _next_report := 0.0
@@ -60,6 +65,7 @@ func _ready() -> void:
 			"minutes": _minutes = float(parts[1])
 			"every": _every = float(parts[1])
 			"lift": _lift = float(parts[1])
+			"answer": _answer = parts[1] != "0"
 			"seed": seed(int(parts[1]))
 	_main = MAIN.instantiate()
 	add_child(_main)
@@ -73,6 +79,9 @@ func _ready() -> void:
 	_treasury = _main.get_node("Treasury")
 	_faith = _main.get_node("Faith")
 	_inspectors = _main.get_node("Inspectors")
+	_appeals = _main.get_node("Appeals")
+	_appeals.answered.connect(func(_b: Node3D, how: Appeals.How) -> void: _answers[how] += 1)
+	_appeals.lost.connect(func(_b: Node3D, _office: bool) -> void: _losses += 1)
 	_population = _main.get_node("Population")
 	_events = _main.get_node("EventLog")
 	_faith.spent.connect(func(amount: float, use: StringName) -> void:
@@ -104,9 +113,10 @@ func _physics_process(delta: float) -> void:
 			_population.missionary_count, _population.agent_count, roundi(_faith.exposure * 100.0)])
 	if _clock >= _minutes * 60.0 or _districts.is_won():
 		_moved()
-		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried" % [
+		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried; appeals paid %d, answered by homes %d, lost %d" % [
 				_districts.settled_count(), Districts.S.blocks_to_win, _clock / 60.0, roundi(_longest),
-				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0)), _forms, _inspectors.buried])
+				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0)), _forms, _inspectors.buried,
+				_answers[Appeals.How.PAID], _answers[Appeals.How.HOMES], _losses])
 		get_tree().quit()
 
 
@@ -133,11 +143,13 @@ func _act() -> void:
 ## Paperwork to spare, once the next inspector has his: a form for the next house to come
 ## over, and a file buried where the exposure stops the Fixer.
 func _paper_step() -> void:
+	if _answer:
+		_appeals.pay()
 	var spare := _faith.belief_pool - _inspectors.demand_cost()
 	if _way == "free" and spare >= Pull.S.form_paperwork and _pull.fill_form():
 		_forms += 1
 	elif _way == "take" and _faith.exposure >= _breaches.settings.gate_exposure \
-			and spare >= Inspectors.I.bury_paperwork:
+			and (spare >= Inspectors.I.bury_paperwork or _faith.belief_pool >= Economy.S.paperwork_cap - 1.0):
 		_inspectors.bury()
 
 

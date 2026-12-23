@@ -120,8 +120,11 @@ func _fixer_tags(building: Node3D) -> Array[Dictionary]:
 	if other:
 		out.append(_tag(&"fixer_else", "Send him to the\n%s" % districts.key_name(districts.index_of(other)),
 				breaches.settings.line_color, "", "They are already coming over"))
+	var says := "" if other else "They are already coming over"
+	if districts.was_won(districts.block_of(districts.index_of(building))):
+		says = UI.would_be_ours
 	out.append(_tag(&"fixer_here", "Send him here anyway" if other else "Send the Fixer",
-			breaches.settings.line_color, why, "" if other else "They are already coming over"))
+			breaches.settings.line_color, why, says))
 	out[-1].pale = true
 	return out
 

@@ -40,6 +40,7 @@ func _ready() -> void:
 	rooms.room_reopened.connect(_begin)
 	rooms.removed.connect(_end)
 	rooms.restored.connect(_resume)
+	districts.building_changed.connect(_on_building_changed)
 	rooms.room_closed.connect(
 			func(index: int, piece: BuildingLayout.Piece, _lack: StringName) -> void: _end(index, piece))
 
@@ -88,6 +89,19 @@ func _start_course(index: int, piece: BuildingLayout.Piece) -> Course:
 	course.piece = piece
 	courses.append(course)
 	return course
+
+
+## City Hall took an office back, and everybody trained there is gone; with the office they
+## start again.
+func _on_building_changed(index: int, yours: bool) -> void:
+	if not rooms.layouts().has(index):
+		return
+	for piece in rooms.layout_of(index).pieces:
+		if not yours:
+			_end(index, piece)
+		elif piece.open and piece.units.is_empty() and not courses.any(
+				func(c: Course) -> bool: return c.piece == piece):
+			_begin(index, piece)
 
 
 ## A room taken out by mistake is back: its course goes on, and its people with it.

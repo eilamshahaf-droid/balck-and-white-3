@@ -22,7 +22,6 @@ signal changed(building: Node3D)
 signal refused(building: Node3D, why: String)
 
 const E: EconomySettings = preload("res://data/economy.tres")
-const SIDEWALK_GAP := 1.5
 const NO_FIXER := "needs a Secret Office"
 
 ## A Fixer at a key building, or on his way to it.
@@ -42,6 +41,7 @@ var settings: FixerSettings = load("res://data/fixer.tres")
 
 var _jobs: Dictionary[Node3D, Job] = {}   # key building -> who is at it
 var _bar := {}         # building -> share of its bar filled, 0..1
+var _kept := {}        # offices lost to City Hall whose bar waits for a Fixer (a set)
 var _timer := 0.0
 
 
@@ -223,6 +223,13 @@ func call_back(building: Node3D) -> void:
 	_leave(building)
 
 
+## City Hall has the office `building` back: `share` of its bar stays, until a Fixer comes.
+func leave_bar(building: Node3D, share: float) -> void:
+	_bar[building] = share
+	_kept[building] = true
+	changed.emit(building)
+
+
 ## An inspector at the door found no paperwork: the Fixer is sent back and part of the
 ## bar is lost.
 func caught(building: Node3D) -> void:
@@ -253,10 +260,11 @@ func _assign(who: Resident, building: Node3D) -> void:
 		_leave(_post_of(who))
 	if has_fixer(building):
 		call_back(building)   # the hand brought another one
+	_kept.erase(building)
 	var job := Job.new()
 	job.fixer = who
 	_jobs[building] = job
-	who.body.send_on_errand(_door_of(building), building.global_position, INF, settings.line)
+	who.body.send_on_errand(BuildingBox.door_of(building), building.global_position, INF, settings.line)
 	changed.emit(building)
 
 
@@ -294,19 +302,11 @@ func _fade() -> void:
 	var step := settings.left_fade_per_minute * settings.tick / 60.0
 	for building: Node3D in _bar:
 		var before: float = _bar[building]
-		if has_fixer(building) or before <= 0.0 or before >= 1.0:
+		if has_fixer(building) or _kept.has(building) or before <= 0.0 or before >= 1.0:
 			continue
 		_bar[building] = maxf(before - step, 0.0)
 		if roundi(before * 100.0) != roundi(_bar[building] * 100.0):
 			changed.emit(building)
-
-
-## The pavement in front of `building` (its street side is local -z, see PlanBuilder).
-func _door_of(building: Node3D) -> Vector3:
-	var half := BuildingBox.size_of(building) / 2.0
-	var spot := building.global_transform * Vector3(0.0, -half.y, -half.z - SIDEWALK_GAP)
-	spot.y = 0.0
-	return spot
 
 
 ## What a saved city keeps of this (Saving): the bars, and where every Fixer is and at what.
@@ -319,13 +319,15 @@ func to_save() -> Dictionary:
 		var job := _jobs[building]
 		jobs[districts.index_of(building)] = {"fixer": job.fixer.id,
 				"action": actions_at(building).find(job.doing), "left": job.left}   # -1: waiting
-	return {"bars": bars, "jobs": jobs}
+	return {"bars": bars, "jobs": jobs, "kept": _kept.keys().map(districts.index_of)}
 
 
 ## Back to a saved city: after Population, whose Fixers stand where they stood.
 func from_save(saved: Dictionary) -> void:
 	for i: int in saved.bars:
 		_bar[districts.buildings[i]] = saved.bars[i]
+	for i: int in saved.get("kept", []):
+		_kept[districts.buildings[i]] = true
 	for i: int in saved.jobs:
 		var was: Dictionary = saved.jobs[i]
 		var building := districts.buildings[i]

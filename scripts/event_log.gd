@@ -5,6 +5,9 @@ extends Node
 ## closed, every inspector paid. The debug panel shows it (F1), the balance bot prints it,
 ## and it goes to the browser's console.
 
+## What a block that is in a new state (Districts.State) was.
+const STATE_WORDS: Array[String] = ["lost again", "opened", "taken", "freed", "gave up"]
+
 ## A line was added.
 signal logged
 
@@ -12,6 +15,7 @@ signal logged
 @export var rooms: Rooms
 @export var campaigns: Campaigns
 @export var inspectors: Inspectors
+@export var appeals: Appeals
 
 var lines := PackedStringArray()
 var seconds := 0.0
@@ -30,7 +34,10 @@ func _ready() -> void:
 	districts.building_joined.connect(func(_i: int) -> void: _first("first building came over"))
 	districts.block_changed.connect(func(block: int, state: Districts.State) -> void:
 		_log("%s %s" % [districts.block_name(block),
-				"freed" if state == Districts.State.FREE else "taken" if state == Districts.State.TAKEN else "gave up"]))
+				STATE_WORDS[state]]))
+	appeals.started.connect(func(_c: Clerk, _from: Node3D, _to: Node3D) -> void: _log("City Hall appeals"))
+	appeals.answered.connect(func(_b: Node3D, how: Appeals.How) -> void:
+		_log("the clerk goes home: %s" % (Appeals.How.find_key(how) as String).to_lower()))
 	inspectors.sent.connect(func(_i: Inspector, _from: Node3D) -> void: _first("first inspector"))
 	inspectors.short_taken.connect(func(_b: Node3D, _taken: float) -> void: _log("inspector: short of paperwork"))
 

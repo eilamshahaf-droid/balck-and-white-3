@@ -19,6 +19,7 @@ class Scrap:
 @export var districts: Districts
 @export var economy: Economy
 @export var camera: Camera3D
+@export var held: HeldCards
 
 var _sheet := Control.new()             # the banner and the confetti
 var _tape := PanelContainer.new()       # the row of blocks
@@ -89,6 +90,9 @@ func throw_confetti(count: int, free: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	_sheet.visible = not held.is_falling()   # what the block held has the word first
+	if not _sheet.visible:
+		return
 	_row_left -= delta
 	_tape.visible = _row_left > 0.0
 	if _tape.visible:

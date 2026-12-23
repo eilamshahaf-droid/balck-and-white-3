@@ -35,6 +35,7 @@ static var wanted := false
 @export var campaigns: Campaigns
 @export var breaches: Breaches
 @export var inspectors: Inspectors
+@export var appeals: Appeals
 @export var mission: MissionCard
 @export var hud: Hud
 @export var camera: GodCamera
@@ -111,7 +112,7 @@ func state() -> Dictionary:
 		"economy": economy.to_save(), "training": training.to_save(),
 		"pull": pull.to_save(), "events": events.to_save(), "treasury": treasury.to_save(), "faith": faith.to_save(),
 		"population": population.to_save(), "campaigns": campaigns.to_save(),
-		"breaches": breaches.to_save(), "inspectors": inspectors.to_save(),
+		"breaches": breaches.to_save(), "inspectors": inspectors.to_save(), "appeals": appeals.to_save(),
 		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "farewell": farewell.to_save(), "played": played,
 	}
 
@@ -127,6 +128,7 @@ func restore(saved: Dictionary) -> void:
 	economy.from_save(saved.economy)
 	population.from_save(saved.population)
 	training.from_save(saved.training)
+	appeals.from_save(saved.get("appeals", {}))
 	campaigns.from_save(saved.campaigns)
 	breaches.from_save(saved.breaches)
 	pull.from_save(saved.pull)

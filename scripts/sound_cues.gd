@@ -17,6 +17,7 @@ const JOIN_STEPS := 6   # joined_1 to joined_6
 @export var population: Population
 @export var breaches: Breaches
 @export var economy: Economy
+@export var appeals: Appeals
 @export var flags: NeedFlags
 
 var _money := 0.0
@@ -51,6 +52,16 @@ func _ready() -> void:
 	inspectors.thrown.connect(func(i: Inspector) -> void: _near(i, &"thrown"))
 	inspectors.gave_up.connect(func(at: Vector3) -> void: Sfx.play(get_tree(), at, &"gave_up"))
 	inspectors.fixer_caught.connect(func(b: Node3D) -> void: _near(b, &"caught"))
+	appeals.started.connect(_on_appeal)
+	appeals.knocked.connect(func(b: Node3D) -> void: _near(b, &"appeal_door"))
+	appeals.thrown.connect(func(clerk: Clerk) -> void: _near(clerk, &"thrown"))
+	appeals.answered.connect(func(b: Node3D, how: Appeals.How) -> void:
+		_near_on_beat(b, &"appeal_won" if how in [Appeals.How.PAID, Appeals.How.REP] else &"appeal_sent_home"))
+	appeals.lost.connect(func(b: Node3D, office: bool) -> void:
+		if office:
+			_on_beat(&"appeal_office_lost")
+		else:
+			_near(b, &"appeal_building_lost"))
 	population.rank_changed.connect(_on_rank_changed)
 	population.canvasser_set_down.connect(func(_r: Resident, b: Node3D) -> void: _near(b, &"set_down"))
 	population.fixer_set_down.connect(func(_r: Resident, b: Node3D) -> void: _near(b, &"set_down"))
@@ -86,6 +97,15 @@ func _on_beat(event: StringName) -> void:
 		_ui(event)
 
 
+func _near_on_beat(node: Node3D, event: StringName) -> void:
+	get_tree().create_timer(maxf(BackgroundSound.until_beat(), 0.01)).timeout.connect(_near.bind(node, event))
+
+
+func _on_appeal(_clerk: Clerk, from: Node3D, _to: Node3D) -> void:
+	if not Sfx.muted:
+		get_tree().create_timer(_s.appeal_after, false).timeout.connect(_near_on_beat.bind(from, &"appeal_start"))
+
+
 ## The buildings of a block climb one tune: each starts where the last one stopped.
 func _on_joined(index: int) -> void:
 	_on_beat(StringName("joined_%d" % clampi(districts.joined_in(districts.block_of(index)), 1, JOIN_STEPS)))
@@ -116,8 +136,8 @@ func _on_money_changed(money: float) -> void:
 
 
 ## Paperwork handed over rustles.
-func _on_paperwork_spent(amount: float, _use: StringName) -> void:
-	if amount >= 1.0:
+func _on_paperwork_spent(amount: float, use: StringName) -> void:
+	if amount >= 1.0 and use != &"appeal":   # that has a sound of its own
 		_ui(&"pages")
 
 

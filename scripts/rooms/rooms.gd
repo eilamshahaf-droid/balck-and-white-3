@@ -71,6 +71,7 @@ var _layouts: Dictionary[int, BuildingLayout] = {}   # building index -> its roo
 func _ready() -> void:
 	districts.building_changed.connect(_on_building_changed)
 	districts.house_asked.connect(func(index: int) -> void: changed.emit(index))
+	districts.building_lost.connect(func(index: int) -> void: changed.emit(index))
 	districts.block_changed.connect(_on_block_changed)
 	decrees.decree_issued.connect(_on_decree_issued)
 	changed.connect(func(_i: int) -> void: _homes_asked = true)

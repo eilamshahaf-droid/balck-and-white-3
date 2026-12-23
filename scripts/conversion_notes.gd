@@ -16,6 +16,7 @@ const PER_SECOND := 6.0   # notes over people
 @export var breaches: Breaches
 @export var districts: Districts
 @export var campaigns: Campaigns
+@export var appeals: Appeals
 
 var _budget := 0.0
 
@@ -38,6 +39,10 @@ func _ready() -> void:
 		_over(b, breaches.settings.open_note))
 	inspectors.fixer_caught.connect(func(b: Node3D) -> void:
 		_over(b, breaches.settings.caught_note, FloatingNote.Look.BAD))
+	appeals.answered.connect(func(b: Node3D, _how: Appeals.How) -> void:
+		_over(b, Appeals.S.note_answered, FloatingNote.Look.GAIN))
+	appeals.lost.connect(func(b: Node3D, _office: bool) -> void:
+		_over(b, Appeals.S.note_lost, FloatingNote.Look.BAD))
 	inspectors.gave_up.connect(func(at: Vector3) -> void:
 		FloatingNote.pop(self, at + ABOVE, I.gave_up_note))
 

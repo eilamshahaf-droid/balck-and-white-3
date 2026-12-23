@@ -26,6 +26,7 @@ var _training: Training
 var _inspectors: Inspectors
 var _population: Population
 var _menus: BuildingMenus
+var _appeals: Appeals
 var _decrees: Decrees
 var _hq := -1
 var _failures := 0
@@ -64,6 +65,10 @@ func _ready() -> void:
 	_test_tags()
 	await _test_screens()
 	await _open()
+	await _test_appeal_taken()
+	await _open()
+	_test_appeal_free()
+	await _open()
 	await _test_end()
 	print("CULT TEST: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -88,7 +93,8 @@ func _open() -> void:
 	_population = _main.get_node("Population")
 	_menus = _main.get_node("BuildingMenus")
 	_decrees = _main.get_node("Decrees")
-	for system: Node in [_rooms, _economy, _campaigns, _pull, _breaches, _training, _inspectors]:
+	_appeals = _main.get_node("Appeals")
+	for system: Node in [_rooms, _economy, _campaigns, _pull, _breaches, _training, _inspectors, _appeals]:
 		system.set_physics_process(false)
 	await _frames(10)
 	_hq = _districts.headquarters
@@ -387,7 +393,7 @@ func _test_taking() -> void:
 	_check(_ids(office) == [&"form", &"win", &"fixer"], "where one has come over he just goes")
 	_check(_districts.joined_in(closed) == 1 and _pull.target == closed, "one has come over")
 	_check(_breaches.send(office) and _pull.target == closed, "the Fixer goes there all the same, and they go on")
-	await _walk_to(_breaches.fixer_at(office).body, _breaches._door_of(office))
+	await _walk_to(_breaches.fixer_at(office).body, BuildingBox.door_of(office))
 	var exposure := _faith.exposure
 	var loud: FixerAction = null
 	for action in _breaches.actions_at(office):
@@ -644,6 +650,119 @@ func _test_screens() -> void:
 	_check(editor.visible, "the editor opens")
 	editor.close()
 	_check(not get_viewport().disable_3d, "and gives the city back")
+
+
+## Three blocks taken: a clerk wants an office back, and gets it.
+func _test_appeal_taken() -> void:
+	print("City Hall appeals for a taken block")
+	_rich()
+	for k in 3:
+		_districts.take(_districts.keys[k])
+	_run(_appeals, 10.0)
+	_check(_appeals.clerk == null, "not at once")
+	_run(_appeals, 10.5)
+	var office := _districts.appealed
+	var building := _appeals.building()
+	_check(_appeals.clerk != null and _districts.is_office(office) and _districts.is_yours(office)
+			and office != _hq, "20 seconds later a clerk is after an office of yours")
+	_check(is_equal_approx(_appeals.seconds_left(), 150.0) or _appeals.seconds_left() > 150.0,
+			"he will be in 150 seconds on")
+	_check(not _appeals.is_free() and _appeals.why_not_pay() != "", "he isn't paid before he is at the door")
+	# A Rep answers him.
+	for id: StringName in [&"mail", &"secret", &"rep_center"]:
+		_rooms.place_anywhere(_hq, _kind(id))
+	_run(_training, 90.0)
+	await _frames(2)
+	_check(_campaigns.why_not(office) == "" and _campaigns.send(office), "a Rep can be sent to the door")
+	_check(_campaigns.crew_sent(office) == 1, "and is on his way")
+	for rep: Citizen in _campaigns._crews[office]:
+		await _walk_to(rep, rep.global_position)
+	_appeals.clerk.arrived = true
+	_run(_appeals, 9.0)
+	_check(_appeals.clerk != null, "they talk for ten seconds")
+	_run(_appeals, 1.5)
+	_check(_appeals.clerk == null and _districts.appealed < 0 and _campaigns.crew_sent(office) == 0,
+			"then he goes, and the Rep is free")
+	# Again, and nobody answers.
+	_rooms.place_anywhere(office, _kind(&"mail"))
+	_rooms.place_anywhere(office, _kind(&"secret"))
+	var plain := _district_house(office)
+	_districts.take(plain)
+	_districts.take(_districts.keys[3])
+	_run(_training, 90.0)
+	await _frames(2)
+	_check(_population.agent_count == 2, "a second Fixer from that office")
+	_appeals._waiting = 0
+	_appeals._let_out(_districts.keys[6], office)
+	_appeals.clerk.arrived = true
+	_run(_appeals, 31.0)
+	var block := _districts.block_of(office)
+	_check(_districts.state_of(block) == Districts.State.CLOSED and not _districts.is_yours(office)
+			and _districts.settled_count() == 3, "nobody answers: the office closes and doesn't count")
+	_check(_districts.is_yours(plain), "who signed over stays yours")
+	_check(_population.agent_count == 1, "its Fixer is gone")
+	_check(_districts.held_at(office) == &"" and _rooms.reached == 4, "what was opened stays open")
+	_check(is_equal_approx(_breaches.bar_of(building), 0.5), "the Fixer starts from half a bar")
+	_run(_breaches, 120.0)
+	_check(is_equal_approx(_breaches.bar_of(building), 0.5), "which waits for him")
+	_check(_pull.why_not(block) != "", "the pull can't win it back")
+	_economy._recount()
+	_check(_economy.sum_of(office).money == 0.0 and _rooms.layout_of(office).pieces.size() >= 2,
+			"its rooms stand still and wait")
+	_districts.take(office)
+	_check(_districts.settled_count() == 4 and _training.courses.size() == 1,
+			"taken again it counts, and trains a new Fixer")
+	_run(_appeals, 30.0)
+	_check(_appeals.clerk == null, "winning a block again starts no appeal")
+
+
+## Three blocks free: the homes answer, or one house is lost.
+func _test_appeal_free() -> void:
+	print("City Hall appeals for a free block")
+	_rich()
+	for k in 3:
+		_free(k)
+	_run(_appeals, 20.5)
+	var house := _districts.appealed
+	var block := _districts.block_of(house)
+	_check(_appeals.is_free() and _districts.is_joined(house), "a clerk is after a house of a free block")
+	_economy.points = _appeals.points_needed()
+	_check(_appeals.homes_answer(), "pull enough for that whole block answers him")
+	var line: AnswerLine = _main.get_node("AnswerLine")
+	line._timer = 0.0
+	line._process(STEP)
+	_check(line.multimesh.instance_count == _districts.block_members(block).size() - 1, "his neighbours wait for him")
+	_appeals.clerk.arrived = true
+	_run(_appeals, 0.5)
+	_check(_appeals.clerk == null and _districts.settled_count() == 3, "he turns round at the door")
+	_economy.points = 0.0
+	_faith.belief_pool = 150.0
+	_appeals._let_out(_districts.keys[6], house)
+	_appeals.clerk.arrived = true
+	_check(_appeals.pay() and is_equal_approx(_faith.belief_pool, 50.0) and _appeals.clerk == null, "or a hundred papers do")
+	_appeals._let_out(_districts.keys[6], house)
+	_appeals.clerk.age = 241.0
+	_run(_appeals, 0.5)
+	_check(_appeals.clerk == null and _districts.is_joined(house), "after four minutes his office closes")
+	_appeals._let_out(_districts.keys[6], house)
+	_appeals.clerk.arrived = true
+	_run(_appeals, 31.0)
+	_check(not _districts.is_joined(house) and _districts.settled_count() == 2 and _districts.freed_count() == 2,
+			"nobody answers: that house is lost and the block doesn't count")
+	_check(_pull.aim(block) and _pull.next_building() == house
+			and is_equal_approx(_pull.needed_for(block), _pull.price() * _districts.block_members(block).size()),
+			"the pull can win it back at the last building's price")
+	_check(_asking(block).size() == (0 if _districts._asks[house] == 1 else 1), "the house that asks you still does")
+	_districts.join(house)
+	_check(_districts.settled_count() == 3 and _asking(block).size() == 1, "and it is free again")
+
+
+## An ordinary house in the block of office `index`.
+func _district_house(index: int) -> int:
+	for i in _districts.block_members(_districts.block_of(index)):
+		if i != index:
+			return i
+	return -1
 
 
 func _test_end() -> void:

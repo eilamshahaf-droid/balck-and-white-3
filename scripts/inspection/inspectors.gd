@@ -33,7 +33,6 @@ signal files_counted(n: int)
 signal gave_up(at: Vector3)
 
 const I: InspectorSettings = preload("res://data/inspectors.tres")
-const SIDEWALK_GAP := 1.5
 
 @export var districts: Districts
 @export var faith: Faith
@@ -135,8 +134,8 @@ func send_to(building: Node3D) -> Inspector:
 	inspector.thrown.connect(func() -> void: thrown.emit(inspector))
 	inspector.had_enough.connect(_send_home.bind(inspector))
 	add_child(inspector)
-	inspector.global_position = _door_of(from)
-	inspector.head_for(city, _door_of(building))
+	inspector.global_position = BuildingBox.door_of(from)
+	inspector.head_for(city, BuildingBox.door_of(building))
 	out.append(inspector)
 	sent.emit(inspector, from)
 	return inspector
@@ -202,7 +201,7 @@ func _call_off() -> void:
 func _let_go(inspector: Inspector, office: Node3D, sits: float) -> void:
 	out.erase(inspector)
 	inspector.remove_from_group("god_grabbable")
-	inspector.go_home(city, _door_of(office) if office else inspector.global_position, sits)
+	inspector.go_home(city, BuildingBox.door_of(office) if office else inspector.global_position, sits)
 
 
 func _remove(inspector: Inspector) -> void:
@@ -229,21 +228,13 @@ func _nearest_key(to: Node3D) -> Node3D:
 	var best_d := INF
 	for k in districts.keys:
 		var b := districts.buildings[k]
-		if b == to or districts.state_of(districts.block_of(k)) != Districts.State.CLOSED:
+		if b == to or not districts.sends_inspectors(k):
 			continue
 		var d := b.global_position.distance_squared_to(to.global_position)
 		if d < best_d:
 			best_d = d
 			best = b
 	return best
-
-
-## The pavement in front of `building` (its street side is local -z, see PlanBuilder).
-func _door_of(building: Node3D) -> Vector3:
-	var half := BuildingBox.size_of(building) / 2.0
-	var spot := building.global_transform * Vector3(0.0, -half.y, -half.z - SIDEWALK_GAP)
-	spot.y = 0.0
-	return spot
 
 
 ## What a saved city keeps of this (Saving): the timer, the file, and every inspector out

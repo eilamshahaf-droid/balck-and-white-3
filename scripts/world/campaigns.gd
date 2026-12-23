@@ -18,7 +18,6 @@ signal rep_sent(rep: Citizen, building: Node3D)
 
 const S: CampaignSettings = preload("res://data/campaigns.tres")
 const E: EconomySettings = preload("res://data/economy.tres")
-const SIDEWALK_GAP := 1.5   # metres out from the wall
 
 @export var districts: Districts
 @export var population: Population
@@ -121,6 +120,8 @@ func why_not_sign(index: int) -> String:
 
 ## Why a Rep has nothing to do at building `index`; "" when there is work.
 func why_not(index: int) -> String:
+	if index == districts.appealed:   # a word with the clerk
+		return ""
 	if districts.is_key(index) and not districts.is_yours(index) \
 			and districts.state_of(districts.block_of(index)) == Districts.State.CLOSED:
 		return "" if districts.is_key_open(index) else "locked: the Fixer opens it first"
@@ -203,11 +204,21 @@ func _nearest_unsigned(block: int) -> int:
 	return best
 
 
-## The whole block came over by itself, or gave up: the Reps at its office go home.
+## The whole block came over by itself, gave up or was lost: the Reps there go home.
 func _on_block_changed(block: int, state: Districts.State) -> void:
-	if state == Districts.State.FREE or state == Districts.State.LEFT:
+	if state == Districts.State.CLOSED:   # lost again: nobody signs there any more
+		if _next.has(block):
+			_done.erase(_next[block])
+			_send_home(_next[block])
+			_next.erase(block)
+	elif state == Districts.State.FREE or state == Districts.State.LEFT:
 		_send_home(districts.office_of(block))
 		_done.erase(districts.office_of(block))
+
+
+## The Reps at building `index` are free again.
+func release(index: int) -> void:
+	_send_home(index)
 
 
 func _send_home(index: int) -> void:
@@ -262,14 +273,10 @@ func _nearest_free(from: Vector3) -> Resident:
 	return best
 
 
-## The pavement in front of `building`, on its street side (local -z, see PlanBuilder),
-## somewhere along the wall.
+## The pavement in front of `building`, somewhere along the wall.
 func _spot_outside(building: Node3D) -> Vector3:
-	var half := BuildingBox.size_of(building) / 2.0
-	var along := randf_range(-half.x, half.x) * 0.8
-	var spot := building.global_transform * Vector3(along, -half.y, -half.z - SIDEWALK_GAP)
-	spot.y = 0.0
-	return spot
+	var half := BuildingBox.size_of(building).x / 2.0
+	return BuildingBox.door_of(building, randf_range(-half, half) * 0.8)
 
 
 ## What a saved city keeps of this (Saving): the bars, who signs next, and which Reps are at

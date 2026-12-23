@@ -106,6 +106,10 @@ func _on_building_changed(index: int, _yours: bool) -> void:
 
 ## The gold leaf on building `index`, `drop` metres under the roof it will have.
 func _place_plate(index: int, drop := 0.0) -> void:
+	if not districts.is_yours(index):
+		for k in EDGES + 1:
+			_roofs.set_instance_transform(index * (EDGES + 1) + k, _hidden)
+		return
 	var b := districts.buildings[index]
 	var size := BuildingBox.size_of(b) * ROOF_INSET  # live: decrees add floors
 	var top := b.global_position + Vector3.UP * (size.y / ROOF_INSET / 2.0 + ROOF_LIFT - drop)
@@ -181,7 +185,7 @@ func _tape_block(block: int) -> void:
 	var first := _first_dash[block]
 	var count := _first_dash[block + 1] - first
 	var share := float(districts.block_held(block)) / districts.block_members(block).size()
-	if districts.is_open(block):
+	if districts.is_open(block) or districts.is_partly_yours(block):   # or lost, but for some houses
 		for k in count:
 			var length := _dash_room[first + k] - (0.0 if share >= 1.0 else S.dash_gap)
 			_put(first + k, _dash_middle[first + k], length, S.border_width, 0.0,

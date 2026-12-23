@@ -1,0 +1,270 @@
+class_name Appeals
+extends Node3D
+## City Hall appeals. When the third, fourth and fifth block is settled for the first time a
+## clerk with a suitcase steps out of a closed office a little later and walks to the settled
+## block nearest to it, to get one building back: a taken block's office, or the nearest
+## building of a free one. He is at its door two minutes later, waits a while, and is in. The
+## hand can carry him off until his office closes for the day; a hundred papers at the door, a
+## Rep who talks to him there, or a pull that would win that whole block again send him home.
+## If he gets in the block doesn't count any more, until it is won again.
+
+## A clerk left the office `from` for `building`.
+signal started(clerk: Clerk, from: Node3D, building: Node3D)
+## He knocks, the first time.
+signal knocked(building: Node3D)
+## He turned round because of `how`.
+signal answered(building: Node3D, how: How)
+## He is in: `building` is City Hall's again. `office`: that closed a block you had taken.
+signal lost(building: Node3D, office: bool)
+## The hand threw him, or set him down.
+signal thrown(clerk: Clerk)
+
+enum How { PAID, REP, HOMES, LATE }
+
+const S: AppealSettings = preload("res://data/appeals.tres")
+
+@export var districts: Districts
+@export var economy: Economy
+@export var pull: Pull
+@export var campaigns: Campaigns
+@export var breaches: Breaches
+@export var faith: Faith
+
+## The clerk out now, or null.
+var clerk: Clerk
+
+var _most := 0          # blocks that were ever settled at once
+var _waiting := 0       # appeals still to come
+var _next_in := 0.0     # seconds to the next one, while nobody is out
+var _newest := -1       # the block settled last
+var _told := false      # he said his line
+var _knocked := false
+var _door_left := 0.0
+var _talk_left := 0.0
+var _timer := 0.0
+
+@onready var city: City = get_parent()
+
+
+func _ready() -> void:
+	districts.block_changed.connect(_on_block_changed)
+
+
+func _physics_process(delta: float) -> void:
+	_timer -= delta
+	if _timer > 0.0:
+		return
+	_timer = S.tick
+	if clerk:
+		_go_on()
+	elif _waiting > 0:
+		_next_in -= S.tick
+		if _next_in <= 0.0:
+			_waiting -= 1
+			_next_in = S.after_seconds
+			_send()
+
+
+## The building he is after, or null.
+func building() -> Node3D:
+	return districts.buildings[districts.appealed] if districts.appealed >= 0 else null
+
+
+## Is it a block that came over by itself: its homes can answer.
+func is_free() -> bool:
+	return districts.appealed >= 0 \
+			and districts.state_of(districts.block_of(districts.appealed)) == Districts.State.FREE
+
+
+## What that whole block would ask of the homes today.
+func points_needed() -> float:
+	return pull.price() * districts.block_members(districts.block_of(districts.appealed)).size()
+
+
+## Your homes pull enough: he turns round at the door by himself.
+func homes_answer() -> bool:
+	return is_free() and economy.points >= points_needed()
+
+
+## A Rep stands at the door.
+func has_rep() -> bool:
+	return districts.appealed >= 0 and campaigns.crew_at(districts.appealed) > 0
+
+
+func is_at_door() -> bool:
+	return clerk != null and clerk.arrived
+
+
+## Seconds until he is in, if nobody does anything.
+func seconds_left() -> float:
+	if clerk == null:
+		return INF
+	return _door_left if clerk.arrived else clerk.seconds_to_door() + S.door_seconds
+
+
+## Why he can't be paid now; "" when he can.
+func why_not_pay() -> String:
+	if not is_at_door():
+		return "he isn't at the door yet"
+	return "" if faith.belief_pool >= S.paperwork else "needs %d paperwork" % roundi(S.paperwork)
+
+
+## Pay him at the door: he goes home.
+func pay() -> bool:
+	if why_not_pay() != "" or not faith.spend(S.paperwork, &"appeal"):
+		return false
+	_turn_back(How.PAID)
+	return true
+
+
+func _on_block_changed(block: int, state: Districts.State) -> void:
+	if state == Districts.State.LEFT:   # nobody is left to appeal to
+		_waiting = 0
+		if clerk:
+			_dismiss()
+		return
+	if not state in [Districts.State.TAKEN, Districts.State.FREE]:
+		return
+	_newest = block
+	if districts.settled_count() <= _most:
+		return
+	_most = districts.settled_count()
+	if S.comes_after(_most):
+		if _waiting == 0:
+			_next_in = S.after_seconds
+		_waiting += 1
+
+
+## He steps out of the closed office nearest to the block settled last.
+func _send() -> void:
+	var from := _nearest(districts.office_of(_newest), Array(districts.keys).filter(districts.sends_inspectors))
+	if from < 0:
+		return
+	var settled: Array = range(districts.block_count()).filter(func(b: int) -> bool:
+		return districts.state_of(b) in [Districts.State.TAKEN, Districts.State.FREE])
+	var office := _nearest(from, settled.map(districts.office_of))
+	if office < 0:
+		return
+	var block := districts.block_of(office)
+	var after := office
+	if districts.state_of(block) == Districts.State.FREE:
+		after = _nearest(from, Array(districts.block_members(block)))
+	_let_out(from, after)
+	started.emit(clerk, districts.buildings[from], building())
+	if not _told:
+		_told = true
+		SpeechScrap.say(clerk, S.line, S.line_seconds)
+
+
+func _let_out(from: int, after: int) -> void:
+	districts.appealed = after
+	_knocked = false
+	_door_left = S.door_seconds
+	_talk_left = S.talk_seconds
+	clerk = Clerk.dressed()
+	clerk.building = districts.buildings[after]
+	clerk.walk_for = S.walk_seconds
+	add_child(clerk)
+	clerk.thrown.connect(_on_thrown.bind(clerk))
+	clerk.global_position = BuildingBox.door_of(districts.buildings[from])
+	clerk.head_for(city, BuildingBox.door_of(clerk.building))
+
+
+## The building of `among` nearest to building `to`, or -1.
+func _nearest(to: int, among: Array) -> int:
+	var at := districts.buildings[to].global_position
+	var best := -1
+	var best_d := INF
+	for i: int in among:
+		var d := districts.buildings[i].global_position.distance_squared_to(at)
+		if i != to and d < best_d:
+			best_d = d
+			best = i
+	return best
+
+
+func _go_on() -> void:
+	if clerk.lost or clerk.age >= S.day_seconds:
+		_turn_back(How.LATE)
+	elif not clerk.arrived:
+		_door_left = S.door_seconds
+		_talk_left = S.talk_seconds
+	elif homes_answer():
+		_turn_back(How.HOMES)
+	else:
+		if not _knocked:
+			_knocked = true
+			knocked.emit(building())
+		if has_rep():
+			_talk_left -= S.tick
+			if _talk_left <= 0.0:
+				_turn_back(How.REP)
+			return
+		_door_left -= S.tick
+		if _door_left <= 0.0:
+			_get_in()
+
+
+func _on_thrown(who: Clerk) -> void:
+	thrown.emit(who)
+	if who.throws() == S.tired_after:   # an inspector would go home now
+		SpeechScrap.say(who, S.tired_line, S.line_seconds)
+
+
+func _turn_back(how: How) -> void:
+	var where := building()
+	_dismiss()
+	answered.emit(where, how)
+
+
+## He walks back to the nearest office that is still open, and the building is nobody's concern.
+func _dismiss() -> void:
+	campaigns.release(districts.appealed)
+	var office := _nearest(districts.appealed, Array(districts.keys).filter(districts.sends_inspectors))
+	districts.appealed = -1
+	var who := clerk
+	clerk = null
+	if who.lost or office < 0:
+		who.queue_free()
+		return
+	who.remove_from_group("god_grabbable")
+	who.go_home(city, BuildingBox.door_of(districts.buildings[office]), 0.0)
+
+
+func _get_in() -> void:
+	var index := districts.appealed
+	var office := not is_free()
+	var where := building()
+	_dismiss()
+	districts.lose(index)
+	if office:
+		breaches.leave_bar(where, S.bar_left)
+	lost.emit(where, office)
+
+
+## What a saved city keeps of this (Saving).
+func to_save() -> Dictionary:
+	var saved := {"most": _most, "waiting": _waiting, "next_in": _next_in, "newest": _newest,
+			"told": _told}
+	if clerk:
+		saved.out = {"building": districts.appealed, "walk": clerk.to_save(), "knocked": _knocked,
+				"door": _door_left, "talk": _talk_left}
+	return saved
+
+
+## Back to a saved city: before Campaigns, whose Rep may be at his door.
+func from_save(saved: Dictionary) -> void:
+	_most = saved.get("most", districts.settled_count())
+	_waiting = saved.get("waiting", 0)
+	_next_in = saved.get("next_in", 0.0)
+	_newest = saved.get("newest", -1)
+	_told = saved.get("told", false)
+	if not saved.has("out"):
+		return
+	var out: Dictionary = saved.out
+	_let_out(out.building, out.building)
+	clerk.from_save(out.walk)
+	_knocked = out.knocked
+	_door_left = out.door
+	_talk_left = out.talk
+	started.emit(clerk, building(), building())

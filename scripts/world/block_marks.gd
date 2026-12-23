@@ -43,6 +43,7 @@ func _build() -> void:
 	gold.emission_energy_multiplier = S.halo_glow
 	(get_child(-1) as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	districts.building_joined.connect(_raise_pennant)
+	districts.building_lost.connect(_take_pennant)
 	districts.block_changed.connect(_on_block_changed)
 	decrees.roof_moved.connect(_on_roof_moved)
 	for block in districts.block_count():
@@ -53,8 +54,12 @@ func _on_block_changed(block: int, state: Districts.State) -> void:
 	_crown(block)
 	if state == Districts.State.TAKEN:   # nobody there is with you by himself any more
 		for index in districts.block_members(block):
-			_poles.set_instance_transform(index, _hidden)
-			_flags.set_instance_transform(index, _hidden)
+			_take_pennant(index)
+
+
+func _take_pennant(index: int) -> void:
+	_poles.set_instance_transform(index, _hidden)
+	_flags.set_instance_transform(index, _hidden)
 
 
 ## The pennant of building `index`, `drop` metres under where its roof will be.
@@ -68,6 +73,7 @@ func _raise_pennant(index: int, drop := 0.0) -> void:
 ## The ring over the office of `block`, `drop` metres under where its roof will be.
 func _crown(block: int, drop := 0.0) -> void:
 	if districts.state_of(block) in [Districts.State.CLOSED, Districts.State.LEFT]:
+		_halos.set_instance_transform(block, _hidden)
 		return
 	_halos.set_instance_transform(block, Transform3D(Basis.IDENTITY,
 			_roof_of(districts.office_of(block)) + Vector3.UP * (S.halo_lift - drop)))

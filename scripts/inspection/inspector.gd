@@ -194,6 +194,11 @@ func lie_down(seconds: float) -> void:
 	_down = seconds
 
 
+## How often the hand let go of him.
+func throws() -> int:
+	return _throws
+
+
 func is_walking() -> bool:
 	return _state == State.WALKING
 
@@ -234,12 +239,17 @@ func _fly(delta: float) -> void:
 		return
 	freeze = true
 	global_position.y = 0.0
-	if I.throws_home > 0 and _throws >= I.throws_home:
+	if _has_had_enough():
 		rotation = Vector3(0.0, rotation.y, 0.0)
 		had_enough.emit()
 	else:
 		_fetch_hat()
 		head_for(_city, _goal)
+
+
+## He was thrown so often that he goes home.
+func _has_had_enough() -> bool:
+	return I.throws_home > 0 and _throws >= I.throws_home
 
 
 func _throw_hat(velocity: Vector3) -> void:

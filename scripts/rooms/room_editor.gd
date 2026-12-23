@@ -71,6 +71,9 @@ func _ready() -> void:
 	_pointer.draw.connect(_draw_pointer)
 	_board.add_child(_pointer)
 	menus.rooms_requested.connect(open)
+	districts.building_lost.connect(func(index: int) -> void:
+		if visible and index == _index:
+			close())
 	rooms.changed.connect(_on_rooms_changed)
 	rooms.placed.connect(func(_i: int, _p: BuildingLayout.Piece) -> void: _placed += 1)
 	rooms.kinds_opened.connect(func() -> void:
@@ -187,6 +190,8 @@ func _offer() -> void:
 	_shown.clear()
 	var locked: Array[RoomKind] = []
 	for kind in rooms.settings.kinds:
+		if rooms.holder_of(kind) >= 0 and not mission.asks_for_block():   # one thing at a time
+			continue
 		if rooms.offers(_index, kind):
 			(locked if rooms.is_locked(kind) else _shown).append(kind)
 		elif kind.tell_elsewhere and not rooms.is_locked(kind):

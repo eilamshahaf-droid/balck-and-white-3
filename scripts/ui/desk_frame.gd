@@ -10,6 +10,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var forms: AuditForms
 @export var petition: Petition
 @export var tools: HandTools
+@export var held: HeldCards
 
 
 ## Label `r` moved so that all of it is inside, off the petition, and off `roof`, the place on
@@ -22,6 +23,11 @@ func inside(r: Rect2, roof: Vector2) -> Rect2:
 		r.position.x = paper.end.x + S.frame_gap if r.get_center().x > paper.get_center().x \
 				else paper.position.x - S.frame_gap - r.size.x
 	var furthest := forms.clear_to(r.position.y, r.end.y) - S.frame_edge - r.size.x
+	var card := held.under(r)
+	if card.has_area():   # beside it, on its own side
+		var left := card.position.x - S.frame_gap - r.size.x
+		var right := card.end.x + S.frame_gap
+		r.position.x = left if r.get_center().x < card.get_center().x and left > S.frame_edge or right > furthest else right
 	if r.grow(S.frame_gap).has_point(roof):   # pushed down onto what it is about: beside it
 		var right := roof.x + S.frame_gap * 2.0
 		r.position.x = right if right <= furthest else roof.x - S.frame_gap * 2.0 - r.size.x

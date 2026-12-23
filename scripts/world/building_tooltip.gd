@@ -25,6 +25,7 @@ const RAY_LENGTH := 2000.0
 @export var breaches: Breaches
 @export var rooms: Rooms
 @export var line: SigningLine
+@export var held: HeldCards
 
 var _over: Node3D
 var _layout: BuildingLayout   # of the house of yours under the hand
@@ -73,9 +74,10 @@ func _process(delta: float) -> void:
 	_hang()
 
 
-## The petition says it all about the block being won.
+## The petition says it all about the block being won, and AppealAnswers about the building City
+## Hall wants back.
 func _signs_petition(building: Node3D) -> bool:
-	return pull.target >= 0 and districts.block_of(districts.index_of(building)) == pull.target
+	return districts.index_of(building) == districts.appealed or pull.target >= 0 and districts.block_of(districts.index_of(building)) == pull.target
 
 
 func _draw() -> void:
@@ -98,6 +100,9 @@ func _hang() -> void:
 	var cuff := camera.unproject_position(hand.global_position + Vector3.UP * UI.cuff_lift)
 	var top := cuff.y + UI.cuff_string.y - size.y / 2.0
 	var right := cuff.x + UI.cuff_string.x + size.x < forms.clear_to(top, top + size.y)
+	var card := held.under(Rect2(Vector2(cuff.x + UI.cuff_string.x, top), size))
+	if card.has_area() and not card.intersects(Rect2(Vector2(cuff.x - UI.cuff_string.x - size.x, top), size)):
+		right = false
 	var variation := &"TagLabel" if right else &"TagLabelFlip"
 	if theme_type_variation != variation:
 		theme_type_variation = variation
@@ -176,7 +181,7 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 		lines.append("Came over to you")
 	elif districts.is_key(i):
 		lines.append("Inspectors come from here")
-		if districts.held_at(i) != &"":
+		if districts.held_at(i) != &"" and not held.rect_of(i).has_area():   # its card says it
 			lines.append(S.held_line % rooms.settings.kind(districts.held_at(i)).title)
 	if districts.is_key(i) and districts.is_key_open(i):
 		lines.append("Open: Reps can take it")

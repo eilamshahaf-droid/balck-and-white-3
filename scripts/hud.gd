@@ -145,9 +145,8 @@ func _process(delta: float) -> void:
 	_next.text = _next_line()
 	_next.visible = _next.text != ""
 	_show(Item.REPS, "%d" % population.missionary_count, "", 0.0)
-	var free := districts.freed_count()
 	var won := districts.settled_count()
-	_row.show_blocks(free, won - free)
+	_row.show_wanted_back(districts)
 	var needed := Districts.S.blocks_to_win
 	_to_go.text = S.strip_to_go % [won, needed] if won < needed else ""
 	_put_out(true)

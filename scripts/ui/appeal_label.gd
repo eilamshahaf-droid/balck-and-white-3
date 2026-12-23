@@ -1,0 +1,94 @@
+class_name AppealLabel
+extends Control
+## The label on the ribbon round the building City Hall wants back (Appeals): in how long it has
+## it, on City Hall's pink; or on cream, with a tick, that your homes or the Rep at the door will
+## answer. When the building is out of sight it hangs at that edge of the screen, and a click on
+## it flies there.
+
+const S: UiSettings = preload("res://data/ui.tres")
+const A: AppealSettings = preload("res://data/appeals.tres")
+const LINE := 21.0
+const POINT := 14.0   # its pointed end
+
+@export var appeals: Appeals
+@export var ribbon: AppealRibbon
+@export var camera: Camera3D
+@export var hand: GodHand
+@export var frame: DeskFrame
+@export var answers: AppealAnswers
+
+var _timer := 0.0
+var _seen := Transform3D()
+var _blank := true
+
+@onready var _face: Font = get_theme_font(&"font", &"FormHeader")
+@onready var _number: Font = get_theme_font(&"font", &"Number")
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hand.papers.append(func(at: Vector2) -> Node3D:
+		return appeals.building() if is_far() and _rect().has_point(at) else null)
+
+
+func _process(delta: float) -> void:
+	_timer -= delta
+	if appeals.clerk == null and _blank or _timer > 0.0 and camera.global_transform == _seen:
+		return
+	_timer = S.refresh
+	queue_redraw()
+
+
+## Is the building he is after out of sight.
+func is_far() -> bool:
+	return appeals.clerk != null and ribbon.visible and EdgeLabel.is_out(camera, ribbon.bow())
+
+
+## Where it hangs: up beside the bow, or at the edge.
+func _rect() -> Rect2:
+	if is_far():
+		return EdgeLabel.place(camera, frame, A.label_size + Vector2(S.edge_arrow * 3.0, 0.0), ribbon.bow())
+	var bow := camera.unproject_position(ribbon.bow())
+	var r := Rect2(bow - Vector2(A.label_size.x * 0.75, A.label_string + A.label_size.y), A.label_size)
+	return frame.inside(r, bow)
+
+
+func _draw() -> void:
+	_seen = camera.global_transform
+	_blank = appeals.clerk == null or not ribbon.visible
+	if _blank:
+		return
+	var r := _rect()
+	var far := is_far()
+	if not far and (frame.is_covered(r, appeals.building()) or answers.visible and answers.get_rect().intersects(r)):
+		return
+	if not far:
+		draw_line(r.get_center() + Vector2(r.size.x * 0.3, 0.0), camera.unproject_position(ribbon.bow()), S.string_color, 2.0, true)
+	var well: Array[String] = A.label_homes if appeals.homes_answer() else A.label_rep if appeals.has_rep() else ([] as Array[String])
+	var middle := r.get_center().y
+	var shape := PackedVector2Array([Vector2(r.position.x, middle), Vector2(r.position.x + POINT, r.position.y),
+			Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x + POINT, r.end.y)])
+	if far and r.has_point(get_local_mouse_position()):
+		draw_rect(r.grow(4.0), S.yellow)
+	draw_colored_polygon(Transform2D(0.0, Vector2(2.0, 4.0)) * shape, S.paper_shadow)
+	draw_colored_polygon(shape, S.pink if well.is_empty() else A.cream)
+	shape.append(shape[0])
+	draw_polyline(shape, Color(S.red, 0.5) if well.is_empty() else S.muted, 1.5, true)
+	if far:
+		EdgeLabel.draw_arrow(self, camera, Vector2(r.end.x - S.edge_arrow * 1.7, middle), ribbon.bow(), S.ink)
+		r.size.x -= S.edge_arrow * 3.0
+	var x := r.position.x + POINT + 12.0
+	var y := middle - 4.0
+	if well.is_empty():
+		var left := ceili(appeals.seconds_left())
+		draw_string(_face, Vector2(x, y), A.label_takes, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
+		draw_string(_face, Vector2(x, y + LINE), A.label_back, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
+		var wide := _face.get_string_size(A.label_back, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
+		draw_string(_number, Vector2(x + wide + 2.0, y + LINE + 1.0), "%d:%02d" % [floori(left / 60.0), left % 60],
+				HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, S.red)
+		return
+	for k in well.size():
+		draw_string(_face, Vector2(x, y + LINE * k), well[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
+	draw_polyline(PackedVector2Array([Vector2(r.end.x - 34.0, middle + 2.0), Vector2(r.end.x - 27.0, middle + 10.0),
+			Vector2(r.end.x - 13.0, middle - 9.0)]), S.blue, 4.0, true)

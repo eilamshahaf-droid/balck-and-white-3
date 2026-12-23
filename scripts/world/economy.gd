@@ -109,6 +109,8 @@ func _physics_process(delta: float) -> void:
 		if pay_left <= 0.0:
 			pay_ended.emit()
 	for index in rooms.layouts():
+		if not districts.plans(index):
+			continue   # City Hall has it back: everything stands still
 		for piece in rooms.layout_of(index).pieces:
 			if piece.kind.residents > 0 and piece.open and piece.moved_in < 1.0:
 				piece.moved_in = minf(piece.moved_in + S.tick / S.fill_seconds, 1.0)
@@ -412,6 +414,7 @@ func _recount() -> void:
 	paperwork_rate = 0.0
 	for index in rooms.layouts():
 		if not districts.plans(index):
+			_sums.erase(index)
 			continue
 		var sum := _count(index)
 		_sums[index] = sum
@@ -488,6 +491,8 @@ func _close_one(what: StringName) -> void:
 	var worst: BuildingLayout.Piece = null
 	var where := -1
 	for index in rooms.layouts():
+		if not districts.plans(index):
+			continue
 		for piece in rooms.layout_of(index).pieces:
 			var cost := upkeep_of(index, piece.kind) if what == MONEY else piece.kind.upkeep_paperwork
 			if not piece.open or cost <= 0.0:

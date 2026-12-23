@@ -17,6 +17,7 @@ var _failures := 0
 var _taken := -1    # the office taken
 var _won := -1      # the block coming over
 var _opened := -1   # the office a Fixer works on
+var _lost := -1     # a house of a free block that City Hall got back
 var _asked := -1    # the free house that asked the player in
 
 
@@ -108,17 +109,23 @@ func _play() -> void:
 	_check(campaigns.send(campaigns.next_in(districts.block_of(_taken))), "a Rep goes to a door")
 	var key := districts.buildings[_opened]
 	_check(breaches.send(key), "the Fixer goes to an office")
-	breaches.fixer_at(key).body.global_position = breaches._door_of(key)
+	breaches.fixer_at(key).body.global_position = BuildingBox.door_of(key)
 	for i in 60:
 		if not breaches.is_at(key):
 			await _frames(30)
 	_give()
 	_check(breaches.act(key, breaches.actions_at(key)[0]), "the Fixer is at work")
 	inspectors.send_to(districts.start_building())
+	for i in districts.block_members(districts.block_of(districts.keys[2])):
+		if i != _asked and not districts.is_office(i):
+			_lost = i
+	districts.lose(_lost)
+	(_main.get_node("Appeals") as Appeals)._let_out(districts.keys[3], _taken)
 	(_main.get_node("Treasury") as Treasury).money = 432.0
 	(_main.get_node("Faith") as Faith).belief_pool = 87.0
 	await _frames(120)
 	_check(inspectors.out.size() >= 1, "an inspector is out")
+	_check((_main.get_node("Appeals") as Appeals).clerk != null, "a clerk is after the office you took")
 	_check((_main.get_node("Training") as Training).courses.size() == 1, "somebody is in training")
 
 
@@ -130,6 +137,10 @@ func _go_on(before: Dictionary) -> void:
 	var population: Population = _main.get_node("Population")
 	var rooms: Rooms = _main.get_node("Rooms")
 	_check(breaches.doing_at(districts.buildings[_opened]) != null, "the work at hand is at hand again")
+	var appeals: Appeals = _main.get_node("Appeals")
+	_check(appeals.clerk != null and appeals.building() == districts.buildings[_taken], "the clerk is on his way again")
+	_check(districts.was_won(districts.block_of(_lost)) and not districts.is_joined(_lost),
+			"the house City Hall got back is still theirs")
 	_check(districts.asks(_asked) and not districts.is_yours(_asked), "the house that asked is still theirs")
 	_check((_main.get_node("Graves") as Graves).newest() != Vector3.ZERO, "the buried file has its stone")
 	_check((_main.get_node("Pull") as Pull).target == _won, "the homes still pull at the block")

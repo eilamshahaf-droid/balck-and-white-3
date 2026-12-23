@@ -14,6 +14,8 @@ signal layout_ready
 signal building_changed(index: int, yours: bool)
 ## Building `index` came over to a block that is being freed.
 signal building_joined(index: int)
+## Building `index` is City Hall's again: its office took it back, or it left your free block.
+signal building_lost(index: int)
 ## Building `index` of a block just freed asks you to plan its rooms. It stays theirs.
 signal house_asked(index: int)
 ## Block `block` has another state now.
@@ -31,6 +33,8 @@ var sizes := PackedVector3Array()
 var headquarters := -1
 ## The office buildings of the blocks that start closed: inspectors come out of them.
 var keys := PackedInt32Array()
+## The building a clerk of City Hall's is after (Appeals), or -1.
+var appealed := -1
 
 var _index := {}                   # building -> index
 var _yours := PackedByteArray()
@@ -38,6 +42,7 @@ var _joined := PackedByteArray()   # per building: came over to a free block
 var _asks := PackedByteArray()     # per building: theirs, and yours to plan
 var _key_open := PackedByteArray() # per building: 1 once the Fixer opened it
 var _state: Array[State] = []      # per block
+var _was_won := PackedByteArray()  # per block: it was won once, what its office held is yours
 var _number := PackedInt32Array()  # per building: which of your houses it was, 0 for none
 
 @onready var city: City = get_parent()
@@ -116,14 +121,14 @@ func owns(building: Node3D) -> bool:
 	return i >= 0 and _yours[i] == 1
 
 
-## Is building `index` in a free block, and its people asked you to plan it.
+## Is building `index` with a free block, and its people asked you to plan it.
 func asks(index: int) -> bool:
-	return _asks[index] == 1
+	return _asks[index] == 1 and _joined[index] == 1
 
 
 ## Can you plan the rooms of building `index`: it is yours, or it asked you.
 func plans(index: int) -> bool:
-	return index >= 0 and (_yours[index] == 1 or _asks[index] == 1)
+	return index >= 0 and (_yours[index] == 1 or asks(index))
 
 
 ## Which of your houses building `index` is, in the order they came: the headquarters is 1.
@@ -141,7 +146,7 @@ func name_of(index: int) -> String:
 
 ## The same with its number in front.
 func numbered_name(index: int) -> String:
-	return "%d   %s" % [_number[index], name_of(index)] if _number[index] > 0 else name_of(index)
+	return "%d   %s" % [_number[index], name_of(index)] if _number[index] > 0 and plans(index) else name_of(index)
 
 
 func converted_buildings() -> Array[Node3D]:
@@ -191,7 +196,12 @@ func left_office() -> int:
 
 ## Is somebody still sitting in an office of City Hall's.
 func has_closed() -> bool:
-	return _state.has(State.CLOSED)
+	return Array(keys).any(sends_inspectors)
+
+
+## Does somebody sit in the office `index` who could walk over to you.
+func sends_inspectors(index: int) -> bool:
+	return _state[block_of(index)] == State.CLOSED and _joined[index] == 0
 
 
 func freed_count() -> int:
@@ -247,6 +257,33 @@ func _count_in(index: int) -> void:
 		_number[index] = Array(_number).max() + 1
 
 
+## City Hall gets building `index` of a block you won back. The office of a taken block closes
+## it: who signed over there stays with you. A free block lacks that one building.
+func lose(index: int) -> void:
+	var block := block_of(index)
+	var taken := _state[block] == State.TAKEN
+	if taken:
+		_yours[index] = 0
+		_key_open[index] = 0
+	else:
+		_joined[index] = 0
+	_state[block] = State.CLOSED
+	building_lost.emit(index)
+	if taken:
+		building_changed.emit(index, false)
+	block_changed.emit(block, State.CLOSED)
+
+
+## Was `block` ever won: City Hall may have it back since.
+func was_won(block: int) -> bool:
+	return _was_won[block] == 1
+
+
+## Are there buildings of yours in `block`.
+func is_partly_yours(block: int) -> bool:
+	return Array(block_members(block)).any(is_yours)
+
+
 ## Building `index` comes over; the last of its block frees it.
 func join(index: int) -> void:
 	if _joined[index] == 1:
@@ -297,14 +334,14 @@ func key_name(index: int) -> String:
 ## The office that holds the kind of room `id` until its block is won, or -1.
 func holder_of(id: StringName) -> int:
 	for k in keys.size():
-		if S.held_by(k) == id and _state[block_of(keys[k])] == State.CLOSED:
+		if S.held_by(k) == id and _was_won[block_of(keys[k])] == 0:
 			return keys[k]
 	return -1
 
 
 ## The kind of room the office `index` still holds; empty for none.
 func held_at(index: int) -> StringName:
-	return S.held_by(keys.find(index)) if _state[block_of(index)] == State.CLOSED else &""
+	return S.held_by(keys.find(index)) if _was_won[block_of(index)] == 0 else &""
 
 
 ## What `block` is called: its office's name, or "Your block".
@@ -314,6 +351,7 @@ func block_name(block: int) -> String:
 
 func _set_state(block: int, state: State) -> void:
 	_state[block] = state
+	_was_won[block] = 1
 	block_changed.emit(block, state)
 	if state != State.LEFT and settled_count() >= S.blocks_to_win:
 		for other in _state.size():
@@ -338,6 +376,7 @@ func _collect() -> void:
 	_joined.resize(n)
 	_asks.resize(n)
 	_key_open.resize(n)
+	_was_won.resize(city.plan.units.size())
 	for unit in city.plan.units:
 		_state.append(State.OPEN if unit.start else State.CLOSED)
 		if unit.start:
@@ -349,7 +388,7 @@ func _collect() -> void:
 ## What a saved city keeps of this (Saving): who holds every building and block.
 func to_save() -> Dictionary:
 	return {"yours": _yours, "joined": _joined, "key_open": _key_open, "state": _state,
-			"number": _number, "asks": _asks}
+			"number": _number, "asks": _asks, "was_won": _was_won}
 
 
 ## Back to a saved city, from a new one: everything is set first, then told.
@@ -361,6 +400,9 @@ func from_save(saved: Dictionary) -> void:
 	_state.assign(saved.state)
 	_number = saved.get("number", _number)   # a city filed before they had any counts them now
 	_asks = saved.get("asks", _asks)
+	for block in _state.size():
+		_was_won[block] = int(_state[block] != State.CLOSED and _state[block] != State.OPEN)
+	_was_won = saved.get("was_won", _was_won)
 	for i in buildings.size():
 		if _yours[i] == 1:
 			_count_in(i)
@@ -369,7 +411,7 @@ func from_save(saved: Dictionary) -> void:
 			building_changed.emit(i, true)
 		if _joined[i] == 1:
 			building_joined.emit(i)
-		if _asks[i] == 1:
+		if asks(i):
 			house_asked.emit(i)
 	for block in _state.size():
 		if _state[block] in [State.TAKEN, State.FREE, State.LEFT]:

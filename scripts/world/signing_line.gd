@@ -51,17 +51,26 @@ func is_under(camera: Camera3D, at: Vector2, reach: float) -> bool:
 		return not camera.is_position_behind(middle) and camera.unproject_position(middle).distance_to(at) < reach)
 
 
+## The house they stand before now, or -1.
+func _house() -> int:
+	return pull.next_building() if pull.is_pulling() and economy.points >= pull.whole_price() else -1
+
+
+## The houses that send somebody to stand before `house`.
+func _senders(house: int) -> Array[int]:
+	return pull.order_of(pull.target).filter(func(i: int) -> bool:
+		return i != house and not districts.is_joined(i))
+
+
 ## Who stands where now.
 func _line_up() -> void:
-	var there := pull.is_pulling() and economy.points >= pull.whole_price()
-	var next := pull.next_building() if there else -1
+	var next := _house()
 	if next == _next:
 		return
 	_next = next
 	var waiting: Array[int] = []
 	if next >= 0:
-		waiting.assign(pull.order_of(pull.target).filter(func(i: int) -> bool:
-			return i != next and not districts.is_joined(i)))
+		waiting = _senders(next)
 	multimesh.instance_count = waiting.size()
 	_to.clear()
 	if waiting.is_empty():

@@ -3,6 +3,17 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.11.0 (2026-12-23): City Hall appeals
+- **City Hall wants one back.** After the third, fourth and fifth block you win, a clerk with a suitcase steps out of an office that is still closed and walks to a block of yours. A red ribbon with a bow goes round the building he is after, white footprints show his way, and a pink label counts the time until he has it.
+- **Four answers**, on the tag over that building: carry him off (his office closes four minutes after he left), a Rep who talks to him at the door, a hundred papers at the door, or, in a block that came over by itself, homes enough: then the neighbours stand there with a petition and he turns round.
+- **If nobody answers he gets in.** A taken block loses its office: its rooms stand still, its Reps and Fixer are gone, the houses that signed stay yours. The Fixer starts again from half a bar. A free block loses that one house, and the pull can win it back. The block doesn't count until then; what it had opened stays open.
+- **What City Hall holds** hangs on its offices from the moment you are to choose a block, no longer in the first second, and always with its name. When the tape tears, everything else on the desk steps back.
+- **Lost after a far throw?** With no house of the town on the screen a tag at the edge points to the headquarters. A click flies there. The appeal's label does the same when its building is out of sight.
+- A label no longer lies over a held room's card; the tag at the hand opens away from it.
+- Six new sounds by the Sound Designer.
+- Bot (seed 1): six free blocks in 34 minutes when it pays the clerks, 36 when it ignores them (one house lost); six taken ones in 42 and 44 (three offices lost and taken back).
+- Try it: win three blocks and wait twenty seconds.
+
 ## Trial 0.10.0 (2026-12-23): eight blocks, and an end
 The whole first district. A new map means that a city saved in an older trial can't be continued.
 - **Eight blocks instead of four**, 51 buildings, five to eight in a block, along one bent avenue. Three can be won from the start; the others open as you get to them.

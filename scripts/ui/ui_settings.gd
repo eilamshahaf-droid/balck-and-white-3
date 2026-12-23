@@ -256,12 +256,12 @@ extends Resource
 @export var note_title := "Not yet."
 
 @export_group("What City Hall holds: the card under the name of a closed office")
-## As wide as this share of the wall it hangs on, at least and at most (pixels); from
-## `held_words_from` on it has words, narrower only the picture and the tape.
+## As wide as this share of the wall it hangs on, at least (and wide enough for its name) and
+## at most (pixels); narrower than `held_words_from` it doesn't say how to get it.
 @export var held_share := 0.7
 @export var held_least := 64.0
 @export var held_most := 190.0
-@export var held_words_from := 110.0
+@export var held_words_from := 172.0
 @export var held_edge := 6.0
 ## How far under the roof it hangs, and how high a line of words is.
 @export var held_string := 26.0
@@ -293,6 +293,8 @@ extends Resource
 ## many of it stay with you.
 @export var waits_words := "%s waits"
 @export var waits_stay := ", %d of %d stay"
+## The Fixer sent to a block that was free before City Hall got a house of it back.
+@export var would_be_ours := "It would be ours, not theirs"
 
 @export_group("Papers")
 @export var card := Color("f1dfb6")
@@ -389,6 +391,15 @@ extends Resource
 @export var frame_top := 72.0
 @export var frame_edge := 24.0
 @export var frame_gap := 12.0
+## A label about something out of sight (EdgeLabel): how far it stays from the upper edge,
+## where the slips lie, and from the lower, where the hints do, and how big its arrow is.
+@export var edge_head := 172.0
+@export var edge_foot := 62.0
+@export var edge_arrow := 13.0
+## The way back when no building of the town is on the screen: the room round its words, and how
+## often it looks.
+@export var home_room := 104.0
+@export var home_refresh := 0.4
 @export var strip_small := Vector2(64, 9)
 @export var strip_pin := 17.0
 @export var strip_most_pins := 3

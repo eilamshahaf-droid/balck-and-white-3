@@ -24,6 +24,7 @@ const UI: UiSettings = preload("res://data/ui.tres")
 @export var rooms: Rooms
 @export var population: Population
 @export var treasury: Treasury
+@export var appeals: Appeals
 
 var _timer := 0.0
 var _item := 0
@@ -46,6 +47,8 @@ var _shop := false        # a building with its mail room, a home and a shop
 var _shops := false       # and one more of each
 var _chose := false       # a block to win over, one way or the other
 var _threw := false       # an inspector thrown
+var _was_appeal := false  # City Hall's first appeal is on
+var _appealed := false    # and over
 var _furnished := false   # a room in a house of a block that was won
 var _second := S.mission_second_seconds   # seconds the hint about a second Fixer still has
 var _began := false       # a home or a Secret Office since a block was chosen
@@ -116,6 +119,7 @@ func _process(delta: float) -> void:
 	if _timer > 0.0 or districts.buildings.is_empty():
 		return
 	_timer = UI.refresh
+	_appealed = _appealed or _was_appeal and appeals.clerk == null
 	var office := districts.headquarters
 	var first := economy.has_kinds(office, economy.S.first_rooms)
 	_chose = _chose or pull.target >= 0 or not breaches.targets().is_empty()
@@ -126,7 +130,10 @@ func _process(delta: float) -> void:
 	visible = not districts.is_won()
 	if not visible:
 		return
-	if not _threw and not inspectors.out.is_empty():
+	if not _appealed and appeals.clerk:
+		_was_appeal = true
+		_show(0, S.mission_appeal, "", 0.0)
+	elif not _threw and not inspectors.out.is_empty():
 		_show(0, S.mission_inspector, S.mission_inspector_hint, 0.0)
 	elif not economy.fitted:
 		_show(1, S.mission_build, S.mission_build_hint, _share(first), first)
@@ -152,7 +159,7 @@ func _process(delta: float) -> void:
 		_show(SECOND, S.mission_second, S.mission_second_hint, 0.0)
 	else:
 		_show(BLOCKS, S.mission_blocks, _full_line() if _full_line() != "" else _other_way(), 0.0)
-	_row.show_blocks(districts.freed_count(), won - districts.freed_count())
+	_row.show_wanted_back(districts)
 	if _ways.visible != (_item == WIN):   # it was laid out with them, or without
 		reset_size.call_deferred()
 	_row.visible = _item == BLOCKS
@@ -328,7 +335,7 @@ func to_save() -> Dictionary:
 	return {"item": _item, "title": _task,
 			"signed": _signed,
 			"shop": _shop, "shops": _shops, "chose": _chose, "threw": _threw, "began": _began,
-			"furnished": _furnished, "second": _second}
+			"appeal": _was_appeal, "appealed": _appealed, "furnished": _furnished, "second": _second}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -343,4 +350,6 @@ func from_save(saved: Dictionary) -> void:
 	_threw = saved.threw
 	_began = saved.began
 	_furnished = saved.get("furnished", false)
+	_was_appeal = saved.get("appeal", false)
+	_appealed = saved.get("appealed", false)
 	_second = saved.get("second", _second)

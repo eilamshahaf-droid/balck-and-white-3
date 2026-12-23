@@ -88,7 +88,7 @@ func _on_set_down(c: Citizen) -> void:
 	var building := work_near(r, p)
 	if building == null:   # nothing there for him: say so about the house he stands at
 		building = _nearest(p, districts.buildings, _people.occupy_reach)
-	if building == null or districts.owns(building):
+	if building == null or districts.owns(building) and districts.index_of(building) != districts.appealed:
 		return
 	if r.rank == Resident.Rank.AGENT:
 		fixer_set_down.emit(r, building)
@@ -210,6 +210,8 @@ func work_near(r: Resident, p: Vector3) -> Node3D:
 
 
 func _has_work(r: Resident, index: int) -> bool:
+	if index == districts.appealed:
+		return r.preaches()
 	if districts.is_yours(index):
 		return false
 	var block := districts.block_of(index)

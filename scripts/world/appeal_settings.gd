@@ -1,0 +1,83 @@
+class_name AppealSettings
+extends Resource
+## City Hall's appeals (Appeals): when the clerk comes, how long he takes, what sends him home
+## and what is left when he gets in; and how it all looks.
+
+## So many blocks settled bring an appeal each, the first time they are reached.
+@export var from_blocks := 3
+@export var to_blocks := 5
+## Seconds after the block is settled until the clerk steps out.
+@export var after_seconds := 20.0
+## He is at the door so many seconds after he stepped out, sooner never: he reads his papers.
+@export var walk_seconds := 120.0
+## He waits so long at the door, and then he is in.
+@export var door_seconds := 30.0
+## His office closes for the day so long after he stepped out.
+@export var day_seconds := 240.0
+@export var tick := 0.25
+
+@export_group("Answers")
+@export var paperwork := 100.0
+## A Rep talks to him for so long.
+@export var talk_seconds := 10.0
+## The Fixer's bar at an office City Hall took back.
+@export_range(0.0, 1.0) var bar_left := 0.5
+
+@export_group("Words")
+@export var line := "This is not personal. There is a separate form for personal."
+@export var line_seconds := 7.0
+## Thrown so often he says why he stays.
+@export var tired_after := 3
+@export var tired_line := "I brought lunch."
+@export var label_takes := "CITY HALL TAKES IT"
+@export var label_back := "BACK IN "
+@export var label_homes: Array[String] = ["YOUR HOMES", "WILL ANSWER"]
+@export var label_rep: Array[String] = ["YOUR REP", "WILL ANSWER"]
+@export var note_answered := "The clerk goes home"
+@export var note_lost := "City Hall has it back"
+@export var cell_carry: Array[String] = ["carry", "him off"]
+@export var cell_rep: Array[String] = ["post", "a Rep"]
+@export var cell_rep_sent: Array[String] = ["a Rep", "is there"]
+@export var cell_rep_coming: Array[String] = ["a Rep", "is coming"]
+@export var cell_rep_none: Array[String] = ["a Rep:", "none free"]
+@export var cell_pay: Array[String] = ["pay %d", "now"]
+@export var cell_pay_later: Array[String] = ["pay %d", "at the door"]
+@export var cell_pay_short: Array[String] = ["pay %d", "%d short"]
+@export var cell_homes: Array[String] = ["%d of %d", "they answer"]
+@export var cell_homes_short: Array[String] = ["%d of %d", "%d more home%s"]
+
+@export_group("The ribbon")
+@export var ribbon_color := Color("c8202c")
+@export var ribbon_width := 1.3
+## When your homes will answer it is thinner.
+@export var ribbon_thin := 0.45
+## How far it stands off the walls, and off the roof with what stands there.
+@export var ribbon_off := 0.5
+@export var ribbon_lift := 1.6
+
+@export_group("The clerk's way")
+@export var step_color := Color("f6f0e0")
+@export var step_size := Vector2(0.34, 0.72)
+@export var step_apart := 1.5
+@export var step_aside := 0.32
+@export var arrow_size := 2.4
+@export var paper_size := Vector3(0.5, 0.36, 0.04)
+
+@export_group("On the desk")
+@export var label_size := Vector2(236.0, 58.0)
+@export var label_string := 46.0
+@export var cream := Color("f8f0dc")
+@export var cell := Vector2(118.0, 96.0)
+@export var cell_gap := 6.0
+@export var cell_icon := 34.0
+@export var cell_off := Color("d9bd8c")
+@export var tag_inset := Vector2(48.0, 14.0)
+@export var tag_head := 34.0
+@export var tag_beside := 18.0
+## Seconds the tag waits for the hand on its way to it.
+@export var tag_stays := 1.6
+
+
+## Is `settled` one of the blocks City Hall appeals after.
+func comes_after(settled: int) -> bool:
+	return settled >= from_blocks and settled <= to_blocks

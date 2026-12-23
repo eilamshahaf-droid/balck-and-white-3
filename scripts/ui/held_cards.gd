@@ -1,11 +1,13 @@
 class_name HeldCards
 extends Control
 ## What City Hall holds: under the name of every closed office that keeps a kind of room from
-## the player hangs its picture, with a strip of City Hall's printed red tape across it. Far
-## away only the picture and the tape are left. When the block is won the tape tears and the
-## card falls (Rooms has the kind from then on).
+## the player hangs its picture and its name, with a strip of City Hall's printed red tape
+## across it. They go up when the player is to choose a block. When the block is won the tape
+## tears and the card falls, while the desk's other papers step back (Rooms has the kind from
+## then on).
 
 const S: UiSettings = preload("res://data/ui.tres")
+const NAME_GAP := 14.0   # round a name
 
 @export var districts: Districts
 @export var rooms: Rooms
@@ -14,8 +16,11 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var frame: DeskFrame
 @export var petition: Petition
 @export var editor: RoomEditor
+@export var mission: MissionCard
+@export var step_back: Array[CanvasItem]   # while a card falls
 
 var _hung := {}      # office index -> the RoomKind on its card
+var _shown := {}     # and those on the screen: office index -> Rect2
 var _falling := {}   # and those coming down: office index -> 0..1
 var _timer := 0.0
 var _seen := Transform3D()
@@ -42,12 +47,37 @@ func _process(delta: float) -> void:
 		if _falling[office] >= 1.0:
 			_falling.erase(office)
 			_hung.erase(office)
+			_clear_desk(false)
 	queue_redraw()
 
 
 ## What hangs at `office` now, or null.
 func kind_at(office: int) -> RoomKind:
 	return _hung.get(office) if not _falling.has(office) else null
+
+
+## Is a card coming down.
+func is_falling() -> bool:
+	return not _falling.is_empty()
+
+
+## Where a card hangs on the screen that `r` would lie on; an empty one for none.
+func under(r: Rect2) -> Rect2:
+	for card: Rect2 in _shown.values():
+		if card.intersects(r):
+			return card
+	return Rect2()
+
+
+## Where the card of building `office` hangs on the screen; an empty one when it can't be seen.
+func rect_of(office: int) -> Rect2:
+	return _shown.get(office, Rect2())
+
+
+## The card falling is the prize: nothing lies over it.
+func _clear_desk(on: bool) -> void:
+	for paper in step_back:
+		paper.modulate.a = 0.0 if on else 1.0
 
 
 func _hang() -> void:
@@ -60,15 +90,19 @@ func _on_block_changed(block: int, _state: Districts.State) -> void:
 	var office := districts.office_of(block)
 	if not _hung.has(office) or _falling.has(office):
 		return
-	if FloatingNote.quiet:   # a city filed after that
+	if FloatingNote.quiet or not _shown.has(office):   # a city filed after that, or out of sight
 		_hung.erase(office)
 		queue_redraw()
 	else:
 		_falling[office] = 0.0
+		_clear_desk(true)
 
 
 func _draw() -> void:
 	_seen = camera.global_transform
+	_shown.clear()
+	if not mission.asks_for_block():
+		return
 	for office: int in _hung:
 		var building := districts.buildings[office]
 		if breaches.has_fixer(building):   # the pink card over it says more
@@ -80,6 +114,7 @@ func _draw() -> void:
 		if not get_rect().intersects(r) or not _falling.has(office) and (frame.is_covered(r, null)
 				or petition.visible and petition.get_rect().intersects(r)):
 			continue
+		_shown[office] = r
 		_draw_card(r, edge, _hung[office], _falling.get(office, 0.0))
 
 
@@ -103,11 +138,13 @@ func _edge_of(building: Node3D) -> PackedVector2Array:
 
 
 func _card_at(edge: PackedVector2Array, kind: RoomKind) -> Rect2:
-	var wide := clampf(absf(edge[2].x - edge[1].x) * S.held_share, S.held_least, S.held_most)
+	var wide := clampf(absf(edge[2].x - edge[1].x) * S.held_share, _least_width(kind), S.held_most)
 	var picture := _picture_size(kind, wide)
 	var tall := picture.y + S.held_edge * 2.0 + _tape_height(wide)
 	if wide >= S.held_words_from:
-		tall += S.held_line_tall * (1.0 if _corner_of(kind).x >= 0 else 2.0)
+		tall += S.held_line_tall
+	if _corner_of(kind).x < 0:
+		tall += S.held_line_tall
 	return Rect2(edge[0] + Vector2(-wide / 2.0, S.held_string), Vector2(wide, tall))
 
 
@@ -115,6 +152,13 @@ func _picture_size(kind: RoomKind, wide: float) -> Vector2:
 	var box := Vector2(RoomPictures.box_of(kind))
 	var across := wide - S.held_edge * 2.0
 	return Vector2(across, across * box.y / box.x * rooms.settings.floor_height / rooms.settings.bay_width)
+
+
+## Room for the first word of its name, in the empty corner of its picture if it has one.
+func _least_width(kind: RoomKind) -> float:
+	var word := _head.get_string_size(kind.title.get_slice(" ", 0), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
+	var places := RoomPictures.box_of(kind).x if _corner_of(kind).x >= 0 else 1
+	return maxf(S.held_least, (word + NAME_GAP) * places + S.held_edge * 2.0)
 
 
 static func _tape_height(wide: float) -> float:
@@ -153,14 +197,14 @@ func _draw_card(r: Rect2, edge: PackedVector2Array, kind: RoomKind, fallen: floa
 			var place := inner.size / box
 			draw_rect(Rect2(inner.position + Vector2(cell.x, box.y - 1.0 - cell.y) * place, place), kind.color * clear)
 	var y := inner.end.y
+	var corner := _corner_of(kind)
+	if corner.x >= 0:
+		var place := inner.size / box
+		_write_name(kind.title.replace(" ", "\n"), Rect2(inner.position + Vector2(corner) * place, place), clear)
+	else:
+		_write_name(kind.title, Rect2(card.position.x, y, card.size.x, S.held_line_tall), clear)
+		y += S.held_line_tall
 	if words:
-		var corner := _corner_of(kind)
-		if corner.x >= 0:
-			var place := inner.size / box
-			_write_name(kind.title.replace(" ", "\n"), Rect2(inner.position + Vector2(corner) * place, place), clear)
-		else:
-			_write_name(kind.title, Rect2(card.position.x, y, card.size.x, S.held_line_tall), clear)
-			y += S.held_line_tall
 		_centred(_body, S.held_how, Vector2(0.0, card.end.y - 9.0), 16, S.ink * clear)
 	_draw_tape(y + _tape_height(r.size.x) / 2.0 - 2.0, r.size.x, words, fallen)
 	draw_set_transform(Vector2.ZERO)
@@ -186,11 +230,16 @@ func _draw_tape(y: float, wide: float, words: bool, fallen: float) -> void:
 	_centred(_print, text, Vector2(0.0, y + px * 0.34), px, S.note_paper)
 
 
+## Its first word alone where there is no room for more.
 func _write_name(text: String, room: Rect2, clear: Color) -> void:
 	var lines := text.split("\n")
+	for line in lines:
+		if _head.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x > room.size.x - NAME_GAP:
+			lines = PackedStringArray([text.replace("\n", " ").get_slice(" ", 0)])
+			break
 	var px := S.held_name_font
 	for line in lines:
-		while px > 16 and _head.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x > room.size.x - 20.0:
+		while px > 16 and _head.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x > room.size.x - NAME_GAP:
 			px -= 1
 	var y := room.get_center().y - lines.size() * px * 0.5 + px * 0.82
 	for line in lines:

@@ -165,7 +165,9 @@ func _open(hit: Dictionary, at: Vector2) -> void:
 ## A click on a paper: a sign over a house of yours opens its rooms, the Fixer's card his orders,
 ## and anything else is shown where it is.
 func _on_paper_clicked(what: Node3D) -> void:
-	if districts.plans(districts.index_of(what)):
+	if EdgeLabel.is_out(hand.rig.get_viewport().get_camera_3d(), what.global_position):
+		hand.rig.fly_to(what.global_position, false)
+	elif districts.plans(districts.index_of(what)):
 		menus.choose(&"rooms", what)
 	elif breaches.has_fixer(what) and cards.cases.takes_orders(what):
 		_on_building_clicked({"collider": what}, hand.get_viewport().get_mouse_position())
