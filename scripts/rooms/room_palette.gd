@@ -147,8 +147,9 @@ func _draw_card(card: int) -> void:
 	var asking := economy.homes_asking_for(_index, kind.id)
 	if asking > 0:
 		note = "%d home%s here need%s it" % [asking, "" if asking == 1 else "s", "s" if asking == 1 else ""]
-	if kind.workers > 0 and economy.hands_for(_index, kind) < kind.workers:
-		note = economy.warning_for(_index, kind)
+	var hands := economy.hands_for(_index, kind)
+	if hands < kind.workers:
+		note = "%d of %d workers here" % [hands, kind.workers]
 	var clear := _draw_upkeep(kind, Vector2(r.end.x - 10.0, top + 21.0)) if can else r.end.x
 	draw_string(_body, Vector2(x, top + 21.0), note if can else _why[card],
 			HORIZONTAL_ALIGNMENT_LEFT, clear - x - 6.0, TEXT_SIZE,

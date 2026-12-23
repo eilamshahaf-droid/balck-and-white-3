@@ -35,7 +35,7 @@ func _ready() -> void:
 		_at(i, &"room_reopened"))
 	treasury.money_changed.connect(_on_money_changed)
 	economy.pay_noticed.connect(func(_seconds: float) -> void: _later(_s.notice_after, &"pay_notice"))
-	economy.pay_ended.connect(func() -> void: _ui(&"pay_ended"))
+	economy.pay_ended.connect(func() -> void: _on_beat(&"pay_ended"))
 	flags.raised.connect(_on_sign_raised)
 	faith.spent.connect(_on_paperwork_spent)
 	campaigns.taken.connect(func(b: Node3D) -> void:
@@ -58,7 +58,7 @@ func _ready() -> void:
 	districts.building_joined.connect(_on_joined)
 	districts.block_changed.connect(func(_b: int, state: Districts.State) -> void:
 		if state == Districts.State.TAKEN:
-			_ui(&"block_taken")
+			_on_beat(&"block_taken")
 		else:
 			_later(_s.freed_after, &"block_freed"))
 
@@ -72,12 +72,21 @@ func _ui(event: StringName) -> void:
 
 
 func _later(seconds: float, event: StringName) -> void:
-	get_tree().create_timer(seconds, false).timeout.connect(_ui.bind(event))
+	get_tree().create_timer(seconds, false).timeout.connect(_on_beat.bind(event))
+
+
+## The tunes start with the song's next half beat, never more than half a second late.
+func _on_beat(event: StringName) -> void:
+	var wait := BackgroundSound.until_beat()
+	if wait > 0.0:
+		get_tree().create_timer(wait).timeout.connect(_ui.bind(event))
+	else:
+		_ui(event)
 
 
 ## The buildings of a block climb one tune: each starts where the last one stopped.
 func _on_joined(index: int) -> void:
-	_ui(StringName("joined_%d" % clampi(districts.joined_in(districts.block_of(index)), 1, JOIN_STEPS)))
+	_on_beat(StringName("joined_%d" % clampi(districts.joined_in(districts.block_of(index)), 1, JOIN_STEPS)))
 
 
 ## Something is missing: once a building, and not one after another. A room that closed has

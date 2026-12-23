@@ -44,6 +44,15 @@ func _process(delta: float) -> void:
 	_hum.volume_db = _s.ambience_db + _s.swell_db * sin(TAU * _clock / _s.swell_seconds)
 
 
+## Seconds until the song's next half beat, so that a tune can start in time with it; none
+## while it rests.
+func until_beat() -> float:
+	if not _music.playing or _s.song_step <= 0.0:
+		return 0.0
+	var now := _music.get_playback_position() + AudioServer.get_time_since_last_mix()
+	return _s.song_step - fposmod(now, _s.song_step)
+
+
 ## Play the song from the top; one tween carries it through its plays, its fade and its rest.
 func _start_song() -> void:
 	_music.volume_db = _s.song_db

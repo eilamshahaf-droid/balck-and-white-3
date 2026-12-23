@@ -40,6 +40,8 @@ extends Resource
 ## The song plays this many times, fades out over some seconds, and the city hums alone
 ## for a while (at least, at most) before it starts again.
 @export var song_plays := 3
+## Seconds of half a beat (70 a minute): what is a tune itself waits for the next one.
+@export var song_step := 60.0 / 70.0 / 2.0
 @export var song_fade := 4.0
 @export var song_rest := Vector2(60.0, 90.0)
 
