@@ -444,9 +444,9 @@ code: `mail_cabinet`, `desk_oak`, `counter_shop`, `bed_metal`, `chair_barber`, `
 
 ### Rooms that say what they are (2026-12-23, in the trial build only, waiting for Eilam's eye)
 
-Sixteen finished rooms for the trial of the new economy, with Eilam's set, the thirteen pieces above and nine
-small ones made for them (`tools/blender/craft_pieces3.py`): `parcel_pile`, `mirror_barber`, `typewriter`, `paper_stack`, `mannequin`,
-`board_lesson`, `shelf_paper`, `clothesline`, `can_giant`. Everything is in the project files,
+Sixteen finished rooms for the trial of the new economy, with Eilam's set, the thirteen pieces above and twelve
+more made for them (`tools/blender/craft_pieces3.py`): `parcel_pile`, `mirror_barber`, `typewriter`, `paper_stack`, `mannequin`,
+`board_lesson`, `shelf_paper`, `clothesline`, `can_giant`, `table_disguise`, `press_stamp`, `booth_guard`. Everything is in the project files,
 `art/furniture-set/trial-rooms/`.
 
 - **The size to judge at:** in the planner one place of a room is about 125 by 100 pixels, with a label over its
@@ -456,9 +456,24 @@ small ones made for them (`tools/blender/craft_pieces3.py`): `parcel_pile`, `mir
   without the big thing people saw "a shop" and not which.
 - **A bed for everybody who lives there** (a double bed is two), so the number of residents can be counted.
 - **A sign belongs to one kind of room.** The clothes rack stood in four rooms and stopped meaning anything; now it
-  is in the Clothing Shop and the Secret Office only.
+  is in the Clothing Shop only, and the Secret Office has a table of false moustaches.
 - Tested by showing the rooms, unnamed and shuffled, to a fresh reviewer, twice. Not a fully blind test: the reviewer
-  had the project's notes, which name some of the room kinds. The tomato tin came after, and hasn't been tested.
+  had the project's notes, which name some of the room kinds. After the tomato tin the Corner Shop is read at once; the
+  Guard Room (booth, cap, barrier) is still a guess.
+
+### Proportions, wallpapers and floors (2026-12-23, in the trial build only, waiting for Eilam's eye)
+
+Eilam: the room builder looked badly out of proportion, and they want wallpapers and floors to choose from.
+
+- **What was off:** furniture stands at 1.5 times life size, so a floor of 3.2 m was a ceiling of 2.13 m; a person was
+  73 cm tall beside it; the stairs had seven giant steps; a bare room had nothing that tells the size.
+- **The sizes now:** furniture stays at 1.5, a floor is 4.0 m (2.67 m true), a room 4.5 m deep, a person a little under
+  half a floor, 14 steps. The skirting board is 20 cm (13 true) and tells the size even in an empty room.
+- **The set:** eight papers and six floors, drawn by `tools/room_finishes.py` as printed craft paper, painted card and
+  veneer, in the project files at `art/room-finishes/`. A paper is a picture of one whole bay (4 x 4 m), a floor 2 x 2 m.
+- **Pattern sizes that work** (room metres): stripes 25 cm with little between the two colours, checks 33 cm, big flowers
+  33 cm across. Larger ones shout over the furniture. The thin green bed needs a paper that isn't green or mint.
+- **The room kind's colour** stays on the cut front edges, whatever the paper.
 
 ## Models from Eilam and from photos: the low-poly protocol (tested 2026-11-17)
 

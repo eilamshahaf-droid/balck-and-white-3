@@ -161,6 +161,63 @@ def can_giant():
 OCHRE_WOOL = lambda: plain('scarf', '#a8812f', .34, 70, .9)
 
 
+def booth_guard():
+    """A sentry box with a sliding window, and the cap that makes a guard of anybody."""
+    W, D, H = .98, .78, 1.98; f = -D / 2; cr = CREAM(); rd = RED(); wal = WALNUT(); nav = paint('navy', '#44606f'); blue = plain('capblue', '#2c4358', .3, 90, .5)
+    box((W + .06, D + .06, .06), (0, 0, 0), wal, bevel=.01); box((W, .04, H), (0, D / 2 - .02, .06), cr, bevel=.008, grain='z')
+    for s in (-1, 1): box((.04, D, H), (s * (W / 2 - .02), 0, .06), cr, bevel=.008, grain='z'); box((.09, .05, H), (s * (W / 2 - .045), f, .06), nav, bevel=.01, grain='z')
+    box((W - .18, .035, .92), (0, f + .01, .06), nav, bevel=.006, grain='x'); box((W - .34, .02, .66), (0, f - .016, .19), cr, bevel=.012, seg=2, grain='x')
+    lathe([(.24, 0), (.24, .018)], (0, f - .026, .52), rd, (math.pi / 2, 0, 0), 28); box((.33, .010, .085), (0, f - .049, .478), PAPER(), bevel=.002)      # no entry
+    box((W + .10, .26, .045), (0, f - .05, .98), wal, bevel=.012, seg=2, grain='x')
+    box((W - .16, .05, .16), (0, f, 1.86), nav, bevel=.01, grain='x'); box((.44, .012, .09), (0, f - .034, 1.895), PAPER(), bevel=.003)
+    for i, x in enumerate((-.15, -.09, -.03, .03, .09, .15)): box((.034, .008, .012 if i % 2 else .040), (x, f - .042, 1.92), IRON(), bevel=0)
+    box((W + .20, D + .20, .06), (0, -.02, H + .06), wal, bevel=.016, seg=2); box((W + .02, D + .02, .07), (0, -.02, H + .12), nav, bevel=.02, seg=2)
+    box((W - .20, .02, .72), (0, D / 2 - .06, 1.04), plain('dusk', '#4b5a55', .3, 14, .2), bevel=0)
+    # the cap, on the sill where a face would be
+    z = 1.025; y = f - .02; gold = OCHRE(); body = lathe([(.128, 0), (.132, .07), (.150, .085), (.196, .150), (.192, .168), (.12, .185), (.02, .188)], (0, y, z), blue, (-.10, 0, 0), 24)
+    lathe([(.136, 0), (.138, .045)], (0, y, z + .012), plain('band', '#1c2024', .2, 40, .3), (-.10, 0, 0), 24)
+    prism([(.135 * math.cos(a), .10 + .115 * math.sin(a)) for a in [math.pi + math.pi * k / 10 for k in range(11)]], .016, (0, y - .02, z + .010), plain('peak', '#15181b', .1, 20, .1, rub=.4), (math.pi / 2 + .25, 0, 0), .004)
+    lathe([(.034, 0), (.034, .010), (.018, .018)], (0, y - .150, z + .100), gold, (math.pi / 2 - .5, 0, 0), 12)
+
+
+def press_stamp():
+    """The medium office's pride: one stamp for everything."""
+    W, D, T = 1.10, .62, .62; oak = OAK(); wal = WALNUT(); st = plain('steel', '#8f8a7e', .2, 40, .15, '#3a3630', rub=.6); rd = RED(); f = -D / 2
+    box((W, D, .08), (0, 0, T - .08), wal, bevel=.014, seg=2, grain='x'); box((W - .10, D - .08, T - .16), (0, 0, .08), paint('presses', '#3f6a60', '#7d5733'), bevel=.012, seg=2, grain='x'); box((W - .04, D - .04, .08), (0, 0, 0), IRON(), bevel=.01)
+    for s in (-1, 1): box((.36, .03, .26), (s * .23, f + .030, .18), CREAM(), bevel=.01, seg=2, grain='x'); knob(s * .23, f + .014, .31, .026, OCHRE())
+    for s in (-1, 1): lathe([(.055, 0), (.055, .03), (.030, .045), (.030, 1.03), (.05, 1.045), (.05, 1.08)], (s * .44, .10, T), st, n=14)
+    box((1.06, .18, .12), (0, .10, T + 1.04), IRON(), bevel=.02, seg=2)
+    # the stamp itself: a turned handle on a block, its rubber red
+    z = T + .30; box((.62, .40, .055), (0, -.02, z), plain('rubber', '#a5301f', .15, 30, .2), bevel=.006); box((.68, .46, .15), (0, -.02, z + .055), wal, bevel=.022, seg=2, grain='x')
+    lathe([(.12, 0), (.125, .03), (.07, .08), (.055, .16), (.075, .24), (.125, .32), (.150, .41), (.135, .50), (.08, .56), (.02, .575)], (0, -.02, z + .205), oak, n=22)
+    lathe([(.028, 0), (.028, .14)], (0, .04, T + 1.12), st, n=12); lathe([(.05, 0), (.085, .05), (.085, .11), (.05, .15), (.02, .155)], (0, .04, T + 1.24), rd, n=16)
+    for i in range(6): box((.50, .36, .016), (R.uniform(-.012, .012), -.04 + R.uniform(-.01, .01), T + i * .017), PAPER(), (0, 0, R.uniform(-.05, .05)), .002)
+    tube([(.47, .02, T + .86), (.60, -.10, T + .80), (.66, -.20, T + .62)], .022, st, 8); lathe([(.02, 0), (.048, .03), (.048, .07), (.02, .10)], (.66, -.20, T + .53), rd, n=14)
+    # what it does: a form with its red mark, pinned on the front
+    box((.40, .010, .30), (-.02, f - .004, .235), PAPER(), (0, .07, 0), .002); lathe([(.092, 0), (.092, .006)], (.0, f - .010, .375), rd, (math.pi / 2, 0, 0), 24); lathe([(.074, 0), (.074, .006)], (.0, f - .015, .375), PAPER(), (math.pi / 2, 0, 0), 24)
+    prism([(-.045, .005), (-.030, .020), (-.010, -.005), (.040, .050), (.055, .035), (-.010, -.035)], .006, (.0, f - .024, .372), rd, bevel=.001)
+
+
+def table_disguise():
+    """The Fixer's wardrobe: moustaches on a board, two wooden heads to try them on."""
+    W, D, T = 1.50, .48, .78; f = -D / 2; wal = WALNUT(); black = plain('hairblack', '#231d1a', .4, 90, .6); ginger = plain('hairginger', '#a5582a', .4, 90, .6); grey = plain('hairgrey', '#8d877c', .4, 90, .6)
+    box((W, D, .05), (0, 0, T - .05), wal, bevel=.014, seg=2, grain='x'); box((W - .08, D - .06, T - .15), (0, 0, .10), wal, bevel=.01, seg=2, grain='x')
+    for s in (-1, 1):
+        for q in (-1, 1): box((.07, .07, .10), (s * (W / 2 - .09), q * (D / 2 - .07), 0), IRON(), bevel=.008)
+        for q in range(2): box((.62, .03, .25), (s * .33, f + .020, .13 + q * .275), paint('drawer', '#7a2f2a', '#6b4a2e'), bevel=.01, seg=2, grain='x'); knob(s * .33, f + .004, .255 + q * .275, .024, OCHRE())
+    y = D / 2 - .06; box((W - .04, .05, 1.10), (0, y, T), wal, bevel=.014, seg=2, grain='x'); box((W - .16, .02, .98), (0, y - .026, T + .06), plain('feltboard', '#d3c6a4', .25, 60, .4), bevel=.004)
+    half = [(0, .030), (.05, .075), (.12, .072), (.19, .030), (.25, .028), (.30, .075), (.325, .070), (.310, .010), (.25, -.040), (.16, -.052), (.06, -.040), (0, -.012)]
+    def tache(x, z, k, m, a=0.0): prism([(px * k, pz * k) for px, pz in half] + [(-px * k, pz * k) for px, pz in half[-2:0:-1]], .045, (x, y - .080, z), m, (0, a, 0), .010, 2)
+    tache(0, T + .83, 1.35, black); tache(-.36, T + .56, .82, ginger, .06); tache(.36, T + .56, .82, grey, -.05)
+    for s, hat in ((-1, 0), (1, 1)):   # the heads
+        x = s * .46; lathe([(.085, 0), (.085, .02), (.035, .04), (.035, .10), (.07, .13), (.105, .20), (.115, .28), (.095, .36), (.04, .405), (.01, .41)], (x, -.06, T), OAK(), n=18)
+        if hat: tub = plain('felt', '#4a4038', .3, 90, .5); lathe([(.21, 0), (.215, .012), (.12, .026), (.118, .10), (.105, .135), (.03, .140)], (x, -.06, T + .315), tub, (-.08, 0, 0), 24); lathe([(.124, 0), (.122, .035)], (x, -.06, T + .345), RED(), (-.08, 0, 0), 24); prism([(px * .36, pz * .42) for px, pz in half] + [(-px * .36, pz * .42) for px, pz in half[-2:0:-1]], .03, (x, -.195, T + .215), black, bevel=.004)
+        else:
+            for k in (-1, 1): tube([(x + k * .050 + .036 * math.cos(a), -.175, T + .275 + .036 * math.sin(a)) for a in [2 * math.pi * j / 12 for j in range(13)]], .008, IRON(), 6)
+            lathe([(.02, 0), (.034, .03), (.028, .06), (.01, .07)], (x, -.150, T + .235), plain('nose', '#d79a78', .15, 20, .1), (math.pi / 2, 0, 0), 12); prism([(px * .36, pz * .42) for px, pz in half] + [(-px * .36, pz * .42) for px, pz in half[-2:0:-1]], .03, (x, -.195, T + .190), black, bevel=.004)
+            lathe([(.120, 0), (.128, .05), (.10, .10), (.04, .125), (.01, .127)], (x, -.045, T + .315), ginger, n=16)
+
+
 if __name__ == '__main__':
     name, out = sys.argv[1:3]; reset(sum(map(ord, name))); globals()[name](); o = join(); tris = sum(len(p.vertices) - 2 for p in o.data.polygons); bake(o, name, int(sys.argv[3]))
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.export_scene.gltf(filepath=f'{out}/{name}.glb', use_selection=True, export_image_format='WEBP', export_image_quality=92); print('BUILT', name, tris, 'tris', [round(x, 2) for x in o.dimensions])

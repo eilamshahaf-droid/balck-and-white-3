@@ -3,6 +3,10 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Art (2026-12-23): wallpapers, floors and the size of a room
+- `tools/room_finishes.py` draws eight wallpapers and six floors for the room designer, and `tools/blender/craft_pieces3.py` three more pieces: a table of false moustaches, a giant stamp press, a sentry booth. They go to the separate trial only, until Eilam has seen them; the game has not changed.
+- `docs/ART.md`: what was out of proportion in the rooms, the sizes agreed with the Programmer, and pattern sizes that work.
+
 ## Art (2026-12-23): sixteen furnished rooms for the trial
 - `tools/blender/craft_pieces3.py` builds nine small pieces that tell what a room is (a chalk lesson in knocking on doors, a giant pencil, a tomato tin). The rooms and models go to the separate trial only, until Eilam has seen them; the game has not changed.
 - `docs/ART.md`: how to make a room readable at the size it has on screen.
