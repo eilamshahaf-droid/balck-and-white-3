@@ -41,6 +41,9 @@ func _ready() -> void:
 	_test_refund()
 	_test_floors()
 	await _open()
+	_test_swap()
+	_test_tenants()
+	await _open()
 	_test_signing()
 	await _open()
 	_test_pull()
@@ -193,6 +196,57 @@ func _test_refund() -> void:
 	_rooms._physics_process(31.0)
 	_rooms.remove(_hq, spot)
 	_check(is_equal_approx(_treasury.money, 450.0), "later: half of it")
+
+
+func _test_swap() -> void:
+	var i := _plain_building()
+	_districts.take(i)
+	_rich()
+	_rooms.reached = 1
+	var flat := _kind(&"small_apartment")
+	var better := _kind(&"normal_apartment")
+	var spot := _upstairs(i, better)
+	_rooms.place(i, flat, spot)
+	var old := _rooms.layout_of(i).piece_at(spot)
+	_check(old != null, "an old flat stands")
+	old.age = 100.0
+	old.moved_in = 1.0
+	_check(not _rooms.place(i, better, spot), "a room is never placed over another")
+	_check(_rooms.why_not_swap(i, flat, spot) != "", "nor swapped for the same")
+	_treasury.money = better.money - flat.money / 2.0
+	_check(_rooms.swap(i, better, spot), "a swap asks for the price less half of the old one")
+	_check(is_zero_approx(_treasury.money) and not _rooms.layout_of(i).pieces.has(old), "and that is paid")
+	_check(_rooms.undo_left(i) > 0.0 and _rooms.undo(i), "it can be undone")
+	_check(is_equal_approx(_treasury.money, better.money - flat.money / 2.0)
+			and _rooms.layout_of(i).piece_at(spot) == old and old.moved_in == 1.0, "and all is as it was")
+	_check(not _rooms.undo(i), "once")
+	_rooms.swap(i, better, spot)
+	_rooms._physics_process(31.0)
+	_check(_rooms.undo_left(i) == 0.0, "for half a minute")
+	_rich()
+	_rooms._built[&"secret"] = true   # it opens the Rep Center
+	_rooms.place(_hq, _kind(&"rep_center"), Vector2i(0, 2))
+	var center := _rooms.layout_of(_hq).piece_at(Vector2i(0, 2))
+	_run(_training, 60.0)
+	_check(not center.units.is_empty() and _rooms.why_not_swap(_hq, _kind(&"office"), Vector2i(0, 2)) != "",
+			"a room whose Reps are out stays")
+	_rooms.remove(_hq, Vector2i(0, 2))
+	_check(_population.missionary_count == 0, "taken out, its Reps go")
+	_rooms.undo(_hq)
+	_check(_population.missionary_count == center.kind.reps, "undone, they are back")
+
+
+func _test_tenants() -> void:
+	_rich()
+	for i: int in _rooms.settings.tenants:
+		_districts.take(i)
+		var layout := _rooms.layout_of(i)
+		var there := layout.piece_at(Vector2i.ZERO)
+		_check(there != null and there.tenant and there.kind.id == _rooms.settings.tenants[i] and there.is_full(),
+				"tenants live on the ground floor of building %d" % i)
+		_check(not _rooms.remove(i, Vector2i.ZERO)
+				and _rooms.why_not_swap(i, _kind(&"corner"), Vector2i.ZERO) == _rooms.settings.tenant_words, "and stay")
+		_check(_economy.lack_of(i) == Economy.Lack.ROOMS, "their house is still to be planned")
 
 
 func _test_floors() -> void:

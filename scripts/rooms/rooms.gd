@@ -14,6 +14,8 @@ signal removed(index: int, piece: BuildingLayout.Piece)
 ## `piece` of building `index` closed because there is no `lack` (&"money" or
 ## &"paperwork") for its upkeep.
 signal room_closed(index: int, piece: BuildingLayout.Piece, lack: StringName)
+## `piece` is back in building `index` as it was: what took it out was undone.
+signal restored(index: int, piece: BuildingLayout.Piece)
 ## The player opened `piece` of building `index` again.
 signal room_reopened(index: int, piece: BuildingLayout.Piece)
 
@@ -33,6 +35,17 @@ class Wait:
 			seconds = (price - have) / rate if rate > 0.0 else INF
 
 
+## The last thing that can be undone: the rooms taken out, the one that took their place (or
+## null), and what it all cost.
+class Edit:
+	var index := -1
+	var taken: Array[BuildingLayout.Piece] = []
+	var added: BuildingLayout.Piece
+	var money := 0.0
+	var paperwork := 0.0
+	var age := 0.0
+
+
 @export var districts: Districts
 @export var treasury: Treasury
 @export var faith: Faith
@@ -46,17 +59,20 @@ var reached := 0
 ## Kinds that were opened and not looked at yet: "new" in the palette.
 var unseen: Array[RoomKind] = []
 
+var _last: Edit
 var _built := {}   # ids of the kinds that were ever fitted in (used as a set)
 var _layouts: Dictionary[int, BuildingLayout] = {}   # building index -> its rooms
 
 
 func _ready() -> void:
-	districts.building_changed.connect(func(index: int, _yours: bool) -> void: changed.emit(index))
+	districts.building_changed.connect(_on_building_changed)
 	districts.block_changed.connect(func(_b: int, _s: Districts.State) -> void: _open_kinds())
 	decrees.decree_issued.connect(_on_decree_issued)
 
 
 func _physics_process(delta: float) -> void:
+	if _last:
+		_last.age += delta
 	for index in _layouts:
 		for piece in _layouts[index].pieces:
 			piece.age += delta
@@ -109,17 +125,43 @@ func why_not(index: int, kind: RoomKind, origin: Vector2i) -> String:
 	return why_not_have(index, kind)
 
 
-## Why building `index` can't have another `kind` anywhere; "" when it can.
-func why_not_have(index: int, kind: RoomKind) -> String:
+## Why `kind` can't take the place of the rooms at `origin` in building `index`; "" when it can.
+func why_not_swap(index: int, kind: RoomKind, origin: Vector2i) -> String:
+	var layout := layout_of(index)
+	if not layout.could_stand(kind, origin):
+		return "does not fit there"
+	var leaving := layout.touched(kind, origin)
+	for piece in leaving:
+		if why_not_leave(piece) != "":
+			return why_not_leave(piece)
+		if piece.kind == kind:
+			return "there is one already"
+	return why_not_have(index, kind, leaving)
+
+
+## Why another room can't take the place of `piece`; "" when it can.
+func why_not_leave(piece: BuildingLayout.Piece) -> String:
+	if piece.tenant:
+		return settings.tenant_words
+	if not piece.units.is_empty():
+		return "its %s is out" % ("Fixer" if piece.kind.fixers > 0 else "Rep")
+	return ""
+
+
+## Why building `index` can't have another `kind` anywhere; "" when it can. The rooms
+## `leaving` would make place for it and pay their share.
+func why_not_have(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> String:
 	if is_locked(kind):
 		return kind.locked_words if kind.after_room != &"" else "after your first block"
 	if kind.one_each and layout_of(index).pieces.any(
-			func(p: BuildingLayout.Piece) -> bool: return p.kind == kind):
+			func(p: BuildingLayout.Piece) -> bool: return p.kind == kind and not leaving.has(p)):
 		return "one in each building"
-	if not treasury.can_afford(kind.money):
-		return "$%d short" % ceili(kind.money - treasury.money)
-	if faith.belief_pool < paperwork_of(kind):
-		return "%d paperwork short" % ceili(paperwork_of(kind) - faith.belief_pool)
+	var money := kind.money - backs(leaving).x
+	var paperwork := paperwork_of(kind) - backs(leaving).y
+	if not treasury.can_afford(money):
+		return "$%d short" % ceili(money - treasury.money)
+	if faith.belief_pool < paperwork:
+		return "%d paperwork short" % ceili(paperwork - faith.belief_pool)
 	return ""
 
 
@@ -166,10 +208,52 @@ func first_place(index: int, kind: RoomKind) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+## Is there a place in building `index` where `kind` could take the place of other rooms.
+func has_swap(index: int, kind: RoomKind) -> bool:
+	return not swaps(index, kind).is_empty()
+
+
+## The places in building `index` where `kind` could take the place of other rooms.
+func swaps(index: int, kind: RoomKind) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var layout := layout_of(index)
+	for y in layout.rows:
+		for x in layout.columns:
+			var origin := Vector2i(x, y)
+			if not layout.could_stand(kind, origin):
+				continue
+			var leaving := layout.touched(kind, origin)
+			if not leaving.is_empty() and leaving.all(func(p: BuildingLayout.Piece) -> bool:
+					return p.kind != kind and why_not_leave(p) == ""):
+				out.append(origin)
+	return out
+
+
 ## Fit `kind` into building `index` and pay for it. False when it can't be done.
 func place(index: int, kind: RoomKind, origin: Vector2i) -> bool:
 	if why_not(index, kind, origin) != "":
 		return false
+	_fit(index, kind, origin)
+	return true
+
+
+## Fit `kind` into building `index` where other rooms stand: they go and pay their share back.
+func swap(index: int, kind: RoomKind, origin: Vector2i) -> bool:
+	if why_not_swap(index, kind, origin) != "":
+		return false
+	var edit := Edit.new()
+	edit.index = index
+	edit.taken = layout_of(index).touched(kind, origin)
+	edit.money = kind.money - backs(edit.taken).x
+	edit.paperwork = paperwork_of(kind) - backs(edit.taken).y
+	for piece in edit.taken:
+		_take(index, piece)
+	edit.added = _fit(index, kind, origin)
+	_last = edit
+	return true
+
+
+func _fit(index: int, kind: RoomKind, origin: Vector2i) -> BuildingLayout.Piece:
 	var paperwork := paperwork_of(kind)
 	treasury.spend_money(kind.money)
 	faith.spend(paperwork, &"room")
@@ -181,7 +265,7 @@ func place(index: int, kind: RoomKind, origin: Vector2i) -> bool:
 	if not _built.has(kind.id):
 		_built[kind.id] = true
 		_announce(settings.kinds.filter(func(k: RoomKind) -> bool: return k.after_room == kind.id))
-	return true
+	return piece
 
 
 ## Fit `kind` into the first place of building `index` it goes and pay for it.
@@ -207,13 +291,68 @@ func paperwork_back(piece: BuildingLayout.Piece) -> float:
 func remove(index: int, cell: Vector2i) -> bool:
 	var layout := layout_of(index)
 	var piece := layout.piece_at(cell)
-	if piece == null:
+	if piece == null or piece.tenant:
 		return false
-	layout.pieces.erase(piece)
+	var edit := Edit.new()
+	edit.index = index
+	edit.taken = [piece]
+	edit.money = -money_back(piece)
+	edit.paperwork = -paperwork_back(piece)
+	_take(index, piece)
+	_last = edit
+	return true
+
+
+func _take(index: int, piece: BuildingLayout.Piece) -> void:
 	treasury.add_money(money_back(piece))
 	faith.give(paperwork_back(piece))
+	layout_of(index).pieces.erase(piece)
 	_count(index)
 	removed.emit(index, piece)
+
+
+## The money (x) and paperwork (y) that taking out all of `leaving` pays back.
+func backs(leaving: Array[BuildingLayout.Piece]) -> Vector2:
+	var sum := Vector2.ZERO
+	for piece in leaving:
+		sum += Vector2(money_back(piece), paperwork_back(piece))
+	return sum
+
+
+## Seconds the last swap or taking out in building `index` can still be undone; 0 when it can't.
+func undo_left(index: int) -> float:
+	if _last == null or _last.index != index or _last.age >= settings.undo_seconds:
+		return 0.0
+	var layout := layout_of(index)
+	if _last.added and not layout.pieces.has(_last.added):
+		return 0.0
+	for piece in _last.taken:
+		for cell in piece.cells():
+			var there := layout.piece_at(cell)
+			if there and there != _last.added:
+				return 0.0
+		if piece.kind.one_each and layout.pieces.any(
+				func(p: BuildingLayout.Piece) -> bool: return p.kind == piece.kind):
+			return 0.0
+	return settings.undo_seconds - _last.age
+
+
+## Put everything back as it was before the last swap or taking out, the money too.
+func undo(index: int) -> bool:
+	if undo_left(index) <= 0.0 or treasury.money + _last.money < 0.0 \
+			or faith.belief_pool + _last.paperwork < 0.0:
+		return false
+	var edit := _last
+	_last = null
+	treasury.add_money(edit.money)
+	faith.belief_pool += edit.paperwork
+	if edit.added:
+		layout_of(index).pieces.erase(edit.added)
+		removed.emit(index, edit.added)
+	for piece in edit.taken:
+		layout_of(index).pieces.append(piece)
+		restored.emit(index, piece)
+	_count(index)
 	return true
 
 
@@ -262,6 +401,16 @@ func _announce(fresh: Array[RoomKind]) -> void:
 		kinds_opened.emit()
 
 
+## A building that signs over may have tenants who stay.
+func _on_building_changed(index: int, yours: bool) -> void:
+	if yours and settings.tenants.has(index) and layout_of(index).pieces.is_empty():
+		var kind := settings.kind(settings.tenants[index])
+		var piece := layout_of(index).add(kind, first_place(index, kind))
+		piece.tenant = true
+		piece.moved_in = 1.0
+	changed.emit(index)
+
+
 ## A building with an open shop has its sign out.
 func _count(index: int) -> void:
 	decrees.show_shop(districts.buildings[index], layout_of(index).pieces.any(
@@ -293,11 +442,13 @@ func from_save(saved: Dictionary) -> void:
 	unseen.clear()
 	for id: StringName in saved.get("unseen", []):
 		unseen.append(settings.kind(id))
+	_last = null
 	_built.clear()
 	for id: StringName in saved.get("built", []):
 		_built[id] = true
 	for index: int in saved.layouts:
 		layout_of(index).from_save(saved.layouts[index], settings)
 		for piece in _layouts[index].pieces:   # a city filed before this was kept
-			_built[piece.kind.id] = true
+			if not piece.tenant:
+				_built[piece.kind.id] = true
 		_count(index)

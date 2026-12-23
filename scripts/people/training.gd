@@ -39,6 +39,7 @@ func _ready() -> void:
 	rooms.placed.connect(_begin)
 	rooms.room_reopened.connect(_begin)
 	rooms.removed.connect(_end)
+	rooms.restored.connect(_resume)
 	rooms.room_closed.connect(
 			func(index: int, piece: BuildingLayout.Piece, _lack: StringName) -> void: _end(index, piece))
 
@@ -72,11 +73,22 @@ func _begin(index: int, piece: BuildingLayout.Piece) -> void:
 	_start_course(index, piece)
 
 
-func _start_course(index: int, piece: BuildingLayout.Piece) -> void:
+func _start_course(index: int, piece: BuildingLayout.Piece) -> Course:
 	var course := Course.new()
 	course.index = index
 	course.piece = piece
 	courses.append(course)
+	return course
+
+
+## A room taken out by mistake is back: its course goes on, and its people with it.
+func _resume(index: int, piece: BuildingLayout.Piece) -> void:
+	if not piece.open or piece.kind.sort != RoomKind.Sort.TRAINING:
+		return
+	var course := _start_course(index, piece)
+	if piece.course_left <= 0.0:
+		courses.erase(course)
+		_send_out(course)
 
 
 func _send_out(course: Course) -> void:

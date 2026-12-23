@@ -43,7 +43,8 @@ var _shop := false        # a building with its mail room, a home and a shop
 var _shops := false       # and one more of each
 var _chose := false       # a block to win over, one way or the other
 var _threw := false       # an inspector thrown
-var _better := false      # a room that the first block opened
+var _better := false      # a home that the first block opened
+var _washed := false      # and its laundry
 var _began := false       # a home or a Secret Office since a block was chosen
 
 
@@ -51,7 +52,8 @@ func _ready() -> void:
 	campaigns.taken.connect(func(_b: Node3D) -> void: _signed = true)
 	inspectors.thrown.connect(func(_i: Inspector) -> void: _threw = true)
 	rooms.placed.connect(func(_i: int, piece: BuildingLayout.Piece) -> void:
-		_better = _better or piece.kind.after_blocks > 0
+		_better = _better or piece.kind.after_blocks > 0 and piece.kind.residents > 0
+		_washed = _washed or piece.kind.after_blocks > 0 and piece.kind.sort == RoomKind.Sort.UTILITY
 		_began = _began or _item == WIN and (piece.kind.sort == RoomKind.Sort.HOME or piece.kind.fixers > 0))
 	theme_type_variation = &"Slip"
 	custom_minimum_size.x = S.mission_width
@@ -127,6 +129,8 @@ func _process(delta: float) -> void:
 		_ways.refresh([pull.won_share(), _forced()], [pull.reached_share(), _forced(true)])
 	elif not _better:
 		_show(6, S.mission_rooms, S.mission_rooms_hint, 0.0)
+	elif not _washed:
+		_show(6, S.mission_laundry, S.mission_laundry_hint, 0.5)
 	else:
 		_show(BLOCKS, S.mission_blocks, "", 0.0)
 	_row.show_blocks(districts.freed_count(), won - districts.freed_count())
@@ -250,7 +254,7 @@ func to_save() -> Dictionary:
 	return {"item": _item, "title": _task,
 			"fitted": _fitted, "signed": _signed,
 			"shop": _shop, "shops": _shops, "chose": _chose, "threw": _threw, "began": _began,
-			"better": _better}
+			"better": _better, "washed": _washed}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -266,3 +270,4 @@ func from_save(saved: Dictionary) -> void:
 	_threw = saved.threw
 	_began = saved.began
 	_better = saved.get("better", false)
+	_washed = saved.get("washed", false)

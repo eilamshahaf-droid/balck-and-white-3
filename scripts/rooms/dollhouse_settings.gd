@@ -78,6 +78,10 @@ extends Resource
 @export var peg_bodies: Array[Color] = [Color("8b5e3c"), Color("5b7f95"), Color("7d9455"),
 		Color("c58b3f")]
 
+## The tenants who stay: how long they wave and how often, and how worn their room looks.
+@export var wave_seconds := 1.8
+@export var waves := 4.0
+@export var worn := Color(0.93, 0.88, 0.78)
 ## The dashes round somebody who is missing.
 @export var peg_dash := 3.5
 
@@ -89,7 +93,15 @@ extends Resource
 @export var open_width := 3.0
 @export var ghost_width := 3.5
 @export var ghost_dash := 9.0
+## Over rooms it would take the place of the paper is thinner, and they stand out this far
+## (pixels) from the shade behind them.
+@export var tracing_swap := Color(0.97, 0.96, 0.92, 0.42)
+@export var lift := Vector2(5, 9)
+@export var lifted_from := Color(0.13, 0.11, 0.1, 0.55)
+## Over a room, so near its edge (in places) the free place beside it still comes first.
+@export var swap_edge := 0.2
 ## The tick on a room just placed (pixels, and seconds it stays).
+@export var placed_texture: Texture2D
 @export var placed_size := 50.0
 @export var price_jump := 9.0
 @export var price_jump_seconds := 0.33
@@ -124,6 +136,9 @@ extends Resource
 @export var card_top := 10.0
 @export var card_foot := 18.0
 @export var card_left := 22.0
+
+@export_group("Buttons")
+@export var undo_words := "Undo · %d s"
 
 @export_group("Pull card")
 @export var pull_paper := Color("ecdeb4")

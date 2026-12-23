@@ -23,12 +23,20 @@ var ghost: RoomKind
 ## The hand is taking rooms out.
 var taking_out := false
 
+## Where the corner of the room in the hand would go with a click now, and the rooms it would
+## take the place of.
+var aim := Vector2i.ZERO
+var leaving: Array[BuildingLayout.Piece] = []
+
+var _spot := Vector2.ZERO   # the hand, in places from the house's bottom left corner
 var _origins: Array[Vector2i] = []   # where the corner of the room in the hand could go
 var _fresh: BuildingLayout.Piece   # the room just placed, while the hand is still on it
 var _tick_left := 0.0
 var _open := {}   # places the room in the hand could cover (used as a set)
+var _swaps := {}   # and those it could take from other rooms
 var _note_box := StyleBoxFlat.new()
 var _shaking := 0.0   # 1 when a click was refused, back to 0: the reason shakes
+var _waving := 0.0    # 1 when the tenants begin to wave, back to 0
 
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
 @onready var _body: Font = get_theme_font(&"font", &"Label")
@@ -67,12 +75,25 @@ func shake() -> void:
 		queue_redraw(), 1.0, 0.0, settings.shake_seconds)
 
 
-## The hand is on `cell` now; true when that changes what is shown.
-func point_at(cell: Vector2i) -> bool:
-	if cell == hover:
+## The tenants who stay wave.
+func wave() -> void:
+	create_tween().tween_method(func(left: float) -> void:
+		_waving = left
+		queue_redraw(), 1.0, 0.0, settings.wave_seconds)
+
+
+## The hand is at screen point `at` now; true when that changes what is shown.
+func point_to(at: Vector2) -> bool:
+	var before := hover
+	var aimed := aim
+	hover = cell_at(at)
+	if hover.x >= 0:
+		var house := _house()
+		_spot = Vector2(at.x - house.position.x, house.end.y - at.y) / _bay()
+		_take_aim()
+	if hover == before and aim == aimed:
 		return false
-	hover = cell
-	if _fresh and not _fresh.cells().has(cell):
+	if _fresh and not _fresh.cells().has(hover):
 		_fresh = null
 	queue_redraw()
 	return true
@@ -86,7 +107,9 @@ func is_resting() -> bool:
 ## Look again for the places the room in the hand could go.
 func find_open() -> void:
 	_open.clear()
+	_swaps.clear()
 	_origins.clear()
+	leaving.clear()
 	queue_redraw()
 	if ghost == null:
 		return
@@ -97,6 +120,11 @@ func find_open() -> void:
 				_origins.append(Vector2i(x, y))
 				for c in ghost.cells:
 					_open[Vector2i(x, y) + c] = true
+	for origin in rooms.swaps(index, ghost):
+		for c in ghost.cells:
+			_swaps[origin + c] = true
+	if hover.x >= 0:
+		_take_aim()
 
 
 ## The place at screen point `at`, or (-1, -1).
@@ -112,23 +140,47 @@ func cell_at(at: Vector2) -> Vector2i:
 			layout.rows - 1 - mini(int(local.y), layout.rows - 1))
 
 
-## Where the corner of the room in the hand is with the hand at `cell`. It is held by its
-## lowest place, which may not be in its corner; where it doesn't fit like that it goes to
-## the nearest place it does fit that covers `cell`, or else one place beside it.
-func origin_at(cell: Vector2i) -> Vector2i:
-	var held := cell - ghost.cells[0]
-	var best := held
+## Where the room in the hand goes from here. It is held by its lowest place, which may not
+## be in its corner; where it doesn't fit like that it goes to the nearest place it does fit
+## that covers the hand, or else one place beside it. Well inside a room that stands here it
+## would take that room's place instead, or one beside it, and that of as few as can be.
+func _take_aim() -> void:
+	leaving.clear()
+	if ghost == null:
+		return
+	var layout := rooms.layout_of(index)
+	aim = hover - ghost.cells[0]
+	if _origins.has(aim):
+		return
+	var held := aim
+	var on_room := layout.piece_at(hover) != null
+	var reach := settings.swap_edge if on_room else 1.0
 	var least := INF
 	for origin in _origins:
 		var aside := INF
 		for c in ghost.cells:
-			var off := (origin + c - cell).abs()
+			var corner := Vector2(origin + c)
+			var off := (_spot - _spot.clamp(corner, corner + Vector2.ONE)).abs()
 			aside = minf(aside, off.x + off.y)
 		var far := aside * 100.0 + (origin - held).length()
+		if aside <= reach and far < least:
+			least = far
+			aim = origin
+	if least < INF or not on_room:
+		return
+	for origin in rooms.swaps(index, ghost):
+		var aside := INF
+		for c in ghost.cells:
+			var off := (origin + c - hover).abs()
+			aside = minf(aside, off.x + off.y)
+		var there := layout.touched(ghost, origin)
+		var far := aside * 100.0 + there.size() * 10.0 + (origin - held).length()
 		if aside <= 1.0 and far < least:
 			least = far
-			best = origin
-	return held if _origins.has(held) else best
+			aim = origin
+			leaving = there
+	if leaving.is_empty():   # what stands here stays: say so
+		leaving = layout.touched(ghost, aim)
 
 
 ## One place on the screen, in the shape the rooms are furnished in.
@@ -180,7 +232,7 @@ func _draw() -> void:
 	elif _fresh == null and hover.x >= 0:
 		_draw_hover(layout)
 	if _fresh and _tick_left > 0.0:
-		draw_texture_rect(U.placed_texture, Rect2(_box(_fresh.cells()).get_center()
+		draw_texture_rect(settings.placed_texture, Rect2(_box(_fresh.cells()).get_center()
 				- Vector2.ONE * settings.placed_size / 2.0, Vector2.ONE * settings.placed_size), false)
 
 
@@ -254,7 +306,7 @@ func _draw_room(piece: BuildingLayout.Piece) -> void:
 		var box := RoomPictures.box_of(piece.kind)
 		var r := _rect(piece.origin + Vector2i(0, box.y - 1))
 		r.size *= Vector2(box)
-		draw_texture_rect(picture, r, false)
+		draw_texture_rect(picture, r, false, settings.worn if piece.tenant else Color.WHITE)
 	for cell in cells:
 		if picture == null:
 			draw_rect(_rect(cell), piece.kind.color)
@@ -297,7 +349,7 @@ func _draw_people(layout: BuildingLayout) -> void:
 		var first := 0
 		for k in cells.size():
 			var count := floori(float(seats.size()) / cells.size()) + int(k < seats.size() % cells.size())
-			_draw_pegs(cells[k], seats.slice(first, first + count))
+			_draw_pegs(cells[k], seats.slice(first, first + count), _waving if piece.tenant else 0.0)
 			first += count
 	_draw_first_people(layout)
 
@@ -337,7 +389,7 @@ func _seats_of(piece: BuildingLayout.Piece) -> Array[Vector2i]:
 	return out
 
 
-func _draw_pegs(cell: Vector2i, seats: Array[Vector2i]) -> void:
+func _draw_pegs(cell: Vector2i, seats: Array[Vector2i], waving := 0.0) -> void:
 	var count := seats.size()
 	var r := _rect(cell)
 	var tall := r.size.y * settings.peg_height
@@ -362,6 +414,11 @@ func _draw_pegs(cell: Vector2i, seats: Array[Vector2i]) -> void:
 		draw_rect(body, settings.peg_body(seat + k))
 		draw_rect(Rect2(body.position, Vector2(wide * 0.3, body.size.y)), Color(1, 1, 1, 0.16))
 		draw_circle(foot - Vector2(0.0, tall * 0.8), wide * 0.6, settings.peg_head)
+		if waving > 0.0:   # an arm up, going from side to side
+			var shoulder := body.position + Vector2(wide * 0.9, wide * 0.35)
+			var swing := sin(waving * TAU * settings.waves + k) * 0.5
+			draw_line(shoulder, shoulder + Vector2(0.4 + swing, -1.0).normalized() * wide * 1.7,
+					settings.peg_body(seat + k), maxf(wide * 0.34, 2.0))
 		if hat:
 			_draw_hat(foot, tall, wide, settings.peg_hat, true)
 
@@ -467,13 +524,14 @@ func _work_of(piece: BuildingLayout.Piece) -> String:
 	return RoomSigns.of(piece.kind, 0, 0, rooms.settings.kinds)
 
 
-## The places the room in the hand can't take go dark, but for the rooms it helps.
+## The places the room in the hand can't take go dark, but for the rooms it helps or could
+## take the place of.
 func _dim_closed(layout: BuildingLayout) -> void:
 	for y in layout.rows:
 		for x in layout.columns:
 			var cell := Vector2i(x, y)
 			var piece := layout.piece_at(cell)
-			if not _open.has(cell) and not (piece and _helps(piece)):
+			if not _open.has(cell) and not _swaps.has(cell) and not (piece and _helps(piece)):
 				draw_rect(_rect(cell), settings.closed_place)
 
 
@@ -486,22 +544,52 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 				false, settings.open_width)
 	if hover.x < 0:
 		return
-	var origin := origin_at(hover)
-	var why := rooms.why_not(index, ghost, origin)
+	var why := rooms.why_not(index, ghost, aim) if leaving.is_empty() \
+			else rooms.why_not_swap(index, ghost, aim)
+	if why == "":
+		_lift(leaving)
 	var cells: Array[Vector2i] = []
 	for c in ghost.cells:
-		var cell := origin + c
+		var cell := aim + c
 		if Rect2i(0, 0, layout.columns, layout.rows).has_point(cell):
 			cells.append(cell)
 	for cell in cells:
-		draw_rect(_rect(cell), settings.tracing)
+		draw_rect(_rect(cell), settings.tracing if leaving.is_empty() else settings.tracing_swap)
 	_trace(cells, U.good if why == "" else U.red)
 	if why != "":
 		var about := _box(cells)
 		about.position.x += sin(_shaking * TAU * 3.0) * _shaking * settings.shake_px
-		_draw_note(about, ["%s: %s" % [ghost.title, why]])
-	elif economy.warning_for(index, ghost) != "":
-		_draw_note(_box(cells), [economy.warning_for(index, ghost)])
+		var stays := leaving.any(func(p: BuildingLayout.Piece) -> bool: return p.tenant)
+		_draw_note(about, [why if stays else "%s: %s" % [ghost.title, why]])
+		return
+	var lines: Array[String] = []
+	if not leaving.is_empty():
+		lines.append(_price_of_swap())
+	var warning := economy.warning_for(index, ghost, leaving)
+	if warning != "":
+		lines.append(warning)
+	if not lines.is_empty():
+		_draw_note(_box(cells), lines)
+
+
+## The rooms that would go stand out of the house a little.
+func _lift(pieces: Array[BuildingLayout.Piece]) -> void:
+	for piece in pieces:
+		var cells := piece.cells()
+		for cell in cells:
+			draw_rect(_rect(cell), settings.lifted_from)
+		draw_set_transform(-settings.lift)
+		_draw_room(piece)
+		_trace(cells, U.yellow)
+		draw_set_transform(Vector2.ZERO)
+
+
+## What is left to pay once the rooms that go have paid their share back.
+func _price_of_swap() -> String:
+	var backs := rooms.backs(leaving)
+	var line := "$%d − $%d = $%d" % [roundi(ghost.money), roundi(backs.x), roundi(ghost.money - backs.x)]
+	var sheets := roundi(rooms.paperwork_of(ghost) - backs.y)
+	return line + " · %d{paper}" % sheets if sheets > 0 else line
 
 
 ## What the hand is on: the room's name and work, or what taking it out gives back.
@@ -538,6 +626,9 @@ func _draw_hover(layout: BuildingLayout) -> void:
 func _draw_leaving(piece: BuildingLayout.Piece) -> void:
 	var cells := piece.cells()
 	_trace(cells, U.yellow)
+	if piece.tenant:
+		_draw_note(_box(cells), [rooms.settings.tenant_words])
+		return
 	var r := _rect(hover)
 	var lines: Array[String] = ["Gives all back" if rooms.is_fresh(piece) else "Gives half back",
 			"$%d" % roundi(rooms.money_back(piece))]

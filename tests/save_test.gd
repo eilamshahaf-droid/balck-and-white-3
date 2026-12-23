@@ -75,6 +75,7 @@ func _play() -> void:
 	var inspectors: Inspectors = _main.get_node("Inspectors")
 	var pull: Pull = _main.get_node("Pull")
 	var hq := districts.headquarters
+	districts.take(rooms.settings.tenants.keys()[0])   # a house with tenants
 	_give()
 	for id: StringName in [&"secret", &"rep_center", &"mail", &"office", &"small_apartment", &"small_apartment",
 			&"small_apartment"]:

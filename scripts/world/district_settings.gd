@@ -75,8 +75,10 @@ extends Resource
 @export var mission_inspector_hint := "Nobody comes over while he looks around."
 @export var mission_win := "Win your first block, one way or the other:"
 ## After every block won; the first time the note says why the pay stops.
-@export var mission_rooms := "New rooms: better homes need a laundry"
-@export var mission_rooms_hint := "Who lives there can do the better jobs."
+@export var mission_rooms := "Swap an old flat for a better one"
+@export var mission_rooms_hint := "Take one in the hand and drop it on the old one."
+@export var mission_laundry := "It needs a laundry"
+@export var mission_laundry_hint := "Without one it is half empty."
 @export var mission_blocks := "Win all three blocks"
 @export var mission_done := "All the blocks are won"
 @export var mission_done_hint := "That is the end of this trial. Play on as long as you like."

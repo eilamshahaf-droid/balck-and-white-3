@@ -34,6 +34,7 @@ var _side := VBoxContainer.new()
 var _totals := RoomTotals.new()
 var _pull := PullCard.new()
 var _take_out := Button.new()
+var _undo := Button.new()
 var _back := Button.new()
 var _pointer := Control.new()
 var _index := -1
@@ -79,9 +80,9 @@ func _process(delta: float) -> void:
 		_totals.refresh(_index, change)
 		var more := 0.0
 		if change:
-			more = economy.plan(_index, change.kind if change.piece == null else null, change.piece).points \
-					- economy.plan(_index).points
+			more = economy.plan(_index, change.adding, change.leaving).points - economy.plan(_index).points
 		_pull.refresh(more)
+		_offer_undo()
 
 
 func _input(event: InputEvent) -> void:
@@ -99,9 +100,10 @@ func open(building: Node3D) -> void:
 	_title.text = "%s  ·  THE FRONT IS OFF" % _name_of(_index).to_upper()
 	_view.index = _index
 	_place_arrows()
-	_view.point_at(Vector2i(-1, -1))
+	_view.point_to(Vector2(-1.0, -1.0))
 	_offer()
 	_hold(null)
+	_view.wave()
 	_show(true)
 	Sfx.ui(get_tree(), &"open")
 	_pointer.position = _board.get_local_mouse_position()
@@ -172,16 +174,19 @@ func _name_of(index: int) -> String:
 func _change() -> RoomTotals.Change:
 	var change := RoomTotals.Change.new()
 	if _view.ghost:
-		change.kind = _view.ghost
-		if rooms.why_not_have(_index, change.kind) == "":
-			change.money = -change.kind.money
-			change.paperwork = -rooms.paperwork_of(change.kind)
+		if not _view.leaving.is_empty() and not rooms.swaps(_index, _view.ghost).has(_view.aim):
+			return null   # who lives there stays
+		change.adding = _view.ghost
+		change.leaving = _view.leaving
+		if rooms.why_not_have(_index, _view.ghost, change.leaving) == "":
+			var backs := rooms.backs(change.leaving)
+			change.money = backs.x - _view.ghost.money
+			change.paperwork = backs.y - rooms.paperwork_of(_view.ghost)
 		return change
 	var piece := rooms.layout_of(_index).piece_at(_view.hover) if _view.taking_out else null
-	if piece == null:
+	if piece == null or piece.tenant:
 		return null
-	change.kind = piece.kind
-	change.piece = piece
+	change.leaving = [piece]
 	change.money = rooms.money_back(piece)
 	change.paperwork = rooms.paperwork_back(piece)
 	return change
@@ -232,8 +237,7 @@ func _on_rooms_changed(index: int) -> void:
 
 func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		var cell := _view.cell_at((event as InputEventMouseMotion).position - _view.position)
-		if _view.point_at(cell) and _view.taking_out:
+		if _view.point_to((event as InputEventMouseMotion).position - _view.position):
 			_timer = 0.0
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -246,15 +250,21 @@ func _click(cell: Vector2i) -> void:
 	if cell.x < 0 or _view.is_resting():
 		return
 	if _view.taking_out:
-		Sfx.ui(get_tree(), &"room_removed" if rooms.remove(_index, cell) else &"error")
+		var gone := rooms.remove(_index, cell)
+		Sfx.ui(get_tree(), &"room_removed" if gone else &"error")
+		if not gone:
+			_view.wave()
 	elif _view.ghost:
-		var origin := _view.origin_at(cell)
-		if rooms.place(_index, _view.ghost, origin):
-			_view.tick(rooms.layout_of(_index).piece_at(origin + _view.ghost.cells[0]))
-			if _view.ghost.one_each or not rooms.has_place(_index, _view.ghost):
+		var at := _view.aim + _view.ghost.cells[0]
+		var swaps := not _view.leaving.is_empty()
+		if rooms.swap(_index, _view.ghost, _view.aim) if swaps else rooms.place(_index, _view.ghost, _view.aim):
+			_view.tick(rooms.layout_of(_index).piece_at(at))
+			if swaps or _view.ghost.one_each or not rooms.has_place(_index, _view.ghost):
 				_hold(null)
 		else:
 			_view.shake()
+			if _view.leaving.any(func(p: BuildingLayout.Piece) -> bool: return p.tenant):
+				_view.wave()
 			if rooms.is_too_dear(_view.ghost):
 				_palette.jump_price()
 			Sfx.ui(get_tree(), &"error")
@@ -262,6 +272,19 @@ func _click(cell: Vector2i) -> void:
 		var piece := rooms.layout_of(_index).piece_at(cell)
 		if piece and not piece.open and not rooms.reopen(_index, piece):
 			Sfx.ui(get_tree(), &"error")
+
+
+## For a while after a swap or a taking out there is a button to have it all back.
+func _offer_undo() -> void:
+	var left := rooms.undo_left(_index)
+	_undo.visible = left > 0.0
+	if left > 0.0:
+		_undo.text = S.undo_words % ceili(left)
+
+
+func _on_undo() -> void:
+	Sfx.ui(get_tree(), &"room_removed" if rooms.undo(_index) else &"error")
+	_refresh()
 
 
 # --- Building the screen ---
@@ -315,13 +338,17 @@ func _build_side() -> void:
 	_take_out.text = "Take a room out"
 	_take_out.toggle_mode = true
 	_take_out.toggled.connect(_on_take_out)
+	_undo.theme_type_variation = &"TapeButton"
+	_undo.pressed.connect(_on_undo)
 	_back.theme_type_variation = &"TapeButton"
 	_back.text = "Back"
 	_back.pressed.connect(close)
-	for button: Button in [_take_out, _back]:
+	for button: Button in [_take_out, _undo, _back]:
 		button.focus_mode = Control.FOCUS_NONE
 	_take_out.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_side.add_child(_take_out)
+	_undo.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_side.add_child(_undo)
 	# Always in the same corner, whatever the papers above it say.
 	_board.add_child(_back)
 

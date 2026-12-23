@@ -15,7 +15,7 @@ signal picked(kind: RoomKind)
 const U: UiSettings = preload("res://data/ui.tres")
 const NAME_SIZE := 18
 const TEXT_SIZE := 16
-const FULL := "Full. Take a room out, or add floors."
+const FULL := "Full. Drop a room on an old one."
 
 var settings: DollhouseSettings
 var rooms: Rooms
@@ -89,7 +89,7 @@ func slide_in(kinds: Array[RoomKind]) -> void:
 func find_places() -> void:
 	for k in _cards.size():
 		_no_place[k] = _why_no_place(_cards[k])
-	_full = not _no_place.has("")
+	_full = not _cards.any(func(kind: RoomKind) -> bool: return rooms.has_place(_index, kind))
 	refresh()
 
 
@@ -102,7 +102,7 @@ func refresh() -> void:
 
 
 func _why_no_place(kind: RoomKind) -> String:
-	if rooms.has_place(_index, kind):
+	if rooms.has_place(_index, kind) or rooms.has_swap(_index, kind):
 		return ""
 	match kind.ground:
 		RoomKind.Ground.ON: return "no place on the ground floor"

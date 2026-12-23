@@ -15,6 +15,15 @@ extends Resource
 @export var regret_seconds := 30.0
 @export_range(0.0, 1.0) var refund_share := 0.5
 
+## The swap or the taking out just done can be undone for so long.
+@export var undo_seconds := 30.0
+
+@export_group("Tenants")
+## Homes that stand on the ground floor of a building from the moment it signs over, and stay:
+## the building's index in the stage map, and the kind.
+@export var tenants: Dictionary[int, StringName] = {}
+@export var tenant_words := "Here since 1961. Not moving."
+
 @export_group("Opening a closed room")
 ## There must be enough for its upkeep for this many seconds.
 @export var reopen_seconds := 20.0

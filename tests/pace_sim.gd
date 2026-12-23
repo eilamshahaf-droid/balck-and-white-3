@@ -268,7 +268,7 @@ func _fix(office: Node3D) -> void:
 func _place(i: int, id: StringName) -> bool:
 	var kind := _rooms.settings.kind(id)
 	var layout := _rooms.layout_of(i)
-	if _rooms.has_place(i, kind) and _rooms.why_not_have(i, kind).begins_with("needs"):
+	if _rooms.has_place(i, kind) and _rooms.is_too_dear(kind):
 		_saving = true
 		return false
 	var rows := range(layout.rows)

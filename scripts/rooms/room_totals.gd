@@ -6,11 +6,11 @@ extends Control
 
 const U: UiSettings = preload("res://data/ui.tres")
 
-## What the hand would do now: a room more or a room less, and what is paid or paid back.
+## What the hand would do now: a room more (or null), the rooms that go, and what is paid or
+## paid back.
 class Change:
-	var kind: RoomKind
-	## The piece of it to take out; null to fit a new one.
-	var piece: BuildingLayout.Piece
+	var adding: RoomKind
+	var leaving: Array[BuildingLayout.Piece] = []
 	var money := 0.0
 	var paperwork := 0.0
 
@@ -37,7 +37,7 @@ func refresh(index: int, change: Change) -> void:
 	var now := economy.plan(index)
 	var then := now
 	if change:
-		then = economy.plan(index, change.kind if change.piece == null else null, change.piece)
+		then = economy.plan(index, change.adding, change.leaving)
 	var before := _lines.duplicate()
 	var people := "{person} %s" % (_to(now.residents, then.residents) if change or sum.residents == now.residents
 			else "%d of %d" % [sum.residents, now.residents])

@@ -212,3 +212,7 @@ after_blocks = 1
 [resource]
 script = ExtResource("1")
 kinds = Array[ExtResource("2")]([SubResource("small_apartment"), SubResource("row_apartment"), SubResource("normal_apartment"), SubResource("cozy_apartment"), SubResource("mail"), SubResource("laundry"), SubResource("corner"), SubResource("barber"), SubResource("stationery"), SubResource("clothing"), SubResource("office"), SubResource("medium_office"), SubResource("rep_center"), SubResource("secret")])
+tenants = Dictionary[int, StringName]({
+27: &"row_apartment",
+3: &"small_apartment"
+})

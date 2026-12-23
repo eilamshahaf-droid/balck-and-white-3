@@ -3,6 +3,14 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.5.0 (2026-12-23): an old room for a better one, and tenants who stay
+- **Swap in one click.** Drop a room from the palette on rooms that are already there: they lift a little, a note says what is left to pay ("$450 − $100 = $350"), and a click does it. Free places still come first.
+- **Undo**, for half a minute after a swap or after taking a room out: rooms, people and money are back as they were.
+- **Two of your neighbours have tenants on the ground floor** who have been there since 1961 and are not moving. Those are houses to live in; put the shops elsewhere. They wave.
+- After the first block the slip says what the new rooms are for: swap an old flat for a better one, then give it a laundry.
+- Fixed: the blue tick on a room just placed was missing.
+- Try it: win a block, open a house, take a Cozy Apartment and hold it over two small ones.
+
 ## Trial 0.4.0 (2026-12-23): what the first players tripped over
 Four players who had never seen the game played the first version. This is the answer to their notes.
 - **Two ways, side by side.** When it is time to win a block, two cards say what each way asks for and what it gives: win them over, or send the Fixer. The tags over a building are written in little pictures.

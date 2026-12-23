@@ -27,6 +27,8 @@ class Piece:
 	## A training room: seconds of its course still to go, and the units it keeps.
 	var course_left := 0.0
 	var units: Array[Resident] = []
+	## Somebody who lived here before you came, and stays.
+	var tenant := false
 
 	func cells() -> Array[Vector2i]:
 		var out: Array[Vector2i] = []
@@ -54,6 +56,27 @@ func piece_at(cell: Vector2i) -> Piece:
 	return null
 
 
+## Has the player built nothing here yet.
+func is_untouched() -> bool:
+	return pieces.all(func(p: Piece) -> bool: return p.tenant)
+
+
+## The rooms `kind` would lie on with its corner at `origin`.
+func touched(kind: RoomKind, origin: Vector2i) -> Array[Piece]:
+	var out: Array[Piece] = []
+	for c in kind.cells:
+		var piece := piece_at(origin + c)
+		if piece and not out.has(piece):
+			out.append(piece)
+	return out
+
+
+## Would `kind` go at `origin` if every room there were gone.
+func could_stand(kind: RoomKind, origin: Vector2i) -> bool:
+	return kind.cells.all(func(c: Vector2i) -> bool: return is_place(origin + c)) \
+			and stands_right(kind, origin)
+
+
 ## Are all of `kind`'s cells free with its corner at `origin`.
 func has_space(kind: RoomKind, origin: Vector2i) -> bool:
 	for c in kind.cells:
@@ -76,8 +99,12 @@ func fits(kind: RoomKind, origin: Vector2i) -> bool:
 
 ## `cell` is inside the grid, off the stairs and has no room in it.
 func is_free(cell: Vector2i) -> bool:
-	return cell.x >= 0 and cell.y >= 0 and cell.x < columns and cell.y < rows \
-			and not is_stairs(cell) and piece_at(cell) == null
+	return is_place(cell) and piece_at(cell) == null
+
+
+## `cell` is inside the grid and off the stairs.
+func is_place(cell: Vector2i) -> bool:
+	return cell.x >= 0 and cell.y >= 0 and cell.x < columns and cell.y < rows and not is_stairs(cell)
 
 
 func is_stairs(cell: Vector2i) -> bool:
@@ -122,7 +149,7 @@ func to_save() -> Dictionary:
 	for p in pieces:
 		rooms.append({"kind": p.kind.id, "origin": p.origin, "open": p.open, "closed_for": p.closed_for,
 				"paid": p.paid, "paid_paperwork": p.paid_paperwork, "age": p.age,
-				"moved_in": p.moved_in, "course_left": p.course_left})
+				"moved_in": p.moved_in, "course_left": p.course_left, "tenant": p.tenant})
 	return {"columns": columns, "stairs": stairs, "rooms": rooms}
 
 
@@ -145,3 +172,4 @@ func from_save(saved: Dictionary, settings: RoomSettings) -> void:
 		piece.age = room.age
 		piece.moved_in = room.moved_in
 		piece.course_left = room.course_left
+		piece.tenant = room.get("tenant", false)
