@@ -2,3 +2,6 @@
 .godot/
 *.import
 build/
+# Pictures Godot unpacks from the furniture's .glb files on import (the icons are ours)
+assets/models/artist_furniture/*.webp
+assets/models/artist_furniture/*.png
