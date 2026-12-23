@@ -86,6 +86,7 @@ func _ready() -> void:
 	_test_second_desks()
 	await _test_refusal_and_forms()
 	await _test_capture()
+	_test_street_props()
 	print("CULT TEST: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -1146,6 +1147,19 @@ func _campaign_tick() -> float:
 ## Fit room `id` into the first place of building `index` it goes.
 func _fit(index: int, id: StringName) -> bool:
 	return _rooms.place_anywhere(index, _rooms.settings.kind(id))
+
+
+## Bins and bags stand by the walls of buildings turned to crooked streets, not in them:
+## one that starts inside a wall is pushed through the ground.
+func _test_street_props() -> void:
+	var props := 0
+	var fallen := 0
+	for node in _main.get_node("CityProps").get_children():
+		if node is StreetProp:
+			props += 1
+			if (node as StreetProp).global_position.y < 0.0:
+				fallen += 1
+	_check(props > 100 and fallen == 0, "nothing falls through the pavement (%d of %d)" % [fallen, props])
 
 
 ## Everyone in training finishes now.

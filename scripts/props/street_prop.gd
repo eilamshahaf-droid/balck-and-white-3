@@ -6,6 +6,7 @@ extends RigidBody3D
 ## then slowly puffs back up.
 
 var _settings: CityPropsSettings
+var _half_width := 0.0
 var _squash_index := -1
 var _mesh: BatchedMesh
 var _load := 0        # bodies resting on top
@@ -24,6 +25,7 @@ func build(kind: PropKind, settings: CityPropsSettings, layer: int, mask: int) -
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = model.size
+	_half_width = maxf(model.size.x, model.size.z) / 2.0
 	shape.shape = box
 	add_child(shape)
 	_mesh = BatchedMesh.new()
@@ -43,6 +45,11 @@ func build(kind: PropKind, settings: CityPropsSettings, layer: int, mask: int) -
 func _ready() -> void:
 	# Nothing to animate until something lands on it.
 	set_process(false)
+
+
+## Half of its longer side on the ground.
+func half_width() -> float:
+	return _half_width
 
 
 ## True for models that give way (they have a "squash" blend shape).

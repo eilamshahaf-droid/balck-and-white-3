@@ -45,17 +45,16 @@ func _on_roof_moved(building: Node3D, drop: float) -> void:
 
 func _place(building: Node3D, size: Vector3, marker: UseMarker) -> void:
 	var model := PropModel.of(marker.kind)
-	var at := building.global_position
+	var at := building.global_transform
 	var frame: Transform3D
 	if marker.on_roof:
 		# Over the middle of the roof, where a penthouse or the use sign doesn't sit.
-		frame = Transform3D(Basis.IDENTITY, at + Vector3(0.0, size.y / 2.0, size.z * 0.15)) \
-				* model.offset
+		frame = at.translated_local(Vector3(0.0, size.y / 2.0, size.z * 0.15)) * model.offset
 	else:
 		# At the street end of the front, clear of the door.
 		var x := size.x / 2.0 - model.size.x / 2.0 - 0.5
-		var out := size.z / 2.0 + _s.wall_gap + model.size.z / 2.0
-		frame = Transform3D(Basis.IDENTITY, at + Vector3(x, -size.y / 2.0, out)) * model.offset
+		var out := -size.z / 2.0 - _s.wall_gap - model.size.z / 2.0
+		frame = at * Transform3D(Basis(Vector3.UP, PI), Vector3(x, -size.y / 2.0, out)) * model.offset
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = model.mesh
 	mesh.material_override = model.material
@@ -63,7 +62,7 @@ func _place(building: Node3D, size: Vector3, marker: UseMarker) -> void:
 	mesh.visibility_range_end = _s.visible_distance
 	add_child(mesh)
 	if marker.on_roof:
-		mesh.set_meta(ROOF_GAP, frame.origin.y - (at.y + size.y / 2.0))
+		mesh.set_meta(ROOF_GAP, frame.origin.y - (at.origin.y + size.y / 2.0))
 	if not _markers.has(building):
 		_markers[building] = []
 	(_markers[building] as Array).append(mesh)

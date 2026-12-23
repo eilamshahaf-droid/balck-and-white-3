@@ -29,8 +29,9 @@ func _on_layout_ready() -> void:
 		board.scale = Vector3(width, S.key_board_height, 0.3)
 		add_child(board)
 		_boards[b] = board
-		board.global_transform = b.global_transform \
-				* Transform3D(Basis.IDENTITY, Vector3(0.0, size.y / 2.0 + S.key_board_height / 2.0, 0.0))
+		# Along the roof's street edge, clear of the water tank or whatever stands on the roof.
+		board.global_transform = b.global_transform * Transform3D(Basis.IDENTITY,
+				Vector3(0.0, (size.y + S.key_board_height) / 2.0, -size.z / 2.0 + 0.3))
 		board.scale = Vector3(width, S.key_board_height, 0.3)
 		for side: float in [1.0, -1.0]:
 			var label := Label3D.new()
