@@ -49,6 +49,9 @@ extends Resource
 @export_group("Occupying")
 ## A believer the hand sets down on a building, or this close to its walls, sits in there to claim it.
 @export var occupy_reach := 3.0
+## An office that waits for a Rep, or for the Fixer, takes him from farther off: he may be set
+## down in the street before it, or by the house beside it.
+@export var office_reach := 9.0
 ## Seconds an occupant stays before going home; 0 = until the hand picks them up.
 @export var occupy_time := 0.0
 ## Seconds between refreshes of each building's cached believing presence.

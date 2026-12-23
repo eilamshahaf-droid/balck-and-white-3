@@ -1,8 +1,8 @@
 class_name PieceCard
 extends PanelContainer
-## The room designer's index card about the piece of furniture that is picked: how much
-## floor it takes, sliders for its size, height and depth, and what can be done with it.
-## It changes nothing itself; the designer listens to its signals.
+## The room designer's index card about the picked piece, opened by "size" on its tag: how
+## much floor it takes, and sliders for its size, height and depth. It changes nothing
+## itself; the designer listens to its signals.
 
 ## A slider was taken hold of, and let go.
 signal grabbed
@@ -11,9 +11,6 @@ signal depth_set(z: float)
 signal height_set(y: float)
 signal size_set(scale: float)
 signal slot_chosen(slot: int)   # back, middle, front
-signal turned
-signal duplicated
-signal removed
 signal rested
 
 const SLIDER_STEP := 0.05
@@ -36,10 +33,8 @@ func _ready() -> void:
 
 func show_piece(item: RoomDesign.Item) -> void:
 	for child in _box.get_children():
+		_box.remove_child(child)
 		child.queue_free()
-	visible = item != null
-	if item == null:
-		return
 	var type := FurnitureSpots.type_of(item, catalog)
 	_line(catalog.name_of(item.model), &"Heading")
 	if type == FurnitureCatalog.Place.Type.FLOOR:
@@ -58,17 +53,12 @@ func show_piece(item: RoomDesign.Item) -> void:
 	if type != FurnitureCatalog.Place.Type.FLOOR:
 		_slider("Height %.2f m", 0.0, HEIGHT_MAX, item.y, height_set)
 	_slider("Size x %.2f", SCALE_MIN, SCALE_MAX, item.scale, size_set)
-	var row := HFlowContainer.new()
-	if type != FurnitureCatalog.Place.Type.WALL:
-		_button(row, "Turn (R)", turned.emit)
-	_button(row, "Copy", duplicated.emit)
-	_button(row, "Remove", removed.emit)
 	if type == FurnitureCatalog.Place.Type.SMALL:
-		_button(row, "Rest on what is below", rested.emit)
-	_box.add_child(row)
+		_button(_box, "Rest on what is below", rested.emit)
 	var foot := Control.new()   # the slip's torn edge comes close under the last row
 	foot.custom_minimum_size.y = FOOT
 	_box.add_child(foot)
+	reset_size()
 
 
 func _line(text: String, look: StringName) -> Label:

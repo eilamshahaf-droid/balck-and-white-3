@@ -243,7 +243,7 @@ func _walk_home(rep: Citizen) -> void:
 	var home := districts.start_building()
 	rep.send_on_errand(_spot_outside(home), home.global_position, 0.0, "")
 	_going_home[rep] = true
-	rep.tree_exited.connect(_going_home.erase.bind(rep), CONNECT_ONE_SHOT)
+	rep.tree_exited.connect(func() -> void: _going_home.erase(rep), CONNECT_ONE_SHOT)
 
 
 func _nearest_free(from: Vector3) -> Resident:

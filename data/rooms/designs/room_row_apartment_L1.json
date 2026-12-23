@@ -1,0 +1,261 @@
+{
+ "format": 1,
+ "room": "row_apartment",
+ "title": "Row Apartment",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 3.5,
+ "cells": [
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   2,
+   0
+  ]
+ ],
+ "paper": "paper_checks",
+ "ground": "floor_boards",
+ "items": [
+  {
+   "model": "bed_metal",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 0.75,
+   "y": 0.0,
+   "z": -0.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "nightstand",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.875,
+   "y": 0.0,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "lamp_table",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.9,
+   "y": 0.745,
+   "z": -1.47,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "bed_metal",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.0,
+   "y": 0.0,
+   "z": -0.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "suitcases",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 0.15,
+   "y": 0.0,
+   "z": -1.4,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "clock_wall",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 0.15,
+   "y": 1.95,
+   "z": -1.65,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "bed_metal",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 1.25,
+   "y": 0.0,
+   "z": -0.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "nightstand",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 2.375,
+   "y": 0.0,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "radio_old",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 2.4,
+   "y": 0.745,
+   "z": -1.47,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "bed_metal",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 3.5,
+   "y": 0.0,
+   "z": -0.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "stove_iron",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 1.0,
+   "y": 0.0,
+   "z": -1.375,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "rug_rag",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 2.6,
+   "y": 0.0,
+   "z": -0.05,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "table_marble",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 2.5,
+   "y": 0.0,
+   "z": -0.25,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "tea_set",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 2.6,
+   "y": 0.961,
+   "z": -0.3,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "chair_oak",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 1.86,
+   "y": 0.0,
+   "z": -0.25,
+   "rot": 3,
+   "scale": 1.0
+  },
+  {
+   "model": "chair_oak",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 3.34,
+   "y": 0.0,
+   "z": -0.25,
+   "rot": 1,
+   "scale": 1.0
+  },
+  {
+   "model": "shelf_kitchen",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 2.6,
+   "y": 1.7,
+   "z": -1.609,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ],
+ "people": [
+  {
+   "cell": [
+    1,
+    0
+   ],
+   "x": 0.12
+  },
+  {
+   "cell": [
+    1,
+    0
+   ],
+   "x": 2.4
+  },
+  {
+   "cell": [
+    2,
+    0
+   ],
+   "x": 0.6
+  },
+  {
+   "cell": [
+    2,
+    0
+   ],
+   "x": 3.7
+  }
+ ]
+}

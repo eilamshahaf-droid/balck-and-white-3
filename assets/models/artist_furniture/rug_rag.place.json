@@ -1,0 +1,10 @@
+{
+	"type": "small",
+	"scale": 1.35,
+	"footprint": [
+		2.0,
+		1.5
+	],
+	"front": 0,
+	"surface": false
+}

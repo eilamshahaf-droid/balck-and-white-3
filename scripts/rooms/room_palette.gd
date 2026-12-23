@@ -70,11 +70,13 @@ func offer(index: int, kinds: Array[RoomKind], locked: Array[RoomKind]) -> void:
 
 ## The cards of `kinds` come in from the side, one after another, the first time they are here.
 func slide_in(kinds: Array[RoomKind]) -> void:
-	var step := create_tween().set_parallel()
+	var step: Tween = null
 	var after := 0.0
 	for kind in _cards:
 		if not kinds.has(kind) or _coming.has(kind):
 			continue
+		if step == null:
+			step = create_tween().set_parallel()
 		_coming[kind] = 0.0
 		step.tween_method(func(far: float) -> void:
 			_coming[kind] = far
@@ -319,6 +321,10 @@ func _say(card: int) -> void:
 		lines.append(economy.warning_for(_index, kind) + ".")
 	if economy.leaves_little(_index, kind):
 		lines.append(settings.left_over % PayScrap.money_a_second(economy.money_after(_index, kind)))
+	elif kind.upkeep_paperwork > 0.0:
+		var spare := economy.paperwork_rate
+		lines.append(settings.uses_paper % [String.num(kind.upkeep_paperwork, 1).trim_suffix(".0"),
+				settings.paper_spare % spare if spare > 0.0 else settings.paper_short])
 	elif economy.runs_dry(_index, kind):
 		lines.append(settings.left_over % PayScrap.paperwork_a_second(economy.paperwork_after(_index, kind)))
 	_put_words("\n".join(lines), _card_rect(card))

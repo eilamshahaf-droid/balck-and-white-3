@@ -1,0 +1,83 @@
+{
+ "format": 1,
+ "room": "corner",
+ "title": "Corner Shop",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 3.5,
+ "cells": [
+  [
+   0,
+   0
+  ]
+ ],
+ "paper": "paper_plain",
+ "ground": "floor_checker",
+ "items": [
+  {
+   "model": "shelf_goods_wood",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 0.875,
+   "y": 0.0,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "shelf_goods_wood",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.875,
+   "y": 0.0,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "counter_shop",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.625,
+   "y": 0.0,
+   "z": 0.0,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "can_giant",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 0.625,
+   "y": 0.0,
+   "z": -0.125,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ],
+ "people": [
+  {
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.2
+  },
+  {
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.6
+  }
+ ]
+}

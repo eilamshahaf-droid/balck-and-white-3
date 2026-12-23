@@ -1,6 +1,76 @@
-[gd_resource type="Resource" script_class="RoomDesignerSettings" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="RoomDesignerSettings" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/roomdesign/room_designer_settings.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/roomdesign/designer_layout.gd" id="2"]
+
+[sub_resource type="Resource" id="desk"]
+script = ExtResource("2")
+
+[sub_resource type="Resource" id="lying"]
+script = ExtResource("2")
+screen = Vector2i(844, 390)
+touch = true
+drawer_margin = 0.0
+drawer_size = 262.0
+tabs_beside = true
+tab = Vector2(72, 97.5)
+padding = 8.0
+cell = Vector2(78, 100)
+cell_columns = 2
+cell_gap = 6.0
+picture = 56.0
+set_height = 44.0
+list_edge = 4
+swatch = Vector2(76, 76)
+swatch_foot = 34.0
+swatch_gap = Vector2(10, 4)
+room_left = 14.0
+room_top = 60.0
+room_right = 14.0
+room_bottom = 14.0
+title_at = Vector2(14, 6)
+bar_margin = Vector2(12, 5)
+tool = Vector2(50, 44)
+tab_look = &"DrawerTabTall"
+group_look = &"PageTabSmall"
+name_look = &"PageNameSmall"
+swatch_look = &"SwatchNameSmall"
+title_look = &"MatMenuSmall"
+
+[sub_resource type="Resource" id="standing"]
+script = ExtResource("2")
+screen = Vector2i(390, 844)
+touch = true
+at_foot = true
+drawer_margin = 0.0
+drawer_size = 364.0
+tab = Vector2(97.5, 62)
+padding = 12.0
+cell = Vector2(81, 104)
+cell_columns = 4
+cell_gap = 8.0
+picture = 58.0
+set_height = 44.0
+list_edge = 4
+swatch = Vector2(78, 88)
+swatch_columns = 4
+swatch_foot = 40.0
+swatch_gap = Vector2(10, 4)
+room_left = 16.0
+room_top = 66.0
+room_right = 16.0
+room_bottom = 18.0
+title_at = Vector2(12, 12)
+bar_margin = Vector2(10, 7)
+tool = Vector2(50, 44)
+tab_look = &"DrawerTabSmall"
+group_look = &"PageTabSmall"
+name_look = &"PageNameSmall"
+swatch_look = &"SwatchNameSmall"
+title_look = &"MatMenuTiny"
 
 [resource]
 script = ExtResource("1")
+on_desk = SubResource("desk")
+on_phone_lying = SubResource("lying")
+on_phone_standing = SubResource("standing")

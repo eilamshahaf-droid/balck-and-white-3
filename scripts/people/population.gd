@@ -77,7 +77,7 @@ func _on_set_down(c: Citizen) -> void:
 	var r := c.resident
 	if not r.preaches() and r.rank != Resident.Rank.AGENT:
 		return
-	var building := _place_at(r.body.global_position)
+	var building := _place_for(r)
 	if building == null or districts.owns(building):
 		return
 	if r.rank == Resident.Rank.AGENT:
@@ -180,11 +180,27 @@ func _has_body(r: Resident) -> bool:
 	return is_instance_valid(r.body) and r.body.is_inside_tree()
 
 
-## The building `p` stands on, or the nearest one within occupy_reach of its walls (null if none).
-func _place_at(p: Vector3) -> Node3D:
+## The building the hand means for `r` where it set him down: the one he stands on or by, but
+## an office that waits for him comes before a house beside it that has no work for him.
+func _place_for(r: Resident) -> Node3D:
+	var p := r.body.global_position
+	var here := _nearest(p, districts.buildings, _people.occupy_reach)
+	if here and districts.is_open(districts.block_of(districts.index_of(here))):
+		return here
+	var offices: Array[Node3D] = []
+	for i: int in districts.keys:
+		if not districts.is_yours(i) and districts.is_key_open(i) == r.preaches():
+			offices.append(districts.buildings[i])
+	var office := _nearest(p, offices, _people.office_reach)
+	return office if office else here
+
+
+## The one of `among` that `p` is in or nearest to, no farther than `reach` from its walls;
+## null if none.
+static func _nearest(p: Vector3, among: Array[Node3D], reach: float) -> Node3D:
 	var best: Node3D = null
-	var best_d := _people.occupy_reach
-	for b in districts.buildings:
+	var best_d := reach
+	for b in among:
 		if b == null:
 			continue
 		# In the building's own frame, as it is turned to its street.

@@ -1,0 +1,11 @@
+{
+	"type": "wall",
+	"scale": 1.25,
+	"footprint": [
+		1.25,
+		0.25
+	],
+	"front": 0,
+	"surface": false,
+	"wall_height": 1.7
+}

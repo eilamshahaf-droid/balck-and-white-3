@@ -1,10 +1,12 @@
 class_name PegPeople
 extends RefCounted
-## The people of a room as clothes pegs, wherever the room is drawn: in the house and on the
-## photograph of a room that left it. Whoever is missing is a dashed peg, level 2 wears a hat,
-## and the tenants who were here first have white hair and wave.
+## The people of a room as painted clothes pegs (the Artist's sheet of pictures), wherever the
+## room is drawn: in the house and on the photograph of a room that left it. Whoever is missing
+## is a dashed peg, level 2 wears a hat, and the tenants who were here first have white hair
+## and wave.
 
-const U: UiSettings = preload("res://data/ui.tres")
+## The rows of the sheet of pictures: level 1, level 2 (a hat) and the tenants who were here first.
+enum Row { PLAIN, HAT, OLD }
 
 
 ## The people `piece` has room for: x is 1 when somebody is there, y is their level.
@@ -62,49 +64,22 @@ static func toward(color: Color, pale: Color) -> Color:
 	return color.lerp(Color(pale, color.a), pale.a)
 
 
-## One of them, number `n` in the room, standing at `foot`; `look` picks the clothes.
+## One of them, number `n` in the room, standing at `foot`; `look` picks the clothes. The
+## tenants wave one a little after the other: a peg has no arms, so he rocks on his feet.
 static func _draw_one(on: CanvasItem, foot: Vector2, tall: float, who: Vector2i, look: int, n: int,
 		s: DollhouseSettings, old: bool, wave: float, pale := Color.TRANSPARENT) -> void:
-	var wide := tall * s.peg_width
-	var hat := who.y > 1
-	if who.x == 0:
-		Ink.missing_peg(on, foot, tall, U.ink, s.peg_dash)
-		if hat:
-			_hat(on, foot, tall, wide, U.ink, false)
-		return
-	var body := Rect2(foot - Vector2(wide / 2.0, tall * 0.68), Vector2(wide, tall * 0.68))
-	var color := toward(s.peg_body(absi(look)), pale)
-	var head := foot - Vector2(0.0, tall * 0.8)
-	on.draw_rect(Rect2(foot - Vector2(wide * 0.75, wide * 0.18), Vector2(wide * 1.5, wide * 0.36)), s.shadow)
-	on.draw_rect(body, color)
-	on.draw_rect(Rect2(body.position, Vector2(wide * 0.3, body.size.y)), Color(1, 1, 1, 0.16))
-	if old:   # white hair behind the face, every second one with a bun
-		on.draw_circle(head - Vector2(0.0, wide * 0.16), wide * 0.68, s.peg_old_hair)
-		if n % 2 == 0:
-			on.draw_circle(head - Vector2(0.0, wide * 0.92), wide * 0.26, s.peg_old_hair)
-		_wave(on, body, n, wave, color, s)
-	on.draw_circle(head + (Vector2(0.0, wide * 0.1) if old else Vector2.ZERO), wide * (0.52 if old else 0.6),
-			toward(s.peg_head, pale))
-	if hat:
-		_hat(on, foot, tall, wide, s.peg_hat, true)
-
-
-## The hat of somebody of level 2 standing at `foot`.
-static func _hat(on: CanvasItem, foot: Vector2, tall: float, wide: float, color: Color, filled: bool) -> void:
-	var brim := foot - Vector2(0.0, tall * 0.8 + wide * 0.38)
-	on.draw_line(brim - Vector2(wide * 0.85, 0.0), brim + Vector2(wide * 0.85, 0.0), color,
-			maxf(wide * 0.18, 1.5))
-	on.draw_rect(Rect2(brim - Vector2(wide * 0.45, wide * 0.7), Vector2(wide * 0.9, wide * 0.7)), color,
-			filled, -1.0 if filled else 1.5)
-
-
-## Tenant number `n` waves one arm a few times, a little after the one before.
-static func _wave(on: CanvasItem, body: Rect2, n: int, wave: float, color: Color, s: DollhouseSettings) -> void:
-	var mine := (wave - n * s.wave_gap) / (1.0 - s.wave_gap * 3.0)
-	if mine <= 0.0 or mine >= 1.0:
-		return
-	var wide := body.size.x
-	var shoulder := body.position + Vector2(wide * 0.9, wide * 0.4)
-	var hand := shoulder + Vector2(0.55 + sin(mine * TAU * s.waves) * 0.5, -1.0).normalized() * wide * 1.5
-	on.draw_line(shoulder, hand, color, maxf(wide * 0.34, 2.0))
-	on.draw_circle(hand, wide * 0.24, s.peg_head)
+	var one := s.peg_sheet.get_size() / Vector2(s.peg_people + 1, Row.size())
+	var size := one * tall / (one.y * s.peg_filled)
+	var column := s.peg_people
+	if who.x > 0:
+		column = absi(look) % s.peg_people
+		var wide := tall * s.peg_width
+		on.draw_set_transform(foot, 0.0, Vector2(1.0, 0.3))
+		on.draw_circle(Vector2.ZERO, wide * 0.75, s.shadow)
+	var mine := clampf((wave - n * s.wave_gap) / (1.0 - s.wave_gap * 3.0), 0.0, 1.0)
+	on.draw_set_transform(foot, sin(mine * TAU * s.waves) * s.wave_tilt if old else 0.0)
+	var row := Row.OLD if old else (Row.HAT if who.y > 1 else Row.PLAIN)
+	on.draw_texture_rect_region(s.peg_sheet,
+			Rect2(-Vector2(size.x / 2.0, size.y * s.peg_foot), size),
+			Rect2(one * Vector2(column, row), one), Color(1, 1, 1, 1.0 - pale.a))
+	on.draw_set_transform(Vector2.ZERO)

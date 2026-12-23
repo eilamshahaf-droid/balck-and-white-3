@@ -46,6 +46,8 @@ const LAYER_PROPS := 4
 const LAYER_CRITTERS := 8
 ## Extra reach of the wind query: a tree feels the wind at its crown, above its base.
 const WIND_QUERY_MARGIN := 4.0
+## Looks round a double click that hit no house, for one of yours.
+const NEAR_LOOKS := 8
 ## Samples kept for throw speed: half a second at up to 120 physics ticks.
 const HISTORY_SIZE := 64
 
@@ -85,6 +87,7 @@ var _press_pos := Vector2.ZERO
 var _press_hit := {}
 var _press_target: Node3D = null
 var _press_paper: Node3D = null   # the building whose paper was pressed
+var _press_yours: Node3D = null   # the building of yours that was pressed: a second click opens it
 var _surface := Vector3.ZERO
 # Recent hand samples, oldest first, for throw velocity.
 var _history_time := PackedFloat64Array()
@@ -241,6 +244,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif not event.pressed and _drawing:
 			_drawing = false
 			_finish_gesture()
+	elif event is InputEventScreenTouch and event.pressed and event.index == 1:
+		_let_go()   # the second finger: the two of them zoom (GodCamera)
 	elif event is InputEventMouseMotion and _drawing:
 		if _gesture[-1].distance_to(event.position) > 4.0:
 			_gesture.append(event.position)
@@ -318,14 +323,17 @@ func _on_press(event: InputEventMouseButton) -> void:
 	var paper := paper_at(event.position)
 	if paper:
 		hit = {"collider": paper, "position": paper.global_position}
-	if event.double_click:
+	var yours := _own_building_at(paper)
+	var again := yours and yours == _press_yours and _time() - _press_time < S.second_click_time
+	_press_yours = null
+	if event.double_click or again:
 		_press = Press.NONE
-		var building: Node3D = BuildingBox.building_of(hit.collider) if hit else null
-		if building and districts.owns(building):
-			own_building_double_clicked.emit(building)
+		if yours:
+			own_building_double_clicked.emit(yours)
 		elif hit:
 			rig.fly_to(hit.position, _is_grabbable(hit.collider))
 		return
+	_press_yours = yours
 	_press_time = _time()
 	_press_pos = event.position
 	_press_hit = hit
@@ -338,12 +346,29 @@ func _on_press(event: InputEventMouseButton) -> void:
 	_press = Press.PENDING_OBJECT if _press_target else Press.PENDING_GROUND
 
 
+## The building of yours under the mouse or a few pixels beside it, whatever walks before it;
+## null over somebody else's. A `paper` hides what is behind it.
+func _own_building_at(paper: Node3D) -> Node3D:
+	if paper:
+		return paper if districts.owns(paper) else null
+	for k in range(-1, NEAR_LOOKS):
+		var beside := Vector2.ZERO if k < 0 else Vector2.from_angle(TAU * k / NEAR_LOOKS) * S.near_house_px
+		var hit := _raycast_mouse(LAYER_WORLD, true, beside)
+		var building: Node3D = BuildingBox.building_of(hit.collider) if hit else null
+		if building and districts.owns(building):
+			return building
+		if building and k < 0:
+			return null
+	return null
+
+
 func _on_release() -> void:
 	match _press:
 		Press.PENDING_OBJECT:
 			_tap(_press_target)
 		Press.PENDING_GROUND:
-			if _time() - _press_time <= S.tap_max_time and not _press_hit.is_empty():
+			# However slow: a press that is still waiting has opened no tags.
+			if not _press_hit.is_empty():
 				if carrying_tool:
 					tool_clicked.emit(_press_hit)
 				elif is_instance_valid(_press_paper):
@@ -386,9 +411,11 @@ func _update_press() -> void:
 	elif _press == Press.PENDING_GROUND and moved:
 		rig.begin_ground_drag(_press_pos)
 		_press = Press.DRAG_GROUND
+		_press_yours = null
 	elif _press == Press.PENDING_GROUND and _time() - _press_time > S.wheel_hold_time and not _press_hit.is_empty():
 		# Holding still: the hand rests on the spot and asks what to do there.
 		_press = Press.NONE
+		_press_yours = null
 		long_pressed.emit(_press_hit, _press_pos)
 
 
@@ -754,11 +781,11 @@ func _time() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
 
-func _raycast_mouse(mask := 0xFFFFFFFF, through_faded := true) -> Dictionary:
+func _raycast_mouse(mask := 0xFFFFFFFF, through_faded := true, beside := Vector2.ZERO) -> Dictionary:
 	var camera := get_viewport().get_camera_3d()
 	if not camera:
 		return {}
-	var mouse := get_viewport().get_mouse_position()
+	var mouse := get_viewport().get_mouse_position() + beside
 	var from := camera.project_ray_origin(mouse)
 	var query := PhysicsRayQueryParameters3D.create(from, from + camera.project_ray_normal(mouse) * RAY_LENGTH, mask)
 	# See-through buildings don't block the hand.

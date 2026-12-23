@@ -37,7 +37,6 @@ func _ready() -> void:
 	sun.light_energy = settings.photo_sun_energy
 	_viewport.add_child(sun)
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_camera.rotation_degrees = settings.photo_from_degrees
 	_viewport.add_child(_camera)
 
 
@@ -86,6 +85,10 @@ func _take(model: StringName) -> void:
 
 ## Fill the picture with a box of `size` standing on the ground.
 func _aim(size: Vector3) -> void:
+	var from := settings.photo_from_degrees
+	if size.y < settings.photo_flat * maxf(size.x, size.z):
+		from.x = settings.photo_flat_degrees
+	_camera.rotation_degrees = from
 	var middle := Vector3.UP * size.y / 2.0
 	var turn := _camera.basis
 	var half := size / 2.0

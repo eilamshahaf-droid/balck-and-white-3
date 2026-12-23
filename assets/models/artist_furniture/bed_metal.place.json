@@ -1,9 +1,9 @@
 {
 	"type": "floor",
-	"scale": 1.5,
+	"scale": 1.25,
 	"footprint": [
 		1.5,
-		3.0
+		2.5
 	],
 	"front": 0,
 	"surface": false

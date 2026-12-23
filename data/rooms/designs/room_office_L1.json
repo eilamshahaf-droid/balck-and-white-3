@@ -1,0 +1,207 @@
+{
+ "format": 1,
+ "room": "office",
+ "title": "Small Office",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 3.5,
+ "cells": [
+  [
+   0,
+   0
+  ],
+  [
+   0,
+   1
+  ]
+ ],
+ "paper": "paper_panel",
+ "ground": "floor_boards",
+ "items": [
+  {
+   "model": "desk_oak",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.125,
+   "y": 0.0,
+   "z": 0.0,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "chair_oak",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.0,
+   "y": 0.0,
+   "z": -0.95,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "typewriter",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 0.98,
+   "y": 0.979,
+   "z": 0.0,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "paper_stack",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.65,
+   "y": 0.979,
+   "z": 0.0,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "lamp_table",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 0.44,
+   "y": 0.979,
+   "z": -0.12,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "shelf_files",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.0,
+   "y": 0.0,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "clock_wall",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.1,
+   "y": 1.95,
+   "z": -1.65,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "shelf_files",
+   "cell": [
+    0,
+    1
+   ],
+   "x": 1.0,
+   "y": 0.0,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "desk_oak",
+   "cell": [
+    0,
+    1
+   ],
+   "x": 2.875,
+   "y": 0.0,
+   "z": 0.0,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "chair_oak",
+   "cell": [
+    0,
+    1
+   ],
+   "x": 2.8,
+   "y": 0.0,
+   "z": -0.95,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "typewriter",
+   "cell": [
+    0,
+    1
+   ],
+   "x": 2.78,
+   "y": 0.979,
+   "z": 0.0,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "paper_stack",
+   "cell": [
+    0,
+    1
+   ],
+   "x": 3.45,
+   "y": 0.979,
+   "z": 0.0,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "lamp_table",
+   "cell": [
+    0,
+    1
+   ],
+   "x": 2.24,
+   "y": 0.979,
+   "z": -0.12,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "suitcases",
+   "cell": [
+    0,
+    1
+   ],
+   "x": 2.0,
+   "y": 0.0,
+   "z": -1.4,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ],
+ "people": [
+  {
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.45
+  },
+  {
+   "cell": [
+    0,
+    1
+   ],
+   "x": 1.55
+  }
+ ]
+}

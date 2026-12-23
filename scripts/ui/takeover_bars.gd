@@ -63,7 +63,8 @@ func _read() -> void:
 		if campaigns.next_in(block) >= 0:
 			_add(campaigns.next_in(block), S.strip_signing)
 	for index in districts.keys:
-		if districts.is_key_open(index) and not districts.is_yours(index):
+		if districts.is_key_open(index) and not districts.is_yours(index) \
+				and districts.state_of(districts.block_of(index)) == Districts.State.CLOSED:
 			var joined := districts.joined_in(districts.block_of(index))
 			_add(index, S.strip_taking + (S.strip_again % joined if joined > 0 else ""))
 	var under := _closed_block_under()

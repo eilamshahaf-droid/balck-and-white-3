@@ -180,6 +180,35 @@ func _test_wheel_focus_loss() -> void:
 	await _frames(2)
 	_check(_hand.get("_point_anchor") == Vector3.INF, "focus loss closes the wheel")
 	await _release()
+	await _press()
+	await get_tree().create_timer((S.tap_max_time + S.wheel_hold_time) / 2.0).timeout
+	await _release()
+	_check(float(_hand.get("_tap_timer")) > 0.0, "a slow press let go before the tags open is a click")
+	await _test_opening(home)
+
+
+## A house of yours opens on two clicks a slow computer spread, and on a double click just beside it.
+func _test_opening(home: Node3D) -> void:
+	var editor: RoomEditor = _main.get_node("RoomEditor")
+	await get_tree().create_timer(S.second_click_time).timeout
+	await _press()
+	await _release()
+	await get_tree().create_timer(S.second_click_time * 0.4).timeout
+	_check(not editor.visible, "one click leaves the house shut")
+	await _press()
+	_check(editor.visible, "a second one opens its rooms, though it was slow")
+	await _release()
+	editor.close()
+	var over := true
+	while over:   # to the first place beside its wall
+		_move(get_viewport().get_mouse_position() + Vector2(4.0, 0.0))
+		await _physics(1)
+		over = BuildingBox.building_of(_hand.call("_raycast_mouse").get("collider")) == home
+	await _button(true, true)
+	_check(editor.visible, "a double click just beside it opens it too")
+	await _release()
+	editor.close()
+	await _physics(3)
 
 
 func _test_trees_stay_rooted() -> void:
@@ -270,10 +299,11 @@ func _release() -> void:
 	await _button(false)
 
 
-func _button(down: bool) -> void:
+func _button(down: bool, double := false) -> void:
 	var e := InputEventMouseButton.new()
 	e.button_index = MOUSE_BUTTON_LEFT
 	e.pressed = down
+	e.double_click = double
 	e.position = get_viewport().get_mouse_position()
 	e.global_position = e.position
 	Input.parse_input_event(e)

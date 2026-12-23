@@ -1,9 +1,9 @@
 {
 	"type": "small",
-	"scale": 1.5,
+	"scale": 1.2,
 	"footprint": [
-		0.5,
-		0.5
+		0.25,
+		0.25
 	],
 	"front": 0,
 	"surface": false

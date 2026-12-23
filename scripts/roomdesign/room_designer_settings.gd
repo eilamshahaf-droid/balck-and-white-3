@@ -1,7 +1,7 @@
 class_name RoomDesignerSettings
 extends Resource
 ## Tunables for the room designer (scenes/room_designer.tscn): the size of a place, the
-## furniture on offer and how it is grouped, the colours of the room categories.
+## furniture on offer and how it is sorted, the view and the screen.
 
 @export_group("A place")
 ## Metres across one bay, up one floor, and from the back wall to the open front.
@@ -17,16 +17,17 @@ extends Resource
 @export var depth_presets: Array[float] = [-1.5, 0.0, 1.5]
 
 @export_group("Furniture")
-## The Kenney models are about half of true size (a desk 0.38 m high), and a place is
-## 4 x 6 m: every piece is drawn this many times its model size, so a desk stands about
-## 1.15 m, a doll's-house scale that reads in the room. An item's own scale is on top of
-## it, so files keep metres of the room.
-@export var furniture_scale := 3.0
+## The Kenney models are about half of true size (a desk 0.38 m high): every piece with no
+## scale of its own in a sidecar is drawn this many times its model size, a little over true
+## size, as the Artist's are. An item's own scale is on top of it, so files keep metres of
+## the room.
+@export var furniture_scale := 2.6
 ## Small things and wall pieces snap to this many metres.
 @export var snap := 0.25
-## Furniture on the floor takes whole squares of this many metres (the lines drawn) and
-## no two pieces share one.
-@export var grid_step := 0.5
+## Furniture on the floor takes whole squares of this many metres and no two pieces share
+## one; a line is drawn every `grid_line` metres.
+@export var grid_step := 0.25
+@export var grid_line := 0.5
 ## A piece no bigger than this across (metres, as drawn) is a small thing: it stands on
 ## the floor or on a surface anywhere, taking no squares.
 @export var small_max := 0.6
@@ -89,9 +90,13 @@ extends Resource
 		&"desk_screens", &"parcel_pile", &"mirror_barber", &"typewriter",
 		&"paper_stack", &"mannequin", &"board_lesson", &"shelf_paper",
 		&"clothesline", &"can_giant", &"table_disguise", &"press_stamp", &"booth_guard",
+		&"stove_iron", &"shelf_kitchen", &"clock_wall", &"tea_set", &"radio_old", &"suitcases",
+		&"lamp_table", &"rug_rag",
 ]
-## The Artist's pieces no longer on offer; a room that has one still shows it.
-@export var retired_models: Array[StringName] = [&"armchair", &"sofa_two", &"chair_plain"]
+## The Artist's pieces not on offer: no longer, or only for the stairwell. A room that has one
+## still shows it.
+@export var retired_models: Array[StringName] = [&"armchair", &"sofa_two", &"chair_plain",
+		&"stairs_flight"]
 ## What a piece is called on screen, where its file's name doesn't read well.
 @export var shown_names := {
 	&"counter_straight": "Counter", &"counter_end_l": "Counter, left end",
@@ -118,27 +123,35 @@ extends Resource
 	&"desk_screens": "Desk of screens", &"parcel_pile": "Pile of parcels",
 	&"mirror_barber": "Barber's mirror", &"paper_stack": "Stack of paper",
 	&"board_lesson": "Blackboard", &"shelf_paper": "Stationery shelf",
-	&"can_giant": "Giant can",
+	&"can_giant": "Giant can", &"stove_iron": "Iron stove", &"shelf_kitchen": "Kitchen shelf",
+	&"clock_wall": "Old wall clock", &"tea_set": "Tea set", &"radio_old": "Old radio",
+	&"lamp_table": "Table lamp", &"rug_rag": "Rag rug",
 }
-## The group that comes first on every page.
-@export var first_group := "handmade"
-## Each group is a regular expression on the model's name.
-@export var groups := {
+## The pieces made for this game, which come first in the drawer.
+@export var handmade := "^(bed_|sofa_(mustard|navy)|armchair_(red|cream)|chair_oak|table_marble|nightstand|dresser_" \
+		+ "|fridge$|lamp_thimble|plant_(monstera|thimble)|vase_|mail_cabinet|desk_oak|counter_shop" \
+		+ "|chair_barber|door_practice|board_secret|washer_front|shelf_goods_wood|shelf_files|rack_clothes|barrier_guard" \
+		+ "|desk_screens|parcel_pile|mirror_barber|typewriter|paper_stack|mannequin" \
+		+ "|board_lesson|shelf_paper|clothesline|can_giant|table_disguise|press_stamp|booth_guard" \
+		+ "|stove_iron|shelf_kitchen|clock_wall|tea_set|radio_old|suitcases|lamp_table|rug_rag)"
+## What is only there to look nice: the Decor drawer. The rest is Furniture.
+@export var decor := "(?i)^(lamp|desk_lamp|floor_lamp|ceilingFan|plant|potted|vase|rug|pillow|bear$|books$" \
+		+ "|cardboard|picture|wall_clock|clock_wall|tea_set|suitcases|wastebin|trashcan|computer|laptop|radio|speaker|television" \
+		+ "|toaster|kitchen(Blender|Microwave|CoffeeMachine)|bathroomMirror|typewriter|paper_stack)"
+## What goes in which sort of room: a regular expression on the model's name for each. A
+## piece may be in several. The drawer opens on the room's own.
+@export var sets := {
+	"home": "(?i)^(bed|cabinet|sofa|armchair|lounge|nightstand|dresser|fridge|kitchen|bath|toilet|shower" \
+			+ "|table|chair(?!_barber|Desk)|side|bookcase|bench|stool_round|washer|dryer|hood|stairs|coat|clothesline" \
+			+ "|mail_cabinet|parcel|lamp|floor_lamp|ceiling|plant|potted|vase|rug|pillow|bear|books|picture|wall_clock|clock_wall" \
+			+ "|stove|shelf_kitchen|tea_set|suitcases|radio|speaker|television|toaster|trashcan|wastebin|cardboard)",
+	"shop": "(?i)(counter|display|register|safe|shelf_(goods|paper)|barber|rack_clothes|mannequin|can_giant" \
+			+ "|parcel|kitchen(Bar|Fridge|CoffeeMachine)|stool|chair_oak|bench|washer|dryer|table_disguise|bathroomSink" \
+			+ "|lamp|ceiling|plant|potted|vase|rug|picture|clock|radio|cardboard|wastebin|trashcan|paper_stack)",
+	"office": "(?i)(desk|file|mail_cabinet|parcel|board_|door_practice|safe|press_stamp|booth|barrier|bookcase" \
+			+ "|chair(?!_barber)|bench|coat|table(?!Cloth)|typewriter|paper|computer|laptop|speaker|lamp|ceiling" \
+			+ "|plant|potted|rug|picture|clock|books|cardboard|wastebin|trashcan|kitchenCoffeeMachine)",
 	"all": ".",
-	"handmade": "^(bed_|sofa_(mustard|navy)|armchair_(red|cream)|chair_oak|table_marble|nightstand|dresser_" \
-			+ "|fridge$|lamp_thimble|plant_(monstera|thimble)|vase_|mail_cabinet|desk_oak|counter_shop" \
-			+ "|chair_barber|door_practice|board_secret|washer_front|shelf_goods_wood|shelf_files|rack_clothes|barrier_guard" \
-			+ "|desk_screens|parcel_pile|mirror_barber|typewriter|paper_stack|mannequin" \
-			+ "|board_lesson|shelf_paper|clothesline|can_giant|table_disguise|press_stamp|booth_guard)",
-	"beds": "(?i)^bed|bunk",
-	"seats": "(?i)chair|sofa|lounge|bench|stool|ottoman",
-	"tables": "(?i)table|nightstand|desk|bar|counter",
-	"shop": "(?i)counter|display|shelf_goods|register|safe",
-	"kitchen": "(?i)kitchen|toaster|hood|fridge|washer|dryer|trashcan",
-	"bath": "(?i)bath|toilet|shower|sink",
-	"storage": "(?i)cabinet|bookcase|shelf|drawer|dresser|coat|safe",
-	"decor": "(?i)lamp|plant|vase|rug|pillow|bear|book|cardboard|picture|clock|wastebin",
-	"tech": "(?i)computer|laptop|radio|speaker|keyboard|mouse|television",
 }
 ## Things with a top other things can stand on, unless the name also matches surface_not
 ## or the thing is taller than surface_max_height.
@@ -162,16 +175,12 @@ extends Resource
 @export var sun_energy := 0.4
 
 @export_group("Rooms")
-## Each room kind's category (home, fear, shop, office, util), and each category's colour.
+## Each room kind's category (home, shop, office, util), as its file says it.
 @export var categories := {
-	&"family": "home", &"tenement": "home", &"duplex": "home", &"common": "home",
-	&"guard": "fear", &"shop": "shop", &"corner": "shop", &"market": "shop", &"stock": "shop",
-	&"desks": "office", &"archive": "office", &"vault": "office", &"training": "office",
-	&"laundry": "util", &"family_tall": "home", &"laundry_tall": "util",
-	&"shop_tall": "shop", &"desks_mirrored": "office", &"archive_wide": "office",
-	&"training_down": "office",
-	&"mail": "util", &"barber": "shop", &"stationery": "shop", &"clothing": "shop",
-	&"office": "office", &"medium_office": "office", &"rep_center": "office", &"secret": "office",
+	&"small_apartment": "home", &"row_apartment": "home", &"normal_apartment": "home",
+	&"cozy_apartment": "home", &"mail": "util", &"laundry": "util", &"corner": "shop",
+	&"barber": "shop", &"stationery": "shop", &"clothing": "shop", &"office": "office",
+	&"medium_office": "office", &"rep_center": "office", &"secret": "office",
 }
 ## How much lighter than the room kind's colour a wallpaper in that colour is, and how much
 ## darker the side walls are than the back one.
@@ -179,55 +188,87 @@ extends Resource
 @export var side_shade := 0.12
 @export var undo_steps := 60
 
+@export_group("View")
+## A long lens, from a little to the right and hardly from above: scale D.
+@export var view_fov := 24.0
+@export var view_yaw := 0.30
+## How far from above, with Walls or Decor open, and with Furniture or Floors, when the
+## floor has to be seen; and how long it takes to tip from one to the other.
+@export var view_pitch_wall := 0.12
+@export var view_pitch_floor := 0.349
+@export var view_seconds := 0.3
+## The part of its place on the screen a room leaves free.
+@export var view_spare := 0.02
+## The squares under the picked piece.
+@export var squares_good := Color(1.0, 0.86, 0.2, 0.75)
+@export var shadow_offset := Vector2(6, 10)
+@export var shadow_color := Color(0, 0, 0, 0.24)
+
 @export_group("Screen")
-@export var head_line := "ROOM DESIGNER · TOOL FOR THE STUDIO"
-@export var foot_line := "Click a piece, then a floor, or drag it in · R turns · Delete removes · pictures slide along the back wall · drag empty space to look around, wheel to zoom"
-@export var page_title := "Furniture catalogue"
-@export var page_header := "MAIL ORDER · SPRING EDITION"
-@export var page_search := "search furniture"
-@export var page_papers := "Walls"
-@export var page_floors := "Floors"
+## Where everything goes on a PC, and on a phone lying and standing.
+@export var on_desk: DesignerLayout
+@export var on_phone_lying: DesignerLayout
+@export var on_phone_standing: DesignerLayout
+## A window whose shorter side is under this many points is a phone.
+@export var phone_under := 500.0
+@export var icon_path := "res://assets/ui/icons/%s.svg"
+@export var drawer_names: Array[String] = ["Furniture", "Decor", "Walls", "Floors"]
+@export var drawer_icons: Array[StringName] = [&"sofa", &"plant", &"paper_roll", &"boards"]
+@export var tool_names: Array[String] = ["turn", "one more", "take out", "size"]
+@export var tool_icons: Array[StringName] = [&"turn", &"copy", &"bin", &"more"]
+@export var file_names: Array[String] = ["Download this room", "Download all rooms", "Load a file", "Clear this room"]
+@export var clear_ask := "Really clear it?"
+@export var saved_words := "saved"
+@export var undo_words := "Undo"
+@export var file_words := "Room file"
+@export var done_words := "Done"
+@export var page_search := "search"
 @export var page_color := Color("fbf6ea")
-## The catalogue page and the buttons' column, from the screen's edges.
-@export var page_place := Rect2(36, 44, 440, 44)
-@export var page_padding := 24
-@export var page_cell := Vector2(120, 162)
-@export var page_picture := 90.0
+@export var trying := "trying"
+## Metres of the room across one swatch.
+@export var swatch_metres := 2.8
+## One line at the foot of the mat each, until the player has done it once.
+@export var hint_take := "Click a piece, then a square on the floor. Or drag it in."
+@export var hint_move := "Drag it to move it."
+@export var hint_try := "Rest the hand on one to try it. Click to keep it."
+@export var hint_turn := "Drag the mat to turn the room. Wheel to zoom."
 
 @export_group("Furniture pictures")
 ## Pixels of one picture, and where it is taken from: a little above, from the front corner.
 @export var photo_size := Vector2i(216, 180)
 @export var photo_from_degrees := Vector3(-24.0, 32.0, 0.0)
+## Lower than this for its width, a piece (a rug) is seen from above.
+@export var photo_flat := 0.12
+@export var photo_flat_degrees := -64.0
 ## 1: the piece just fits.
 @export var photo_margin := 1.06
 @export var photo_sun_degrees := Vector3(-48.0, -28.0, 0.0)
 @export var photo_sun_energy := 0.6
 @export var photo_ambient := Color(0.93, 0.93, 1.0)
 @export var photo_ambient_energy := 0.5
-@export var side_width := 280.0
-@export var side_margin := 50.0
-@export var side_top := 150.0
-## Between the page, the room and the buttons.
-@export var side_gap := 30.0
-@export var room_top := 110.0
-@export var room_bottom := 80.0
-@export var clear_words := "Clear room"
-@export var clear_ask := "Really clear it?"
 
 @export_group("Files")
 ## Where the designer keeps every room between visits (in the browser too).
 @export var store_path := "user://trial_room_designs.json"
 ## Read when there is no such file yet: the rooms made in the Alpha, which goes on with its own.
 @export var older_store_path := "user://room_designs.json"
-## Room files that ship with the game, one per room.
+## Room files that ship with the game, one per room: the Artist's.
 @export var shipped_folder := "res://data/rooms/designs/"
-## Simple furnishing for the kinds with no design yet.
-@export var draft_folder := "res://data/rooms/drafts/"
 @export var format := 1
 
 
 func category_of(id: StringName) -> String:
 	return categories.get(id, "home")
+
+
+## Which of `sets` the drawer opens on in a room.
+func set_of(id: StringName) -> String:
+	var category := category_of(id)
+	return category if sets.has(category) else "home"
+
+
+func icon(of: StringName) -> Texture2D:
+	return load(icon_path % of)
 
 
 func preset(slot: int) -> float:

@@ -33,6 +33,7 @@ var distance := 0.0
 var _ground_drag := false
 var _grab_point := Vector3.ZERO
 var _orbiting := false
+var _pinch := Pinch.new()
 var _orbit_point := Vector3.ZERO
 var _flying := false
 var _fly_t := 0.0
@@ -75,6 +76,9 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	var pinched := _pinch.feed(event)
+	if pinched != 1.0:
+		zoom_toward(_point_under(_pinch.middle()), pinched)
 	if event is InputEventMouseButton:
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP:

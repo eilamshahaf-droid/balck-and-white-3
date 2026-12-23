@@ -8,6 +8,8 @@ extends Node
 ## The picture of room kind `id` is ready.
 signal taken(id: StringName)
 
+const STAIRS := &"stairs"
+const STAIRS_ABOVE := &"stairs_above"   # nothing stands under it
 const ROW := &"row"   # on a piece of furniture: the floor it stands on
 
 ## A picture to take: a kind of room, for you or as tenants have had it since long ago.
@@ -30,6 +32,8 @@ var _finishes: RoomFinishes = load("res://data/room_finishes.tres")
 var _store := DesignStore.new(_designer)
 var _catalog := FurnitureCatalog.new(_designer)
 var _old := RoomFinishes.new()   # the one paper and floor of the tenants who stay
+var _stairs: RoomKind
+var _stairs_above: RoomKind
 var _pictures := {}   # Shot.key() -> ImageTexture
 var _asked := {}      # and those asked for
 var _people := {}     # room kind id -> Array[Vector2]
@@ -41,6 +45,8 @@ var _camera := Camera3D.new()
 
 func _init(s: DollhouseSettings) -> void:
 	settings = s
+	_stairs = _place(STAIRS, settings.stairs_wall)
+	_stairs_above = _place(STAIRS_ABOVE, settings.stairs_wall)
 
 
 func _ready() -> void:
@@ -88,6 +94,20 @@ func people_of(kind: RoomKind) -> Array[Vector2]:
 			out.append(p / Vector2(_designer.bay_width, 1.0))
 		_people[kind.id] = out
 	return _people[kind.id]
+
+
+## The picture of one flight of the staircase, from floor `level` to the next.
+func stairs(level: int) -> Texture2D:
+	return picture(_stairs if level == 0 else _stairs_above)
+
+
+## Somewhere that isn't a room the player fits.
+static func _place(id: StringName, color: Color) -> RoomKind:
+	var kind := RoomKind.new()
+	kind.id = id
+	kind.color = color
+	kind.cells = [Vector2i.ZERO]
+	return kind
 
 
 func _tinted(finish: RoomFinish, tint: Color) -> RoomFinish:

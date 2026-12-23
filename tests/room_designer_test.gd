@@ -19,6 +19,8 @@ func _ready() -> void:
 	d.store = DesignStore.new(d.settings)
 	d._choose_kind(_index_of(&"desks"))
 	d._clear()
+	d.design.paper = &""   # the room ships papered
+	d.design.ground = &""
 	var desk := _put(&"desk", 0, 0, 2.0)
 	_check(desk.y == 0.0, "a desk stands on the floor")
 	var screen := _put(&"computerScreen", 0, 0, 2.0)
@@ -64,6 +66,7 @@ func _ready() -> void:
 			and d.catalog.wall_height(&"wall_clock") > 1.0,
 			"counters and display cases take things on top; pictures and the clock hang")
 	_check_finishes(file)
+	await _check_hand()
 	d.selected = screen
 	d._sync(false)
 	print("ROOM DESIGNER TEST: %s" % ("PASS" if _failed == 0 else "%d FAILED" % _failed))
@@ -95,6 +98,71 @@ func _check_finishes(file: Dictionary) -> void:
 	var was := RoomDesign.from_dict(file, d.settings).items[0]
 	var now := RoomDesign.from_dict(deep, d.settings).items[0]
 	_check(is_equal_approx(now.z, was.z + 0.75), "a room that was deeper keeps its distance to the back wall")
+
+
+## With the mouse: a piece from the drawer goes on the floor and leaves the hand, is dragged
+## to other squares but not onto others, and undone; the room turns, and fits its place from
+## every side.
+func _check_hand() -> void:
+	var d := _designer
+	d._choose_kind(_index_of(&"small_apartment"))
+	d._clear()
+	await get_tree().process_frame
+	var view := d._preview
+	d._arm(&"fridge")
+	_mouse(_on_floor(1.0, 0.0), true)
+	_mouse(_on_floor(1.0, 0.0), false)
+	_check(d.design.items.size() == 1 and d.armed == &"" and d.selected == d.design.items[0],
+			"a click on the floor puts the piece there and it leaves the hand")
+	var fridge := d.selected
+	var tag := d._tag.paper()
+	_check(d._tag.visible and not tag.intersects(view.marked()), "its tag hangs clear of it")
+	d._arm(&"bed_metal")
+	_mouse(_on_floor(6.0, 0.0), true)
+	_mouse(_on_floor(6.0, 0.0), false)
+	var from := fridge.x
+	_mouse(_on_floor(fridge.x, fridge.z), true)
+	_glide(_on_floor(fridge.x + 1.0, fridge.z))
+	_check(fridge.x > from and not view._refused.has_area(), "it is dragged across the floor")
+	_glide(_on_floor(6.0, 0.0))
+	_check(view._refused.has_area() and fridge.x < 5.0, "but not onto a bed, which is said in red")
+	_mouse(_on_floor(6.0, 0.0), false)
+	_check(not view._refused.has_area() and d._tag.visible, "let go, it stays where it could stand")
+	var out := 0
+	for yaw: float in [-1.0, -0.3, 0.0, 0.3, 1.2]:
+		view._camera.yaw = yaw
+		view._look()
+		for corner in view._camera.corners:
+			out += 0 if view.place.grow(1.0).has_point(view._seen(corner)) else 1
+	_check(out == 0, "the whole room is in its place from every side")
+	view._camera.yaw = d.settings.view_yaw
+	view._look()
+	for layout: DesignerLayout in [d.settings.on_phone_lying, d.settings.on_phone_standing, d.settings.on_desk]:
+		d._layout = layout
+		d._page.build(layout)
+		d._lay_out()
+		_check(view.place.has_area() and not view.place.intersects(d._page.get_rect()),
+				"the drawer is beside the room on a screen of %s" % layout.screen)
+
+
+## The screen point over the room's ground floor at `x` metres from its left, `z` deep.
+func _on_floor(x: float, z: float) -> Vector2:
+	var view := _designer._preview
+	return view._seen(Vector3(x - view._width() / 2.0, 0.0, z))
+
+
+func _mouse(at: Vector2, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = down
+	event.position = at
+	_designer._preview._gui_input(event)
+
+
+func _glide(to: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = to
+	_designer._preview._gui_input(event)
 
 
 ## A file from when rooms had levels still opens, as the one room there is now.

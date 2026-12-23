@@ -59,6 +59,7 @@ func _ready() -> void:
 	_note_box.shadow_offset = Vector2(2, 3)
 	pictures.taken.connect(func(_id: StringName) -> void: queue_redraw())
 	resized.connect(queue_redraw)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	set_process(false)
 
 
@@ -305,37 +306,26 @@ func _draw_bare(cell: Vector2i) -> void:
 	var whole := picture.get_size()   # drawn for a high floor: the wall loses its top
 	var part := whole.x * r.size.y / absf(r.size.x)
 	draw_texture_rect_region(picture, r, Rect2(0.0, whole.y - part, whole.x, part))
+	if not _is_lit(cell):
+		draw_rect(_rect(cell), settings.first_people_pale)
 
 
-## One flight of the staircase, seen from the side: thin steps up to the next floor, the
-## flight above going back the other way.
+## The bare places are pale, people and all, for there are many of them; not the one under
+## the empty hand.
+func _is_lit(cell: Vector2i) -> bool:
+	return cell == hover and ghost == null
+
+
+## One flight of the staircase, a photograph like the rooms; the flight above goes back the
+## other way.
 func _draw_stairs(r: Rect2, level: int) -> void:
 	draw_rect(r, settings.stairs_wall)
-	var steps := settings.stairs_steps
-	var tread := r.size / steps
-	var thick := r.size.y * settings.stairs_thick
-	var line := PackedVector2Array([Vector2(r.position.x, r.end.y)])
-	for k in steps:
-		var y := r.end.y - tread.y * (k + 1)
-		line.append(Vector2(r.position.x + tread.x * k, y))
-		line.append(Vector2(r.position.x + tread.x * (k + 1), y))
-	var rail := PackedVector2Array([Vector2(r.position.x + tread.x, r.end.y - tread.y * 6.0),
-			Vector2(r.end.x - tread.x * 5.0, r.position.y + 2.0)])
-	var wood := line.duplicate()
-	wood.append(Vector2(r.end.x, r.position.y + thick))
-	wood.append(Vector2(r.position.x + thick * r.size.x / r.size.y, r.end.y))
+	var picture := pictures.stairs(level)
+	if picture == null:
+		return
 	if level % 2 == 1:
-		_mirror(line, r)
-		_mirror(rail, r)
-		_mirror(wood, r)
-	draw_colored_polygon(wood, settings.stairs_wood)
-	draw_polyline(line, settings.stairs_line, 1.0, true)
-	draw_polyline(rail, settings.stairs_line, 2.0, true)
-
-
-func _mirror(points: PackedVector2Array, r: Rect2) -> void:
-	for k in points.size():
-		points[k].x = r.position.x + r.end.x - points[k].x
+		r = Rect2(r.position, Vector2(-r.size.x, r.size.y))
+	draw_texture_rect(picture, r, false, Color(1.0, 1.0, 1.0, settings.stairs_alpha))
 
 
 func _draw_room(piece: BuildingLayout.Piece) -> void:
@@ -390,8 +380,7 @@ func _draw_people(layout: BuildingLayout) -> void:
 	_draw_first_people(layout)
 
 
-## Who lives in the places with no room, but for those at work: on a crate, two in each. They
-## are pale, for they are many and nobody counts them yet, but for those under the hand.
+## Who lives in the places with no room, but for those at work: on a crate, two in each.
 func _draw_first_people(layout: BuildingLayout) -> void:
 	var sum := economy.sum_of(index)
 	var idle := maxi(sum.plain - sum.working, 0)
@@ -405,7 +394,7 @@ func _draw_first_people(layout: BuildingLayout) -> void:
 			var seats: Array[Vector2i] = []
 			for k in here:
 				seats.append(Vector2i(1, 1))
-			var pale := Color.TRANSPARENT if cell == hover and ghost == null else settings.first_people_pale
+			var pale := Color.TRANSPARENT if _is_lit(cell) else settings.first_people_pale
 			PegPeople.draw(self, _rect(cell), seats, hash(cell), settings, pale)
 			var r := _rect(cell)
 			var crate := r.size * settings.crate

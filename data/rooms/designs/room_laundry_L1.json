@@ -1,0 +1,92 @@
+{
+ "format": 1,
+ "room": "laundry",
+ "title": "Laundry Room",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 3.5,
+ "cells": [
+  [
+   0,
+   0
+  ],
+  [
+   0,
+   1
+  ]
+ ],
+ "paper": "paper_tiles",
+ "ground": "floor_tiles",
+ "items": [
+  {
+   "model": "washer_front",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 0.5,
+   "y": 0.0,
+   "z": -1.25,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "washer_front",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.5,
+   "y": 0.0,
+   "z": -1.25,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "washer_front",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.5,
+   "y": 0.0,
+   "z": -1.25,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "washer_front",
+   "cell": [
+    0,
+    1
+   ],
+   "x": 0.5,
+   "y": 0.0,
+   "z": -1.25,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "clothesline",
+   "cell": [
+    0,
+    1
+   ],
+   "x": 2.625,
+   "y": 0.0,
+   "z": -0.875,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ],
+ "people": [
+  {
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.5
+  }
+ ]
+}

@@ -10,6 +10,8 @@ extends Resource
 @export var card_width := 372.0
 @export var title_room := 118.0
 @export var hint_room := 96.0
+## How far over the foot of the screen the strip with the hint begins.
+@export var hint_up := 60.0
 @export var gutter := 92.0
 ## Seconds between updates of the numbers.
 @export var refresh := 0.25
@@ -42,11 +44,8 @@ extends Resource
 @export var shadow := Color(0, 0, 0, 0.28)
 @export var shadow_offset := Vector2(8, 13)
 @export var stairs_wall := Color("e9e1d0")
-@export var stairs_wood := Color("a77a4f")
-@export var stairs_line := Color("4a3220")
-@export var stairs_steps := 14
-## How thick the flight is under its steps, for a floor's height.
-@export var stairs_thick := 0.09
+## The staircase is quieter than the rooms beside it.
+@export_range(0.0, 1.0) var stairs_alpha := 0.85
 @export var number_radius := 15.0
 ## A room closed for want of upkeep has its lights out.
 @export var closed_shade := Color(0.13, 0.11, 0.1, 0.62)
@@ -73,28 +72,29 @@ extends Resource
 
 @export_group("People")
 ## A clothes-peg person: how tall for a floor's height, and how wide for its own.
-@export_range(0.0, 1.0) var peg_height := 0.69
+@export_range(0.0, 1.0) var peg_height := 0.62
 @export var peg_width := 0.29
 @export var peg_step := 0.72
-@export var peg_head := Color("e8c48f")
-## People of level 2 wear a hat.
-@export var peg_hat := Color("3c3430")
-@export var peg_bodies: Array[Color] = [Color("8b5e3c"), Color("5b7f95"), Color("7d9455"),
-		Color("c58b3f")]
+## The people, one a column: level 1, below him with the hat of level 2, and below that as one
+## of the old tenants. The last column is somebody missing.
+@export var peg_sheet: Texture2D
+@export var peg_people := 8
+## How much of a picture's height a person without a hat fills, and where his feet are in it.
+@export var peg_filled := 0.842
+@export var peg_foot := 0.966
 
 ## The tenants who stay: how long they wave, how often each, how long one waits for the one
 ## before (a share of it all), and the paper and floor of their room.
 @export var wave_seconds := 1.5
 @export var waves := 3.0
 @export var wave_gap := 0.12
-@export var peg_old_hair := Color("f2efe9")
+## How far one leans over when he waves.
+@export var wave_tilt := 0.13
 @export var tenant_label := "Here since 1961"
 @export var tenant_paper := &"paper_flowers_small"
 @export var tenant_paper_tint := Color(0.86, 0.76, 0.58)
 @export var tenant_floor := &"floor_lino"
 @export var tenant_floor_tint := Color(0.72, 0.6, 0.45)
-## The dashes round somebody who is missing.
-@export var peg_dash := 3.5
 
 @export_group("Tracing paper")
 @export var tracing := Color(0.97, 0.96, 0.92, 0.78)
@@ -169,6 +169,7 @@ extends Resource
 @export var pull_size := Vector2(372, 148)
 @export var pull_title := "Pull on %s"
 @export var pull_none := "Choose a block to win over"
+@export var pull_all := "Every block is won"
 @export var pull_joined := "%d of %d joined"
 @export var pull_moving := "Enough, once they have moved in."
 @export var pull_joins := "The next building joins"
@@ -178,6 +179,10 @@ extends Resource
 @export_group("Palette")
 ## On a room that would leave hardly any money, or not enough paperwork, coming in.
 @export var left_over := "It leaves %s."
+## For a room that uses paperwork: how much, and what there is to spare now.
+@export var uses_paper := "Uses %s paper a second. %s"
+@export var paper_spare := "You make %.1f more than you use."
+@export var paper_short := "You already use more than you make."
 @export var paper := Color("eee0c1")
 @export var paper_edge := Color("8d7a58")
 @export var paper_new := Color("fff6da")
@@ -205,11 +210,6 @@ extends Resource
 @export var small_parcel := 76.0
 @export var slide_seconds := 0.45
 @export var slide_gap := 0.12
-
-
-## Clothes `n` of the peg people.
-func peg_body(n: int) -> Color:
-	return peg_bodies[n % peg_bodies.size()]
 
 
 ## The drawing for the bare place `cell`.

@@ -366,6 +366,7 @@ func _test_taking() -> void:
 			_breaches.act(office, loud)
 	_check(_districts.is_key_open(key), "a full bar opens it")
 	exposure = _faith.exposure
+	_check(_is_taken_near(key), "a Rep set down in the street before it means the office")
 	_check(_campaigns.send(key) and _campaigns.send(key), "both Reps go")
 	_check(_campaigns.progress_of(key) == 0.0, "nothing moves until they are there")
 	for r: Citizen in _campaigns._crews[key]:
@@ -625,6 +626,17 @@ func _run(system: Node, seconds: float) -> void:
 	system._timer = 0.0
 	for n in roundi(seconds / STEP):
 		system._physics_process(STEP)
+
+
+## Whether a Rep set down a few metres before the front of office `key` is taken to mean it.
+func _is_taken_near(key: int) -> bool:
+	var office := _districts.buildings[key]
+	var rep := _population.free_reps()[0]
+	var was := rep.body.global_position
+	rep.body.global_position = office.to_global(Vector3(0.0, 0.0, -BuildingBox.size_of(office).z / 2.0 - 6.0))
+	var meant := _population._place_for(rep)
+	rep.body.global_position = was
+	return meant == office
 
 
 ## No walk to wait for: `body` is at `spot`, his errand's door.

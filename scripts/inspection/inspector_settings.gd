@@ -61,6 +61,9 @@ extends Resource
 @export_group("Texts")
 @export var papers_note := "Papers in order: -%d paperwork"
 @export var short_note := "Short of papers: -%d paperwork"
+## The same in the room editor, which hides the city: where he was, and what he took.
+@export var away_note := "An inspector at %s: -%d paperwork"
+@export var away_seconds := 6.0
 @export var gave_up_note := "Inspector gave up"
 @export var form_title := "FORM 27-B · AUDIT NOTICE"
 @export var form_arrives := "At the door in %s"

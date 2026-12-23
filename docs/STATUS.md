@@ -2,9 +2,9 @@
 
 Kept by the Programmer. Read this first when you pick the code up again; update it when a round ships or the queue changes. What shipped is in `CHANGELOG.md`.
 
-**This branch: Trial 0.6.0** (2026-12-23), the new economy, built from `design/trial/trial-brief.md` in the project folder and growing into the whole first district (`design/trial/district-brief.md`, looks in `ui/district/DISTRICT-BRIEF.md`). It waits for Eilam to play it. The Artist's 22 pieces and 16 rooms are provisional: never into `main` or `alpha` before Eilam's yes.
+**This branch: Trial 0.7.0** (2026-12-23), the new economy, built from `design/trial/trial-brief.md` in the project folder and growing into the whole first district (`design/trial/district-brief.md`, looks in `ui/district/DISTRICT-BRIEF.md`). It waits for Eilam to play it. The Artist's 30 pieces and 14 rooms are provisional: never into `main` or `alpha` before Eilam's yes.
 
-Queue of this branch, in order: step 0 and 0b of `design/trial/step-0-playtests.md` are in; the answers to the blind players (`ui/district/d9_blind.png`, `d10_answers.png`) and the UI designer's list for 0.5.0 too; scale D is in (floor 3.2, depth 3.5, people 0.69 of the floor), but the Artist's re-laid rooms, furniture at about 1.3 and the camera's numbers are still to come; the room designer's new screen (`ui/designer/DESIGNER-BRIEF.md`); eight blocks and the end, with the house that asks and what each office holds; City Hall's appeal; two blocks at once, repeating a plan, the envelope. Everything below is about `main` and `alpha`.
+Queue of this branch, in order: step 0 and 0b of `design/trial/step-0-playtests.md` are in; the answers to the blind players (`ui/district/d9_blind.png`, `d10_answers.png`) and the UI designer's list for 0.5.0 too; scale D is in with the Artist's re-laid rooms (floor 3.2, depth 3.5, people 0.62 of the floor, each piece its own scale in its `.place.json`), the photographed staircase and the painted people (`assets/ui/pegs.webp`); the room designer's new screen (`ui/designer/DESIGNER-BRIEF.md`) is in, phones too. Next: the answers to the players of 0.5.0 (`design/trial/after-0.5.0.md`, `ui/district/d16_round2.png`; first, tags that stay open when the button comes up); the house that asks; eight blocks and the end (closed blocks of 5, 5, 6, 6, 6, 8 and 8 buildings), with what each office holds; City Hall's appeal; two blocks at once, repeating a plan, the envelope; the special plot (`design/plot/plot-brief.md`). Everything below is about `main` and `alpha`.
 
 **Now: Pre-Alpha 0.42.5** (2026-12-23): bugs and performance on top of 0.42.0 (one automatic save with Continue on the title screen). `main` and `alpha` hold the same game.
 
@@ -24,7 +24,7 @@ All five interface steps have shipped, 0.32.0 to 0.38.0.
 - **Saving (0.42.0)**: one save, no slots; it saves when quitting and never asks.
 - **Provisional rules (0.37.0), approved for the night by the coordinator:** an inspector who comes up short does not return (`return_seconds` in `data/inspectors.tres`, was 90), a minutes step for a second Desk Room, and a full refund in the Office until the first building is taken (0.39.0, `Rooms.refunds_in_full`).
 - **A Training Room in use can't be taken out** (0.38.0, the Designer's word for now).
-- The dollhouse (0.38.0). Eleven rooms and the plain flat stand furnished with the Programmer's drafts (`data/rooms/drafts/`) until the Artist or Eilam designs them; a design in `data/rooms/designs/` replaces its draft.
+- The dollhouse (0.38.0). On `main` its rooms stand furnished with the Programmer's drafts (`data/rooms/drafts/`); on this branch with the Artist's designs (`data/rooms/designs/`).
 - The hold music and the new effects (0.36.0). The way back is one line, see `data/sounds.tres`. The other songs (swing, bossa, lounge) and the telephone version are in `sound/final/music/` in the project folder.
 - Eilam's furniture in the room designer (0.36.0). The Artist's new Tall Family Flat (`art/furniture-set/room-drafts/`) is left out until Eilam has seen it.
 - The live city behind the title screen: a still picture stands in for it.

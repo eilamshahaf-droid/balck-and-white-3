@@ -6,7 +6,7 @@ extends RefCounted
 ## rules on RoomDesign items, no nodes.
 
 ## How many rings of squares round the wanted spot are tried for a free one.
-const SEARCH_RINGS := 16
+const SEARCH_RINGS := 32
 const EPS := 0.001
 
 
@@ -64,6 +64,14 @@ static func move_to(o: RoomDesign.Item, x: float, z: float, catalog: FurnitureCa
 	o.x = old.x
 	o.z = old.y
 	return false
+
+
+## The squares `o` would take at (`x`, `z`), whether it may or not.
+static func wanted(o: RoomDesign.Item, x: float, z: float, catalog: FurnitureCatalog,
+		kind: RoomKind) -> Rect2:
+	var there := o.copy()
+	_snap_to(there, x, z, catalog, kind)
+	return area(there, catalog)
 
 
 ## Floor piece `o` on the free spot nearest where it is; false (and unmoved) when there

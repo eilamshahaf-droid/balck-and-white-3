@@ -2,10 +2,12 @@ class_name RoomDesigner
 extends CanvasLayer
 ## The room designer (scenes/room_designer.tscn), for the Artist and Eilam: furnish each
 ## room kind, in 3D on a floor grid, and save one small file per room (format 1, see
-## RoomDesign). The furniture is a mail-order catalogue on the left (FurniturePage), the
-## room stands on the cutting mat, and the picked piece has an index card (PieceCard).
-## Every change is kept at once (in the browser too); "Download room" hands out the file.
-## Opened from the title screen; "Back to title" returns.
+## RoomDesign). The drawer on the left has the furniture, the wallpapers and the floors
+## (FurniturePage), the room stands on the cutting mat, and the picked piece has a kraft
+## tag (PieceTag) with a card of sliders (PieceCard). Every change is kept at once (in the
+## browser too); "Room file" hands a file out or takes one in. Where everything goes is a
+## DesignerLayout: one for a PC, two for a phone.
+## Opened from the title screen; "Done" returns.
 
 const Sfx := preload("res://scripts/sfx.gd")
 
@@ -15,6 +17,11 @@ const FINISHES_PATH := "res://data/room_finishes.tres"
 const TITLE_SCENE := "res://scenes/title.tscn"
 const THEME: Theme = preload("res://data/ui_theme.tres")
 const DUPLICATE_STEP := 0.4
+const CARD_GAP := 16.0
+const HINT_GAP := 12.0
+
+## What the player has done once, so that its hint is gone.
+static var _learned := {}
 
 var settings: RoomDesignerSettings
 var catalog: FurnitureCatalog
@@ -30,14 +37,15 @@ var _undo: Array[RoomDesign] = []
 var _preview := DesignerPreview.new()
 var _mat := CuttingMat.new()
 var _page := FurniturePage.new()
+var _layout: DesignerLayout
+var _tag := PieceTag.new()
 var _card := PieceCard.new()
-var _side := VBoxContainer.new()
-var _head := VBoxContainer.new()
+var _bar := DesignerBar.new()
 var _kind_menu := OptionButton.new()
-var _status := Label.new()
-var _foot := Label.new()
-var _clear_button: Button
+var _hint := Label.new()
+var _hint_turn := Label.new()
 var _file_dialog: FileDialog
+var _own_screen: Vector2i   # what the window was drawn for before
 
 
 func _ready() -> void:
@@ -49,12 +57,13 @@ func _ready() -> void:
 	store = DesignStore.new(settings)
 	store.file_loaded.connect(_on_file_loaded)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_own_screen = get_window().content_scale_size
 	_build()
-	_preview.edit_started.connect(_snapshot)
-	_preview.edited.connect(_on_edited)
-	_preview.picked.connect(_pick)
-	_preview.placed.connect(_pick)
 	_choose_kind(0)
+
+
+func _exit_tree() -> void:
+	get_window().content_scale_size = _own_screen
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -81,6 +90,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _choose_kind(i: int) -> void:
 	kind = kinds[i]
 	_kind_menu.select(i)
+	_kind_menu.reset_size()
 	_load_design()
 
 
@@ -89,7 +99,6 @@ func _load_design() -> void:
 	FurnitureSpots.bring_in(design, kind, catalog)
 	selected = null
 	_undo.clear()
-	_ask_to_clear(false)
 	_sync(true)
 
 
@@ -104,7 +113,9 @@ func _sync(rebuild: bool) -> void:
 		_preview.rebuild()
 	else:
 		_preview.refresh_selection()
-	_card.show_piece(selected)
+	_bar.can_undo(not _undo.is_empty())
+	_show_tag()
+	_show_hint()
 
 
 func _snapshot() -> void:
@@ -118,13 +129,28 @@ func _on_edited() -> void:
 	_sync(true)
 
 
+func _on_moved() -> void:
+	_learned[settings.hint_move] = true
+	_on_edited()
+
+
 func _pick(item: RoomDesign.Item) -> void:
+	if item != selected:
+		_card.hide()
 	selected = item
 	_sync(false)
 
 
+func _on_placed(item: RoomDesign.Item) -> void:
+	_learned[settings.hint_take] = true
+	_arm(&"")
+	_pick(item)
+
+
 func _arm(model: StringName) -> void:
 	armed = model
+	if armed != &"":
+		selected = null
 	_page.show_armed(armed)
 	_sync(false)
 
@@ -211,19 +237,6 @@ func _set_depth(z: float) -> void:
 		selected.y = catalog.rest_height(selected, design.items)
 
 
-## The first click on Clear room only asks.
-func _on_clear() -> void:
-	if _clear_button.text == settings.clear_words and not design.items.is_empty():
-		_ask_to_clear(true)
-		return
-	_ask_to_clear(false)
-	_clear()
-
-
-func _ask_to_clear(on: bool) -> void:
-	_clear_button.text = settings.clear_ask if on else settings.clear_words
-
-
 func _clear() -> void:
 	if design.items.is_empty():
 		return
@@ -239,6 +252,7 @@ func _on_swatch_pointed(finish: RoomFinish, is_paper: bool) -> void:
 
 
 func _on_swatch_chosen(finish: RoomFinish, is_paper: bool) -> void:
+	_learned[settings.hint_try] = true
 	_snapshot()
 	design = _in(finish, is_paper)
 	selected = null
@@ -255,14 +269,26 @@ func _in(finish: RoomFinish, is_paper: bool) -> RoomDesign:
 	return look
 
 
+func _on_file_asked(what: DesignerBar.File) -> void:
+	match what:
+		DesignerBar.File.DOWNLOAD:
+			_download()
+		DesignerBar.File.DOWNLOAD_ALL:
+			_download_all()
+		DesignerBar.File.LOAD:
+			_open_file()
+		DesignerBar.File.CLEAR:
+			_clear()
+
+
 func _download() -> void:
 	var path := store.hand_out(DesignStore.file_name(kind.id), design.to_dict(kind, settings))
-	_status.text = "Saved to %s" % path if path != "" else "Downloaded"
+	_bar.say("Saved to %s" % path if path != "" else "Downloaded")
 
 
 func _download_all() -> void:
 	var path := store.hand_out("rooms_all.json", {"format": settings.format, "rooms": store.all_rooms()})
-	_status.text = "Saved to %s" % path if path != "" else "Downloaded"
+	_bar.say("Saved to %s" % path if path != "" else "Downloaded")
 
 
 func _open_file() -> void:
@@ -281,9 +307,9 @@ func _open_file() -> void:
 
 func _on_file_loaded(designs: Array[RoomDesign]) -> void:
 	if designs.is_empty():
-		_status.text = "Could not read that file"
+		_bar.say("Could not read that file")
 		return
-	_status.text = "Loaded %d room(s)" % designs.size()
+	_bar.say("Loaded %d room(s)" % designs.size())
 	var first := designs[0]
 	for i in kinds.size():
 		if kinds[i].id == first.room:
@@ -319,103 +345,182 @@ func _on_size_set(size: float) -> void:
 	_preview.refresh_selection()
 
 
+# --- The tag and the hints ---
+
+func _show_tag() -> void:
+	_tag.visible = selected != null and not _preview.is_moving()
+	if selected == null:
+		_card.hide()
+		return
+	_tag.can_turn(_type() != FurnitureCatalog.Place.Type.WALL)
+	if _card.visible:
+		_card.show_piece(selected)
+		if _layout.touch:
+			_tag.hide()   # a small screen has room for one of them
+	_hang_tag()
+
+
+func _hang_tag() -> void:
+	if selected == null:
+		return
+	var piece := _preview.marked()
+	var room := Rect2(_preview.place.position.x, _layout.bar_margin.y + _layout.bar_height + 4.0,
+			_preview.place.size.x, _preview.place.end.y - _layout.bar_margin.y - _layout.bar_height - 4.0)
+	_tag.hang(piece, room)
+	if not _card.visible:
+		return
+	# Beside the piece or under it, covering neither it nor the tag.
+	var taken := piece if _layout.touch else _tag.paper().merge(piece)
+	var at := Vector2(taken.end.x + CARD_GAP, taken.position.y)
+	if at.x + _card.size.x > room.end.x:
+		at.x = taken.position.x - CARD_GAP - _card.size.x
+	if at.x < room.position.x:
+		at = Vector2(taken.get_center().x - _card.size.x / 2.0, taken.end.y + CARD_GAP)
+	_card.position = at.clamp(room.position, (room.end - _card.size).max(room.position))
+
+
+func _on_sized() -> void:
+	_card.visible = not _card.visible
+	_show_tag()
+
+
+## What can be done now, until it was done once.
+func _show_hint() -> void:
+	var words := settings.hint_try
+	if _page.drawer == FurniturePage.Drawer.FURNITURE or _page.drawer == FurniturePage.Drawer.DECOR:
+		words = settings.hint_move if selected else settings.hint_take
+	_hint.text = "" if _learned.has(words) else words
+	_hint_turn.text = "" if _learned.has(settings.hint_turn) else settings.hint_turn
+	for hint: Label in [_hint, _hint_turn]:
+		hint.reset_size()
+	var foot := _preview.place.end.y + HINT_GAP
+	_hint.position = Vector2(_preview.place.position.x, foot)
+	_hint_turn.position = Vector2(_preview.place.end.x - _hint_turn.size.x, foot)
+
+
+func _on_turned() -> void:
+	_learned[settings.hint_turn] = true
+	_show_hint()
+
+
+## With Walls or Decor open the room is seen from the front, else its floor has to show.
+func _on_drawer_opened(drawer: FurniturePage.Drawer) -> void:
+	_arm(&"")
+	_pick(null)
+	if drawer != FurniturePage.Drawer.NONE:
+		var flat := drawer == FurniturePage.Drawer.WALLS or drawer == FurniturePage.Drawer.DECOR
+		_preview.tip(settings.view_pitch_wall if flat else settings.view_pitch_floor)
+	_preview.shows_grid = drawer == FurniturePage.Drawer.FURNITURE or drawer == FurniturePage.Drawer.DECOR
+	_lay_out()
+
+
 # --- Building the screen ---
 
 func _build() -> void:
 	_mat.theme = THEME
 	_mat.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_mat.resized.connect(_lay_out)
 	add_child(_mat)
 	_preview.settings = settings
 	_preview.catalog = catalog
 	_preview.finishes = _finishes
+	_preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_preview.edit_started.connect(_snapshot)
+	_preview.edited.connect(_on_moved)
+	_preview.picked.connect(_pick)
+	_preview.placed.connect(_on_placed)
+	_preview.put_down.connect(_arm.bind(&""))
+	_preview.turned.connect(_on_turned)
+	_preview.marks_moved.connect(_hang_tag)
 	_mat.add_child(_preview)
+	for hint: Label in [_hint, _hint_turn]:
+		hint.theme_type_variation = &"MatHint"
+		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_mat.add_child(hint)
+	_hint_turn.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_tag.settings = settings
+	_tag.turned.connect(_turn)
+	_tag.duplicated.connect(_duplicate)
+	_tag.removed.connect(_delete)
+	_tag.sized.connect(_on_sized)
+	_mat.add_child(_tag)
+	_build_card()
 	_page.settings = settings
 	_page.catalog = catalog
 	_page.finishes = _finishes
 	_page.taken.connect(_arm)
 	_page.swatch_pointed.connect(_on_swatch_pointed)
 	_page.swatch_chosen.connect(_on_swatch_chosen)
+	_page.opened.connect(_on_drawer_opened)
 	_mat.add_child(_page)
-	_build_head()
-	_build_side()
-	_foot.text = settings.foot_line
-	_foot.theme_type_variation = &"MatLine"
-	_foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_mat.add_child(_foot)
-	_lay_out()
-
-
-func _build_head() -> void:
-	var line := Label.new()
-	line.text = settings.head_line
-	line.theme_type_variation = &"MatHeader"
-	_head.add_child(line)
 	for k in kinds:
 		_kind_menu.add_item(k.title)
-	_kind_menu.theme_type_variation = &"MatMenu"
 	_kind_menu.fit_to_longest_item = false
-	_kind_menu.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_kind_menu.focus_mode = Control.FOCUS_NONE
 	_kind_menu.item_selected.connect(_choose_kind)
-	_head.add_child(_kind_menu)
-	_mat.add_child(_head)
+	_mat.add_child(_kind_menu)
+	_bar.settings = settings
+	_bar.undone.connect(_undo_last)
+	_bar.file_asked.connect(_on_file_asked)
+	_bar.done.connect(func() -> void: get_tree().change_scene_to_file(TITLE_SCENE))
+	_mat.add_child(_bar)
+	_mat.resized.connect(_lay_out)
+	get_window().size_changed.connect(_fit_screen)
+	_fit_screen()
 
 
-func _build_side() -> void:
-	_side.add_theme_constant_override(&"separation", 10)
-	_side.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_mat.add_child(_side)
-	_button("Download room", _download, &"TapeButtonMain")
-	_button("Download all", _download_all)
-	_button("Load file", _open_file)
-	_button("Undo", _undo_last)
-	_button("Back to title", func() -> void: get_tree().change_scene_to_file(TITLE_SCENE))
-	_status.theme_type_variation = &"MatLine"
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_side.add_child(_status)
+func _build_card() -> void:
 	_card.settings = settings
 	_card.catalog = catalog
-	_side.add_child(_card)
+	_card.hide()
 	_card.grabbed.connect(_snapshot)
 	_card.let_go.connect(_on_edited)
 	_card.depth_set.connect(_on_depth_set)
 	_card.slot_chosen.connect(_on_slot_chosen)
 	_card.height_set.connect(_on_height_set)
 	_card.size_set.connect(_on_size_set)
-	_card.turned.connect(_turn)
-	_card.duplicated.connect(_duplicate)
-	_card.removed.connect(_delete)
 	_card.rested.connect(_rest)
-	# Apart from the others, at the foot of the column.
-	var gap := Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_side.add_child(gap)
-	_clear_button = _button("", _on_clear)
-	_clear_button.mouse_exited.connect(_ask_to_clear.bind(false))
+	_mat.add_child(_card)
 
 
-func _button(text: String, action: Callable, look := &"TapeButton") -> Button:
-	var button := Button.new()
-	button.text = text
-	button.theme_type_variation = look
-	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(action)
-	_side.add_child(button)
-	return button
+## The layout for this window: a small one is a phone, and is drawn in its own points.
+func _fit_screen() -> void:
+	var points := Vector2(get_window().size) / maxf(DisplayServer.screen_get_scale(), 1.0)
+	var look := settings.on_desk
+	if minf(points.x, points.y) < settings.phone_under:
+		look = settings.on_phone_lying if points.x > points.y else settings.on_phone_standing
+	if look == _layout:
+		return
+	_layout = look
+	get_window().content_scale_size = look.screen
+	_preview.touch = look.touch
+	_kind_menu.theme_type_variation = look.title_look
+	_tag.build(look)
+	_bar.build(look)
+	_page.build(look)
+	for hint: Label in [_hint, _hint_turn]:
+		hint.visible = not look.touch
+	if kind:
+		_sync(false)
+	_lay_out()
 
 
 func _lay_out() -> void:
+	var l := _layout
 	var screen := _mat.size
-	var page := settings.page_place
-	_page.position = page.position
-	_page.size = Vector2(page.size.x, screen.y - page.position.y - page.size.y)
-	var left := page.end.x + settings.side_gap
-	var side := screen.x - settings.side_margin - settings.side_width
-	_side.position = Vector2(side, settings.side_top)
-	_side.size = Vector2(settings.side_width, screen.y - settings.side_top - page.size.y)
-	_head.position = Vector2(left, page.position.y - 6.0)
-	_preview.position = Vector2(left, settings.room_top)
-	_preview.size = Vector2(side - settings.side_gap - left, screen.y - settings.room_top - settings.room_bottom)
-	_foot.position = Vector2(left, screen.y - settings.room_bottom + 10.0)
-	_foot.size = Vector2(side - settings.side_gap - left, 0.0)
+	var is_open := _page.drawer != FurniturePage.Drawer.NONE
+	var room := Rect2(Vector2.ZERO, screen)
+	if l.at_foot:
+		var high := l.drawer_size if is_open else l.tab.y
+		_page.position = Vector2(0.0, screen.y - high)
+		_page.size = Vector2(screen.x, high)
+		room.size.y -= high
+	else:
+		_page.position = Vector2.ONE * l.drawer_margin
+		_page.size = Vector2(l.drawer_size if is_open else l.tab.x, screen.y - 2.0 * l.drawer_margin)
+		room = room.grow_side(SIDE_LEFT, -_page.get_rect().end.x)
+	_kind_menu.position = room.position + l.title_at
+	_bar.reset_size()
+	_bar.position = Vector2(screen.x - l.bar_margin.x - _bar.size.x, l.bar_margin.y)
+	_preview.place = room.grow_individual(-l.room_left, -l.room_top, -l.room_right, -l.room_bottom)
+	_show_hint()
+	_hang_tag()

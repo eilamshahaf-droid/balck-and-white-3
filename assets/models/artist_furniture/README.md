@@ -11,7 +11,8 @@ Plants are crossed leaf cards (alpha), not solid shapes.
 `mail_cabinet`, `desk_oak`, `counter_shop`, `bed_metal`, `chair_barber`, `door_practice`, `board_secret`,
 `washer_front`, `shelf_goods_wood`, `shelf_files`, `rack_clothes`, `barrier_guard`, `desk_screens`, `parcel_pile`,
 `mirror_barber`, `typewriter`, `paper_stack`, `mannequin`, `board_lesson`, `shelf_paper`, `clothesline`,
-`can_giant`: the Artist's own
+`can_giant`, `stove_iron`, `shelf_kitchen`, `clock_wall`, `tea_set`, `radio_old`, `suitcases`, `lamp_table`,
+`rug_rag`: the Artist's own
 work for the trial of the new economy. Only on its branch until Eilam has seen them.
 
 ## Eilam's set

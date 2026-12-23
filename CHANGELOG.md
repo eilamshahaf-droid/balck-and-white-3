@@ -3,6 +3,20 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.7.0 (2026-12-23): full rooms, and the room builder's new screen, on a phone too
+- **Every room is furnished again by the Artist** for the new scale, with wallpaper, floor, and people who stand where there is room for them. Eleven new models: an iron bed with brass knobs, a carved desk, a red barber's chair, an iron stove, a kitchen shelf, a wall clock, a tea set, a radio, suitcases, a lamp and a rag rug. Furniture is a little smaller and stands on finer squares, so more goes in.
+- **The people in the houses are painted**, eight of them, with hats for level 2 and white hair for the old tenants, who rock on their feet. The staircase is a photograph like the rooms.
+- **The room has most of the screen now.** The camera fits it to its place from any side, and there is a drawer with four tabs: Furniture, Decor, Walls, Floors. With Furniture or Floors open you look down on the floor, with Walls or Decor from the front.
+- **Wallpapers and floors are cut swatches.** The hand on one tries it in the whole room, a click keeps it, and a blue tick says which one the room has.
+- **A picked piece keeps its colours**, with a yellow line round it, and a kraft tag over it: turn, one more, take out, size. With a piece from the drawer in the hand, the squares it would take light up; where it can't stand there is a red outline.
+- **Everything is saved at once** and the screen says so. Files are under "Room file".
+- **On a phone** the same screen is laid out for fingers, lying and standing: two fingers zoom, a double tap goes close to one storey, a tap on the open tab closes the drawer.
+- **In the city:** two fingers zoom there too, and a slow press on a sign counts as a click. In the building a finger's tap places a room where it lands, and the ladders and buckets of the places with no room are pale.
+- A room that uses paperwork says how much, and how much you have to spare.
+- **What the first players stumbled on:** a double click just beside one of your houses, on somebody walking before it, or a slow one, opens the house. A Rep or the Fixer set down in the street before an office, or by the house next to it, goes to the office. The arrows in the planner stay where they are, whatever the street is called. In the planner a pink slip says when an inspector took your paper. No sign asks for a Rep over a block that is free already, and nothing asks you to choose a block when all are won.
+- Fixed: two script errors, when a Rep on his way home was gone and when the planner opened with no new rooms.
+- Try it: Room Designer on the title screen.
+
 ## Trial 0.6.0 (2026-12-23): lower rooms, taller people, and a dial that counts inspectors
 - **The rooms have the scale Eilam chose**: lower and shallower, with taller people. The name of a room is no longer on its wall but on the edge of the floor under it, with what it gives; under the hand the edge turns yellow and says more. Today's furniture is moved to fit; the Artist is laying the rooms out again, fuller.
 - **The dial counts inspectors.** No percent any more: an eye, and hats with a 2 and a 3 where that many come at a time. A scrap of tape says when the next one sets out, and the tag under the hand says how to lower it.

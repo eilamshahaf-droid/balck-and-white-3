@@ -33,7 +33,9 @@ var _scenes := {}     # model -> PackedScene
 var _icons := {}      # model -> Texture2D
 var _info := {}       # model -> Info
 var _places := {}     # model -> Place
-var _groups := {}     # group name -> RegEx
+var _sets := {}       # sort of room -> RegEx
+var _handmade := RegEx.new()
+var _decor := RegEx.new()
 var _surface := RegEx.new()
 var _surface_not := RegEx.new()
 var _small := RegEx.new()
@@ -43,10 +45,12 @@ var _wall_heights: Array[float] = []
 
 func _init(s: RoomDesignerSettings) -> void:
 	settings = s
-	for g: String in s.groups:
+	for which: String in s.sets:
 		var re := RegEx.new()
-		re.compile(s.groups[g])
-		_groups[g] = re
+		re.compile(s.sets[which])
+		_sets[which] = re
+	_handmade.compile(s.handmade)
+	_decor.compile(s.decor)
 	_surface.compile(s.surface)
 	_surface_not.compile(s.surface_not)
 	_small.compile(s.small)
@@ -66,24 +70,21 @@ func name_of(model: StringName) -> String:
 	return words.left(1).to_upper() + words.substr(1)
 
 
-func group_names() -> Array[String]:
-	var out: Array[String] = []
-	for g: String in _groups:
-		out.append(g)
-	return out
-
-
-## The models in `group` whose name holds `search`; those of `first_group`, which the
-## rooms are furnished with, before the rest.
-func models_in(group: String, search: String) -> Array[StringName]:
-	var re: RegEx = _groups.get(group, _groups.get("all"))
-	var ahead: RegEx = _groups[settings.first_group]
+## The models for a room of sort `which` (a key of the settings' `sets`) whose name holds
+## `search`; the handmade ones, which the rooms are furnished with, before the rest.
+func models_in(which: String, search: String) -> Array[StringName]:
+	var re: RegEx = _sets[which]
 	var out: Array[StringName] = []
 	var rest: Array[StringName] = []
 	for m in settings.artist_models + settings.models:
 		if re.search(m) and (search == "" or name_of(m).to_lower().contains(search.to_lower())):
-			(out if ahead.search(m) else rest).append(m)
+			(out if _handmade.search(m) else rest).append(m)
 	return out + rest
+
+
+## Whether `model` is only there to look nice.
+func is_decor(model: StringName) -> bool:
+	return _decor.search(model) != null
 
 
 func scene(model: StringName) -> PackedScene:

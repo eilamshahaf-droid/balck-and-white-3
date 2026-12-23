@@ -21,33 +21,30 @@ func _init(s: RoomDesignerSettings) -> void:
 		_all = parsed
 
 
-## The design of `kind`: as last kept, else as shipped, else the simple draft that ships
-## for it, else empty.
+## The design of `kind`: as last kept, else as shipped, else empty.
 func design_of(kind: RoomKind) -> RoomDesign:
 	var key := RoomDesign.key_of(kind.id)
 	var d: Variant = _all.get(key)
 	if d == null:
-		d = _read_json(settings.shipped_folder + file_name(kind.id))
-	if d == null:
-		d = _draft(kind)
+		d = _shipped(kind)
 	var design: RoomDesign = RoomDesign.from_dict(d, settings) if d is Dictionary else null
 	return design if design else RoomDesign.new(kind.id)
 
 
-## What the game shows in `kind`: its design, and in one left empty the draft's furniture.
+## What the game shows in `kind`: its design, and in one left empty the shipped furniture.
 func furnished(kind: RoomKind) -> RoomDesign:
 	var design := design_of(kind)
 	if design.items.is_empty():
-		var d: Variant = _draft(kind)
+		var d: Variant = _shipped(kind)
 		if d is Dictionary:
-			var draft := RoomDesign.from_dict(d, settings)
-			design.items = draft.items
-			design.people = draft.people
+			var shipped := RoomDesign.from_dict(d, settings)
+			design.items = shipped.items
+			design.people = shipped.people
 	return design
 
 
-func _draft(kind: RoomKind) -> Variant:
-	return _read_json(settings.draft_folder + file_name(kind.id))
+func _shipped(kind: RoomKind) -> Variant:
+	return _read_json(settings.shipped_folder + file_name(kind.id))
 
 
 func keep(design: RoomDesign, kind: RoomKind) -> void:

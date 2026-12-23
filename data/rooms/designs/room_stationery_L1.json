@@ -1,0 +1,203 @@
+{
+ "format": 1,
+ "room": "stationery",
+ "title": "Stationery Shop",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 3.5,
+ "cells": [
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   2,
+   0
+  ]
+ ],
+ "paper": "paper_stripe_thin",
+ "ground": "floor_checker",
+ "items": [
+  {
+   "model": "shelf_paper",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.0,
+   "y": 0.0,
+   "z": -1.375,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "shelf_paper",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.0,
+   "y": 0.0,
+   "z": -1.375,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "shelf_paper",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 1.25,
+   "y": 0.0,
+   "z": -1.375,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "counter_shop",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 1.375,
+   "y": 0.0,
+   "z": 0.0,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "desk_oak",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 3.625,
+   "y": 0.0,
+   "z": -0.75,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "typewriter",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 3.22,
+   "y": 0.979,
+   "z": -0.75,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "typewriter",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 0.02,
+   "y": 0.979,
+   "z": -0.75,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "clock_wall",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 3.62,
+   "y": 1.95,
+   "z": -1.65,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "dresser_carved",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 1.25,
+   "y": 0.0,
+   "z": -1.375,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "radio_old",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 1.0,
+   "y": 1.407,
+   "z": -1.35,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "shelf_paper",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 3.0,
+   "y": 0.0,
+   "z": -1.375,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ],
+ "people": [
+  {
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.05
+  },
+  {
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.95
+  },
+  {
+   "cell": [
+    1,
+    0
+   ],
+   "x": 2.85
+  },
+  {
+   "cell": [
+    2,
+    0
+   ],
+   "x": 0.85
+  },
+  {
+   "cell": [
+    2,
+    0
+   ],
+   "x": 2.0
+  },
+  {
+   "cell": [
+    2,
+    0
+   ],
+   "x": 3.6
+  }
+ ]
+}

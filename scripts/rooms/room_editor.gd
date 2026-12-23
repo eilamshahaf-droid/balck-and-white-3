@@ -10,6 +10,7 @@ const Sfx := preload("res://scripts/sfx.gd")
 const THEME: Theme = preload("res://data/ui_theme.tres")
 const S: DollhouseSettings = preload("res://data/dollhouse.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
+const I: InspectorSettings = preload("res://data/inspectors.tres")
 const HINT := "LEFT CLICK place   ·   RIGHT CLICK put it down   ·   ESC back"
 const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK stop   ·   ESC back"
 const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 24), Vector2(6, 18), Vector2(11, 28),
@@ -29,6 +30,7 @@ const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 24), Vector2(6, 18), 
 var _board := CuttingMat.new()
 var _title := Label.new()
 var _hint := Label.new()
+var _notice := Label.new()   # what an inspector took meanwhile, in place of the hint
 var _view := DollhouseView.new()
 var _pictures := RoomPictures.new(S)
 var _palette := RoomPalette.new()
@@ -44,6 +46,7 @@ var _wagging := 0.0                # runs down while the glove says no
 var _arrows: Array[Button] = []    # to the house of yours before and after this one
 var _shown: Array[RoomKind] = []   # the kinds on offer for this building, in palette order
 var _timer := 0.0
+var _notice_tween: Tween
 var _placed := 0   # rooms ever placed: after a few the hint has done its work
 
 
@@ -70,6 +73,8 @@ func _ready() -> void:
 		if visible:
 			_offer())
 	economy.changed.connect(_view.queue_redraw)
+	inspectors.papers_shown.connect(_on_papers_taken)
+	inspectors.short_taken.connect(_on_papers_taken)
 	_lay_out()
 
 
@@ -100,7 +105,7 @@ func _input(event: InputEvent) -> void:
 
 func open(building: Node3D) -> void:
 	_index = districts.index_of(building)
-	_title.text = "%s  ·  THE FRONT IS OFF" % _name_of(_index).to_upper()
+	_title.text = _title_of(_index)
 	_view.index = _index
 	_place_arrows()
 	_photos.clear()
@@ -119,11 +124,14 @@ func _open_next(step: int) -> void:
 	open(all[posmod(all.find(districts.buildings[_index]) + step, all.size())])
 
 
-## On both sides of the address, while there is another house to go to.
+## On both sides of the address, while there is another house to go to. They stand clear of the
+## longest one, so they stay under the hand from house to house.
 func _place_arrows() -> void:
 	var font := _title.get_theme_font(&"font")
-	var wide := font.get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-			_title.get_theme_font_size(&"font_size")).x
+	var wide := 0.0
+	for house in districts.converted_buildings():
+		wide = maxf(wide, font.get_string_size(_title_of(districts.index_of(house)), HORIZONTAL_ALIGNMENT_LEFT,
+				-1.0, _title.get_theme_font_size(&"font_size")).x)
 	for k in _arrows.size():
 		var arrow := _arrows[k]
 		arrow.visible = _index >= 0 and districts.converted_buildings().size() > 1
@@ -167,6 +175,10 @@ func _show(on: bool) -> void:
 	set_process(on)
 	economy.in_city = not on
 	get_viewport().disable_3d = on
+
+
+func _title_of(index: int) -> String:
+	return "%s  ·  THE FRONT IS OFF" % _name_of(index).to_upper()
 
 
 func _name_of(index: int) -> String:
@@ -231,9 +243,33 @@ func _on_take_out(on: bool) -> void:
 
 func _set_hint(text: String) -> void:
 	_hint.text = text
-	_hint.visible = text != ""
-	_hint.reset_size()
-	_hint.position.x = _view.position.x + (_view.size.x - _hint.size.x) / 2.0
+	_hint.visible = text != "" and not _notice.visible
+	_center(_hint)
+
+
+## Under the house, in its middle.
+func _center(label: Label) -> void:
+	label.reset_size()
+	label.position = Vector2(_view.position.x + (_view.size.x - label.size.x) / 2.0,
+			_board.size.y - S.hint_up)
+
+
+func _on_papers_taken(building: Node3D, taken: float) -> void:
+	if not visible:
+		return
+	_notice.text = I.away_note % [_name_of(districts.index_of(building)), roundi(taken)]
+	_notice.visible = true
+	_notice.modulate.a = 1.0
+	_set_hint(_hint.text)
+	_center(_notice)
+	if _notice_tween:
+		_notice_tween.kill()
+	_notice_tween = create_tween()
+	_notice_tween.tween_interval(I.away_seconds)
+	_notice_tween.tween_property(_notice, "modulate:a", 0.0, S.shake_seconds)
+	_notice_tween.tween_callback(func() -> void:
+		_notice.visible = false
+		_set_hint(_hint.text))
 
 
 func _on_rooms_changed(index: int) -> void:
@@ -249,6 +285,7 @@ func _on_gui_input(event: InputEvent) -> void:
 			_timer = 0.0
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
+			_view.point_to(event.position - _view.position)   # a finger comes down with no way there
 			_click(_view.cell_at(event.position - _view.position))
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			_hold(null)
@@ -324,6 +361,10 @@ func _build_house() -> void:
 	_hint.text = HINT
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_board.add_child(_hint)
+	_notice.theme_type_variation = &"PinkNote"
+	_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notice.visible = false
+	_board.add_child(_notice)
 
 
 func _build_side() -> void:
@@ -377,7 +418,6 @@ func _lay_out() -> void:
 	_place_arrows()
 	_side.position = Vector2(screen.x - right, S.title_room - 14.0)
 	_side.size = Vector2(S.card_width, 0.0)
-	_hint.position.y = screen.y - 60.0
 	_back.reset_size()
 	_back.position = screen - Vector2.ONE * S.margin - _back.size
 	var foot := _side.position.y + _side.get_combined_minimum_size().y + S.margin

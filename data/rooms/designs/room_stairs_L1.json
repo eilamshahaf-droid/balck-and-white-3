@@ -1,0 +1,43 @@
+{
+ "format": 1,
+ "room": "stairs",
+ "title": "Stairs",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 3.5,
+ "cells": [
+  [
+   0,
+   0
+  ]
+ ],
+ "paper": "paper_plain",
+ "ground": "floor_boards",
+ "items": [
+  {
+   "model": "stairs_flight",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.07,
+   "y": 0.0,
+   "z": 0.9,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "suitcases",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.05,
+   "y": 0.0,
+   "z": -1.2,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "format": 1,
+ "room": "mail",
+ "title": "Mail Room",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 3.5,
+ "cells": [
+  [
+   0,
+   0
+  ]
+ ],
+ "paper": "paper_plain",
+ "ground": "floor_boards",
+ "items": [
+  {
+   "model": "mail_cabinet",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.0,
+   "y": 0.0,
+   "z": -1.375,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "parcel_pile",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.875,
+   "y": 0.0,
+   "z": -1.125,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "clock_wall",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.75,
+   "y": 1.95,
+   "z": -1.65,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "parcel_pile",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.125,
+   "y": 0.0,
+   "z": 0.125,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ]
+}

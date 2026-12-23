@@ -1,0 +1,171 @@
+{
+ "format": 1,
+ "room": "normal_apartment",
+ "title": "Normal Apartment",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 3.5,
+ "cells": [
+  [
+   0,
+   0
+  ],
+  [
+   0,
+   1
+  ]
+ ],
+ "paper": "paper_flowers_small",
+ "ground": "floor_herringbone",
+ "items": [
+  {
+   "model": "fridge",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 0.5,
+   "y": 0.0,
+   "z": -1.25,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "rug_rag",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.15,
+   "y": 0.0,
+   "z": -0.05,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "table_marble",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.25,
+   "y": 0.0,
+   "z": -0.25,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "tea_set",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.15,
+   "y": 0.961,
+   "z": -0.3,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "chair_oak",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.41,
+   "y": 0.0,
+   "z": -0.25,
+   "rot": 3,
+   "scale": 1.0
+  },
+  {
+   "model": "chair_oak",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.89,
+   "y": 0.0,
+   "z": -0.25,
+   "rot": 1,
+   "scale": 1.0
+  },
+  {
+   "model": "shelf_kitchen",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.15,
+   "y": 1.7,
+   "z": -1.609,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "bed_boucle",
+   "cell": [
+    0,
+    1
+   ],
+   "x": 1.375,
+   "y": 0.0,
+   "z": -0.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "nightstand",
+   "cell": [
+    0,
+    1
+   ],
+   "x": 2.875,
+   "y": 0.0,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "lamp_table",
+   "cell": [
+    0,
+    1
+   ],
+   "x": 2.9,
+   "y": 0.745,
+   "z": -1.47,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "plant_thimble",
+   "cell": [
+    0,
+    1
+   ],
+   "x": 3.625,
+   "y": 0.0,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ],
+ "people": [
+  {
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.55
+  },
+  {
+   "cell": [
+    0,
+    1
+   ],
+   "x": 3.1
+  }
+ ]
+}

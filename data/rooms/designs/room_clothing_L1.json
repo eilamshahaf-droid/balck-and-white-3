@@ -1,0 +1,198 @@
+{
+ "format": 1,
+ "room": "clothing",
+ "title": "Clothing Shop",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 3.5,
+ "cells": [
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   1,
+   1
+  ]
+ ],
+ "paper": "paper_stripe_wide",
+ "ground": "floor_herringbone",
+ "items": [
+  {
+   "model": "rack_clothes",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.0,
+   "y": 0.0,
+   "z": -1.375,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "mannequin",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.625,
+   "y": 0.0,
+   "z": -1.0,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "mannequin",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.375,
+   "y": 0.0,
+   "z": -1.0,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "shelf_goods_wood",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 1.375,
+   "y": 0.0,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "counter_shop",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 1.375,
+   "y": 0.0,
+   "z": 0.0,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "dresser_carved",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 3.0,
+   "y": 0.0,
+   "z": -1.375,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "suitcases",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 3.1,
+   "y": 1.407,
+   "z": -1.35,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "rack_clothes",
+   "cell": [
+    1,
+    1
+   ],
+   "x": 1.0,
+   "y": 0.0,
+   "z": -1.375,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "mannequin",
+   "cell": [
+    1,
+    1
+   ],
+   "x": 2.625,
+   "y": 0.0,
+   "z": -1.0,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "armchair_red",
+   "cell": [
+    1,
+    1
+   ],
+   "x": 3.375,
+   "y": 0.0,
+   "z": -0.875,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ],
+ "people": [
+  {
+   "cell": [
+    0,
+    0
+   ],
+   "x": 0.45
+  },
+  {
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.0
+  },
+  {
+   "cell": [
+    1,
+    0
+   ],
+   "x": 0.0
+  },
+  {
+   "cell": [
+    1,
+    0
+   ],
+   "x": 2.7
+  },
+  {
+   "cell": [
+    1,
+    0
+   ],
+   "x": 3.6
+  },
+  {
+   "cell": [
+    1,
+    1
+   ],
+   "x": 0.4
+  },
+  {
+   "cell": [
+    1,
+    1
+   ],
+   "x": 1.95
+  }
+ ]
+}

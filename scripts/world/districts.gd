@@ -136,6 +136,11 @@ func settled_count() -> int:
 	return n
 
 
+## No block is left to win.
+func is_all_won() -> bool:
+	return not _state.has(State.CLOSED)
+
+
 func freed_count() -> int:
 	return _state.count(State.FREE)
 

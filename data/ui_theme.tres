@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=44 format=3]
+[gd_resource type="Theme" load_steps=60 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/SpecialElite-Regular.woff2" id="1_body"]
 [ext_resource type="FontFile" path="res://assets/fonts/CourierPrime-Bold.woff2" id="2_num"]
@@ -16,6 +16,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/pink-form.jpg" id="14_pink"]
 [ext_resource type="Texture2D" path="res://assets/ui/tack-small.png" id="15_tack"]
 [ext_resource type="Texture2D" path="res://assets/ui/menu-arrow.png" id="16_arrow"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/drop.svg" id="17_arrow"]
 
 [sub_resource type="StyleBoxTexture" id="tape_strip"]
 texture = ExtResource("5_tape")
@@ -246,6 +247,10 @@ bg_color = Color(0.435, 0.4, 0.353, 1)
 content_margin_top = 2.0
 content_margin_bottom = 2.0
 
+[sub_resource type="StyleBoxEmpty" id="scroll_way"]
+content_margin_left = 3.0
+content_margin_right = 3.0
+
 [sub_resource type="StyleBoxFlat" id="scroll_grab"]
 bg_color = Color(0.435, 0.4, 0.353, 0.8)
 content_margin_left = 4.0
@@ -272,6 +277,144 @@ content_margin_left = 12.0
 content_margin_top = 7.0
 content_margin_right = 14.0
 content_margin_bottom = 9.0
+
+[sub_resource type="StyleBoxFlat" id="drawer_tab"]
+bg_color = Color(0.851, 0.788, 0.651, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.274, 0.196, 0.118, 0.35)
+content_margin_left = 2.0
+content_margin_top = 7.0
+content_margin_right = 2.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="drawer_tab_hot"]
+bg_color = Color(1, 0.894, 0.361, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.274, 0.196, 0.118, 0.35)
+content_margin_left = 2.0
+content_margin_top = 7.0
+content_margin_right = 2.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="drawer_tab_on"]
+bg_color = Color(0.984, 0.965, 0.918, 1)
+content_margin_left = 2.0
+content_margin_top = 7.0
+content_margin_right = 2.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="piece_tag"]
+bg_color = Color(0.792, 0.639, 0.447, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.353, 0.263, 0.149, 1)
+shadow_color = Color(0.08, 0.05, 0.02, 0.35)
+shadow_size = 3
+shadow_offset = Vector2(2, 5)
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxFlat" id="tool_hot"]
+bg_color = Color(1, 0.894, 0.361, 1)
+content_margin_left = 4.0
+content_margin_top = 5.0
+content_margin_right = 4.0
+content_margin_bottom = 1.0
+
+[sub_resource type="StyleBoxEmpty" id="tool_none"]
+content_margin_left = 4.0
+content_margin_top = 5.0
+content_margin_right = 4.0
+content_margin_bottom = 1.0
+
+[sub_resource type="StyleBoxTexture" id="bar"]
+texture = ExtResource("10_btn")
+texture_margin_left = 12.0
+texture_margin_top = 8.0
+texture_margin_right = 14.0
+texture_margin_bottom = 10.0
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="bar_hot"]
+texture = ExtResource("11_btnhot")
+texture_margin_left = 12.0
+texture_margin_top = 8.0
+texture_margin_right = 14.0
+texture_margin_bottom = 10.0
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="bar_off"]
+texture = ExtResource("12_btnoff")
+texture_margin_left = 12.0
+texture_margin_top = 8.0
+texture_margin_right = 14.0
+texture_margin_bottom = 10.0
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="drawer_tab_tall"]
+bg_color = Color(0.851, 0.788, 0.651, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.274, 0.196, 0.118, 0.35)
+content_margin_left = 2.0
+content_margin_top = 26.0
+content_margin_right = 2.0
+content_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxFlat" id="drawer_tab_hot_tall"]
+bg_color = Color(1, 0.894, 0.361, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.274, 0.196, 0.118, 0.35)
+content_margin_left = 2.0
+content_margin_top = 26.0
+content_margin_right = 2.0
+content_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxFlat" id="drawer_tab_on_tall"]
+bg_color = Color(0.984, 0.965, 0.918, 1)
+content_margin_left = 2.0
+content_margin_top = 26.0
+content_margin_right = 2.0
+content_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxFlat" id="page_tab_thin"]
+bg_color = Color(0.984, 0.965, 0.918, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.141, 0.125, 0.11, 1)
+content_margin_left = 2.0
+content_margin_right = 2.0
+
+[sub_resource type="StyleBoxFlat" id="page_tab_thin_on"]
+bg_color = Color(0.141, 0.125, 0.11, 1)
+content_margin_left = 2.0
+content_margin_right = 2.0
 
 [resource]
 default_font = ExtResource("1_body")
@@ -401,6 +544,10 @@ PinkHeader/base_type = &"FormHeader"
 PinkHeader/colors/font_color = Color(0.702, 0.149, 0.118, 1)
 PinkAdvice/base_type = &"Label"
 PinkAdvice/font_sizes/font_size = 18
+PinkNote/base_type = &"Label"
+PinkNote/font_sizes/font_size = 18
+PinkNote/colors/font_color = Color(0.702, 0.149, 0.118, 1)
+PinkNote/styles/normal = SubResource("pink_form")
 MatTitle/base_type = &"Heading"
 MatTitle/font_sizes/font_size = 28
 MatTitle/colors/font_color = Color(0.965, 0.941, 0.886, 1)
@@ -456,7 +603,9 @@ MatLine/font_sizes/font_size = 17
 MatLine/colors/font_color = Color(0.965, 0.941, 0.886, 1)
 MatMenu/base_type = &"OptionButton"
 MatMenu/fonts/font = ExtResource("4_head")
-MatMenu/font_sizes/font_size = 34
+MatMenu/font_sizes/font_size = 36
+MatMenu/constants/outline_size = 8
+MatMenu/colors/font_outline_color = Color(0.184, 0.42, 0.333, 1)
 MatMenu/icons/arrow = ExtResource("16_arrow")
 MatMenu/constants/h_separation = 14
 MatMenu/colors/font_color = Color(0.965, 0.941, 0.886, 1)
@@ -471,8 +620,73 @@ MatMenu/styles/focus = SubResource("none")
 PopupMenu/colors/font_color = Color(0.169, 0.149, 0.125, 1)
 PopupMenu/colors/font_hover_color = Color(0.169, 0.149, 0.125, 1)
 PopupMenu/font_sizes/font_size = 18
+PopupMenu/constants/v_separation = 10
 PopupMenu/styles/panel = SubResource("menu_paper")
 PopupMenu/styles/hover = SubResource("page_tab_hot")
+DrawerTab/base_type = &"Button"
+DrawerTab/constants/icon_max_width = 34
+DrawerTab/constants/h_separation = 2
+DrawerTab/font_sizes/font_size = 16
+DrawerTab/colors/font_color = Color(0.141, 0.125, 0.11, 1)
+DrawerTab/colors/font_hover_color = Color(0.141, 0.125, 0.11, 1)
+DrawerTab/colors/font_pressed_color = Color(0.141, 0.125, 0.11, 1)
+DrawerTab/colors/font_hover_pressed_color = Color(0.141, 0.125, 0.11, 1)
+DrawerTab/colors/font_focus_color = Color(0.141, 0.125, 0.11, 1)
+DrawerTab/styles/normal = SubResource("drawer_tab")
+DrawerTab/styles/hover = SubResource("drawer_tab_hot")
+DrawerTab/styles/pressed = SubResource("drawer_tab_on")
+DrawerTab/styles/hover_pressed = SubResource("drawer_tab_on")
+DrawerTabSmall/base_type = &"DrawerTab"
+DrawerTabSmall/constants/icon_max_width = 28
+DrawerTabSmall/font_sizes/font_size = 12
+PageTabSmall/base_type = &"PageTab"
+PageTabSmall/font_sizes/font_size = 12
+PageTabSmall/styles/normal = SubResource("page_tab_thin")
+PageTabSmall/styles/hover = SubResource("page_tab_thin")
+PageTabSmall/styles/pressed = SubResource("page_tab_thin_on")
+DrawerTabTall/base_type = &"DrawerTabSmall"
+DrawerTabTall/styles/normal = SubResource("drawer_tab_tall")
+DrawerTabTall/styles/hover = SubResource("drawer_tab_hot_tall")
+DrawerTabTall/styles/pressed = SubResource("drawer_tab_on_tall")
+DrawerTabTall/styles/hover_pressed = SubResource("drawer_tab_on_tall")
+SwatchNameSmall/base_type = &"PageName"
+SwatchNameSmall/font_sizes/font_size = 12
+MatMenuTiny/base_type = &"MatMenuSmall"
+MatMenuTiny/font_sizes/font_size = 18
+PageNameSmall/base_type = &"PageName"
+PageNameSmall/font_sizes/font_size = 13
+SwatchName/base_type = &"PageName"
+SwatchName/font_sizes/font_size = 17
+MatMenuSmall/base_type = &"MatMenu"
+MatMenuSmall/font_sizes/font_size = 22
+MatHint/base_type = &"MatLine"
+MatHint/font_sizes/font_size = 19
+BarButton/base_type = &"TapeButton"
+BarButton/constants/icon_max_width = 24
+BarButton/constants/h_separation = 8
+BarButton/font_sizes/font_size = 19
+BarButton/icons/arrow = ExtResource("17_arrow")
+BarButton/styles/normal = SubResource("bar")
+BarButton/styles/hover = SubResource("bar_hot")
+BarButton/styles/pressed = SubResource("bar_hot")
+BarButton/styles/disabled = SubResource("bar_off")
+BarButtonMain/base_type = &"BarButton"
+BarButtonMain/styles/normal = SubResource("bar_hot")
+PieceTag/base_type = &"PanelContainer"
+PieceTag/styles/panel = SubResource("piece_tag")
+TagTool/base_type = &"Button"
+TagTool/constants/icon_max_width = 28
+TagTool/constants/h_separation = 0
+TagTool/font_sizes/font_size = 16
+TagTool/colors/font_color = Color(0.141, 0.125, 0.11, 1)
+TagTool/colors/font_hover_color = Color(0.141, 0.125, 0.11, 1)
+TagTool/colors/font_pressed_color = Color(0.141, 0.125, 0.11, 1)
+TagTool/colors/font_hover_pressed_color = Color(0.141, 0.125, 0.11, 1)
+TagTool/colors/font_focus_color = Color(0.141, 0.125, 0.11, 1)
+TagTool/styles/normal = SubResource("tool_none")
+TagTool/styles/hover = SubResource("tool_hot")
+TagTool/styles/pressed = SubResource("tool_hot")
+TagTool/styles/focus = SubResource("none")
 PageTab/base_type = &"Button"
 PageTab/font_sizes/font_size = 16
 PageTab/colors/font_color = Color(0.141, 0.125, 0.11, 1)
@@ -507,7 +721,7 @@ PageSlider/styles/grabber_area = SubResource("groove")
 PageSlider/styles/grabber_area_highlight = SubResource("groove")
 PageSlider/icons/grabber = ExtResource("15_tack")
 PageSlider/icons/grabber_highlight = ExtResource("15_tack")
-VScrollBar/styles/scroll = SubResource("none")
+VScrollBar/styles/scroll = SubResource("scroll_way")
 VScrollBar/styles/grabber = SubResource("scroll_grab")
 VScrollBar/styles/grabber_highlight = SubResource("scroll_grab")
 VScrollBar/styles/grabber_pressed = SubResource("scroll_grab")

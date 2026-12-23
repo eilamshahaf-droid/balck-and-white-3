@@ -1,28 +1,32 @@
 class_name DesignerPreview
-extends SubViewportContainer
-## The room designer's view, in 3D: with a model picked, click a floor to put it there (or
-## drag one in from the palette); click an item and drag it across its floor (left and
-## right, back and front). Floor furniture takes whole squares of the grid drawn on the
-## floors and never overlaps (FurnitureSpots); pictures slide along the back wall; small things
-## snap finer. Drag empty space to orbit, the wheel zooms.
+extends Control
+## The room designer's view, in 3D, over the whole mat: with a model in the hand, click a
+## floor to put it there (or drag one in from the drawer); click an item and drag it across
+## its floor (left and right, back and front). Floor furniture takes whole squares of the
+## grid drawn on the floors and never overlaps (FurnitureSpots); pictures slide along the
+## back wall; small things snap finer. Drag the mat to turn the room, the wheel zooms; on a
+## phone two fingers zoom and a double tap goes close to one storey.
 
 signal edit_started
 signal edited
 signal picked(item: RoomDesign.Item)
 signal placed(item: RoomDesign.Item)
+## The piece from the drawer was put back without going in the room.
+signal put_down
+## The room was turned or zoomed.
+signal turned
+## The picked piece, or the way it is looked at, moved on the screen.
+signal marks_moved
 
 const Sfx := preload("res://scripts/sfx.gd")
 
 const ORBIT_SPEED := 0.01
 const ZOOM_STEP := 0.08
-const MIN_DIST := 6.0
-const MAX_DIST := 60.0
+const ZOOM_NEAR := 0.3
+const ZOOM_FAR := 2.5
 const MIN_PITCH := -0.1
 const MAX_PITCH := 1.3
-const FOV := 35.0
-## How much room to leave around the room when the view frames it.
-const FIT_MARGIN := 1.06
-const HIGHLIGHT := Color("ffe45c")
+const ABOVE_FLOOR := 0.02   # what is drawn on a floor, over it
 
 var settings: RoomDesignerSettings
 var catalog: FurnitureCatalog
@@ -31,30 +35,46 @@ var kind: RoomKind
 var design: RoomDesign
 var selected: RoomDesign.Item
 var armed: StringName = &""
+## Where on the screen the room has to fit.
+var place := Rect2():
+	set(v):
+		place = v
+		_look()
+## Whether the floors show their squares.
+var shows_grid := true:
+	set(v):
+		shows_grid = v
+		_lines.visible = v
+## Fingers, not a mouse.
+var touch := false
 
 var _viewport := SubViewport.new()
-var _camera := Camera3D.new()
+var _camera := RoomCamera.new()
 var _room := Node3D.new()
+var _lines := Node3D.new()
 var _nodes := {}   # item -> its Node3D
 var _shell: RoomShell
-var _outline := MeshInstance3D.new()
-var _yaw := 0.42
-var _pitch := 0.32
-var _dist := 22.0
+var _marks := PieceMarks.new()
+var _squares := MeshInstance3D.new()
+var _squares_paint := StandardMaterial3D.new()
 var _framed: RoomKind   # what the view was last set to show
+var _near_row := -1   # the storey looked at from close by; -1 for the whole room
 var _orbiting := false
 var _moving: RoomDesign.Item
 var _move_y := 0.0
 var _grab := Vector2.ZERO
 var _moved := false
+var _refused := Rect2()   # the squares the hand wants and can't have, and on which floor
+var _refused_row := 0
+var _pinch := Pinch.new()
 
 
 func _ready() -> void:
-	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_viewport.own_world_3d = true
 	_viewport.transparent_bg = true   # the room stands on the cutting mat
-	_viewport.msaa_3d = Viewport.MSAA_2X
+	_viewport.msaa_3d = Viewport.MSAA_4X
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_viewport)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
@@ -66,25 +86,52 @@ func _ready() -> void:
 	sun.rotation = Vector3(-0.9, 0.45, 0.0)
 	sun.light_energy = settings.sun_energy
 	_viewport.add_child(sun)
-	_camera.fov = FOV
+	_camera.fov = settings.view_fov
+	_camera.yaw = settings.view_yaw
+	_camera.pitch = settings.view_pitch_floor
+	_camera.spare = settings.view_spare
 	_viewport.add_child(_camera)
 	_viewport.add_child(_room)
-	var box := BoxMesh.new()
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = HIGHLIGHT
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color.a = 0.35
-	box.material = mat
-	_outline.mesh = box
-	_outline.visible = false
-	_viewport.add_child(_outline)
-	resized.connect(_frame)
+	_viewport.add_child(_lines)
+	_squares_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_squares_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var sheet := PlaneMesh.new()
+	sheet.size = Vector2.ONE
+	sheet.material = _squares_paint
+	_squares.mesh = sheet
+	_squares.visible = false
+	_squares_paint.albedo_color = settings.squares_good
+	_viewport.add_child(_squares)
+	_marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_marks)
+	mouse_exited.connect(_forget_trial)
+	resized.connect(_resize)
+	_resize()
+
+
+## The room, and its shadow on the mat.
+func _draw() -> void:
+	var picture := _viewport.get_texture()
+	draw_texture_rect(picture, Rect2(settings.shadow_offset, size), false, settings.shadow_color)
+	draw_texture_rect(picture, Rect2(Vector2.ZERO, size), false)
+
+
+## As many pixels as the window has there, not as the screen was drawn for.
+func _resize() -> void:
+	_viewport.size = Vector2i((size * get_viewport_transform().get_scale()).max(Vector2.ONE))
+	queue_redraw()
+	_look()
+
+
+## Look at the room from `pitch` above, tipping there; never while a piece is held.
+func tip(pitch: float) -> void:
+	if _moving == null:
+		_camera.tip(pitch, settings.view_seconds, _look)
 
 
 ## Build the room and its furniture again from the design.
 func rebuild() -> void:
-	for child in _room.get_children():
+	for child in _room.get_children() + _lines.get_children():
 		child.queue_free()
 	_nodes.clear()
 	if kind == null:
@@ -92,7 +139,7 @@ func rebuild() -> void:
 	_shell = null
 	dress(design)
 	for c in kind.cells:
-		_grid(c, _width())
+		_lines.add_child(FloorSquares.new(c, _width(), settings))
 	for o in design.items:
 		var packed := catalog.scene(o.model)
 		if packed == null:
@@ -106,9 +153,10 @@ func rebuild() -> void:
 		_place(o)
 	if kind != _framed:
 		_framed = kind
-		_frame()
-	_update_camera()
+		_near_row = -1
+		_camera.zoom = 1.0
 	refresh_selection()
+	_look()
 
 
 ## The walls and floors in the wallpaper and floor of `look`, which may be one that is
@@ -119,7 +167,7 @@ func dress(look: RoomDesign) -> void:
 	_shell = RoomShell.new(kind, look, finishes, settings)
 	_shell.position.x = -_width() / 2.0
 	_room.add_child(_shell)
-	_update_camera()
+	_hide_near_walls()
 
 
 ## Move item `o`'s model to where the design says.
@@ -133,51 +181,128 @@ func _place(o: RoomDesign.Item) -> void:
 
 
 func refresh_selection() -> void:
-	if selected == null or not _nodes.has(selected):
-		_outline.visible = false
+	if selected and _nodes.has(selected):
+		_place(selected)
+	_show_squares()
+	_mark()
+
+
+## The line round the picked piece, or round where the one in the hand would be (`trial`).
+func _mark(trial: RoomDesign.Item = null) -> void:
+	var seen := PackedVector2Array()
+	var o := trial if trial else selected
+	if o and (trial or _nodes.has(o)):
+		var box := RoomAim.box_of(o, catalog)
+		box.position.x -= _width() / 2.0
+		for k in 8:
+			seen.append(_seen(box.get_endpoint(k)))
+	_marks.surround(seen, _refused.has_area())
+	_marks.forbid(_seen_squares() if _refused.has_area() else PackedVector2Array())
+	marks_moved.emit()
+
+
+## The corners of the squares the hand can't have, as they are seen.
+func _seen_squares() -> PackedVector2Array:
+	var seen := PackedVector2Array()
+	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+		var p := _refused.position + corner * _refused.size
+		seen.append(_seen(Vector3(p.x - _width() / 2.0, _refused_row * settings.floor_height, p.y)))
+	return seen
+
+
+func _seen(p: Vector3) -> Vector2:
+	return _camera.unproject_position(p) * size / Vector2(_viewport.size)
+
+
+## Where the picked piece is on the screen; no area for none.
+func marked() -> Rect2:
+	return _marks.bounds()
+
+
+func is_moving() -> bool:
+	return _moving != null and _moved
+
+
+## The squares on the floor that the piece in the hand would take (`trial`), or the picked
+## one takes. Those the hand can't have are only drawn round (PieceMarks).
+func _show_squares(trial: RoomDesign.Item = null) -> void:
+	var o := trial if trial else selected
+	_squares.visible = o != null and not _refused.has_area() and (trial != null or armed == &"") \
+			and FurnitureSpots.type_of(o, catalog) == FurnitureCatalog.Place.Type.FLOOR
+	if not _squares.visible:
 		return
-	_place(selected)
-	var box := _item_box(selected)
-	if FurnitureSpots.type_of(selected, catalog) == FurnitureCatalog.Place.Type.FLOOR:
-		# Show the squares it takes, which may be a little more than its box.
-		var r := FurnitureSpots.area(selected, catalog)
-		box.position.x = r.position.x - _width() / 2.0
-		box.position.z = r.position.y
-		box.size.x = r.size.x
-		box.size.z = r.size.y
-	_outline.visible = true
-	_outline.position = box.get_center()
-	_outline.scale = box.size + Vector3.ONE * 0.04
+	var r := FurnitureSpots.area(o, catalog)
+	_squares.position = Vector3(r.get_center().x - _width() / 2.0,
+			o.row * settings.floor_height + ABOVE_FLOOR, r.get_center().y)
+	_squares.scale = Vector3(r.size.x, 1.0, r.size.y)
+
+
+## The hand is gone from the room: nothing lights up.
+func _forget_trial() -> void:
+	_refused = Rect2()
+	_show_squares()
+	_mark()
 
 
 func _gui_input(event: InputEvent) -> void:
+	if touch and _on_fingers(event):
+		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			var step := -ZOOM_STEP if mb.button_index == MOUSE_BUTTON_WHEEL_UP else ZOOM_STEP
-			_dist = clampf(_dist * (1.0 + step), MIN_DIST, MAX_DIST)
-			_update_camera()
+			if mb.pressed:
+				_zoom_by(1.0 - ZOOM_STEP if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 + ZOOM_STEP)
 		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-			_press(mb.position)
+			if touch and mb.double_click and armed == &"":
+				_go_close(mb.position)
+			else:
+				_press(mb.position)
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
-			if _moving and _moved:
-				edited.emit()
-			_moving = null
-			_orbiting = false
+			_release()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
-			armed = &""
+			put_down.emit()
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		if _moving:
 			_drag_to(mm.position)
 		elif _orbiting:
-			_yaw -= mm.relative.x * ORBIT_SPEED
-			_pitch = clampf(_pitch + mm.relative.y * ORBIT_SPEED, MIN_PITCH, MAX_PITCH)
-			_update_camera()
+			_camera.turn_by(mm.relative * ORBIT_SPEED, MIN_PITCH, MAX_PITCH)
+			_look()
+			turned.emit()
+		elif armed != &"" and not touch:
+			_try_at(mm.position)
 
 
-func _can_drop_data(_at: Vector2, data: Variant) -> bool:
-	return data is Dictionary and (data as Dictionary).has("model")
+## Two fingers zoom. True while the event is theirs.
+func _on_fingers(event: InputEvent) -> bool:
+	var by := _pinch.feed(event)
+	if by != 1.0:
+		_zoom_by(by)
+	elif event is InputEventScreenTouch and _pinch.is_on():
+		_release()
+	return _pinch.is_on()
+
+
+func _zoom_by(by: float) -> void:
+	_camera.zoom = clampf(_camera.zoom * by, ZOOM_NEAR, ZOOM_FAR)
+	_look()
+	turned.emit()
+
+
+## To the storey under the finger, or back to the whole room.
+func _go_close(at: Vector2) -> void:
+	var ray := _ray(at)
+	var hit := RoomAim.floor_hit(ray[0], ray[1], kind, settings)
+	_near_row = int(hit.z) if _near_row < 0 and hit.x >= 0.0 else -1
+	_camera.zoom = 1.0
+	_look()
+
+
+func _can_drop_data(at: Vector2, data: Variant) -> bool:
+	if not (data is Dictionary and (data as Dictionary).has("model")):
+		return false
+	_try_at(at, StringName(str((data as Dictionary)["model"])))
+	return true
 
 
 func _drop_data(at: Vector2, data: Variant) -> void:
@@ -185,45 +310,82 @@ func _drop_data(at: Vector2, data: Variant) -> void:
 
 
 func _press(at: Vector2) -> void:
-	if armed != &"" and _put(armed, at):
-		return
+	if armed != &"":
+		var ground := _ray(at)
+		if RoomAim.floor_hit(ground[0], ground[1], kind, settings).x >= 0.0:
+			_put(armed, at)
+			return
 	var ray := _ray(at)
-	var hit := _item_hit(ray[0], ray[1])
+	var hit := RoomAim.item_hit(ray[0], ray[1], design, catalog)
 	if hit:
 		picked.emit(hit)
 		_moving = hit
 		_moved = false
 		_move_y = hit.row * settings.floor_height + hit.y
-		var p: Variant = _on_plane(ray[0], ray[1], _move_y)
+		var p: Variant = RoomAim.on_plane(ray[0], ray[1], _move_y)
 		_grab = (p as Vector2) - Vector2(hit.x, hit.z) if p != null else Vector2.ZERO
 		return
-	if _floor_hit(ray[0], ray[1]).x >= 0.0:
-		picked.emit(null)
+	picked.emit(null)
 	_orbiting = true
 
 
-## Put a new `model` on the floor under screen point `at`; null when there is none or
-## a floor piece has no room there.
-func _put(model: StringName, at: Vector2) -> RoomDesign.Item:
+func _release() -> void:
+	var was_moved := _moving != null and _moved
+	_moving = null
+	_orbiting = false
+	_refused = Rect2()
+	if was_moved:
+		edited.emit()
+
+
+## What `model` would be under screen point `at`: on the squares it would take, or, when
+## no squares are free for it, with `_refused` set. Null when there is no floor there.
+func _trial(model: StringName, at: Vector2) -> RoomDesign.Item:
+	_refused = Rect2()
 	var ray := _ray(at)
-	var spot := _floor_hit(ray[0], ray[1])
+	var spot := RoomAim.floor_hit(ray[0], ray[1], kind, settings)
 	if spot.x < 0.0:
 		return null
-	var reach := settings.depth / 2.0 - settings.wall_margin
 	var o := catalog.new_item(model, int(spot.z), spot.x, spot.y, design.items)
 	match FurnitureSpots.type_of(o, catalog):
 		FurnitureCatalog.Place.Type.FLOOR:
 			if not FurnitureSpots.settle(o, catalog, kind, design.items):
-				Sfx.ui(get_tree(), &"error")
-				return null
+				_refuse(o, spot.x, spot.y)
 		FurnitureCatalog.Place.Type.WALL:
 			FurnitureSpots.hang(o, spot.x, catalog, kind)
 		_:
+			var reach := settings.depth / 2.0 - settings.wall_margin
 			var bay := settings.bay_width
 			var col := floori(spot.x / bay)
 			o.x = clampf(_snap(spot.x), col * bay + 0.1, (col + 1) * bay - 0.1)
 			o.z = clampf(_snap(spot.y), -reach, reach)
 			o.y = catalog.rest_height(o, design.items)
+	return o
+
+
+func _refuse(o: RoomDesign.Item, x: float, z: float) -> void:
+	_refused = FurnitureSpots.wanted(o, x, z, catalog, kind)
+	_refused_row = o.row
+
+
+## Light up the squares the piece in the hand would take.
+func _try_at(at: Vector2, model := armed) -> void:
+	var trial := _trial(model, at)
+	_show_squares(trial)
+	_mark(trial)
+	_refused = Rect2()
+
+
+## Put a new `model` on the floor under screen point `at`; null when there is none or
+## a floor piece has no room there.
+func _put(model: StringName, at: Vector2) -> RoomDesign.Item:
+	var o := _trial(model, at)
+	if o == null:
+		return null
+	if _refused.has_area():
+		_try_at(at, model)   # a finger never rested there: say it in red now
+		Sfx.ui(get_tree(), &"error")
+		return null
 	edit_started.emit()
 	design.items.append(o)
 	placed.emit(o)
@@ -233,7 +395,7 @@ func _put(model: StringName, at: Vector2) -> RoomDesign.Item:
 
 func _drag_to(at: Vector2) -> void:
 	var ray := _ray(at)
-	var p: Variant = _on_plane(ray[0], ray[1], _move_y)
+	var p: Variant = RoomAim.on_plane(ray[0], ray[1], _move_y)
 	if p == null:
 		return
 	if not _moved:
@@ -241,9 +403,11 @@ func _drag_to(at: Vector2) -> void:
 		_moved = true
 	var o := _moving
 	var to := (p as Vector2) - _grab
+	_refused = Rect2()
 	match FurnitureSpots.type_of(o, catalog):
 		FurnitureCatalog.Place.Type.FLOOR:
-			FurnitureSpots.move_to(o, to.x, to.y, catalog, kind, design.items)
+			if not FurnitureSpots.move_to(o, to.x, to.y, catalog, kind, design.items):
+				_refuse(o, to.x, to.y)
 		FurnitureCatalog.Place.Type.WALL:
 			FurnitureSpots.hang(o, to.x, catalog, kind)
 		_:
@@ -262,33 +426,6 @@ func _snap(v: float) -> float:
 	return v if settings.snap <= 0.0 else snappedf(v, settings.snap)
 
 
-## Grid lines on the floor of place `c` (the room `w` wide, centred on x = 0).
-func _grid(c: Vector2i, w: float) -> void:
-	var mesh := ImmediateMesh.new()
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = settings.grid_color
-	var y := c.y * settings.floor_height + 0.01
-	var left := c.x * settings.bay_width - w / 2.0
-	var half := settings.depth / 2.0
-	mesh.surface_begin(Mesh.PRIMITIVE_LINES, mat)
-	var x := 0.0
-	while x <= settings.bay_width + 0.001:
-		mesh.surface_add_vertex(Vector3(left + x, y, -half))
-		mesh.surface_add_vertex(Vector3(left + x, y, half))
-		x += settings.grid_step
-	var z := -half
-	while z <= half + 0.001:
-		mesh.surface_add_vertex(Vector3(left, y, z))
-		mesh.surface_add_vertex(Vector3(left + settings.bay_width, y, z))
-		z += settings.grid_step
-	mesh.surface_end()
-	var lines := MeshInstance3D.new()
-	lines.mesh = mesh
-	_room.add_child(lines)
-
-
 ## The camera ray through screen point `at`, in room coordinates (x from the left edge).
 func _ray(at: Vector2) -> Array[Vector3]:
 	var px := at * Vector2(_viewport.size) / size
@@ -296,80 +433,34 @@ func _ray(at: Vector2) -> Array[Vector3]:
 	return [from, _camera.project_ray_normal(px)]
 
 
-## Where the ray meets the plane at height `y`, as (x, z); null when it doesn't.
-func _on_plane(from: Vector3, dir: Vector3, y: float) -> Variant:
-	if absf(dir.y) < 0.0001:
-		return null
-	var t := (y - from.y) / dir.y
-	if t < 0.0:
-		return null
-	var p := from + dir * t
-	return Vector2(p.x, p.z)
-
-
-## The lit floor the ray meets first: (x, z, row), or x < 0 for none.
-func _floor_hit(from: Vector3, dir: Vector3) -> Vector3:
-	var best := Vector3(-1, 0, 0)
-	var best_t := INF
-	var half := settings.depth / 2.0
-	for c in kind.cells:
-		var y := c.y * settings.floor_height
-		if absf(dir.y) < 0.0001:
-			continue
-		var t := (y - from.y) / dir.y
-		var p := from + dir * t
-		if t > 0.0 and t < best_t and p.x >= c.x * settings.bay_width \
-				and p.x < (c.x + 1) * settings.bay_width and absf(p.z) <= half:
-			best_t = t
-			best = Vector3(p.x, p.z, c.y)
-	return best
-
-
-func _item_hit(from: Vector3, dir: Vector3) -> RoomDesign.Item:
-	var best: RoomDesign.Item = null
-	var best_d := INF
-	for o in design.items:
-		var box := _item_box(o)
-		box.position.x += _width() / 2.0
-		var p: Variant = box.intersects_ray(from, dir)
-		if p != null and from.distance_to(p) < best_d:
-			best_d = from.distance_to(p)
-			best = o
-	return best
-
-
-## The item's box in the viewport's coordinates (room centred on x = 0).
-func _item_box(o: RoomDesign.Item) -> AABB:
-	var s := catalog.size_of(o)
-	var base := Vector3(o.x - _width() / 2.0, o.row * settings.floor_height + o.y, o.z)
-	return AABB(base - Vector3(s.x / 2.0, 0, s.z / 2.0), s)
-
-
-## Far enough to see the whole room from here, whatever the view's shape.
-func _frame() -> void:
+## Show the room, or one storey of it, filling its place.
+func _look() -> void:
 	if kind == null:
 		return
-	var aspect := size.x / size.y if size.x > 0.0 and size.y > 0.0 else 1.0
-	var up := tan(deg_to_rad(FOV) / 2.0) / FIT_MARGIN
-	var turned := Basis.from_euler(Vector3(-_pitch, _yaw, 0.0)).inverse()
-	var half := Vector3(_width(), _rows() * settings.floor_height, settings.depth) / 2.0
-	_dist = MIN_DIST
-	for k in 8:
-		var corner := turned * (half * Vector3(1 if k & 1 else -1, 1 if k & 2 else -1, 1 if k & 4 else -1))
-		_dist = maxf(_dist, corner.z + maxf(absf(corner.x) / (up * aspect), absf(corner.y) / up))
-	_update_camera()
+	var corners := PackedVector3Array()
+	var half := settings.depth / 2.0
+	for c in kind.cells:
+		if _near_row >= 0 and c.y != _near_row:
+			continue
+		var left := c.x * settings.bay_width - _width() / 2.0
+		var box := AABB(Vector3(left - RoomShell.WALL, c.y * settings.floor_height - RoomShell.SLAB, -half),
+				Vector3(settings.bay_width + RoomShell.WALL, settings.floor_height + RoomShell.SLAB, settings.depth))
+		for k in 8:
+			corners.append(box.get_endpoint(k))
+	_camera.corners = corners
+	_camera.place = place
+	_camera.screen = size
+	_camera.look()
+	_hide_near_walls()
+	_mark()
 
 
-func _update_camera() -> void:
-	var eye_y := _rows() * settings.floor_height / 2.0
-	_camera.position = Vector3(sin(_yaw) * cos(_pitch) * _dist, eye_y + sin(_pitch) * _dist,
-			cos(_yaw) * cos(_pitch) * _dist)
-	_camera.look_at(Vector3(0, eye_y, 0))
+## The side wall on the eye's own side would stand in front of the furniture.
+func _hide_near_walls() -> void:
 	if _shell == null:
 		return
-	# A side wall seen from outside would stand in front of the furniture.
 	for wall in _shell.sides:
-		wall.visible = (_camera.position.x - _shell.position.x - wall.position.x) * _shell.sides[wall] < 0.0
+		wall.visible = sin(_camera.yaw) * _shell.sides[wall] < 0.0
 
 
 func _width() -> float:
@@ -377,10 +468,3 @@ func _width() -> float:
 	for c in kind.cells:
 		n = maxi(n, c.x + 1)
 	return n * settings.bay_width
-
-
-func _rows() -> int:
-	var n := 0
-	for c in kind.cells:
-		n = maxi(n, c.y + 1)
-	return n
