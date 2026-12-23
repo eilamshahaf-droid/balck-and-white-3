@@ -330,8 +330,10 @@ inspectors = NodePath("../../../Inspectors")
 breaches = NodePath("../../../Breaches")
 rooms = NodePath("../../../Rooms")
 
-[node name="Help" type="Label" parent="HUD/Desk"]
+[node name="Help" type="Label" parent="HUD/Desk" node_paths=PackedStringArray("tools", "hand")]
 script = ExtResource("5_help")
+tools = NodePath("../../../HandTools")
+hand = NodePath("../../../GodHand")
 text = "Left-drag the ground: move the city    Left-drag a person or taxi: pick up, flick to throw
 Click: tap / knock on a wall    Double-click: fly there, or plan the rooms of a building of yours    Middle-drag: orbit    Wheel: zoom    Keys: WASD, Q/E, R/F
 Hold LEFT still on a building: what can be done there. On yours: rooms, a floor more; on a closed block: win it over, or send the Fixer to its office
@@ -340,7 +342,7 @@ Inspectors (red !) walk from closed blocks to your buildings and want paperwork:
 A paper flag on a roof: something is missing there; the tag under the hand says what
 Space: pause (the hand, the tags and the room editor still work) · Esc: menu · F1: what happened when"
 
-[node name="Tooltip" type="Label" parent="HUD/Desk" node_paths=PackedStringArray("districts", "economy", "pull", "camera", "hand", "note", "forms", "city", "campaigns", "office_cards", "breaches")]
+[node name="Tooltip" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "economy", "pull", "camera", "hand", "note", "forms", "city", "campaigns", "office_cards", "breaches")]
 script = ExtResource("22_tooltip")
 districts = NodePath("../../../Districts")
 economy = NodePath("../../../Economy")

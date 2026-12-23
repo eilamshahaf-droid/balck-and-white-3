@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="RoomFinishes" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/roomdesign/room_finishes.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/roomdesign/room_finish.gd" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_as_it_was.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_plain.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/ui/pale-wood.jpg" id="5"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/floor_lino.png" id="6"]
+
+[sub_resource type="Resource" id="paper_as_it_was"]
+script = ExtResource("2")
+id = &"as_it_was"
+title = "As it was"
+texture = ExtResource("3")
+in_kind_color = true
+
+[sub_resource type="Resource" id="paper_plain"]
+script = ExtResource("2")
+id = &"paper_plain"
+title = "Plain paint"
+texture = ExtResource("4")
+
+[sub_resource type="Resource" id="floor_as_it_was"]
+script = ExtResource("2")
+id = &"as_it_was"
+title = "As it was"
+texture = ExtResource("5")
+metres = Vector2(3, 3)
+tint = Color(0.769, 0.635, 0.478, 1)
+
+[sub_resource type="Resource" id="floor_lino"]
+script = ExtResource("2")
+id = &"floor_lino"
+title = "Linoleum"
+texture = ExtResource("6")
+metres = Vector2(2, 2)
+
+[resource]
+script = ExtResource("1")
+papers = Array[ExtResource("2")]([SubResource("paper_as_it_was"), SubResource("paper_plain")])
+floors = Array[ExtResource("2")]([SubResource("floor_as_it_was"), SubResource("floor_lino")])

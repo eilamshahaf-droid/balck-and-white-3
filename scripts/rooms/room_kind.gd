@@ -13,7 +13,7 @@ enum Ground { ANY, ON, OFF }
 
 @export var id := &""
 @export var title := ""
-## What it does, in a few words, for the palette.
+## What it is for, in a sentence, under the hand (its card shows RoomSigns).
 @export var note := ""
 @export var color := Color.WHITE
 @export var sort := Sort.HOME
@@ -26,8 +26,12 @@ enum Ground { ANY, ON, OFF }
 ## People it houses once it is full, and the points it adds to the pull.
 @export var residents := 0
 @export var points := 0.0
-## People it needs to work at full rate, and what it then brings in.
+## What level the people are who live here (2: they can do the better jobs).
+@export var level := 1
+## People it needs to work at full rate, of any level and of level 2, and what it then
+## brings in.
 @export var workers := 0
+@export var skilled_workers := 0
 @export var makes_money := 0.0
 @export var makes_paperwork := 0.0
 ## Units it trains and keeps for as long as it is open.
@@ -43,13 +47,19 @@ enum Ground { ANY, ON, OFF }
 @export var ground := Ground.ANY
 ## Only one in a building.
 @export var one_each := false
-## A room of this kind must be open in the same building, or this one gives half; &"" for
-## none.
-@export var needs := &""
+## Rooms of these kinds must be open in the same building, or this one gives half.
+@export var needs: Array[StringName] = []
+## Blocks that must be settled before it can be had.
+@export var after_blocks := 0
 ## Free of paperwork while you have none: without an office there is no paperwork at all.
 @export var first_free := false
 
 
+## Everybody who works here.
+func seats() -> int:
+	return workers + skilled_workers
+
+
 ## What it brings in for each worker, for who gets workers first.
 func earns() -> float:
-	return (makes_money + makes_paperwork) / maxi(workers, 1)
+	return (makes_money + makes_paperwork) / maxi(seats(), 1)

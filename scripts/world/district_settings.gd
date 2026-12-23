@@ -62,23 +62,31 @@ extends Resource
 @export var mission_width := 380.0
 @export var mission_item := "MINUTES · ITEM %d"
 @export var mission_urgent := "MINUTES · ANY OTHER BUSINESS"
-@export var mission_build := "Build a mail room, a small apartment and a small office"
-@export var mission_build_hint := "Double click the headquarters (gold roof) and fit them in. People live in the apartment, need the mail room, and work in the office: it makes paperwork. Esc closes the plan."
+@export var mission_build := "[A mail room], [an apartment], [an office]"
+@export var mission_build_hint := "Double click the gold roof."
 @export var mission_sign := "Your neighbours are signing over"
-@export var mission_sign_hint := "The nearest building signs first. Keep your hand on the door to hurry them: twice as fast."
-@export var mission_shops := "Give the new building a mail room, a row apartment and two shops"
-@export var mission_shops_hint := "Shops make money, and only people who live in the same building work in them. Double click a building with a gold roof to plan it."
+@export var mission_sign_hint := "Your hand on the door: twice as fast."
+@export var mission_shops := "[A mail room], [a row apartment], [two shops]"
+@export var mission_shops_hint := "Double click the new gold roof. Shop workers must live in the same building."
 @export var mission_choose := "Choose a block to win over"
-@export var mission_choose_hint := "Hold the button on a closed block's office building (red sign). Your full homes add up to a pull, and its buildings come over one by one. Or send the Fixer there to take it."
+@export var mission_choose_hint := "Hold the button on an office with a red sign."
 @export var mission_inspector := "An inspector. Throw him!"
-@export var mission_inspector_hint := "He wants paperwork, and nobody comes over while he looks around. Lift him and throw him far away: it buys time."
+@export var mission_inspector_hint := "Nobody comes over while he looks around."
 @export var mission_win := "Win your first block"
-@export var mission_win_hint := "More homes bring them over. A Rep Center and a Secret Office take it."
+@export var mission_win_hint := "More homes bring it over. A Fixer and Reps take it."
 ## After every block won; the first time the note says why the pay stops.
-@export var mission_blocks := "Blocks won: %d of %d"
-@export var mission_blocks_hint := "The City has stopped the Secretary's holiday pay. Win the next block: its office needs a neighbour of yours or a free block next to it."
+@export var mission_rooms := "New rooms: better homes need a laundry"
+@export var mission_rooms_hint := "Who lives there can do the better jobs."
+@export var mission_blocks := "Win all three blocks"
 @export var mission_done := "All the blocks are won"
-@export var mission_done_hint := "That is the end of this trial. Go on playing as long as you like."
+@export var mission_done_hint := "That is the end of this trial. Play on as long as you like."
+
+@export_group("The end")
+## Blocks that must be won, and how many free or taken ones make the ending certain (0: this
+## trial has no ending yet, and so no seal).
+@export var blocks_to_win := 3
+@export var free_to_win := 0
+@export var taken_to_win := 0
 
 @export_group("Look")
 @export var tooltip_interval := 0.1                        # seconds between looks under the cursor

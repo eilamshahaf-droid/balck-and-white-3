@@ -135,7 +135,7 @@ func restore(saved: Dictionary) -> void:
 	FloatingNote.quiet = false
 
 
-## What is in the save at `path`: its header (buildings, minutes, version), with "fits"
+## What is in the save at `path`: its header (blocks free and taken, minutes, version), with "fits"
 ## whether this build can open it. Empty when there is none.
 static func look(path := PATH) -> Dictionary:
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -173,7 +173,8 @@ static func take_back() -> void:
 func _header() -> Dictionary:
 	return {"format": FORMAT, "map": _map_mark(),
 			"version": ProjectSettings.get_setting("application/config/version"),
-			"buildings": districts.converted_buildings().size(), "minutes": floori(played / 60.0)}
+			"free": districts.freed_count(), "taken": districts.settled_count() - districts.freed_count(),
+			"minutes": floori(played / 60.0)}
 
 
 ## Which map a city stands on: buildings are kept by their number on it.

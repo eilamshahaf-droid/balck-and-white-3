@@ -1,10 +1,11 @@
 class_name BuildingTooltip
-extends Label
+extends IconLabel
 ## A kraft luggage tag on a short string from the glove's cuff (the UI brief), beside
 ## the hand so it never covers the building under it, and on the other side near the
-## screen's edge. It says what the building under the hand is and how it stands: on one of
-## yours who lives and works there, what it brings in and what it is missing; on a
-## neighbour when it signs over; on a closed block what it takes to win the next building.
+## screen's edge. It says what the building under the hand is and how it stands, in little
+## pictures where it can: on one of yours who lives and works there, what it brings in and
+## what it is missing; on a neighbour how to have it next; on a closed block its office and
+## the pull. What a bar over the roof already shows it leaves out.
 
 ## The hand is over another building now; null: none, or something else has the word.
 signal pointed(building: Node3D)
@@ -34,7 +35,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme_type_variation = &"TagLabel"
 	custom_minimum_size.y = UI.cuff_height   # lower than this its eyelet would be squashed
-	vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	visible = false
 
 
@@ -124,26 +124,34 @@ func _describe(building: Node3D) -> String:
 		return "\n".join(lines)
 	match districts.state_of(block):
 		Districts.State.FREE:
-			lines.append("A free block: it runs itself")
+			lines.append("Free: it runs itself")
 		Districts.State.CLOSED:
 			lines.append_array(_closed_lines(i, block))
 		_:
-			if campaigns.is_at_work(i):
-				lines.append("Signing over: %d s left" % ceili(campaigns.seconds_left(i)))
-				lines.append("Your hand here makes it twice as fast")
-			else:
-				lines.append("Signs over when its turn comes, in %d s" % ceili(campaigns.seconds_for(i)))
-				lines.append("Hold the button to put it first")
+			if not campaigns.is_at_work(i):
+				lines.append("Hold: sign it over next")
 	return "\n".join(lines)
 
 
 func _own_lines(i: int) -> PackedStringArray:
 	var sum := economy.sum_of(i)
-	var lines := PackedStringArray(["%d residents, %d at work" % [sum.residents, sum.working]])
+	var lines := PackedStringArray()
+	if sum.residents > 0:
+		lines.append("{person}%d   at work %d" % [sum.residents, sum.working])
 	var money := sum.money - sum.upkeep
 	var paperwork := sum.paperwork - sum.upkeep_paperwork
-	if not is_zero_approx(money) or not is_zero_approx(paperwork):
-		lines.append("%s, %s" % [PayScrap.money_a_second(money), PayScrap.paperwork_a_second(paperwork)])
+	var brings := PackedStringArray()
+	if not is_zero_approx(money):
+		brings.append(PayScrap.money_a_second(money))
+	if not is_zero_approx(paperwork):
+		brings.append("{paper}%s" % PayScrap.pages_a_second(paperwork))
+	if not brings.is_empty():
+		lines.append("   ".join(brings))
+	var lacks := ""
+	for picture in economy.missing_pictures(i):
+		lacks += "{no_%s}  " % IconText.PICTURES.find_key(picture)
+	if lacks != "":
+		lines.append(lacks)
 	lines.append_array(economy.missing_in(i))
 	return lines
 
@@ -153,15 +161,15 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 	if districts.is_joined(i):
 		lines.append("Came over to you")
 	elif districts.is_key(i):
-		lines.append("Office building of a closed block: inspectors come from here")
+		lines.append("Inspectors come from here")
 	if districts.is_key(i) and districts.is_key_open(i):
 		lines.append("Open: Reps can take it")
 	elif pull.why_not(block) != "":
 		lines.append(_sentence(pull.why_not(block)))
 	else:
-		lines.append("Pull %d of %d for the first building" % [roundi(economy.points),
+		lines.append("{pull}%d of %d" % [roundi(economy.points),
 				roundi(pull.needed_for(block))])
-		lines.append("Hold the button to win this block over")
+		lines.append("Hold: win it over")
 	return lines
 
 

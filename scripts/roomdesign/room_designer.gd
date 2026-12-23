@@ -11,6 +11,7 @@ const Sfx := preload("res://scripts/sfx.gd")
 
 const SETTINGS_PATH := "res://data/room_designer.tres"
 const ROOMS_PATH := "res://data/rooms.tres"
+const FINISHES_PATH := "res://data/room_finishes.tres"
 const TITLE_SCENE := "res://scenes/title.tscn"
 const THEME: Theme = preload("res://data/ui_theme.tres")
 const DUPLICATE_STEP := 0.4
@@ -24,7 +25,8 @@ var design: RoomDesign
 var selected: RoomDesign.Item
 var armed: StringName = &""
 
-var _undo: Array = []   # snapshots of design.items
+var _finishes: RoomFinishes = load(FINISHES_PATH)
+var _undo: Array[RoomDesign] = []
 var _preview := DesignerPreview.new()
 var _mat := CuttingMat.new()
 var _page := FurniturePage.new()
@@ -84,6 +86,7 @@ func _choose_kind(i: int) -> void:
 
 func _load_design() -> void:
 	design = store.design_of(kind)
+	FurnitureSpots.bring_in(design, kind, catalog)
 	selected = null
 	_undo.clear()
 	_ask_to_clear(false)
@@ -97,6 +100,7 @@ func _sync(rebuild: bool) -> void:
 	_preview.selected = selected
 	_preview.armed = armed
 	if rebuild:
+		_page.show_room(kind, design)
 		_preview.rebuild()
 	else:
 		_preview.refresh_selection()
@@ -104,7 +108,7 @@ func _sync(rebuild: bool) -> void:
 
 
 func _snapshot() -> void:
-	_undo.append(design.snapshot())
+	_undo.append(design.copy())
 	if _undo.size() > settings.undo_steps:
 		_undo.pop_front()
 
@@ -128,7 +132,7 @@ func _arm(model: StringName) -> void:
 func _undo_last() -> void:
 	if _undo.is_empty():
 		return
-	design.items = _undo.pop_back()
+	design = _undo.pop_back()
 	selected = null
 	_on_edited()
 
@@ -229,6 +233,28 @@ func _clear() -> void:
 	_on_edited()
 
 
+## The swatch under the hand is on the room's walls while the hand is there.
+func _on_swatch_pointed(finish: RoomFinish, is_paper: bool) -> void:
+	_preview.dress(_in(finish, is_paper) if finish else design)
+
+
+func _on_swatch_chosen(finish: RoomFinish, is_paper: bool) -> void:
+	_snapshot()
+	design = _in(finish, is_paper)
+	selected = null
+	_on_edited()
+
+
+## The room as it is, but in `finish`.
+func _in(finish: RoomFinish, is_paper: bool) -> RoomDesign:
+	var look := design.copy()
+	if is_paper:
+		look.paper = finish.id
+	else:
+		look.ground = finish.id
+	return look
+
+
 func _download() -> void:
 	var path := store.hand_out(DesignStore.file_name(kind.id), design.to_dict(kind, settings))
 	_status.text = "Saved to %s" % path if path != "" else "Downloaded"
@@ -302,10 +328,14 @@ func _build() -> void:
 	add_child(_mat)
 	_preview.settings = settings
 	_preview.catalog = catalog
+	_preview.finishes = _finishes
 	_mat.add_child(_preview)
 	_page.settings = settings
 	_page.catalog = catalog
+	_page.finishes = _finishes
 	_page.taken.connect(_arm)
+	_page.swatch_pointed.connect(_on_swatch_pointed)
+	_page.swatch_chosen.connect(_on_swatch_chosen)
 	_mat.add_child(_page)
 	_build_head()
 	_build_side()

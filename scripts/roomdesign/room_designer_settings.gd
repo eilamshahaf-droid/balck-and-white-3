@@ -6,14 +6,15 @@ extends Resource
 @export_group("A place")
 ## Metres across one bay, up one floor, and from the back wall to the open front.
 @export var bay_width := 4.0
-@export var floor_height := 3.2
-@export var depth := 6.0
+## The furniture stands at 1.5 times life size, so this is a ceiling of 2.7 m.
+@export var floor_height := 4.0
+@export var depth := 4.5
 ## How close to the back or front wall an item may stand.
 @export var wall_margin := 0.25
 ## Past this far from the middle (metres) an item counts as at the back or at the front.
 @export var depth_band := 0.8
 ## The Back, Mid and Front buttons put an item this deep.
-@export var depth_presets: Array[float] = [-2.2, 0.0, 2.2]
+@export var depth_presets: Array[float] = [-1.5, 0.0, 1.5]
 
 @export_group("Furniture")
 ## The Kenney models are about half of true size (a desk 0.38 m high), and a place is
@@ -82,6 +83,12 @@ extends Resource
 		&"armchair_cream", &"chair_oak", &"table_marble", &"nightstand", &"dresser_carved",
 		&"dresser_rustic", &"fridge", &"lamp_thimble", &"plant_monstera", &"plant_thimble",
 		&"vase_blue",
+		&"mail_cabinet", &"desk_oak", &"counter_shop", &"bed_metal",
+		&"chair_barber", &"door_practice", &"board_secret", &"washer_front",
+		&"shelf_goods_wood", &"shelf_files", &"rack_clothes", &"barrier_guard",
+		&"desk_screens", &"parcel_pile", &"mirror_barber", &"typewriter",
+		&"paper_stack", &"mannequin", &"board_lesson", &"shelf_paper",
+		&"clothesline", &"can_giant",
 ]
 ## The Artist's pieces no longer on offer; a room that has one still shows it.
 @export var retired_models: Array[StringName] = [&"armchair", &"sofa_two", &"chair_plain"]
@@ -102,6 +109,16 @@ extends Resource
 	&"rug_round": "Round rug", &"stool_round": "Round stool",
 	&"picture_landscape": "Picture, wide", &"picture_portrait": "Picture, tall",
 	&"picture_stripes": "Picture, stripes",
+	&"mail_cabinet": "Mail cabinet", &"desk_oak": "Oak desk",
+	&"counter_shop": "Green counter", &"bed_metal": "Iron bed",
+	&"chair_barber": "Barber's chair", &"door_practice": "Door to practise on",
+	&"board_secret": "Board with red string", &"washer_front": "Washing machine",
+	&"shelf_goods_wood": "Grocery shelf", &"shelf_files": "Shelf of files",
+	&"rack_clothes": "Clothes rack", &"barrier_guard": "Barrier",
+	&"desk_screens": "Desk of screens", &"parcel_pile": "Pile of parcels",
+	&"mirror_barber": "Barber's mirror", &"paper_stack": "Stack of paper",
+	&"board_lesson": "Blackboard", &"shelf_paper": "Stationery shelf",
+	&"can_giant": "Giant can",
 }
 ## The group that comes first on every page.
 @export var first_group := "handmade"
@@ -109,7 +126,10 @@ extends Resource
 @export var groups := {
 	"all": ".",
 	"handmade": "^(bed_|sofa_(mustard|navy)|armchair_(red|cream)|chair_oak|table_marble|nightstand|dresser_" \
-			+ "|fridge$|lamp_thimble|plant_(monstera|thimble)|vase_)",
+			+ "|fridge$|lamp_thimble|plant_(monstera|thimble)|vase_|mail_cabinet|desk_oak|counter_shop" \
+			+ "|chair_barber|door_practice|board_secret|washer_front|shelf_goods_wood|shelf_files|rack_clothes|barrier_guard" \
+			+ "|desk_screens|parcel_pile|mirror_barber|typewriter|paper_stack|mannequin" \
+			+ "|board_lesson|shelf_paper|clothesline|can_giant)",
 	"beds": "(?i)^bed|bunk",
 	"seats": "(?i)chair|sofa|lounge|bench|stool|ottoman",
 	"tables": "(?i)table|nightstand|desk|bar|counter",
@@ -138,8 +158,8 @@ extends Resource
 
 @export_group("Light")
 ## Low enough that white cloth and pale floors keep their shades.
-@export var sky_energy := 0.45
-@export var sun_energy := 0.55
+@export var sky_energy := 0.36
+@export var sun_energy := 0.4
 
 @export_group("Rooms")
 ## Each room kind's category (home, fear, shop, office, util), and each category's colour.
@@ -150,14 +170,13 @@ extends Resource
 	&"laundry": "util", &"family_tall": "home", &"laundry_tall": "util",
 	&"shop_tall": "shop", &"desks_mirrored": "office", &"archive_wide": "office",
 	&"training_down": "office",
+	&"mail": "util", &"barber": "shop", &"stationery": "shop", &"clothing": "shop",
+	&"office": "office", &"medium_office": "office", &"rep_center": "office", &"secret": "office",
 }
-@export var colors := {
-	"home": Color("bcd0f0"),
-	"fear": Color("f0b0ae"),
-	"shop": Color("f8e4a0"),
-	"office": Color("d6bdea"),
-	"util": Color("b8e0dc"),
-}
+## How much lighter than the room kind's colour a wallpaper in that colour is, and how much
+## darker the side walls are than the back one.
+@export var paper_light := 0.35
+@export var side_shade := 0.12
 @export var undo_steps := 60
 
 @export_group("Screen")
@@ -166,6 +185,8 @@ extends Resource
 @export var page_title := "Furniture catalogue"
 @export var page_header := "MAIL ORDER · SPRING EDITION"
 @export var page_search := "search furniture"
+@export var page_papers := "Walls"
+@export var page_floors := "Floors"
 @export var page_color := Color("fbf6ea")
 ## The catalogue page and the buttons' column, from the screen's edges.
 @export var page_place := Rect2(36, 44, 440, 44)
@@ -195,16 +216,14 @@ extends Resource
 
 @export_group("Files")
 ## Where the designer keeps every room between visits (in the browser too).
-@export var store_path := "user://room_designs.json"
+@export var store_path := "user://trial_room_designs.json"
+## Read when there is no such file yet: the rooms made in the Alpha, which goes on with its own.
+@export var older_store_path := "user://room_designs.json"
 ## Room files that ship with the game, one per room.
 @export var shipped_folder := "res://data/rooms/designs/"
-## Simple furnishing for the kinds with no design yet: only the game's room editor shows it.
+## Simple furnishing for the kinds with no design yet.
 @export var draft_folder := "res://data/rooms/drafts/"
 @export var format := 1
-
-
-func color_of(id: StringName) -> Color:
-	return colors.get(categories.get(id, "home"), Color.WHITE)
 
 
 func category_of(id: StringName) -> String:

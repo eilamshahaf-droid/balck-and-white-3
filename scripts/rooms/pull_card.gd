@@ -39,7 +39,7 @@ func _draw() -> void:
 			size.x - left * 2.0, 16, U.ink)
 	var now := economy.points
 	var sum := str(roundi(now)) if is_zero_approx(_more) else "%d → %d" % [roundi(now), roundi(now + _more)]
-	draw_string(_number, Vector2(left, 62.0), sum, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, U.ink)
+	IconText.draw(self, Vector2(left, 62.0), "{pull} " + sum, _number, 24, U.ink)
 	if target < 0:
 		return
 	var marks := districts.block_members(target).size()
@@ -56,7 +56,7 @@ func _draw() -> void:
 	for k in range(1, marks):
 		var x := bar.position.x + bar.size.x * k / marks
 		draw_line(Vector2(x, bar.position.y), Vector2(x, bar.end.y), U.ink, 1.5)
-	draw_string(_body, Vector2(left, 122.0), _said(target), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, U.ink)
+	IconText.draw(self, Vector2(left, 122.0), _said(target), _body, 16, U.ink)
 
 
 func _said(target: int) -> String:

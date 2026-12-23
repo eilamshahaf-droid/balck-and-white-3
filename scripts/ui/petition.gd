@@ -91,21 +91,16 @@ func _draw() -> void:
 		return
 	Ink.paper(self, Rect2(Vector2.ZERO, size), S.note_paper, Color(S.ink, 0.35))
 	var left := S.petition_inset
-	var wide := size.x - left * 2.0
 	var count := _signers()
 	_write(_head, Vector2(left, 32.0), S.petition_header % count, LINE_SIZE)
 	_write(_title, Vector2(left, 62.0), S.petition_title, 24)
-	draw_multiline_string(_body, Vector2(left, 86.0), S.petition_text, HORIZONTAL_ALIGNMENT_LEFT, wide,
-			LINE_SIZE, 2, S.ink)
 	_draw_column(count)
 	var order := pull.order_of(pull.target)
 	var joined := districts.joined_in(pull.target)
 	for k in count:
 		_draw_line(k, order[k], joined)
 	var foot := size.y - 14.0
-	draw_rect(Rect2(left, foot - 12.0, 13.0, 13.0), S.freedom)
-	draw_rect(Rect2(left, foot - 12.0, 13.0, 13.0), S.ink, false, 1.5)
-	_write(_body, Vector2(left + 20.0, foot), S.petition_pull % roundi(economy.points), LINE_SIZE)
+	_write(_number, Vector2(left, foot), S.petition_pull % roundi(economy.points), LINE_SIZE)
 	_write_back(_body, Vector2(size.x - left, foot), S.strip_joined % [joined, count], LINE_SIZE)
 
 
@@ -160,11 +155,9 @@ func _draw_tick(at: Vector2) -> void:
 
 
 func _write(font: Font, at: Vector2, text: String, tall: int, ink := S.ink) -> void:
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall, ink)
+	IconText.draw(self, at, text, font, tall, ink)
 
 
 ## Written so that it ends at `at`; returns where it starts.
 func _write_back(font: Font, at: Vector2, text: String, tall: int) -> float:
-	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall).x
-	_write(font, at - Vector2(wide, 0.0), text, tall)
-	return at.x - wide
+	return IconText.draw_back(self, at, text, font, tall, S.ink)

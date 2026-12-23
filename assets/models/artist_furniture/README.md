@@ -6,6 +6,14 @@ so they sit beside the Kenney Furniture Kit in the room designer. Each GLB embed
 (a 256 px wood image or a 256 px leaf card with alpha); icons are in `icons/`.
 Plants are crossed leaf cards (alpha), not solid shapes.
 
+## The trial's pieces (provisional)
+
+`mail_cabinet`, `desk_oak`, `counter_shop`, `bed_metal`, `chair_barber`, `door_practice`, `board_secret`,
+`washer_front`, `shelf_goods_wood`, `shelf_files`, `rack_clothes`, `barrier_guard`, `desk_screens`, `parcel_pile`,
+`mirror_barber`, `typewriter`, `paper_stack`, `mannequin`, `board_lesson`, `shelf_paper`, `clothesline`,
+`can_giant`: the Artist's own
+work for the trial of the new economy. Only on its branch until Eilam has seen them.
+
 ## Eilam's set
 
 `bed_boucle`, `bed_carved`, `sofa_mustard`, `sofa_navy`, `armchair_red`, `armchair_cream`, `chair_oak`,

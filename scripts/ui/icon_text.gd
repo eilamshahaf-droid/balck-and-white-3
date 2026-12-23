@@ -1,0 +1,55 @@
+class_name IconText
+extends RefCounted
+## Words with little pictures between them: "+2{person}  +20{pull}". A name in braces is
+## drawn as its picture (UiIcon), as high as the words around it; "{no_post}" crosses it out.
+
+const S: UiSettings = preload("res://data/ui.tres")
+const PICTURES := {
+	"paper": UiIcon.Kind.PAPERWORK, "coin": UiIcon.Kind.MONEY, "rep": UiIcon.Kind.REP,
+	"pull": UiIcon.Kind.PULL, "person": UiIcon.Kind.PERSON, "skilled": UiIcon.Kind.SKILLED,
+	"missing": UiIcon.Kind.MISSING, "missing_skilled": UiIcon.Kind.MISSING_SKILLED,
+	"post": UiIcon.Kind.POST, "laundry": UiIcon.Kind.LAUNDRY, "arrow": UiIcon.Kind.ARROW,
+}
+const PHOTOS: Array[UiIcon.Kind] = [UiIcon.Kind.MONEY, UiIcon.Kind.REP]
+
+
+## How wide `text` comes out.
+static func width(text: String, font: Font, tall: int) -> float:
+	return _run(null, Vector2.ZERO, text, font, tall, Color.WHITE)
+
+
+## Write `text` with its baseline at `at`; returns where it ends.
+static func draw(on: CanvasItem, at: Vector2, text: String, font: Font, tall: int, ink: Color) -> float:
+	return at.x + _run(on, at, text, font, tall, ink)
+
+
+## The same, so that it ends at `at`; returns where it starts.
+static func draw_back(on: CanvasItem, at: Vector2, text: String, font: Font, tall: int, ink: Color) -> float:
+	var from := at.x - width(text, font, tall)
+	draw(on, Vector2(from, at.y), text, font, tall, ink)
+	return from
+
+
+static func _run(on: CanvasItem, at: Vector2, text: String, font: Font, tall: int, ink: Color) -> float:
+	var x := at.x
+	var parts := text.split("{")
+	for k in parts.size():
+		var words := parts[k]
+		var end := words.find("}")
+		var picture := words.left(maxi(end, 0)).trim_prefix("no_")
+		if k > 0 and PICTURES.has(picture):
+			var kind: UiIcon.Kind = PICTURES[picture]
+			var box := S.icon(kind).get_size() * tall * (
+					S.icon_photo / S.icon(kind).get_height() if PHOTOS.has(kind) else S.icon_scale)
+			if on:
+				var r := Rect2(Vector2(x + S.icon_space, at.y - tall * 0.36 - box.y / 2.0), box)
+				UiIcon.draw_on(on, kind, r)
+				if words.begins_with("no_"):
+					on.draw_line(Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y), S.ink, 2.5, true)
+			x += box.x + S.icon_space * 2.0
+			words = words.substr(end + 1)
+		if words != "":
+			if on:
+				on.draw_string(font, Vector2(x, at.y), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall, ink)
+			x += font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall).x
+	return x - at.x

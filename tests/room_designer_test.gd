@@ -54,7 +54,7 @@ func _ready() -> void:
 	for m in d.settings.artist_models + d.settings.retired_models:
 		if d.catalog.scene(m) == null or d.catalog.icon(m) == null:
 			missing.append(m)
-	_check(missing.is_empty() and d.catalog.models_in("all", "counter").size() == 5,
+	_check(missing.is_empty() and d.catalog.models_in("all", "counter").size() == 6,
 			"the Artist's pieces are on offer beside Kenney's %s" % missing)
 	_check(d.catalog.models_in("all", "till").has(&"counter_register") \
 			and not d.catalog.models_in("all", "").has(&"sofa_two"),
@@ -63,6 +63,7 @@ func _ready() -> void:
 			and d.catalog.wall_height(&"picture_landscape") > 1.0 \
 			and d.catalog.wall_height(&"wall_clock") > 1.0,
 			"counters and display cases take things on top; pictures and the clock hang")
+	_check_finishes(file)
 	d.selected = screen
 	d._sync(false)
 	print("ROOM DESIGNER TEST: %s" % ("PASS" if _failed == 0 else "%d FAILED" % _failed))
@@ -71,6 +72,29 @@ func _ready() -> void:
 		if arg.begins_with("--shot="):
 			return
 	get_tree().quit(1 if _failed > 0 else 0)
+
+
+## A wallpaper is looked at, chosen, kept by name and undone; a room of an older file opens in
+## what it had, its furniture as far from the back wall as it was.
+func _check_finishes(file: Dictionary) -> void:
+	var d := _designer
+	_check(not file.has("paper") and not file.has("ground"), "a room nobody papered says nothing of it")
+	var paper := d._finishes.papers[1]
+	d._on_swatch_pointed(paper, true)
+	_check(d.design.paper == &"", "a wallpaper under the hand is only shown")
+	d._on_swatch_chosen(paper, true)
+	d._on_swatch_chosen(d._finishes.floors[1], false)
+	var kept := DesignStore.new(d.settings).design_of(d.kind)
+	_check(kept.paper == paper.id and kept.ground == d._finishes.floors[1].id, "one clicked is kept with the room")
+	d._undo_last()
+	d._undo_last()
+	_check(d.design.paper == &"" and d.design.ground == &"", "and undone")
+	_check(d._finishes.paper(&"no_such_paper") == d._finishes.papers[0], "an unknown wallpaper is the first one")
+	var deep := file.duplicate(true)
+	deep["depth"] = d.settings.depth + 1.5
+	var was := RoomDesign.from_dict(file, d.settings).items[0]
+	var now := RoomDesign.from_dict(deep, d.settings).items[0]
+	_check(is_equal_approx(now.z, was.z + 0.75), "a room that was deeper keeps its distance to the back wall")
 
 
 ## A file from when rooms had levels still opens, as the one room there is now.

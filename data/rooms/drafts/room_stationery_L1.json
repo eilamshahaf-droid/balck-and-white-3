@@ -1,0 +1,121 @@
+{
+ "format": 1,
+ "room": "stationery",
+ "title": "Stationery Shop",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 6.0,
+ "cells": [
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   2,
+   0
+  ]
+ ],
+ "items": [
+  {
+   "model": "shelf_paper",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.3,
+   "y": 0.0,
+   "z": -2.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "shelf_paper",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.5,
+   "y": 0.0,
+   "z": -2.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "counter_shop",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 2.2,
+   "y": 0.0,
+   "z": -1.3,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "desk_oak",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 1.7,
+   "y": 0.0,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "typewriter",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 1.1,
+   "y": 1.14,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "paper_stack",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 1.75,
+   "y": 1.14,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "typewriter",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 2.35,
+   "y": 1.14,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "plant_thimble",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 3.5,
+   "y": 0.0,
+   "z": -2.3,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ]
+}

@@ -2,13 +2,12 @@ class_name Hud
 extends PanelContainer
 ## Top left, one strip of masking tape with the numbers the player may see, each an
 ## icon, a number and small text: paperwork and money with what comes in a second, net of
-## all upkeep, and what can be kept; the pull of the homes; the Reps; the blocks won out of
-## those that started closed. The exposure has its own dial (ExposureDial). What is paid
-## shows in red over the rate for a moment, "-$120". The holiday pay hangs under the money
-## (PayScrap).
+## all upkeep, and what can be kept once it is nearly full; the pull of the homes; the Reps;
+## the row of blocks (BlockRow). Each says what it is on a yellow note under the hand. The
+## exposure has its own dial (ExposureDial). What is paid shows in red over the rate for a
+## moment, "-$120". The holiday pay hangs under the money (PayScrap).
 
 const S: UiSettings = preload("res://data/ui.tres")
-const U: UnitSettings = preload("res://data/units.tres")
 
 enum Item { PAPERWORK, MONEY, PULL, REPS, BLOCKS }
 
@@ -23,7 +22,10 @@ var _timer := 0.0
 var _numbers: Array[Label] = []
 var _rates: Array[Label] = []
 var _caps: Array[Label] = []            # paperwork and money: what can be kept
-var _bar := ProgressBar.new()
+var _row := BlockRow.new()
+var _items: Array[Control] = []
+var _words := Label.new()               # what the thing under the hand is
+var _row_left := 0.0                    # seconds the row's words still show by themselves
 var _pay := PayScrap.new()              # the holiday pay, hanging under the money
 var _spent: Array[Label] = []           # paperwork and money: the amount just paid
 var _spent_sum := PackedFloat32Array([0.0, 0.0])
@@ -36,25 +38,16 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", S.strip_gap)
 	add_child(row)
-	var kinds := [UiIcon.Kind.PAPERWORK, UiIcon.Kind.MONEY, UiIcon.Kind.FOLLOWER, UiIcon.Kind.REP,
-			UiIcon.Kind.BUILDING]
+	var kinds := [UiIcon.Kind.PAPERWORK, UiIcon.Kind.MONEY, UiIcon.Kind.PULL, UiIcon.Kind.REP]
 	for i in kinds.size():
 		var item := HBoxContainer.new()
 		item.add_theme_constant_override(&"separation", 5)
 		item.add_child(UiIcon.new(kinds[i]))
-		if i == Item.BLOCKS:
-			_bar.theme_type_variation = &"InkBar"
-			_bar.show_percentage = false
-			_bar.custom_minimum_size = Vector2(S.blocks_bar_width, 10.0)
-			_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			item.add_child(_bar)
-			item.add_child(_gap())
-		else:
-			var number := Label.new()
-			number.theme_type_variation = &"Number"
-			item.add_child(number)
-			item.add_child(_gap())
-			_numbers.append(number)
+		var number := Label.new()
+		number.theme_type_variation = &"Number"
+		item.add_child(number)
+		item.add_child(_gap())
+		_numbers.append(number)
 		var rate := Label.new()
 		rate.theme_type_variation = &"Rate"
 		rate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -73,6 +66,16 @@ func _ready() -> void:
 			item.add_child(cap)
 			_caps.append(cap)
 		row.add_child(item)
+		_items.append(item)
+	row.add_child(_row)
+	_items.append(_row)
+	_words.theme_type_variation = &"YellowNote"
+	_words.top_level = true
+	_words.visible = false
+	add_child(_words)
+	districts.block_changed.connect(func(_b: int, state: Districts.State) -> void:
+		if state == Districts.State.TAKEN or state == Districts.State.FREE:
+			_row_left = S.row_seconds)
 	_pay.economy = economy
 	add_child(_pay)
 	faith.spent.connect(func(amount: float, _use: StringName) -> void:
@@ -99,6 +102,7 @@ func _process(delta: float) -> void:
 		if _spent_left[i] > 0.0:
 			_fade_spent(i, delta)
 	_timer -= delta
+	_row_left -= delta
 	if _timer > 0.0:
 		return
 	_timer = S.refresh
@@ -108,11 +112,32 @@ func _process(delta: float) -> void:
 	_show(Item.MONEY, "$%d" % floori(treasury.money), PayScrap.money_a_second(economy.money_rate), economy.money_rate)
 	_show_cap(Item.MONEY, Economy.S.money_cap, treasury.money, economy.money_rate)
 	_show(Item.PULL, "%d" % roundi(economy.points), _pull_line(), 0.0)
-	_show(Item.REPS, "%d" % population.missionary_count, U.plural(Resident.Rank.MISSIONARY), 0.0)
-	_bar.max_value = maxi(districts.keys.size(), 1)
-	_bar.value = districts.settled_count()
-	_show(Item.BLOCKS, "", "%d of %d blocks" % [districts.settled_count(), districts.keys.size()], 0.0)
+	_show(Item.REPS, "%d" % population.missionary_count, "", 0.0)
+	var free := districts.freed_count()
+	_row.show_blocks(free, districts.settled_count() - free)
+	_explain()
 	_pay.refresh(Vector2(_rates[Item.MONEY].global_position.x + S.pay_shift, S.strip_position.y + size.y))
+
+
+## The words for what the hand is on, or for the row when a block has just changed.
+func _explain() -> void:
+	var over := -1
+	for i in _items.size():
+		if _items[i].get_global_rect().grow(6.0).has_point(get_global_mouse_position()):
+			over = i
+	if over < 0 and _row_left > 0.0:
+		over = Item.BLOCKS
+	_words.visible = over >= 0
+	if over < 0:
+		return
+	var free := districts.freed_count()
+	match over:
+		Item.PAPERWORK: _words.text = S.words_for(over) % roundi(Economy.S.paperwork_cap)
+		Item.MONEY: _words.text = S.words_for(over) % roundi(Economy.S.money_cap)
+		Item.BLOCKS: _words.text = BlockRow.words(free, districts.settled_count() - free)
+		_: _words.text = S.words_for(over)
+	_words.reset_size()
+	_words.global_position = Vector2(_items[over].global_position.x, S.strip_position.y + size.y + 8.0)
 
 
 ## Where the holiday pay's slip hangs now; empty when it doesn't.
@@ -123,7 +148,7 @@ func pay_rect() -> Rect2:
 ## The word after the pull: what the next building of the block being won asks.
 func _pull_line() -> String:
 	if pull.target < 0:
-		return S.pull_alone
+		return ""
 	var next := pull.next_price()
 	return S.pull_next % roundi(next) if next > 0.0 else S.pull_enough
 
@@ -140,7 +165,7 @@ func _show(i: Item, number: String, rate: String, trend: float) -> void:
 
 ## What can be kept of item `i`; red when it is full and what comes in is lost.
 func _show_cap(i: Item, cap: float, have: float, trend: float) -> void:
-	var line := "of %d" % roundi(cap)
+	var line := "of %d" % roundi(cap) if have >= cap * S.cap_from else ""
 	if _caps[i].text != line:
 		_caps[i].text = line
 	var full := have >= cap - 0.5 and trend > 0.0

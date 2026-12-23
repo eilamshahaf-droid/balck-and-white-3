@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RoomSettings" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="RoomSettings" load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/rooms/room_settings.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/rooms/room_kind.gd" id="2"]
@@ -7,31 +7,31 @@
 script = ExtResource("2")
 id = &"small_apartment"
 title = "Small Apartment"
-note = "2 residents, +20 pull"
+note = "Two people move in. Homes need a mail room."
 color = Color(0.737, 0.816, 0.941, 1)
 cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0)])
 money = 100.0
 residents = 2
 points = 20.0
-needs = &"mail"
+needs = Array[StringName]([&"mail"])
 
 [sub_resource type="Resource" id="row_apartment"]
 script = ExtResource("2")
 id = &"row_apartment"
 title = "Row Apartment"
-note = "4 residents, +20 pull"
+note = "Four people move in. Homes need a mail room."
 color = Color(0.561, 0.69, 0.91, 1)
 cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)])
 money = 180.0
 residents = 4
 points = 20.0
-needs = &"mail"
+needs = Array[StringName]([&"mail"])
 
 [sub_resource type="Resource" id="mail"]
 script = ExtResource("2")
 id = &"mail"
 title = "Mail Room"
-note = "every home needs one"
+note = "Every home needs one in its building."
 color = Color(0.722, 0.878, 0.863, 1)
 sort = 1
 cells = Array[Vector2i]([Vector2i(0, 0)])
@@ -43,7 +43,7 @@ upkeep = 0.2
 script = ExtResource("2")
 id = &"corner"
 title = "Corner Shop"
-note = "+$1/s with 2 workers"
+note = "Two workers, who live in this building."
 color = Color(0.973, 0.894, 0.627, 1)
 sort = 2
 cells = Array[Vector2i]([Vector2i(0, 0)])
@@ -57,7 +57,7 @@ ground = 1
 script = ExtResource("2")
 id = &"barber"
 title = "Barber Shop"
-note = "+$1.8/s with 4 workers"
+note = "Four workers, who live in this building."
 color = Color(0.918, 0.741, 0.298, 1)
 sort = 2
 cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0)])
@@ -71,7 +71,7 @@ ground = 1
 script = ExtResource("2")
 id = &"office"
 title = "Small Office"
-note = "2 workers, +2 paper/s"
+note = "Makes paperwork. Its workers live in this building."
 color = Color(0.839, 0.741, 0.918, 1)
 sort = 3
 cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1)])
@@ -88,7 +88,7 @@ first_free = true
 script = ExtResource("2")
 id = &"rep_center"
 title = "Rep Center"
-note = "trains 2 Reps"
+note = "Trains two Reps. They hurry a signing and take offices."
 color = Color(0.796, 0.69, 0.933, 1)
 sort = 4
 cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1)])
@@ -102,7 +102,7 @@ where = 2
 script = ExtResource("2")
 id = &"secret"
 title = "Secret Office"
-note = "trains the Fixer"
+note = "Trains a Fixer. He opens an office from inside."
 color = Color(0.69, 0.545, 0.824, 1)
 sort = 4
 cells = Array[Vector2i]([Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)])
@@ -113,6 +113,100 @@ fixers = 1
 where = 2
 one_each = true
 
+[sub_resource type="Resource" id="normal_apartment"]
+script = ExtResource("2")
+id = &"normal_apartment"
+title = "Normal Apartment"
+note = "Two people of level 2. They need a mail room and a laundry."
+color = Color(0.45, 0.6, 0.86, 1)
+cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1)])
+money = 300.0
+residents = 2
+level = 2
+points = 45.0
+upkeep = 0.1
+needs = Array[StringName]([&"mail", &"laundry"])
+after_blocks = 1
+
+[sub_resource type="Resource" id="cozy_apartment"]
+script = ExtResource("2")
+id = &"cozy_apartment"
+title = "Cozy Apartment"
+note = "Three people of level 2. They need a mail room and a laundry."
+color = Color(0.35, 0.51, 0.8, 1)
+cells = Array[Vector2i]([Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)])
+money = 450.0
+residents = 3
+level = 2
+points = 70.0
+upkeep = 0.3
+needs = Array[StringName]([&"mail", &"laundry"])
+after_blocks = 1
+
+[sub_resource type="Resource" id="laundry"]
+script = ExtResource("2")
+id = &"laundry"
+title = "Laundry Room"
+note = "Level 2 homes need one in their building."
+color = Color(0.557, 0.796, 0.773, 1)
+sort = 1
+cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1)])
+money = 150.0
+paperwork = 25.0
+upkeep = 0.5
+workers = 1
+after_blocks = 1
+
+[sub_resource type="Resource" id="stationery"]
+script = ExtResource("2")
+id = &"stationery"
+title = "Stationery Shop"
+note = "Six workers, two of them of level 2."
+color = Color(0.957, 0.706, 0.42, 1)
+sort = 2
+cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)])
+money = 400.0
+workers = 4
+skilled_workers = 2
+makes_money = 3.5
+where = 1
+ground = 1
+after_blocks = 1
+
+[sub_resource type="Resource" id="clothing"]
+script = ExtResource("2")
+id = &"clothing"
+title = "Clothing Shop"
+note = "Seven workers, three of them of level 2."
+color = Color(0.91, 0.592, 0.349, 1)
+sort = 2
+cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1)])
+money = 450.0
+workers = 4
+skilled_workers = 3
+makes_money = 4.2
+where = 1
+ground = 1
+after_blocks = 1
+
+[sub_resource type="Resource" id="medium_office"]
+script = ExtResource("2")
+id = &"medium_office"
+title = "Medium Office"
+note = "Four workers, two of them of level 2."
+color = Color(0.749, 0.6, 0.878, 1)
+sort = 3
+cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1)])
+money = 300.0
+paperwork = 120.0
+upkeep = 1.2
+workers = 2
+skilled_workers = 2
+makes_paperwork = 4.0
+where = 2
+ground = 2
+after_blocks = 1
+
 [resource]
 script = ExtResource("1")
-kinds = Array[ExtResource("2")]([SubResource("small_apartment"), SubResource("row_apartment"), SubResource("mail"), SubResource("corner"), SubResource("barber"), SubResource("office"), SubResource("rep_center"), SubResource("secret")])
+kinds = Array[ExtResource("2")]([SubResource("small_apartment"), SubResource("row_apartment"), SubResource("normal_apartment"), SubResource("cozy_apartment"), SubResource("mail"), SubResource("laundry"), SubResource("corner"), SubResource("barber"), SubResource("stationery"), SubResource("clothing"), SubResource("office"), SubResource("medium_office"), SubResource("rep_center"), SubResource("secret")])

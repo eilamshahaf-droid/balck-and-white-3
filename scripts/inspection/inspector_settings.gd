@@ -63,14 +63,11 @@ extends Resource
 @export var short_note := "Short of papers: -%d paperwork"
 @export var gave_up_note := "Inspector gave up"
 @export var form_title := "FORM 27-B · AUDIT NOTICE"
-@export var form_target := "Inspector on his way to"
-@export var form_arrives := "Arrives in %s"
+@export var form_arrives := "At the door in %s"
 @export var form_gives_up := "Gives up in %s"
 @export var form_delayed := "Delayed, off the street"
-@export var form_wants := "Wants %d paperwork · you have %d"
+@export var form_wants := "{paper}%d of your %d"
 @export var form_advice := "He takes it at the door. Or lift him off the street."
-@export var form_watching := "Looking around for %s more"
-@export var form_paid := "Nobody comes over while he watches"
-@export var form_lift := "Lift him off the door and throw him far away."
+@export var form_watching := "Looking around, %s"
 @export var good_color := Color(0.75, 0.9, 1.0)
 @export var bad_color := Color(1.0, 0.4, 0.35)

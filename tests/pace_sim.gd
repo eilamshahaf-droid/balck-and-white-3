@@ -25,6 +25,7 @@ var _main: Node3D
 var _districts: Districts
 var _economy: Economy
 var _rooms: Rooms
+var _decrees: Decrees
 var _campaigns: Campaigns
 var _pull: Pull
 var _breaches: Breaches
@@ -63,6 +64,7 @@ func _ready() -> void:
 	_districts = _main.get_node("Districts")
 	_economy = _main.get_node("Economy")
 	_rooms = _main.get_node("Rooms")
+	_decrees = _main.get_node("Decrees")
 	_campaigns = _main.get_node("Campaigns")
 	_pull = _main.get_node("Pull")
 	_breaches = _main.get_node("Breaches")
@@ -177,7 +179,7 @@ func _earn_step() -> bool:
 			return _place(i, &"mail")
 		for id: StringName in [&"corner", &"barber"]:
 			var shop := _rooms.settings.kind(id)
-			if _economy.hands_for(i, shop) == shop.workers and _rooms.has_place(i, shop):
+			if _economy.hands_for(i, shop).all() == shop.seats() and _rooms.has_place(i, shop):
 				return _place(i, id)
 		if _rooms.has_place(i, _rooms.settings.kind(&"corner")):
 			if _place(i, &"row_apartment") or not _saving and _place(i, &"small_apartment"):
@@ -201,15 +203,42 @@ func _homes_filling() -> float:
 	return out
 
 
-## More homes for the pull, wherever they fit.
+## More homes for the pull, wherever they fit: better ones, with their laundry, once a block
+## has opened them.
 func _home_step() -> bool:
+	var better := not _rooms.is_locked(_rooms.settings.kind(&"cozy_apartment"))
 	for building in _districts.converted_buildings():
 		var i := _districts.index_of(building)
+		if better and _rooms.has_place(i, _rooms.settings.kind(&"laundry")) \
+				and _count_in(i, &"laundry") == 0:
+			if _place(i, &"laundry"):
+				return true
+			if _saving:
+				return false
+		if better and _count_in(i, &"laundry") > 0:
+			if _place(i, &"cozy_apartment") or not _saving and _place(i, &"normal_apartment"):
+				return true
+			if _saving:
+				return false
 		if _place(i, &"small_apartment") or not _saving and _place(i, &"row_apartment"):
 			return true
 		if _saving:
 			return false
-	return false
+	return _grow()
+
+
+## Every building is full: a floor more on the lowest one.
+func _grow() -> bool:
+	var lowest: Node3D = null
+	for building in _districts.converted_buildings():
+		if not _decrees.is_done(&"floors", building) and (lowest == null
+				or _rows(building) < _rows(lowest)):
+			lowest = building
+	return lowest != null and _decrees.issue(&"floors", lowest)
+
+
+func _rows(building: Node3D) -> int:
+	return _rooms.layout_of(_districts.index_of(building)).rows
 
 
 ## The Fixer to the nearest office, his actions, and Reps to one he has opened.

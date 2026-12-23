@@ -3,6 +3,15 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.3.0 (2026-12-23): rooms in proportion, wallpapers, and homes one step up
+- **The rooms are in proportion.** Ceilings are a quarter higher, rooms no longer have an empty front half, the people are the size of people beside the furniture, and stairs are stairs. The room designer shows a room exactly as the game does, and opens it with its furniture already in it.
+- **Walls and Floors**: two new drawers in the room designer. Rest the hand on a swatch to see it in the room, click to keep it. It is free, it is saved with the room, and the buildings in the game show it. The edge of the walls keeps the colour of the room's kind. Two of each for now; the Artist is making the rest.
+- **Six new rooms**: Normal and Cozy Apartments for people with skills, the Laundry Room they need, the Stationery and Clothing Shops and the Medium Office that need them. They come in a parcel that opens with the first block you win.
+- **The Artist's furniture for the new economy**: 22 pieces, and every room furnished with them.
+- **Fewer words.** Rooms, prices and needs are little pictures, blocks are a row of slots, and a slip that has been done goes away.
+- Rooms you made in the Alpha's designer are taken along once; from then on each build keeps its own.
+- Try it: title screen, Room Designer, Walls. Then hold the button on a building of yours and choose Rooms.
+
 ## Trial 0.2.0 (2026-12-23): your city is kept
 The trial starts to grow from its first ten minutes into the whole first district.
 - One automatic save, and Continue on the title screen. It saves every half minute, when the menu opens and when you leave the page. It has its own file, so it never touches the Alpha's city.

@@ -21,8 +21,9 @@ class Piece:
 	var living := 0
 	## A home whose needs are not met.
 	var lacking := false
-	## Who works here now.
+	## Who works here now, and how many of the level-2 jobs are filled.
 	var working := 0
+	var skilled := 0
 	## A training room: seconds of its course still to go, and the units it keeps.
 	var course_left := 0.0
 	var units: Array[Resident] = []
@@ -100,6 +101,11 @@ func add(kind: RoomKind, origin: Vector2i) -> Piece:
 ## An open room of kind `id` stands here.
 func has_open(id: StringName) -> bool:
 	return pieces.any(func(p: Piece) -> bool: return p.open and p.kind.id == id)
+
+
+## A room of every kind in `ids` is open here.
+func has_all(ids: Array[StringName]) -> bool:
+	return ids.all(has_open)
 
 
 ## Cells with no room in them.

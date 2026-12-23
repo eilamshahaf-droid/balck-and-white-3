@@ -13,8 +13,6 @@ signal placed(item: RoomDesign.Item)
 
 const Sfx := preload("res://scripts/sfx.gd")
 
-const FLOOR_THICK := 0.15
-const WALL_THICK := 0.12
 const ORBIT_SPEED := 0.01
 const ZOOM_STEP := 0.08
 const MIN_DIST := 6.0
@@ -23,12 +21,12 @@ const MIN_PITCH := -0.1
 const MAX_PITCH := 1.3
 const FOV := 35.0
 ## How much room to leave around the room when the view frames it.
-const FIT_MARGIN := 1.55
-const SIDE_WALL := Color("555048")
+const FIT_MARGIN := 1.06
 const HIGHLIGHT := Color("ffe45c")
 
 var settings: RoomDesignerSettings
 var catalog: FurnitureCatalog
+var finishes: RoomFinishes
 var kind: RoomKind
 var design: RoomDesign
 var selected: RoomDesign.Item
@@ -38,11 +36,12 @@ var _viewport := SubViewport.new()
 var _camera := Camera3D.new()
 var _room := Node3D.new()
 var _nodes := {}   # item -> its Node3D
-var _sides := {}   # a side wall -> the way it faces outward, -1 left or 1 right
+var _shell: RoomShell
 var _outline := MeshInstance3D.new()
-var _yaw := 0.5
-var _pitch := 0.5
+var _yaw := 0.42
+var _pitch := 0.32
 var _dist := 22.0
+var _framed: RoomKind   # what the view was last set to show
 var _orbiting := false
 var _moving: RoomDesign.Item
 var _move_y := 0.0
@@ -88,27 +87,12 @@ func rebuild() -> void:
 	for child in _room.get_children():
 		child.queue_free()
 	_nodes.clear()
-	_sides.clear()
 	if kind == null:
 		return
-	var bay := settings.bay_width
-	var fh := settings.floor_height
-	var w := _width()
-	var floor_mat := StandardMaterial3D.new()
-	floor_mat.albedo_color = settings.color_of(kind.id)
-	var wall_mat := StandardMaterial3D.new()
-	wall_mat.albedo_color = floor_mat.albedo_color.lerp(Color.WHITE, 0.35)
-	var side_mat := StandardMaterial3D.new()
-	side_mat.albedo_color = SIDE_WALL
+	_shell = null
+	dress(design)
 	for c in kind.cells:
-		var mid := c.x * bay + bay / 2.0 - w / 2.0
-		_block(Vector3(bay, FLOOR_THICK, settings.depth), Vector3(mid, c.y * fh - FLOOR_THICK / 2.0, 0), floor_mat)
-		_block(Vector3(bay, fh, WALL_THICK), Vector3(mid, c.y * fh + fh / 2.0, -settings.depth / 2.0), wall_mat)
-		_grid(c, w)
-		for way: int in [-1, 1]:
-			if not kind.cells.has(c + Vector2i(way, 0)):
-				_sides[_block(Vector3(WALL_THICK, fh, settings.depth),
-						Vector3(mid + way * bay / 2.0, c.y * fh + fh / 2.0, 0), side_mat)] = way
+		_grid(c, _width())
 	for o in design.items:
 		var packed := catalog.scene(o.model)
 		if packed == null:
@@ -120,9 +104,22 @@ func rebuild() -> void:
 		_room.add_child(holder)
 		_nodes[o] = holder
 		_place(o)
-	_frame()
+	if kind != _framed:
+		_framed = kind
+		_frame()
 	_update_camera()
 	refresh_selection()
+
+
+## The walls and floors in the wallpaper and floor of `look`, which may be one that is
+## only being looked at.
+func dress(look: RoomDesign) -> void:
+	if _shell:
+		_shell.queue_free()
+	_shell = RoomShell.new(kind, look, finishes, settings)
+	_shell.position.x = -_width() / 2.0
+	_room.add_child(_shell)
+	_update_camera()
 
 
 ## Move item `o`'s model to where the design says.
@@ -348,14 +345,18 @@ func _item_box(o: RoomDesign.Item) -> AABB:
 	return AABB(base - Vector3(s.x / 2.0, 0, s.z / 2.0), s)
 
 
-## Far enough to see the whole room, across and up, at this view's shape.
+## Far enough to see the whole room from here, whatever the view's shape.
 func _frame() -> void:
 	if kind == null:
 		return
 	var aspect := size.x / size.y if size.x > 0.0 and size.y > 0.0 else 1.0
-	var fit := maxf(_width() / aspect, _rows() * settings.floor_height) \
-			/ (2.0 * tan(deg_to_rad(FOV) / 2.0))
-	_dist = clampf(fit * FIT_MARGIN, MIN_DIST, MAX_DIST)
+	var up := tan(deg_to_rad(FOV) / 2.0) / FIT_MARGIN
+	var turned := Basis.from_euler(Vector3(-_pitch, _yaw, 0.0)).inverse()
+	var half := Vector3(_width(), _rows() * settings.floor_height, settings.depth) / 2.0
+	_dist = MIN_DIST
+	for k in 8:
+		var corner := turned * (half * Vector3(1 if k & 1 else -1, 1 if k & 2 else -1, 1 if k & 4 else -1))
+		_dist = maxf(_dist, corner.z + maxf(absf(corner.x) / (up * aspect), absf(corner.y) / up))
 	_update_camera()
 
 
@@ -364,20 +365,11 @@ func _update_camera() -> void:
 	_camera.position = Vector3(sin(_yaw) * cos(_pitch) * _dist, eye_y + sin(_pitch) * _dist,
 			cos(_yaw) * cos(_pitch) * _dist)
 	_camera.look_at(Vector3(0, eye_y, 0))
+	if _shell == null:
+		return
 	# A side wall seen from outside would stand in front of the furniture.
-	for wall: MeshInstance3D in _sides:
-		wall.visible = (_camera.position.x - wall.position.x) * _sides[wall] < 0.0
-
-
-func _block(s: Vector3, at: Vector3, mat: Material) -> MeshInstance3D:
-	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = s
-	mesh.mesh = box
-	mesh.material_override = mat
-	mesh.position = at
-	_room.add_child(mesh)
-	return mesh
+	for wall in _shell.sides:
+		wall.visible = (_camera.position.x - _shell.position.x - wall.position.x) * _shell.sides[wall] < 0.0
 
 
 func _width() -> float:

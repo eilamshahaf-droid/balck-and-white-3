@@ -9,11 +9,12 @@ extends Node
 signal taken(id: StringName)
 
 const PLAIN := &"plain"
-const WALL := 0.08
+const ROW := &"row"   # on a piece of furniture: the floor it stands on
 
 var settings: DollhouseSettings
 
 var _designer: RoomDesignerSettings = load("res://data/room_designer.tres")
+var _finishes: RoomFinishes = load("res://data/room_finishes.tres")
 var _store := DesignStore.new(_designer)
 var _catalog := FurnitureCatalog.new(_designer)
 var _plain := RoomKind.new()
@@ -23,7 +24,6 @@ var _queue: Array[RoomKind] = []
 var _busy := false
 var _viewport := SubViewport.new()
 var _camera := Camera3D.new()
-var _stripes: ImageTexture
 
 
 func _init(s: DollhouseSettings) -> void:
@@ -53,10 +53,6 @@ func _ready() -> void:
 	sun.directional_shadow_max_distance = settings.picture_distance + _designer.depth * 2.0
 	_viewport.add_child(sun)
 	_viewport.add_child(_camera)
-	var stripe := Image.create(2, 1, false, Image.FORMAT_RGB8)
-	stripe.set_pixel(0, 0, Color.WHITE)
-	stripe.set_pixel(1, 0, Color.WHITE.darkened(0.07))
-	_stripes = ImageTexture.create_from_image(stripe)
 
 
 ## The picture of `kind` over the box round its cells (clear where it has none), or null
@@ -103,6 +99,9 @@ func _take(kind: RoomKind) -> void:
 				first = mini(first, c.x)
 				last = maxi(last, c.x)
 		var bays := last - first + 1
+		# Nothing casts a shadow through a floor: only this one's furniture stands there.
+		for piece in stage.get_children():
+			piece.visible = piece.get_meta(ROW, row) == row
 		_viewport.size = Vector2i(bays * px, high)
 		# The near plane is the room's open front, so the picture is exactly its opening.
 		var eye := storey * settings.picture_height
@@ -134,29 +133,10 @@ func _build(kind: RoomKind) -> Node3D:
 	var stage := Node3D.new()
 	# Its own soft light, not the city's toon shading.
 	stage.add_to_group(&"no_toon")
-	var bay := _designer.bay_width
-	var storey := _designer.floor_height
-	var deep := _designer.depth
-	var paper := _material(kind.color.lerp(Color.WHITE, settings.stripe_light), _stripes,
-			Vector3(bay / settings.stripe_metres, 1.0, 1.0))
-	paper.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	var planks := _material(Color.WHITE, settings.wood,
-			Vector3(bay, deep, 1.0) / settings.wood_metres)
-	var side := _material(kind.color.darkened(settings.side_shade))
-	for c in kind.cells:
-		var corner := Vector3(c.x * bay, c.y * storey, 0.0)
-		var wall := QuadMesh.new()
-		wall.size = Vector2(bay, storey)
-		_add(stage, wall, paper, corner + Vector3(bay / 2.0, storey / 2.0, -deep / 2.0))
-		var ground := PlaneMesh.new()
-		ground.size = Vector2(bay, deep)
-		_add(stage, ground, planks, corner + Vector3(bay / 2.0, 0.0, 0.0))
-		for step: int in [0, 1]:
-			if not kind.cells.has(c + Vector2i(step * 2 - 1, 0)):
-				var end := BoxMesh.new()
-				end.size = Vector3(WALL, storey, deep)
-				_add(stage, end, side, corner + Vector3(step * bay, storey / 2.0, 0.0))
-	for o in _store.furnished(kind).items:
+	var design := _store.furnished(kind)
+	FurnitureSpots.bring_in(design, kind, _catalog)
+	stage.add_child(RoomShell.new(kind, design, _finishes, _designer))
+	for o in design.items:
 		_stand(stage, o)
 	return stage
 
@@ -169,26 +149,8 @@ func _stand(stage: Node3D, o: RoomDesign.Item) -> void:
 	var model := packed.instantiate() as Node3D
 	model.position = _catalog.info(o.model).offset
 	holder.add_child(model)
+	holder.set_meta(ROW, o.row)
 	holder.position = Vector3(o.x, o.row * _designer.floor_height + o.y, o.z)
 	holder.rotation.y = -o.rot * PI / 2.0
 	holder.scale = Vector3.ONE * o.scale * _catalog.scale_of(o.model)
 	stage.add_child(holder)
-
-
-func _add(stage: Node3D, mesh: PrimitiveMesh, mat: Material, at: Vector3) -> void:
-	var node := MeshInstance3D.new()
-	mesh.material = mat
-	node.mesh = mesh
-	node.position = at
-	# The walls stand in nobody's light: only the furniture casts shadows.
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	stage.add_child(node)
-
-
-func _material(color: Color, texture: Texture2D = null, tiles := Vector3.ONE) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.albedo_texture = texture
-	mat.uv1_scale = tiles
-	mat.roughness = 1.0
-	return mat

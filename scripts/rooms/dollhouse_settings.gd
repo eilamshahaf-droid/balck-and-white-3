@@ -14,6 +14,9 @@ extends Resource
 ## Seconds between updates of the numbers.
 @export var refresh := 0.25
 
+## Rooms placed until the tape with the mouse buttons goes.
+@export var hint_rooms := 3
+
 @export_group("Cutting mat")
 @export var mat := Color("2f6b55")
 @export var mat_line := Color(1, 1, 1, 0.09)
@@ -34,12 +37,16 @@ extends Resource
 ## The white card between the rooms, and how thick it is round each.
 @export var slab := Color("f4f1ea")
 @export var slab_width := 5.0
+## Inside it, the cut edge of the walls in the colour of the room's kind.
+@export var edge_width := 4.0
 @export var shadow := Color(0, 0, 0, 0.28)
 @export var shadow_offset := Vector2(8, 13)
 @export var stairs_wall := Color("e9e1d0")
 @export var stairs_wood := Color("a77a4f")
 @export var stairs_line := Color("4a3220")
-@export var stairs_steps := 7
+@export var stairs_steps := 14
+## How thick the flight is under its steps, for a floor's height.
+@export var stairs_thick := 0.09
 @export var number_radius := 15.0
 ## A room closed for want of upkeep has its lights out.
 @export var closed_shade := Color(0.13, 0.11, 0.1, 0.62)
@@ -53,13 +60,17 @@ extends Resource
 ## and lower than the second no second line.
 @export var label_floor := 56.0
 @export var note_floor := 92.0
+## The card with what a home lacks, crossed out.
+@export var missing_card := Vector2(38, 30)
 
 @export_group("People")
 ## A clothes-peg person: how tall for a floor's height, and how wide for its own.
-@export_range(0.0, 1.0) var peg_height := 0.34
-@export var peg_width := 0.36
+@export_range(0.0, 1.0) var peg_height := 0.46
+@export var peg_width := 0.29
 @export var peg_step := 0.72
 @export var peg_head := Color("e8c48f")
+## People of level 2 wear a hat.
+@export var peg_hat := Color("3c3430")
 @export var peg_bodies: Array[Color] = [Color("8b5e3c"), Color("5b7f95"), Color("7d9455"),
 		Color("c58b3f")]
 
@@ -84,12 +95,6 @@ extends Resource
 ## floor (in floors): near makes the rooms deep, high shows more of the floors.
 @export var picture_distance := 21.0
 @export var picture_height := 1.25
-@export var wood: Texture2D
-@export var wood_metres := 3.0
-@export var stripe_metres := 0.8
-## The wallpaper's lighter stripe, and how much darker the side walls are.
-@export var stripe_light := 0.35
-@export var side_shade := 0.12
 @export var plain_wall := Color("e6dcc4")
 @export var ambient := Color("fff4e2")
 @export var ambient_energy := 0.38
@@ -101,11 +106,13 @@ extends Resource
 @export_group("Totals card")
 @export var card := Color("f8f3e6")
 @export var rule_red := Color("e2655a")
-@export var rule_blue := Color("a9c1dc")
-@export var line_height := 25.0
+@export var line_height := 31.0
+@export var card_lines := 5
+@export var card_font := 18
+@export var card_working := "at work %s"
 ## From the card's top to its first line, under its last, and to where the writing starts.
 @export var card_top := 10.0
-@export var card_foot := 14.0
+@export var card_foot := 18.0
 @export var card_left := 22.0
 
 @export_group("Pull card")
@@ -115,22 +122,31 @@ extends Resource
 @export var pull_none := "Choose a block to win over"
 @export var pull_joined := "%d of %d joined"
 @export var pull_joins := "The next building joins"
-@export var pull_more := "%d more for the next building"
+@export var pull_more := "{pull}%d more for the next building"
 @export var pull_watched := "Nobody joins while an inspector is watching"
 
 @export_group("Palette")
 ## On a room that would leave hardly any money, or not enough paperwork, coming in.
-@export var left_over := "leaves %s"
+@export var left_over := "It leaves %s."
 @export var paper := Color("eee0c1")
 @export var paper_edge := Color("8d7a58")
-@export var card_most := 60.0
-@export var card_gap := 9.0
+@export var paper_new := Color("fff6da")
+@export var new_word := "new"
+@export var price_paper := " · %d{paper}"
+@export var card_most := 66.0
+@export var card_gap := 10.0
 @export var full_line := 40.0
 ## The picked card slides this far to the side.
 @export var card_shift := 16.0
-@export var chip := 17.0
-@export var chips_width := 92.0
+@export var chip := 15.0
+@export var chips_width := 60.0
 @export var poor_alpha := 0.72
+## The parcel of rooms that can't be had yet, and how the cards of new ones slide in.
+@export var parcel_height := 150.0
+@export var parcel_chip := 20.0
+@export var parcel_words := "Opens when you win a block"
+@export var slide_seconds := 0.45
+@export var slide_gap := 0.12
 
 
 ## Clothes `n` of the peg people.

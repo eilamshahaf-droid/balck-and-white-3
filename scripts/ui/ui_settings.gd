@@ -33,19 +33,47 @@ extends Resource
 @export var strip_gap := 28
 ## Pixels more between a number and its small text.
 @export var number_gap := 5.0
-@export var coin_texture: Texture2D
 @export var pin_texture: Texture2D
-@export var blocks_bar_width := 60.0
+## What can be kept shows from this share of it on.
+@export var cap_from := 0.8
+## What each thing on the strip is, under the hand: paperwork, money, pull, Reps.
+@export var strip_words: Array[String] = ["Paperwork, from offices. You can keep %d.",
+		"Money, from shops. You can keep $%d.", "Pull: your full homes, on the block you are winning over.",
+		"Reps, from a Rep Center."]
+
+@export_group("Little pictures")
+## Drawn in the same units, by UiIcon.Kind (the coin and the pin are photographs).
+@export var icon_pictures: Array[Texture2D] = []
+## Their size beside words, for each pixel of the words' height: how large a drawing's pixel
+## is, how high a photograph stands. Then the pixels left on each side.
+@export var icon_scale := 0.0285
+@export var icon_photo := 1.3
+@export var icon_space := 2.5
+
+@export_group("Row of blocks")
+## A slot of the district that is free (its colours, and how crooked each lies) or taken.
+@export var free_colors: Array[Color] = [Color("2fa39a"), Color("7d5fb2"), Color("e8833a"), Color("6aa84f")]
+@export var row_tilts: Array[float] = [-7.0, 5.0, -4.0, 6.0, -6.0, 4.0]
+@export var taken_gold := Color("f0bb35")
+@export var taken_edge := Color("7a5210")
+## Between two slots, for a slot's height.
+@export var row_gap := 0.5
+@export var row_words := "%d free, %d taken, %d to go."
+@export var row_goal := " Four free: Freedom."
+@export var row_taken_near := "2 taken. One more and it is Control."
+@export var row_free_sure := "Four free: it is Freedom."
+@export var row_taken_sure := "Three taken: it is Control."
+## Seconds the words show by themselves when a block changes.
+@export var row_seconds := 5.0
 
 @export_group("Holiday pay")
 ## The scrap hanging under the money: while it runs, when City Hall notices, the clock
 ## with what comes in now and after, and when it is over.
-@export var pull_alone := "pull"
-@export var pull_next := "pull, next at %d"
-@export var pull_enough := "pull, enough for all"
+@export var pull_next := "next %d"
+@export var pull_enough := "enough for all"
 @export var pay_runs := "holiday pay +$%.2f/s"
 @export var pay_header := "CITY HALL · PINK SLIP"
-@export var pay_notice := "City Hall has noticed. The holiday pay ends in %s, and the headquarters pays its own bills."
+@export var pay_notice := "City Hall has noticed. The holiday pay ends in %s."
 @export var pay_ends := "Holiday pay ends in %s"
 @export var pay_sum := "pay −$%.2f, bills −$%.2f"
 @export var pay_over := "The holiday pay is over. The headquarters pays its own bills."
@@ -222,7 +250,7 @@ extends Resource
 @export var petition_gap := 12.0
 @export var petition_margin := 16.0
 @export var petition_inset := 20.0
-@export var petition_words := 118.0
+@export var petition_words := 82.0
 @export var petition_line := 38.0
 @export var petition_foot := 42.0
 @export var petition_prices := 40.0
@@ -231,12 +259,11 @@ extends Resource
 @export var petition_inks: Array[Color] = [Color("1f3f8a"), Color("6a4a9c"), Color("1d7a72")]
 @export var petition_header := "PETITION · %d SIGNATURES NEEDED"
 @export var petition_title := "Dear City Hall, leave us alone"
-@export var petition_text := "We, the undersigned, have seen the flats across the street."
 @export var petition_names: Array[String] = ["%s", "%s (all of us)", "%s", "%s and the cat", "%s", "%s, top floor"]
 @export var petition_nobody := "A neighbour"
 @export var petition_office := "The office (we quit)"
-@export var petition_pull := "your pull: %d"
-@export var petition_more := "%d more pull: %d more home%s"
+@export var petition_pull := "{pull}%d"
+@export var petition_more := "{pull}%d: %d more home%s"
 ## The picket sign on a building with something missing (pixels): its card, how far that
 ## is tilted, and its stick.
 @export var picket_card := Vector2(82, 46)
@@ -304,3 +331,13 @@ extends Resource
 @export var strike_seconds := 0.5
 ## Seconds after a new step before the slip folds back to one line.
 @export var collapse_seconds := 6.0
+
+
+## What thing `i` of the number strip is.
+func words_for(i: int) -> String:
+	return strip_words[i]
+
+
+## The picture of `kind` (UiIcon.Kind).
+func icon(kind: int) -> Texture2D:
+	return icon_pictures[kind]

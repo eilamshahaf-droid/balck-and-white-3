@@ -5,7 +5,7 @@ extends RefCounted
 ## floor_height, depth, cells, items: [{model, cell: [col, row], x (metres from the
 ## cell's left to the item's middle), y (metres above that floor), z (metres from the
 ## room's middle, back negative), depth (0 back, 1 middle, 2 front), rot (quarter
-## turns), scale}]}. Rooms are designed unturned; the game may turn them. A room has one
+## turns), scale}], paper, ground (names of RoomFinishes; left out: as it was)}. Rooms are designed unturned; the game may turn them. A room has one
 ## level today: the file keeps the field, and a room saved at another level opens as 1.
 
 
@@ -39,6 +39,9 @@ const LEVEL := 1
 
 var room: StringName
 var items: Array[Item] = []
+## The wallpaper and the floor, by name; empty for what a room has by itself.
+var paper: StringName
+var ground: StringName
 
 
 func _init(room_id: StringName = &"") -> void:
@@ -76,11 +79,16 @@ func to_dict(kind: RoomKind, s: RoomDesignerSettings) -> Dictionary:
 			"rot": o.rot,
 			"scale": snappedf(o.scale, 0.01),
 		})
-	return {
+	var file := {
 		"format": s.format, "room": String(room), "title": kind.title,
 		"category": s.category_of(room), "level": LEVEL, "bay_width": s.bay_width,
 		"floor_height": s.floor_height, "depth": s.depth, "cells": cells, "items": out,
 	}
+	if paper != &"":
+		file["paper"] = String(paper)
+	if ground != &"":
+		file["ground"] = String(ground)
+	return file
 
 
 ## A design from a format-1 dictionary; null when it isn't one.
@@ -88,7 +96,12 @@ static func from_dict(d: Dictionary, s: RoomDesignerSettings) -> RoomDesign:
 	if not d.has("room") or not d.has("items"):
 		return null
 	var design := RoomDesign.new(StringName(str(d["room"])))
+	design.paper = StringName(str(d.get("paper", "")))
+	design.ground = StringName(str(d.get("ground", "")))
 	var bay := float(d.get("bay_width", s.bay_width))
+	# Rooms were deeper once: everything keeps its distance from the back wall.
+	var nearer := (float(d.get("depth", s.depth)) - s.depth) / 2.0
+	var reach := s.depth / 2.0 - s.wall_margin
 	for raw: Variant in d["items"]:
 		if not raw is Dictionary:
 			continue
@@ -101,6 +114,7 @@ static func from_dict(d: Dictionary, s: RoomDesignerSettings) -> RoomDesign:
 		o.y = float(i.get("y", 0.0))
 		# Older files only have the depth slot.
 		o.z = float(i["z"]) if i.has("z") else (int(i.get("depth", 1)) - 1) * 1.7
+		o.z = clampf(o.z + nearer, -reach, reach)
 		o.rot = int(i.get("rot", 0)) % 4
 		o.scale = float(i.get("scale", 1.0))
 		o.manual = o.y > 0.0
@@ -108,9 +122,11 @@ static func from_dict(d: Dictionary, s: RoomDesignerSettings) -> RoomDesign:
 	return design
 
 
-## Every item, as plain data, for undo.
-func snapshot() -> Array[Item]:
-	var out: Array[Item] = []
+## All of it as it is now, for undo.
+func copy() -> RoomDesign:
+	var out := RoomDesign.new(room)
+	out.paper = paper
+	out.ground = ground
 	for o in items:
-		out.append(o.copy())
+		out.items.append(o.copy())
 	return out

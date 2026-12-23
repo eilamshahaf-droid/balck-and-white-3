@@ -15,6 +15,10 @@ extends Resource
 ## resident).
 @export_range(0.0, 1.0) var lacking_share := 0.5
 
+## The people of a level-2 home whose needs are not met do only the plain jobs. (Not decided
+## by Eilam: without it a laundry can be left out for nothing.)
+@export var lacking_work_as_first := true
+
 @export_group("The holiday pay")
 ## Money a second the headquarters pays at the start; its own rooms cost no money while
 ## it does.

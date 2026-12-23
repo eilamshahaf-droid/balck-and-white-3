@@ -13,8 +13,9 @@ extends Resource
 @export var question := "PURPOSE OF REQUEST (TICK ONE BOX)"
 ## Each row's name and the hint beside it.
 @export var rows := {
-	&"continue": ["Continue", "%s, %s in"],
+	&"continue": ["Continue", "%d min in"],
 	&"new_game": ["New Game", "begin a new term"],
+	&"designer": ["Room Designer", "furnish your cubicle"],
 	&"settings": ["Settings", "adjust your complaint"],
 	&"credits": ["Credits", "who filed this"],
 	&"quit": ["Quit", "withdraw the request"],
@@ -27,8 +28,8 @@ extends Resource
 ## In its place when the saved city can't be opened any more (%s: the version it is from).
 @export_multiline var note_refused := "Your city was filed on form %s. City Hall no longer accepts it. I am sorry. I liked that city."
 @export var continue_refused := "filed on an old form"
-@export var continue_buildings := PackedStringArray(["%d building", "%d buildings"])
-@export var continue_minutes := PackedStringArray(["%d minute", "%d minutes"])
+## How high a slot of the row of blocks is on the Continue line.
+@export var row_height := 10.0
 ## New Game over a saved city.
 @export_multiline var note_asking := "Starting over puts the old city in the bin. I have not emptied the bin yet."
 @export var keep_city := "Keep my city"

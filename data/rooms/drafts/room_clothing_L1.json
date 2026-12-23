@@ -1,0 +1,85 @@
+{
+ "format": 1,
+ "room": "clothing",
+ "title": "Clothing Shop",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 6.0,
+ "cells": [
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   1,
+   1
+  ]
+ ],
+ "items": [
+  {
+   "model": "rack_clothes",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.6,
+   "y": 0.0,
+   "z": -2.4,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "mannequin",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.4,
+   "y": 0.0,
+   "z": -1.7,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "counter_shop",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 2.2,
+   "y": 0.0,
+   "z": -1.2,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "rack_clothes",
+   "cell": [
+    1,
+    1
+   ],
+   "x": 1.5,
+   "y": 0.0,
+   "z": -2.4,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "mannequin",
+   "cell": [
+    1,
+    1
+   ],
+   "x": 3.3,
+   "y": 0.0,
+   "z": -1.7,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ]
+}

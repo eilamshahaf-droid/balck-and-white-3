@@ -2,14 +2,15 @@ class_name TitleScreen
 extends CanvasLayer
 ## The title screen: City Hall's Form 1-A on a clipboard, over a picture of the model city
 ## (the UI designer's brief, approved by Eilam 2026-11-19). Tick one box: Continue (with a
-## saved city), New Game, Settings (the next sheet, Form 1-B), Credits (a memo pinned beside
-## it), Quit. It applies the player's settings at start. Headless, or with --shot, it goes
-## straight into the game, so the checks and the screenshot in CLAUDE.md still run the
-## game.
+## saved city), New Game, the Room Designer, Settings (the next sheet, Form 1-B), Credits (a
+## memo pinned beside it), Quit. It applies the player's settings at start. Headless, or
+## with --shot, it goes straight into the game, so the checks and the screenshot in
+## CLAUDE.md still run the game.
 
 const Sfx := preload("res://scripts/sfx.gd")
 const THEME: Theme = preload("res://data/ui_theme.tres")
 const GAME := "res://scenes/main.tscn"
+const DESIGNER := "res://scenes/room_designer.tscn"
 
 var player: PlayerSettings
 
@@ -86,11 +87,12 @@ func _build_menu() -> void:
 	if not _saved.is_empty():
 		var city := _row(&"continue", _continue, fits)
 		if fits:
-			city.write_hint(_s.rows[&"continue"][1] % [_count(_s.continue_buildings, _saved.buildings),
-					_count(_s.continue_minutes, _saved.minutes)])
+			city.write_hint(_s.rows[&"continue"][1] % _saved.minutes)
+			city.show_blocks(_saved.get("free", 0), _saved.get("taken", 0))
 		else:
 			city.strike(_s.continue_refused)
 	_fresh = _row(&"new_game", _ask_new_game if fits else _new_game, not fits)
+	_row(&"designer", func() -> void: LoadingScreen.go(get_tree(), DESIGNER))
 	_row(&"settings", _open_settings)
 	_row(&"credits", _open_credits)
 	if not OS.has_feature("web"):
@@ -161,10 +163,6 @@ func _ask_new_game() -> void:
 func _new_game() -> void:
 	Saving.set_aside()
 	LoadingScreen.go(get_tree(), GAME)
-
-
-func _count(words: PackedStringArray, n: int) -> String:
-	return words[0 if n == 1 else 1] % n
 
 
 ## The memo is pinned up beside the form, which stays as it is.

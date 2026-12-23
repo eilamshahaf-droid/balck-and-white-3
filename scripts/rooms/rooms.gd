@@ -17,6 +17,9 @@ signal room_closed(index: int, piece: BuildingLayout.Piece, lack: StringName)
 ## The player opened `piece` of building `index` again.
 signal room_reopened(index: int, piece: BuildingLayout.Piece)
 
+## New kinds of room can be had: another block was settled.
+signal kinds_opened
+
 @export var districts: Districts
 @export var treasury: Treasury
 @export var faith: Faith
@@ -25,11 +28,17 @@ signal room_reopened(index: int, piece: BuildingLayout.Piece)
 # Loaded at run time: its typed array holds custom resources.
 var settings: RoomSettings = load("res://data/rooms.tres")
 
+## The most blocks that were ever settled: what they opened stays open.
+var reached := 0
+## Kinds that were opened and not looked at yet: "new" in the palette.
+var unseen: Array[RoomKind] = []
+
 var _layouts: Dictionary[int, BuildingLayout] = {}   # building index -> its rooms
 
 
 func _ready() -> void:
 	districts.building_changed.connect(func(index: int, _yours: bool) -> void: changed.emit(index))
+	districts.block_changed.connect(func(_b: int, _s: Districts.State) -> void: _open_kinds())
 	decrees.decree_issued.connect(_on_decree_issued)
 
 
@@ -65,6 +74,11 @@ func offers(index: int, kind: RoomKind) -> bool:
 	return true
 
 
+## Is `kind` still to be opened by settling blocks.
+func is_locked(kind: RoomKind) -> bool:
+	return kind.after_blocks > reached
+
+
 ## Why `kind` can't go at `origin` in building `index`; "" when it can.
 func why_not(index: int, kind: RoomKind, origin: Vector2i) -> String:
 	if not districts.is_yours(index):
@@ -83,6 +97,8 @@ func why_not(index: int, kind: RoomKind, origin: Vector2i) -> String:
 
 ## Why building `index` can't have another `kind` anywhere; "" when it can.
 func why_not_have(index: int, kind: RoomKind) -> String:
+	if is_locked(kind):
+		return "after your first block"
 	if kind.one_each and layout_of(index).pieces.any(
 			func(p: BuildingLayout.Piece) -> bool: return p.kind == kind):
 		return "one in each building"
@@ -198,6 +214,18 @@ func reopen(index: int, piece: BuildingLayout.Piece) -> bool:
 	return true
 
 
+func _open_kinds() -> void:
+	var settled := districts.settled_count()
+	if settled <= reached:
+		return
+	var fresh := settings.kinds.filter(func(k: RoomKind) -> bool:
+		return k.after_blocks > reached and k.after_blocks <= settled)
+	reached = settled
+	if not fresh.is_empty():
+		unseen.append_array(fresh)
+		kinds_opened.emit()
+
+
 ## A building with an open shop has its sign out.
 func _count(index: int) -> void:
 	decrees.show_shop(districts.buildings[index], layout_of(index).pieces.any(
@@ -219,11 +247,16 @@ func to_save() -> Dictionary:
 	var saved := {}
 	for index in _layouts:
 		saved[index] = _layouts[index].to_save()
-	return {"layouts": saved}
+	return {"layouts": saved, "reached": reached,
+			"unseen": unseen.map(func(k: RoomKind) -> StringName: return k.id)}
 
 
 ## Back to a saved city: after Districts, which says what is yours, and Decrees.
 func from_save(saved: Dictionary) -> void:
+	reached = saved.get("reached", districts.settled_count())
+	unseen.clear()
+	for id: StringName in saved.get("unseen", []):
+		unseen.append(settings.kind(id))
 	for index: int in saved.layouts:
 		layout_of(index).from_save(saved.layouts[index], settings)
 		_count(index)

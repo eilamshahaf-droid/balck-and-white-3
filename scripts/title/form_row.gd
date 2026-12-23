@@ -69,6 +69,14 @@ func write_hint(text: String) -> void:
 	_hint.modulate.a = 1.0
 
 
+## The blocks won so far, before the hint.
+func show_blocks(free: int, taken: int) -> void:
+	var row := BlockRow.new(_s.row_height)
+	row.show_blocks(free, taken)
+	_line.add_child(row)
+	_line.move_child(row, _hint.get_index())
+
+
 ## Crossed out: it can't be chosen, and `why` stands where the hint was.
 func strike(why: String) -> void:
 	_struck = true

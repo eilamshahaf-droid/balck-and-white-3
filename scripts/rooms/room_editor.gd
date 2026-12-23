@@ -39,6 +39,7 @@ var _pointer := Control.new()
 var _index := -1
 var _shown: Array[RoomKind] = []   # the kinds on offer for this building, in palette order
 var _timer := 0.0
+var _placed := 0   # rooms ever placed: after a few the hint has done its work
 
 
 func _ready() -> void:
@@ -59,6 +60,10 @@ func _ready() -> void:
 	_board.add_child(_pointer)
 	menus.rooms_requested.connect(open)
 	rooms.changed.connect(_on_rooms_changed)
+	rooms.placed.connect(func(_i: int, _p: BuildingLayout.Piece) -> void: _placed += 1)
+	rooms.kinds_opened.connect(func() -> void:
+		if visible:
+			_offer())
 	economy.changed.connect(_view.queue_redraw)
 	_lay_out()
 
@@ -90,18 +95,27 @@ func _input(event: InputEvent) -> void:
 
 func open(building: Node3D) -> void:
 	_index = districts.index_of(building)
-	_shown.clear()
-	for kind in rooms.settings.kinds:
-		if rooms.offers(_index, kind):
-			_shown.append(kind)
 	_title.text = "%s  ·  THE FRONT IS OFF" % _name_of(_index).to_upper()
 	_view.index = _index
 	_view.hover = Vector2i(-1, -1)
-	_palette.offer(_index, _shown)
+	_offer()
 	_hold(null)
 	_show(true)
 	Sfx.ui(get_tree(), &"open")
 	_pointer.position = _board.get_local_mouse_position()
+
+
+## Put out the rooms this building can have; new ones come sliding in.
+func _offer() -> void:
+	_shown.clear()
+	var locked: Array[RoomKind] = []
+	for kind in rooms.settings.kinds:
+		if rooms.offers(_index, kind):
+			(locked if rooms.is_locked(kind) else _shown).append(kind)
+	_palette.offer(_index, _shown, locked)
+	_palette.in_hand = _view.ghost
+	if not rooms.unseen.is_empty():
+		_palette.slide_in(rooms.unseen)
 
 
 func close() -> void:
@@ -155,7 +169,7 @@ func _hold(kind: RoomKind) -> void:
 	_view.ghost = kind
 	_view.taking_out = false
 	_view.find_open()
-	_set_hint(HINT)
+	_set_hint("" if _placed >= S.hint_rooms else HINT)
 	_take_out.set_pressed_no_signal(false)
 	_palette.in_hand = kind
 	_refresh()
@@ -175,12 +189,13 @@ func _on_picked(kind: RoomKind) -> void:
 func _on_take_out(on: bool) -> void:
 	_hold(null)
 	_view.taking_out = on
-	_set_hint(HINT_OUT if on else HINT)
+	_set_hint(HINT_OUT if on else "")
 	_take_out.set_pressed_no_signal(on)
 
 
 func _set_hint(text: String) -> void:
 	_hint.text = text
+	_hint.visible = text != ""
 	_hint.reset_size()
 	_hint.position.x = _view.position.x + (_view.size.x - _hint.size.x) / 2.0
 

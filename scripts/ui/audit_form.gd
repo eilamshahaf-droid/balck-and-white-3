@@ -1,8 +1,8 @@
 class_name AuditForm
 extends PanelContainer
-## City Hall's pink carbon copy about one inspector on his way: where he is going, when
-## he gets there, what he wants against what there is, and what to do about it. Folded,
-## it keeps only the facts.
+## City Hall's pink carbon copy about one inspector on his way: where he is going, when he
+## gets there and what he wants against what there is; the first one also what to do about it.
+## Folded, it keeps only the facts.
 
 const I: InspectorSettings = preload("res://data/inspectors.tres")
 const S: UiSettings = preload("res://data/ui.tres")
@@ -11,16 +11,17 @@ var inspector: Inspector
 ## He is gone: the form slides away.
 var leaving := false
 
+var _advises := false
 var _header := Label.new()
-var _caption := Label.new()
 var _target := Label.new()
 var _arrives := Label.new()
-var _wants := Label.new()
+var _wants := IconLabel.new()
 var _advice := Label.new()
 
 
-func _init(p_inspector: Inspector, target: String) -> void:
+func _init(p_inspector: Inspector, target: String, advise: bool) -> void:
 	inspector = p_inspector
+	_advises = advise
 	_target.text = target
 
 
@@ -34,15 +35,13 @@ func _ready() -> void:
 	add_child(box)
 	_header.theme_type_variation = &"PinkHeader"
 	_header.text = I.form_title
-	_caption.theme_type_variation = &"SlipText"
-	_caption.text = I.form_target
 	_target.theme_type_variation = &"FormHeader"
 	_arrives.theme_type_variation = &"SlipText"
 	_wants.theme_type_variation = &"SlipText"
 	_advice.theme_type_variation = &"PinkAdvice"
 	_advice.text = I.form_advice
 	_advice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	for line: Label in [_header, _caption, _target, _arrives, _wants, _advice]:
+	for line: Control in [_header, _target, _arrives, _wants, _advice]:
 		box.add_child(line)
 
 
@@ -57,21 +56,21 @@ func update(cost: float, have: float) -> void:
 		line = I.form_watching % _clock(inspector.inspecting_left)
 	if _arrives.text != line:
 		_arrives.text = line
-	line = I.form_paid if inspector.asked else I.form_wants % [roundi(cost), floori(have)]
-	if _wants.text != line:
-		_wants.text = line
-		_wants.theme_type_variation = &"PinkHeader" if have < cost and not inspector.asked \
-				else &"SlipText"
-	line = I.form_lift if inspector.asked else I.form_advice
-	if _advice.text != line:
-		_advice.text = line
+	_wants.visible = not inspector.asked
+	_wants.text = I.form_wants % [roundi(cost), floori(have)]
+	_wants.theme_type_variation = &"PinkHeader" if have < cost else &"SlipText"
+	_show_advice()
 
 
 func fold(on: bool) -> void:
-	if _advice.visible == not on:
+	if _header.visible == not on:
 		return
-	for line: Label in [_header, _caption, _advice]:
-		line.visible = not on
+	_header.visible = not on
+	_show_advice()
+
+
+func _show_advice() -> void:
+	_advice.visible = _advises and _header.visible and not inspector.asked
 	reset_size()
 
 

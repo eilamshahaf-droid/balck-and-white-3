@@ -72,7 +72,7 @@ func origin_at(cell: Vector2i) -> Vector2i:
 	return cell - ghost.cells[0]
 
 
-## One place on the screen: as wide for its height as in the city.
+## One place on the screen, in the shape the rooms are furnished in.
 func _bay() -> Vector2:
 	var layout := rooms.layout_of(index)
 	var shape := rooms.settings.bay_width / rooms.settings.floor_height
@@ -115,6 +115,7 @@ func _draw() -> void:
 	_draw_people(layout)
 	for piece in layout.pieces:
 		_draw_label(piece)
+		_draw_missing(piece, layout)
 	if ghost:
 		_draw_ghost(layout)
 	elif hover.x >= 0:
@@ -161,27 +162,30 @@ func _draw_plain(cell: Vector2i) -> void:
 		draw_set_transform(Vector2.ZERO)
 
 
-## One flight of the staircase, seen from the side: solid steps up to the next floor, the
+## One flight of the staircase, seen from the side: thin steps up to the next floor, the
 ## flight above going back the other way.
 func _draw_stairs(r: Rect2, level: int) -> void:
 	draw_rect(r, settings.stairs_wall)
 	var steps := settings.stairs_steps
 	var tread := r.size / steps
+	var thick := r.size.y * settings.stairs_thick
 	var line := PackedVector2Array([Vector2(r.position.x, r.end.y)])
 	for k in steps:
 		var y := r.end.y - tread.y * (k + 1)
 		line.append(Vector2(r.position.x + tread.x * k, y))
 		line.append(Vector2(r.position.x + tread.x * (k + 1), y))
-	var rail := PackedVector2Array([Vector2(r.position.x, r.end.y - tread.y * 3.0),
-			Vector2(r.end.x - tread.x * 2.0, r.position.y + 2.0)])
+	var rail := PackedVector2Array([Vector2(r.position.x + tread.x, r.end.y - tread.y * 6.0),
+			Vector2(r.end.x - tread.x * 5.0, r.position.y + 2.0)])
+	var wood := line.duplicate()
+	wood.append(Vector2(r.end.x, r.position.y + thick))
+	wood.append(Vector2(r.position.x + thick * r.size.x / r.size.y, r.end.y))
 	if level % 2 == 1:
 		_mirror(line, r)
 		_mirror(rail, r)
-	var wood := line.duplicate()
-	wood.append(Vector2(line[-1].x, r.end.y))
+		_mirror(wood, r)
 	draw_colored_polygon(wood, settings.stairs_wood)
-	draw_polyline(line, settings.stairs_line, 1.5, true)
-	draw_polyline(rail, settings.stairs_line, 2.5, true)
+	draw_polyline(line, settings.stairs_line, 1.0, true)
+	draw_polyline(rail, settings.stairs_line, 2.0, true)
 
 
 func _mirror(points: PackedVector2Array, r: Rect2) -> void:
@@ -203,48 +207,75 @@ func _draw_room(piece: BuildingLayout.Piece) -> void:
 		if not piece.open:
 			draw_rect(_rect(cell), settings.closed_shade)
 	for cell in cells:
+		_outline(cell, cells, settings.slab_width / 2.0 + settings.edge_width / 2.0, settings.edge_width,
+				piece.kind.color)
+	for cell in cells:
 		_outline(cell, cells)
 
 
-## The white card on every side of `cell` where its room ends.
-func _outline(cell: Vector2i, cells: Array[Vector2i]) -> void:
+## A line on every side of `cell` where its room ends, `inside` pixels in: the white card
+## between the rooms, when nothing else is said.
+func _outline(cell: Vector2i, cells: Array[Vector2i], inside := 0.0, width := settings.slab_width,
+		color := settings.slab) -> void:
 	var r := _rect(cell)
 	var corners: Array[Vector2] = [r.position, Vector2(r.end.x, r.position.y), r.end,
 			Vector2(r.position.x, r.end.y)]
 	# Up in the house is up on the screen: the side toward +y is the top edge.
 	var sides: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]
 	for k in 4:
-		if not cells.has(cell + sides[k]):
-			var along := (corners[(k + 1) % 4] - corners[k]).normalized() * settings.slab_width / 2.0
-			draw_line(corners[k] - along, corners[(k + 1) % 4] + along, settings.slab,
-					settings.slab_width)
+		if cells.has(cell + sides[k]):
+			continue
+		var along := (corners[(k + 1) % 4] - corners[k]).normalized()
+		var inward := along.orthogonal() * -inside
+		# It stops at a corner of the room, and runs on where the room does.
+		var before := 0.0 if cells.has(cell + sides[(k + 3) % 4]) else width / 2.0 - inside
+		var after := 0.0 if cells.has(cell + sides[(k + 1) % 4]) else width / 2.0 - inside
+		draw_line(corners[k] - along * before + inward, corners[(k + 1) % 4] + along * after + inward,
+				color, width)
 
 
 ## Who lives in the homes and works in the rest, as clothes pegs, and dashed whoever is
 ## still missing.
 func _draw_people(layout: BuildingLayout) -> void:
 	for piece in layout.pieces:
-		var seats := piece.kind.residents + piece.kind.workers
-		var taken := piece.living + piece.working
+		var seats := _seats_of(piece)
 		var cells := piece.cells()
 		var first := 0
 		for k in cells.size():
-			var count := floori(float(seats) / cells.size()) + int(k < seats % cells.size())
-			_draw_pegs(cells[k], count, clampi(taken - first, 0, count))
+			var count := floori(float(seats.size()) / cells.size()) + int(k < seats.size() % cells.size())
+			_draw_pegs(cells[k], seats.slice(first, first + count))
 			first += count
 
 
-func _draw_pegs(cell: Vector2i, count: int, there: int) -> void:
+## The people `piece` has room for: x is 1 when somebody is there, y is their level.
+func _seats_of(piece: BuildingLayout.Piece) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for k in piece.kind.residents:
+		out.append(Vector2i(int(k < piece.living), piece.kind.level))
+	for k in piece.kind.workers:
+		out.append(Vector2i(int(k < piece.working - piece.skilled), 1))
+	for k in piece.kind.skilled_workers:
+		out.append(Vector2i(int(k < piece.skilled), 2))
+	return out
+
+
+func _draw_pegs(cell: Vector2i, seats: Array[Vector2i]) -> void:
+	var count := seats.size()
 	var r := _rect(cell)
 	var tall := r.size.y * settings.peg_height
 	var wide := tall * settings.peg_width
 	var seat := absi(hash(cell))
+	# They stand closer together when there are many.
+	var step := minf(tall * settings.peg_step, (r.size.x - wide * 1.6) / maxi(count - 1, 1))
+	var aside := (0.2 * (seat % 5) / 4.0 - 0.1) * r.size.x if count < 3 else 0.0
 	for k in count:
-		var x := r.position.x + r.size.x * (0.4 + 0.2 * (seat % 5) / 4.0) \
-				+ (k - (count - 1) / 2.0) * tall * settings.peg_step
+		var x := r.get_center().x + aside + (k - (count - 1) / 2.0) * step
 		var foot := Vector2(x, r.end.y - settings.slab_width - (seat + k) % 3)
-		if k >= there:
+		var hat := seats[k].y > 1
+		if seats[k].x == 0:
 			Ink.missing_peg(self, foot, tall, U.ink, settings.peg_dash)
+			if hat:
+				_draw_hat(foot, tall, wide, U.ink, false)
 			continue
 		draw_set_transform(foot, 0.0, Vector2(1.0, 0.3))
 		draw_circle(Vector2.ZERO, wide * 0.75, settings.shadow)
@@ -253,6 +284,17 @@ func _draw_pegs(cell: Vector2i, count: int, there: int) -> void:
 		draw_rect(body, settings.peg_body(seat + k))
 		draw_rect(Rect2(body.position, Vector2(wide * 0.3, body.size.y)), Color(1, 1, 1, 0.16))
 		draw_circle(foot - Vector2(0.0, tall * 0.8), wide * 0.6, settings.peg_head)
+		if hat:
+			_draw_hat(foot, tall, wide, settings.peg_hat, true)
+
+
+## The hat of somebody of level 2 standing at `foot`.
+func _draw_hat(foot: Vector2, tall: float, wide: float, color: Color, filled: bool) -> void:
+	var brim := foot - Vector2(0.0, tall * 0.8 + wide * 0.38)
+	draw_line(brim - Vector2(wide * 0.85, 0.0), brim + Vector2(wide * 0.85, 0.0), color,
+			maxf(wide * 0.18, 1.5))
+	draw_rect(Rect2(brim - Vector2(wide * 0.45, wide * 0.7), Vector2(wide * 0.9, wide * 0.7)), color,
+			filled, -1.0 if filled else 1.5)
 
 
 # --- Words ---
@@ -273,17 +315,16 @@ func _draw_label(piece: BuildingLayout.Piece) -> void:
 			best = c
 	var trouble := _trouble_of(piece)
 	var lines: Array[String] = [piece.kind.title]
-	if trouble != "" or bay.y >= settings.note_floor:
-		lines.append(trouble if trouble != "" else _work_of(piece))
+	if trouble != "" and not (piece.open and piece.lacking and not _helps(piece)):
+		lines.append(trouble)
+	elif trouble == "" and bay.y >= settings.note_floor:
+		lines.append(_work_of(piece))
 	var right := _rect(piece.origin + best)
 	var room := most * bay.x - settings.slab_width * 2.0
 	var wide := 0.0
 	var shown: Array[String] = []
 	for k in lines.size():
 		var w := _wide(_head if k == 0 else _body, lines[k]) + 14.0
-		if w > room and k > 0 and lines[k] == trouble:
-			lines[k] = _short_trouble_of(piece)   # the note under the hand has the words
-			w = _wide(_body, lines[k]) + 14.0
 		if w > room:
 			break
 		wide = maxf(wide, w)
@@ -295,9 +336,25 @@ func _draw_label(piece: BuildingLayout.Piece) -> void:
 	draw_rect(tag, settings.label_paper)
 	for k in shown.size():
 		var font := _head if k == 0 else _body
-		draw_string(font, Vector2(tag.end.x - 7.0 - _wide(font, shown[k]), tag.position.y + 17.0 + k * 20.0),
-				shown[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT,
+		IconText.draw_back(self, Vector2(tag.end.x - 7.0, tag.position.y + 17.0 + k * 20.0), shown[k], font, TEXT,
 				U.good if k > 0 and _helps(piece) else U.ink)
+
+
+## What the home `piece` lacks, crossed out on a card in its corner: the same as on the roof.
+func _draw_missing(piece: BuildingLayout.Piece, layout: BuildingLayout) -> void:
+	if not piece.open or not piece.lacking or _helps(piece):
+		return
+	var box := RoomPictures.box_of(piece.kind)
+	var top := piece.origin + Vector2i(0, box.y - 1)
+	if not piece.cells().has(top):
+		top = piece.cells()[-1]
+	var at := _rect(top).position + Vector2(6.0, _rect(top).size.y * 0.3)
+	for picture in RoomSigns.missing(piece.kind.needs, layout):
+		var card := Rect2(at, settings.missing_card)
+		draw_rect(card, U.picket_paper)
+		draw_rect(card, U.ink, false, 1.5)
+		UiIcon.draw_crossed(self, picture, card.grow(-5.0), U.picket_paper)
+		at.x += card.size.x + 4.0
 
 
 ## What keeps `piece` from giving all it could; "" when nothing does.
@@ -306,23 +363,17 @@ func _trouble_of(piece: BuildingLayout.Piece) -> String:
 		return "Closed"
 	if piece.lacking:
 		if _helps(piece):
-			return "%d → %d live here" % [economy.housed_by(piece.kind, true), piece.kind.residents]
-		return "%d of %d: needs a %s" % [piece.living, piece.kind.residents,
-				rooms.settings.kind(piece.kind.needs).title]
-	if piece.working < piece.kind.workers:
-		return "%d of %d workers" % [piece.working, piece.kind.workers]
-	return ""
+			return "%d → %d{person}" % [economy.housed_by(piece.kind, true), piece.kind.residents]
+		return "%d of %d: needs %s" % [piece.living, piece.kind.residents, economy.needs_of(index, piece.kind)]
+	return economy.workers_line(piece)
 
 
-func _short_trouble_of(piece: BuildingLayout.Piece) -> String:
-	if piece.kind.workers > 0 and piece.open:
-		return "%d of %d" % [piece.working, piece.kind.workers]
-	return "%d of %d" % [piece.living, piece.kind.residents] if piece.open else "Closed"
-
-
-## Is the room in the hand what the home `piece` waits for.
+## Is the room in the hand the last thing the home `piece` waits for.
 func _helps(piece: BuildingLayout.Piece) -> bool:
-	return ghost != null and piece.open and piece.lacking and ghost.id == piece.kind.needs
+	if ghost == null or not piece.open or not piece.lacking:
+		return false
+	var layout := rooms.layout_of(index)
+	return piece.kind.needs.all(func(id: StringName) -> bool: return id == ghost.id or layout.has_open(id))
 
 
 ## What `piece` does now.
@@ -331,9 +382,9 @@ func _work_of(piece: BuildingLayout.Piece) -> String:
 		return "Moving in: %d of %d" % [piece.living, piece.kind.residents]
 	if piece.course_left > 0.0:
 		return "Training: %d s" % ceili(piece.course_left)
-	if piece.kind.workers > 0:
-		return "%d of %d workers" % [piece.working, piece.kind.workers]
-	return piece.kind.note
+	if piece.kind.seats() > 0:
+		return "%d of %d workers" % [piece.working, piece.kind.seats()]
+	return RoomSigns.of(piece.kind, 0, 0, rooms.settings.kinds)
 
 
 ## The places the room in the hand can't take go dark, but for the rooms it helps.
@@ -384,7 +435,7 @@ func _draw_hover(layout: BuildingLayout) -> void:
 	var kind := piece.kind
 	var cells := piece.cells()
 	_trace(cells, U.yellow)
-	var lines: Array[String] = ["%s: %s" % [kind.title, kind.note]]
+	var lines: Array[String] = ["%s. %s" % [kind.title, kind.note]]
 	if not piece.open:
 		var why := rooms.why_not_reopen(piece)
 		lines.append("Closed. Click to open it again" if why == "" else "Closed: %s to open it" % why)
@@ -392,7 +443,7 @@ func _draw_hover(layout: BuildingLayout) -> void:
 		var trouble := _trouble_of(piece)
 		if trouble != "":
 			lines.append(trouble)
-		elif kind.workers > 0 or piece.course_left > 0.0 or not piece.is_full() and kind.residents > 0:
+		elif kind.seats() > 0 or piece.course_left > 0.0 or not piece.is_full() and kind.residents > 0:
 			lines.append(_work_of(piece))
 		var cost := economy.upkeep_of(index, piece.kind)
 		if cost > 0.0 or kind.upkeep_paperwork > 0.0:
@@ -410,10 +461,10 @@ func _draw_leaving(piece: BuildingLayout.Piece) -> void:
 			"$%d" % roundi(rooms.money_back(piece))]
 	var paperwork := roundi(rooms.paperwork_back(piece))
 	if paperwork > 0:
-		lines[1] += " + %d" % paperwork
+		lines[1] += " and %d{paper}" % paperwork
 	var note := _note_rect(lines)
 	note.position = (r.get_center() - note.size / 2.0).floor()
-	_write_note(note, lines, paperwork > 0)
+	_write_note(note, lines)
 
 
 ## Dashes round all the places in `cells` as one shape.
@@ -451,19 +502,11 @@ func _note_rect(lines: Array[String]) -> Rect2:
 	return Rect2(Vector2.ZERO, Vector2(wide, lines.size() * settings.note_line) + settings.note_pad * 2.0)
 
 
-## `lines` on `note`; the last one is an amount of paperwork when `sheets`.
-func _write_note(note: Rect2, lines: Array[String], sheets := false) -> void:
-	if sheets:
-		note = note.grow_individual(0.0, 0.0, TEXT + 2.0, 0.0)
+func _write_note(note: Rect2, lines: Array[String]) -> void:
 	draw_style_box(_note_box, note)
 	for k in lines.size():
-		draw_string(_body, note.position + settings.note_pad + Vector2(0.0, 16.0 + k * settings.note_line),
-				lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, U.ink)
-	if sheets:
-		var line := lines.size() - 1
-		UiIcon.draw_on(self, UiIcon.Kind.PAPERWORK, Rect2(note.position + settings.note_pad
-				+ Vector2(_wide(_body, lines[line]) + 2.0, 2.0 + line * settings.note_line),
-				Vector2.ONE * TEXT))
+		IconText.draw(self, note.position + settings.note_pad + Vector2(0.0, 16.0 + k * settings.note_line),
+				lines[k], _body, TEXT, U.ink)
 
 
 func _box(cells: Array[Vector2i]) -> Rect2:
@@ -474,7 +517,7 @@ func _box(cells: Array[Vector2i]) -> Rect2:
 
 
 func _wide(font: Font, line: String) -> float:
-	return font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT).x
+	return IconText.width(line, font, TEXT)
 
 
 func _text_centred(font: Font, at: Vector2, line: String, color: Color) -> void:

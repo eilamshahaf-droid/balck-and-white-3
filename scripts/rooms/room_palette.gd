@@ -1,8 +1,11 @@
 class_name RoomPalette
 extends Control
-## The rooms on offer in the room editor, a paper card each: its shape, name, price and
-## what it gives, or that nobody here could work in it. A card that can't be had is faded
-## and says why; when nothing fits any more, one line over the cards says so for all.
+## The rooms on offer in the room editor, a paper card each: its shape, name, price and, in
+## little pictures (RoomSigns), what it gives and who it needs; the words are on a yellow note
+## under the hand. A card that can't be had is faded and says why; when nothing fits any
+## more, one line over the cards says so for all. The rooms still to be opened are one tied
+## parcel under the cards; the first time they can be had they slide in, and each has a
+## scrap "new" on it until the hand has been there.
 
 ## The player took the room `kind`.
 signal picked(kind: RoomKind)
@@ -21,10 +24,14 @@ var in_hand: RoomKind
 
 var _index := -1
 var _cards: Array[RoomKind] = []
+var _locked: Array[RoomKind] = []
+var _coming := {}   # RoomKind -> how far its card has slid in, 0..1
 var _no_place: Array[String] = []    # per card, why it fits nowhere
 var _why: Array[String] = []         # per card, why it can't be had now
 var _hover := -1
 var _full := false
+var _over_parcel := false
+var _words := Label.new()
 
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
 @onready var _body: Font = get_theme_font(&"font", &"Label")
@@ -34,17 +41,41 @@ var _full := false
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_exited.connect(_point_at.bind(Vector2(-1, -1)))
+	_words.theme_type_variation = &"YellowNote"
+	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_words.z_index = 1   # over the house
+	_words.visible = false
+	add_child(_words)
 
 
-## Offer `kinds` for building `index`.
-func offer(index: int, kinds: Array[RoomKind]) -> void:
+## Offer `kinds` for building `index`; `locked` are those it could have later.
+func offer(index: int, kinds: Array[RoomKind], locked: Array[RoomKind]) -> void:
 	_index = index
 	_cards = kinds.duplicate()
 	_no_place.resize(_cards.size())
 	_why.resize(_cards.size())
 	_why.fill("")
 	in_hand = null
+	_locked = locked.duplicate()
+	_hover = -1
+	_over_parcel = false
+	_say(-1)
 	find_places()
+
+
+## The cards of `kinds` come in from the side, one after another, the first time they are here.
+func slide_in(kinds: Array[RoomKind]) -> void:
+	var step := create_tween().set_parallel()
+	var after := 0.0
+	for kind in _cards:
+		if not kinds.has(kind) or _coming.has(kind):
+			continue
+		_coming[kind] = 0.0
+		step.tween_method(func(far: float) -> void:
+			_coming[kind] = far
+			queue_redraw(), 0.0, 1.0, settings.slide_seconds) \
+				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(after)
+		after += settings.slide_gap
 
 
 ## Look again for where each room could go (the building's rooms changed).
@@ -82,9 +113,15 @@ func _gui_input(event: InputEvent) -> void:
 
 func _point_at(at: Vector2) -> void:
 	var now := _card_at(at)
-	if now != _hover:
-		_hover = now
-		queue_redraw()
+	var parcel := not _locked.is_empty() and _parcel_rect().has_point(at)
+	if now == _hover and parcel == _over_parcel:
+		return
+	if _hover >= 0:
+		rooms.unseen.erase(_cards[_hover])
+	_hover = now
+	_over_parcel = parcel
+	_say(now)
+	queue_redraw()
 
 
 func _click(at: Vector2) -> void:
@@ -96,7 +133,7 @@ func _click(at: Vector2) -> void:
 # --- Layout ---
 
 func _step() -> float:
-	return minf(settings.card_most + settings.card_gap, (size.y - _top()) / maxi(_cards.size(), 1))
+	return minf(settings.card_most + settings.card_gap, (size.y - _top() - _foot()) / maxi(_cards.size(), 1))
 
 
 ## Room for the line that says the building is full.
@@ -104,8 +141,19 @@ func _top() -> float:
 	return settings.full_line if _full else 0.0
 
 
+## Room for the parcel of rooms still to be opened.
+func _foot() -> float:
+	return 0.0 if _locked.is_empty() else settings.parcel_height + settings.card_gap
+
+
+func _parcel_rect() -> Rect2:
+	return Rect2(0.0, _top() + _cards.size() * _step() + settings.card_gap, size.x - settings.card_shift,
+			settings.parcel_height)
+
+
 func _card_rect(card: int) -> Rect2:
 	var slide := settings.card_shift if in_hand and _cards[card] == in_hand else 0.0
+	slide -= (1.0 - _coming.get(_cards[card], 1.0)) * (size.x + global_position.x)
 	return Rect2(slide, _top() + card * _step(), size.x - settings.card_shift, _step() - settings.card_gap)
 
 
@@ -126,81 +174,108 @@ func _draw() -> void:
 				TEXT_SIZE, U.ink)
 	for k in _cards.size():
 		_draw_card(k)
+	if not _locked.is_empty():
+		_draw_parcel()
+
+
+## Before the first block the rooms it opens are one parcel, their shapes showing through.
+func _draw_parcel() -> void:
+	var r := _parcel_rect()
+	draw_rect(Rect2(r.position + Vector2(3, 6), r.size), settings.shadow)
+	draw_texture_rect(U.kraft_texture, r, true, U.kraft_tint)
+	draw_rect(r, U.kraft_edge, false, 1.5)
+	var part := r.size.x / _locked.size()
+	for k in _locked.size():
+		_draw_shape(_locked[k], Rect2(r.position + Vector2(part * k, 0.0), Vector2(part, r.size.y * 0.66)),
+				settings.parcel_chip, U.kraft_edge)
+	var knot := r.position + r.size * Vector2(0.5, 0.66)
+	for ends: PackedVector2Array in [PackedVector2Array([Vector2(r.position.x, knot.y), Vector2(r.end.x, knot.y)]),
+			PackedVector2Array([Vector2(knot.x, r.position.y), Vector2(knot.x, r.end.y)])]:
+		draw_line(ends[0], ends[1], U.string_color, 4.0, true)
+	for side: float in [-1.0, 1.0]:
+		draw_arc(knot + Vector2(15.0 * side, -6.0), 11.0, 0.0, TAU, 20, U.string_color, 4.0, true)
+		draw_line(knot, knot + Vector2(20.0 * side, 18.0), U.string_color, 4.0, true)
 
 
 func _draw_card(card: int) -> void:
 	var r := _card_rect(card)
-	var held := in_hand != null and _cards[card] == in_hand
 	var kind := _cards[card]
+	var held := in_hand != null and kind == in_hand
 	var can := _why[card] == ""
-	var paper := U.yellow if card == _hover else settings.paper
+	var fresh := rooms.unseen.has(kind)
+	var paper := U.yellow if card == _hover else (settings.paper_new if fresh else settings.paper)
 	if can or held:
 		draw_rect(Rect2(r.position + Vector2(3, 4), r.size), settings.shadow)
 	draw_rect(r, paper if can else Color(paper, settings.poor_alpha))
 	draw_rect(r, U.ink if held else settings.paper_edge, false, 2.5 if held else 1.0)
 	_draw_shape(kind, Rect2(r.position + Vector2(8.0, 0.0), Vector2(settings.chips_width, r.size.y)))
-	var x := r.position.x + settings.chips_width + 20.0
-	var top := r.position.y + r.size.y / 2.0 - 5.0
-	draw_string(_head, Vector2(x, top), kind.title,
-			HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE, U.ink)
-	var note := kind.note
+	var x := r.position.x + settings.chips_width + 12.0
+	var top := r.position.y + r.size.y / 2.0 - 7.0
+	draw_string(_head, Vector2(x, top), kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE, U.ink)
+	var line := Vector2(x, top + 25.0)
+	var poor := economy.runs_dry(_index, kind)
+	if can:
+		var hands := economy.hands_for(_index, kind)
+		IconText.draw(self, line, RoomSigns.of(kind, hands.plain, hands.skilled, _cards), _number, TEXT_SIZE, U.ink)
+		IconText.draw_back(self, Vector2(r.end.x - 10.0, line.y), _upkeep_of(kind), _number, TEXT_SIZE,
+				U.red if poor or economy.leaves_little(_index, kind) else U.muted.darkened(0.25))
+	else:
+		draw_string(_body, line, _why[card], HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE,
+				U.muted.darkened(0.25) if _no_place[card] != "" else U.red)
+	var paperwork := roundi(rooms.paperwork_of(kind))
+	IconText.draw_back(self, Vector2(r.end.x - 10.0, top), "$%d" % roundi(kind.money)
+			+ (settings.price_paper % paperwork if paperwork > 0 else ""), _number, NAME_SIZE, U.ink)
+	if fresh:
+		draw_set_transform(r.position + Vector2(-24.0, 2.0), deg_to_rad(-7.0))
+		var scrap := Rect2(0.0, -8.0, 50.0, 23.0)
+		draw_rect(Rect2(scrap.position + Vector2(1, 2), scrap.size), U.paper_shadow)
+		draw_rect(scrap, U.tape_color)
+		draw_string(_body, Vector2(9.0, 9.0), settings.new_word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE, U.ink)
+		draw_set_transform(Vector2.ZERO)
+
+
+## What it costs a second.
+func _upkeep_of(kind: RoomKind) -> String:
+	var parts := PackedStringArray()
+	if kind.upkeep > 0.0:
+		parts.append("−$%.1f" % kind.upkeep)
+	if kind.upkeep_paperwork > 0.0:
+		parts.append("−%.1f{paper}" % kind.upkeep_paperwork)
+	return "" if parts.is_empty() else " ".join(parts) + "/s"
+
+
+## The words for card `card`, on a yellow note beside it.
+func _say(card: int) -> void:
+	_words.visible = card >= 0 or _over_parcel
+	if _over_parcel:
+		_put_words(settings.parcel_words, _parcel_rect())
+	if card < 0:
+		return
+	var kind := _cards[card]
+	var lines := PackedStringArray([kind.note])
 	var asking := economy.homes_asking_for(_index, kind.id)
 	if asking > 0:
-		note = "%d home%s here need%s it" % [asking, "" if asking == 1 else "s", "s" if asking == 1 else ""]
-	var hands := economy.hands_for(_index, kind)
-	if hands < kind.workers:
-		note = "%d of %d workers here" % [hands, kind.workers]
-	var warning := _warning(kind) if can else ""
-	if warning != "":
-		note = warning
-	var poor := warning != "" and economy.runs_dry(_index, kind)
-	var clear := _draw_upkeep(kind, Vector2(r.end.x - 10.0, top + 21.0)) if can else r.end.x
-	draw_string(_body, Vector2(x, top + 21.0), note if can else _why[card],
-			HORIZONTAL_ALIGNMENT_LEFT, clear - x - 6.0, TEXT_SIZE,
-			U.red if poor else U.ink if can else (U.muted.darkened(0.25) if _no_place[card] != "" else U.red))
-	_draw_price(kind, Vector2(r.end.x - 10.0, top), U.red if poor else U.ink)
-
-
-## What would be left a second, where that is hardly any money or less than no paperwork.
-func _warning(kind: RoomKind) -> String:
+		lines.append("%d home%s here need%s it." % [asking, "" if asking == 1 else "s", "s" if asking == 1 else ""])
+	elif economy.warning_for(_index, kind) != "":
+		lines.append(economy.warning_for(_index, kind) + ".")
 	if economy.leaves_little(_index, kind):
-		return settings.left_over % PayScrap.money_a_second(economy.money_after(_index, kind))
-	return settings.left_over % PayScrap.paperwork_a_second(economy.paperwork_after(_index, kind)) \
-			if economy.runs_dry(_index, kind) else ""
+		lines.append(settings.left_over % PayScrap.money_a_second(economy.money_after(_index, kind)))
+	elif economy.runs_dry(_index, kind):
+		lines.append(settings.left_over % PayScrap.paperwork_a_second(economy.paperwork_after(_index, kind)))
+	_put_words("\n".join(lines), _card_rect(card))
 
 
-## What it costs a second, written from the right end `at` back; returns where it starts.
-func _draw_upkeep(kind: RoomKind, at: Vector2) -> float:
-	if kind.upkeep_paperwork > 0.0:
-		at.x -= TEXT_SIZE - 3.0
-		UiIcon.draw_on(self, UiIcon.Kind.PAPERWORK,
-				Rect2(at + Vector2(0.0, -TEXT_SIZE * 0.85), Vector2.ONE * TEXT_SIZE))
-		at.x = _number_left("-%.1f" % kind.upkeep_paperwork, at, TEXT_SIZE) - 6.0
-	return _number_left("-$%.1f" % kind.upkeep, at, TEXT_SIZE) if kind.upkeep > 0.0 else at.x
+func _put_words(text: String, beside: Rect2) -> void:
+	_words.text = text
+	_words.reset_size()
+	_words.position = Vector2(size.x - settings.card_shift + 10.0, beside.position.y + 4.0)
 
 
-## The price in `ink`, written from the right end `at` back: money, then sheets of paperwork.
-func _draw_price(kind: RoomKind, at: Vector2, ink: Color) -> void:
-	var paperwork := rooms.paperwork_of(kind)
-	if paperwork > 0.0:
-		at.x -= NAME_SIZE - 4.0
-		UiIcon.draw_on(self, UiIcon.Kind.PAPERWORK,
-				Rect2(at + Vector2(0.0, -NAME_SIZE * 0.8), Vector2.ONE * NAME_SIZE))
-		at.x = _number_left("+%d" % roundi(paperwork), at) - 6.0
-	_number_left("$%d" % roundi(kind.money), at, NAME_SIZE, ink)
-
-
-func _number_left(text: String, at: Vector2, tall := NAME_SIZE, ink := U.ink) -> float:
-	var x := at.x - _number.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall).x
-	draw_string(_number, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall, ink)
-	return x
-
-
-func _draw_shape(kind: RoomKind, r: Rect2) -> void:
+func _draw_shape(kind: RoomKind, r: Rect2, most := settings.chip, through := Color.TRANSPARENT) -> void:
 	var box := Vector2(RoomPictures.box_of(kind))
-	var side := minf(settings.chip, minf((r.size.x - 6.0) / box.x, (r.size.y - 10.0) / box.y))
+	var side := minf(most, minf((r.size.x - 6.0) / box.x, (r.size.y - 10.0) / box.y))
 	var corner := r.get_center() + Vector2(-box.x, box.y) * side / 2.0
 	for c in kind.cells:
 		var cell := Rect2(corner + Vector2(c.x, -c.y - 1) * side, Vector2(side, side))
-		draw_rect(cell, kind.color.darkened(0.12))
-		draw_rect(cell, U.ink, false, 2.0)
+		draw_rect(cell, Color(through, 0.3) if through.a > 0.0 else kind.color.darkened(0.12))
+		draw_rect(cell, through if through.a > 0.0 else U.ink, false, 1.5)

@@ -1,8 +1,8 @@
 class_name ExposureDial
 extends Control
 ## Top right, a round paper dial with a red rim: a red ring fills with the exposure round
-## the words, and under the percentage the time to the next inspector, or ON HIS WAY while one
-## is out (the UI brief).
+## the words, and under the percentage INSPECTOR and the time until the next one, or ON HIS WAY
+## while one is out (the UI brief).
 
 const S: UiSettings = preload("res://data/ui.tres")
 const SEGMENTS := 48
@@ -44,7 +44,7 @@ func _process(delta: float) -> void:
 	# A jump turns the ring, forward or back.
 	var share := move_toward(_share, now, S.dial_turn * delta) if turning else now
 	var line := "ON HIS WAY" if not inspectors.out.is_empty() \
-			else "VISIT %d:%02d" % [floori(inspectors.next_in / 60.0), ceili(inspectors.next_in) % 60]
+			else "%d:%02d" % [floori(inspectors.next_in / 60.0), ceili(inspectors.next_in) % 60]
 	if not is_equal_approx(share, _share) or line != _line:
 		_share = share
 		_line = line
@@ -60,9 +60,10 @@ func _draw() -> void:
 	if _share > 0.0:
 		draw_arc(mid, ring, -PI / 2.0, -PI / 2.0 + TAU * _share, SEGMENTS, S.red, S.dial_ring)
 	draw_arc(mid, half - S.dial_rim / 2.0, 0.0, TAU, SEGMENTS, S.red, S.dial_rim, true)
-	_centred(&"Label", &"Caption", "EXPOSURE", half - 26.0, S.ink)
-	_centred(&"Number", &"Number", "%d%%" % roundi(_share * 100.0), half + 8.0, S.ink)
-	_centred(&"Label", &"Caption", _line, half + 32.0, S.red)
+	_centred(&"Label", &"Caption", "EXPOSURE", half - 30.0, S.ink)
+	_centred(&"Number", &"Number", "%d%%" % roundi(_share * 100.0), half - 2.0, S.ink)
+	_centred(&"Label", &"Caption", "INSPECTOR", half + 22.0, S.red)
+	_centred(&"Label", &"Caption", _line, half + 42.0, S.red)
 	if _foreseen >= 0.0:
 		_draw_foreseen()
 

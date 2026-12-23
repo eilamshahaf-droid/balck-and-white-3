@@ -22,6 +22,8 @@ const Sfx = preload("res://scripts/sfx.gd")
 const HandVisual = preload("res://scripts/hand_visual.gd")
 const Gesture = preload("res://scripts/gesture.gd")
 
+## The hand picked `body` up.
+signal lifted(body: Node3D)
 ## The left button was held still on `hit` (a raycast result: position, collider).
 signal long_pressed(hit: Dictionary, screen_pos: Vector2)
 ## A short click on `hit` while the hand carries a tool.
@@ -382,6 +384,7 @@ func _grab(obj: Node3D) -> void:
 		_hold_rigid(held)
 	if held.has_method("on_grabbed"):
 		held.on_grabbed()
+	lifted.emit(held)
 
 
 func _hold_rigid(body: RigidBody3D) -> void:

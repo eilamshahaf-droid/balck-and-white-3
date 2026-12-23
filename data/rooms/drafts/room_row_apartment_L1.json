@@ -1,0 +1,145 @@
+{
+ "format": 1,
+ "room": "row_apartment",
+ "title": "Row Apartment",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 6.0,
+ "cells": [
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   2,
+   0
+  ]
+ ],
+ "items": [
+  {
+   "model": "bed_metal",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 0.75,
+   "y": 0.0,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "nightstand",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.0,
+   "y": 0.0,
+   "z": -2.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "bed_metal",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.25,
+   "y": 0.0,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "bed_metal",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 0.75,
+   "y": 0.0,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "nightstand",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 2.0,
+   "y": 0.0,
+   "z": -2.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "bed_metal",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 3.25,
+   "y": 0.0,
+   "z": -1.5,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "fridge",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 0.75,
+   "y": 0.0,
+   "z": -2.25,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "table_marble",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 2.3,
+   "y": 0.0,
+   "z": -1.0,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "chair_oak",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 1.35,
+   "y": 0.0,
+   "z": -0.95,
+   "rot": 3,
+   "scale": 1.0
+  },
+  {
+   "model": "chair_oak",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 3.25,
+   "y": 0.0,
+   "z": -0.95,
+   "rot": 1,
+   "scale": 1.0
+  }
+ ]
+}

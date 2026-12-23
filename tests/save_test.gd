@@ -26,8 +26,9 @@ func _ready() -> void:
 	_check(saving.write(PATH), "the city is written to a file")
 	var before: Dictionary = bytes_to_var(var_to_bytes(saving.state()))
 	var header := Saving.look(PATH)
-	_check(header.fits and header.buildings >= 3 and header.version != "",
-			"its header says what it is (%d buildings)" % header.buildings)
+	var won := (_main.get_node("Districts") as Districts).settled_count()
+	_check(header.fits and header.free + header.taken == won and header.version != "",
+			"its header says what it is (%d free, %d taken)" % [header.free, header.taken])
 	var roofs := _roofs()
 	var rates := _rates()
 

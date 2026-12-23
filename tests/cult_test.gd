@@ -52,6 +52,8 @@ func _ready() -> void:
 	_test_upkeep()
 	await _open()
 	_test_holiday_pay()
+	await _open()
+	_test_level_two()
 	_test_tags()
 	await _test_screens()
 	print("CULT TEST: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
@@ -417,6 +419,41 @@ func _test_holiday_pay() -> void:
 	_check(_economy.is_paying() and is_equal_approx(_economy.money_rate, 1.5), "for which nothing changes")
 	_run(_economy, 2.0)
 	_check(not _economy.is_paying() and is_equal_approx(_economy.money_rate, -0.2), "and the headquarters pays its own bills")
+
+
+func _test_level_two() -> void:
+	print("Lv.2 rooms")
+	_rich()
+	var i := -1   # the biggest ordinary building, 5 by 5
+	for index in _districts.block_members(_districts.block_of(_hq)):
+		if not _districts.is_office(index) and _districts.places_of(index) == 25:
+			i = index
+	_districts.take(i)
+	var places := {&"mail": Vector2i(0, 1), &"small_apartment": Vector2i(3, 4), &"cozy_apartment": Vector2i(3, 1)}
+	_check(_why(i, &"cozy_apartment", places[&"cozy_apartment"]) == "after your first block", "they wait for the first block")
+	for index in _districts.block_members(_districts.block_of(_districts.keys[0])):
+		_districts.join(index)
+	_check(_rooms.unseen.size() == 6, "which opens all six")
+	for id: StringName in places:
+		_check(_rooms.place(i, _kind(id), places[id]), "%s fits" % id)
+	_run(_economy, 61.0)
+	var sum := _economy.sum_of(i)
+	_check(sum.residents == 3 and is_equal_approx(sum.points, 55.0), "with no laundry the better home gives half")
+	_check(sum.skilled == 0, "and its people do only the plain jobs")
+	_rooms.place(i, _kind(&"laundry"), Vector2i(0, 2))
+	_rooms.place(i, _kind(&"clothing"), Vector2i(0, 0))
+	_run(_economy, 1.0)
+	sum = _economy.sum_of(i)
+	_check(sum.residents == 5 and sum.skilled == 3 and is_equal_approx(sum.points, 90.0), "with it, all of it")
+	var shop: BuildingLayout.Piece = _rooms.layout_of(i).pieces[-1]
+	_check(shop.kind.id == &"clothing" and shop.skilled == 3 and shop.working == 4,
+			"the laundry takes a plain worker, the shop's better jobs the better people (%d, %d)" % [shop.skilled, shop.working])
+	_check(is_equal_approx(sum.money, 4.2 * 4.0 / 7.0), "and it earns for the share of them")
+	var free := Economy.Hands.new()
+	free.skilled = 3
+	var staff := free.staff(_kind(&"corner"))
+	_check(staff.plain == 2 and free.skilled == 1, "a better worker can do a plain job")
+	_check(free.staff(_kind(&"stationery")).skilled == 1, "and never the other way round")
 
 
 func _test_tags() -> void:

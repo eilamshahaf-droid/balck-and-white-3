@@ -2,16 +2,27 @@ class_name FurniturePage
 extends Control
 ## The room designer's furniture as a page of a mail-order catalogue: groups, a search and
 ## three pieces to a row. A click takes a piece in the hand, a drag carries it to the room.
+## Its last two drawers are the wallpapers and the floors: the hand on a swatch shows it in
+## the room, a click keeps it.
 
 ## The piece in the hand changed; empty for none.
 signal taken(model: StringName)
+## The hand is on a swatch, or has left them all (null).
+signal swatch_pointed(finish: RoomFinish, is_paper: bool)
+signal swatch_chosen(finish: RoomFinish, is_paper: bool)
 
 const U: UiSettings = preload("res://data/ui.tres")
 const COLUMNS := 3
 const PICTURE := "Picture"
+const PAPERS := "papers"
+const FLOORS := "floors"
 
 var catalog: FurnitureCatalog
 var settings: RoomDesignerSettings
+var finishes: RoomFinishes
+## The room the swatches are for: they show its colour, and what it has now.
+var kind: RoomKind
+var design: RoomDesign
 
 var _armed: StringName = &""
 var _group := "all"
@@ -55,17 +66,27 @@ func _ready() -> void:
 ## `model` is what the hand holds now.
 func show_armed(model: StringName) -> void:
 	_armed = model
+	if _group == PAPERS or _group == FLOORS:
+		return
 	for cell: Button in _cells.get_children():
 		cell.set_pressed_no_signal(StringName(cell.name) == model)
+
+
+## `look` is what stands in a room of `of` now.
+func show_room(of: RoomKind, look: RoomDesign) -> void:
+	kind = of
+	design = look
+	if _group == PAPERS or _group == FLOORS:
+		_fill()
 
 
 func _build_tabs() -> Control:
 	var tabs := HFlowContainer.new()
 	tabs.add_theme_constant_override(&"h_separation", 6)
 	tabs.add_theme_constant_override(&"v_separation", 6)
-	for group in catalog.group_names():
+	for group in catalog.group_names() + [PAPERS, FLOORS] as Array[String]:
 		var tab := Button.new()
-		tab.text = group.capitalize()
+		tab.text = {PAPERS: settings.page_papers, FLOORS: settings.page_floors}.get(group, group.capitalize())
 		tab.theme_type_variation = &"PageTab"
 		tab.focus_mode = Control.FOCUS_NONE
 		tab.toggle_mode = true
@@ -82,28 +103,59 @@ func _fill() -> void:
 	for cell in _cells.get_children():
 		_cells.remove_child(cell)   # at once: the new ones take the same names
 		cell.queue_free()
+	_search.visible = _group != PAPERS and _group != FLOORS
+	if not _search.visible:
+		for finish in finishes.papers if _group == PAPERS else finishes.floors:
+			_cells.add_child(_swatch_of(finish, _group == PAPERS))
+		return
 	for model in catalog.models_in(_group, _search.text):
 		_cells.add_child(_cell_of(model))
 
 
 func _cell_of(model: StringName) -> Button:
-	var cell := Button.new()
-	cell.name = model
-	cell.custom_minimum_size = settings.page_cell
-	cell.theme_type_variation = &"PageCell"
-	cell.focus_mode = Control.FOCUS_NONE
-	cell.toggle_mode = true
+	var cell := _cell(model, catalog.name_of(model))
 	cell.set_pressed_no_signal(model == _armed)
-	cell.tooltip_text = catalog.name_of(model)
 	cell.pressed.connect(func() -> void: taken.emit(&"" if _armed == model else model))
 	cell.set_drag_forwarding(_drag.bind(model, cell), Callable(), Callable())
-	var picture := _picture(model)
+	_put_picture(cell, _picture(model))
+	return cell
+
+
+func _swatch_of(finish: RoomFinish, is_paper: bool) -> Button:
+	var cell := _cell(finish.id, finish.title)
+	var now := finishes.paper(design.paper) if is_paper else finishes.ground(design.ground)
+	cell.set_pressed_no_signal(finish == now)
+	cell.pressed.connect(func() -> void: swatch_chosen.emit(finish, is_paper))
+	cell.mouse_entered.connect(func() -> void: swatch_pointed.emit(finish, is_paper))
+	cell.mouse_exited.connect(func() -> void: swatch_pointed.emit(null, is_paper))
+	var picture := TextureRect.new()
+	picture.texture = finish.texture
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.modulate = RoomShell.color_of(finish, kind, settings)
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_put_picture(cell, picture)
+	return cell
+
+
+func _put_picture(cell: Button, picture: TextureRect) -> void:
 	picture.name = PICTURE
 	picture.size = Vector2(settings.page_cell.x - 12.0, settings.page_picture)
 	picture.position = Vector2(6.0, 6.0)
 	cell.add_child(picture)
+
+
+## An empty cell of the page with `title` under where its picture goes.
+func _cell(id: StringName, title: String) -> Button:
+	var cell := Button.new()
+	cell.name = id
+	cell.custom_minimum_size = settings.page_cell
+	cell.theme_type_variation = &"PageCell"
+	cell.focus_mode = Control.FOCUS_NONE
+	cell.toggle_mode = true
+	cell.tooltip_text = title
 	var label := Label.new()
-	label.text = cell.tooltip_text
+	label.text = title
 	label.theme_type_variation = &"PageName"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

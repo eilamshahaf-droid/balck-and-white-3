@@ -148,6 +148,16 @@ content_margin_top = 4.0
 content_margin_right = 10.0
 content_margin_bottom = 2.0
 
+[sub_resource type="StyleBoxFlat" id="yellow_note"]
+bg_color = Color(1, 0.894, 0.361, 1)
+shadow_color = Color(0.08, 0.05, 0.02, 0.35)
+shadow_size = 3
+shadow_offset = Vector2(2, 3)
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 5.0
+
 [sub_resource type="FontVariation" id="bold_body"]
 base_font = ExtResource("1_body")
 variation_embolden = 0.7
@@ -271,6 +281,8 @@ TagLabel/font_sizes/font_size = 16
 TagLabel/styles/normal = SubResource("tag")
 TagLabelFlip/base_type = &"TagLabel"
 TagLabelFlip/styles/normal = SubResource("tag_flip")
+SlipTask/base_type = &"RichTextLabel"
+SlipTask/font_sizes/normal_font_size = 19
 SlipTitle/base_type = &"Label"
 SlipTitle/font_sizes/font_size = 19
 SlipText/base_type = &"Label"
@@ -375,6 +387,8 @@ PayTape/styles/panel = SubResource("scrap")
 NoteScrap/base_type = &"Label"
 NoteScrap/styles/normal = SubResource("scrap")
 NoteScrap/font_sizes/font_size = 16
+YellowNote/base_type = &"NoteScrap"
+YellowNote/styles/normal = SubResource("yellow_note")
 NoteBad/base_type = &"NoteScrap"
 NoteBad/colors/font_color = Color(0.702, 0.149, 0.118, 1)
 NoteGain/base_type = &"NoteScrap"

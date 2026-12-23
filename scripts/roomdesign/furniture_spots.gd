@@ -111,6 +111,18 @@ static func hang(o: RoomDesign.Item, x: float, catalog: FurnitureCatalog, kind: 
 	o.manual = true
 
 
+## The floor pieces of `design` that stand past the front or the back of the room (it was
+## deeper once) onto a free spot inside it.
+static func bring_in(design: RoomDesign, kind: RoomKind, catalog: FurnitureCatalog) -> void:
+	var half := catalog.settings.depth / 2.0
+	for o in design.items:
+		if type_of(o, catalog) != FurnitureCatalog.Place.Type.FLOOR:
+			continue
+		var r := area(o, catalog)
+		if r.position.y < -half - EPS or r.end.y > half + EPS:
+			settle(o, catalog, kind, design.items)
+
+
 static func _snap_to(o: RoomDesign.Item, x: float, z: float, catalog: FurnitureCatalog,
 		kind: RoomKind) -> void:
 	var s := catalog.settings

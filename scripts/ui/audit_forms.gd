@@ -13,6 +13,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 
 var _forms: Array[AuditForm] = []
 var _timer := 0.0
+var _sent := 0   # forms so far: only the first says what to do
 
 
 func _ready() -> void:
@@ -25,7 +26,8 @@ func _ready() -> void:
 func _on_sent(inspector: Inspector, _from: Node3D) -> void:
 	var i := districts.index_of(inspector.building)
 	var form := AuditForm.new(inspector,
-			districts.key_name(i) if districts.is_key(i) else city.address_of(i))
+			districts.key_name(i) if districts.is_key(i) else city.address_of(i), _sent == 0)
+	_sent += 1
 	_forms.append(form)
 	add_child(form)
 	form.position = Vector2(0.0, _top())

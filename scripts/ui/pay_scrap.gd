@@ -83,5 +83,10 @@ static func money_a_second(rate: float) -> String:
 	return "$0/s" if is_zero_approx(snappedf(rate, 0.1)) else "%s$%.1f/s" % ["+" if rate > 0.0 else "−", absf(rate)]
 
 
+## The same number beside a picture of a sheet.
+static func pages_a_second(rate: float) -> String:
+	return paperwork_a_second(rate).replace(" paper", "")
+
+
 static func paperwork_a_second(rate: float) -> String:
 	return "0 paper/s" if is_zero_approx(snappedf(rate, 0.1)) else "%s%.1f paper/s" % ["+" if rate > 0.0 else "−", absf(rate)]
