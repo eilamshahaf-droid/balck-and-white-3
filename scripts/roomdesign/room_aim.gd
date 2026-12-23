@@ -16,7 +16,8 @@ static func on_plane(from: Vector3, dir: Vector3, y: float) -> Variant:
 	return Vector2(p.x, p.z)
 
 
-## The lit floor the ray meets first: (x, z, row), or x < 0 for none.
+## The lit floor the ray meets first: (x, z, row), or x < 0 for none. A ray that goes on into
+## the back wall means the floor before it.
 static func floor_hit(from: Vector3, dir: Vector3, kind: RoomKind,
 		settings: RoomDesignerSettings) -> Vector3:
 	var best := Vector3(-1, 0, 0)
@@ -32,7 +33,11 @@ static func floor_hit(from: Vector3, dir: Vector3, kind: RoomKind,
 				and p.x < (c.x + 1) * settings.bay_width and absf(p.z) <= half:
 			best_t = t
 			best = Vector3(p.x, p.z, c.y)
-	return best
+	if best_t < INF or dir.z >= 0.0:
+		return best
+	var on_wall := from + dir * ((-half - from.z) / dir.z)
+	var cell := Vector2i(floori(on_wall.x / settings.bay_width), floori(on_wall.y / settings.floor_height))
+	return Vector3(on_wall.x, -half, cell.y) if kind.cells.has(cell) else best
 
 
 static func item_hit(from: Vector3, dir: Vector3, design: RoomDesign,

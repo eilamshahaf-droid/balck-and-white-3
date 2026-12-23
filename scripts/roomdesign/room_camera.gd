@@ -52,17 +52,32 @@ func look() -> void:
 
 ## Tip to `to` in `seconds`; `on_way` is told at every step.
 func tip(to: float, seconds: float, on_way: Callable) -> void:
+	_go(Vector3(yaw, to, zoom), seconds, on_way)
+
+
+## Back to where the room is seen whole, from `to_yaw`, at the tip it has now.
+func face(to_yaw: float, seconds: float, on_way: Callable) -> void:
+	_go(Vector3(to_yaw, pitch, 1.0), seconds, on_way)
+
+
+## Turn, tip and zoom (x, y, z) to `to`.
+func _go(to: Vector3, seconds: float, on_way: Callable) -> void:
 	if _turning:
 		_turning.kill()
 	_turning = create_tween().set_trans(Tween.TRANS_SINE)
-	_turning.tween_method(func(now: float) -> void:
-		pitch = now
-		on_way.call(), pitch, to, seconds)
+	_turning.tween_method(func(now: Vector3) -> void:
+		yaw = now.x
+		pitch = now.y
+		zoom = now.z
+		on_way.call(), Vector3(yaw, pitch, zoom), to, seconds)
 
 
-## The hand turns the room now.
-func turn_by(by: Vector2, lowest: float, highest: float) -> void:
+## The hand turns the room now: at most `widest` either way, and slower over the last `soft`,
+## so that it never looks at the back of the wall.
+func turn_by(by: Vector2, lowest: float, highest: float, widest: float, soft: float) -> void:
 	if _turning:
 		_turning.kill()
-	yaw -= by.x
+	var outward := signf(-by.x) == signf(yaw)
+	var give := clampf((widest - absf(yaw)) / soft, 0.0, 1.0) if outward else 1.0
+	yaw = clampf(yaw - by.x * give, -widest, widest)
 	pitch = clampf(pitch + by.y, lowest, highest)

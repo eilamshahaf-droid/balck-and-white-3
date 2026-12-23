@@ -1,11 +1,13 @@
 class_name DesignerPreview
 extends Control
 ## The room designer's view, in 3D, over the whole mat: with a model in the hand, click a
-## floor to put it there (or drag one in from the drawer); click an item and drag it across
+## floor to put it there (or drag one in from the drawer), half there while the hand looks for a
+## place; with the hand empty, click an item and drag it across
 ## its floor (left and right, back and front). Floor furniture takes whole squares of the
 ## grid drawn on the floors and never overlaps (FurnitureSpots); pictures slide along the
-## back wall; small things snap finer. Drag the mat to turn the room, the wheel zooms; on a
-## phone two fingers zoom and a double tap goes close to one storey.
+## back wall; small things snap finer. Drag the mat to turn the room, the wheel zooms, a double
+## click on the mat brings the first view back; on a phone two fingers zoom and a double tap
+## goes close to one storey.
 
 signal edit_started
 signal edited
@@ -60,6 +62,8 @@ var _squares_paint := StandardMaterial3D.new()
 var _framed: RoomKind   # what the view was last set to show
 var _near_row := -1   # the storey looked at from close by; -1 for the whole room
 var _orbiting := false
+var _orbit_at := Vector2.ZERO   # where the hand was when the room last turned
+var _turned := false
 var _moving: RoomDesign.Item
 var _move_y := 0.0
 var _grab := Vector2.ZERO
@@ -67,6 +71,9 @@ var _moved := false
 var _refused := Rect2()   # the squares the hand wants and can't have, and on which floor
 var _refused_row := 0
 var _pinch := Pinch.new()
+var _tap := Vector2.INF    # where a finger came down that has done nothing yet: a second may come
+var _ghost := Node3D.new()   # the piece in the hand, half there
+var _ghost_of := &""
 
 
 func _ready() -> void:
@@ -93,6 +100,7 @@ func _ready() -> void:
 	_viewport.add_child(_camera)
 	_viewport.add_child(_room)
 	_viewport.add_child(_lines)
+	_viewport.add_child(_ghost)
 	_squares_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_squares_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var sheet := PlaneMesh.new()
@@ -175,6 +183,11 @@ func _place(o: RoomDesign.Item) -> void:
 	var holder: Node3D = _nodes.get(o)
 	if holder == null:
 		return
+	_set_down(holder, o)
+
+
+## Stand `holder` where the design says `o` is.
+func _set_down(holder: Node3D, o: RoomDesign.Item) -> void:
 	holder.position = Vector3(o.x - _width() / 2.0, o.row * settings.floor_height + o.y, o.z)
 	holder.rotation.y = -o.rot * PI / 2.0
 	holder.scale = Vector3.ONE * o.scale * catalog.scale_of(o.model)
@@ -240,6 +253,7 @@ func _show_squares(trial: RoomDesign.Item = null) -> void:
 ## The hand is gone from the room: nothing lights up.
 func _forget_trial() -> void:
 	_refused = Rect2()
+	_ghost.visible = false
 	_show_squares()
 	_mark()
 
@@ -253,20 +267,35 @@ func _gui_input(event: InputEvent) -> void:
 			if mb.pressed:
 				_zoom_by(1.0 - ZOOM_STEP if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 + ZOOM_STEP)
 		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-			if touch and mb.double_click and armed == &"":
+			if mb.double_click and armed == &"" and (touch or _is_mat(mb.position)):
 				_go_close(mb.position)
+			elif touch:
+				_tap = mb.position
 			else:
 				_press(mb.position)
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			if _tap != Vector2.INF:
+				_press(_tap)
+				_tap = Vector2.INF
 			_release()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
 			put_down.emit()
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
+		if _tap != Vector2.INF and mm.position.distance_to(_tap) > settings.tap_px:
+			_press(_tap)
+			_tap = Vector2.INF
 		if _moving:
 			_drag_to(mm.position)
 		elif _orbiting:
-			_camera.turn_by(mm.relative * ORBIT_SPEED, MIN_PITCH, MAX_PITCH)
+			# A hand that only clicks shakes a little: that turns nothing.
+			if _orbit_at.distance_to(mm.position) < settings.tap_px and not _turned:
+				return
+			_turned = true
+			var by := mm.position - _orbit_at
+			_orbit_at = mm.position
+			_camera.turn_by(by * ORBIT_SPEED, MIN_PITCH, MAX_PITCH, deg_to_rad(settings.view_widest),
+					deg_to_rad(settings.view_soft))
 			_look()
 			turned.emit()
 		elif armed != &"" and not touch:
@@ -279,6 +308,7 @@ func _on_fingers(event: InputEvent) -> bool:
 	if by != 1.0:
 		_zoom_by(by)
 	elif event is InputEventScreenTouch and _pinch.is_on():
+		_tap = Vector2.INF
 		_release()
 	return _pinch.is_on()
 
@@ -289,11 +319,23 @@ func _zoom_by(by: float) -> void:
 	turned.emit()
 
 
-## To the storey under the finger, or back to the whole room.
+## Is there nothing of the room under screen point `at`.
+func _is_mat(at: Vector2) -> bool:
+	var ray := _ray(at)
+	return RoomAim.floor_hit(ray[0], ray[1], kind, settings).x < 0.0 \
+			and RoomAim.item_hit(ray[0], ray[1], design, catalog) == null
+
+
+## To the storey under the finger; beside the room, back to the first view of all of it.
 func _go_close(at: Vector2) -> void:
 	var ray := _ray(at)
 	var hit := RoomAim.floor_hit(ray[0], ray[1], kind, settings)
 	_near_row = int(hit.z) if _near_row < 0 and hit.x >= 0.0 else -1
+	if _is_mat(at):
+		_camera.face(settings.view_yaw, settings.view_seconds, func() -> void:
+			_look()
+			turned.emit())
+		return
 	_camera.zoom = 1.0
 	_look()
 
@@ -310,13 +352,12 @@ func _drop_data(at: Vector2, data: Variant) -> void:
 
 
 func _press(at: Vector2) -> void:
-	if armed != &"":
-		var ground := _ray(at)
-		if RoomAim.floor_hit(ground[0], ground[1], kind, settings).x >= 0.0:
-			_put(armed, at)
-			return
 	var ray := _ray(at)
-	var hit := RoomAim.item_hit(ray[0], ray[1], design, catalog)
+	if armed != &"" and RoomAim.floor_hit(ray[0], ray[1], kind, settings).x >= 0.0:
+		_put(armed, at)
+		return
+	# With a piece in the hand nothing else is picked up: the hand looks through it.
+	var hit := RoomAim.item_hit(ray[0], ray[1], design, catalog) if armed == &"" else null
 	if hit:
 		picked.emit(hit)
 		_moving = hit
@@ -327,6 +368,8 @@ func _press(at: Vector2) -> void:
 		return
 	picked.emit(null)
 	_orbiting = true
+	_orbit_at = at
+	_turned = false
 
 
 func _release() -> void:
@@ -371,9 +414,41 @@ func _refuse(o: RoomDesign.Item, x: float, z: float) -> void:
 ## Light up the squares the piece in the hand would take.
 func _try_at(at: Vector2, model := armed) -> void:
 	var trial := _trial(model, at)
+	_show_ghost(trial)
 	_show_squares(trial)
 	_mark(trial)
 	_refused = Rect2()
+
+
+## The piece itself where it would stand, half there; `trial` null: nowhere.
+func _show_ghost(trial: RoomDesign.Item) -> void:
+	_ghost.visible = trial != null
+	if trial == null:
+		return
+	if _ghost_of != trial.model:
+		_ghost_of = trial.model
+		for old in _ghost.get_children():
+			old.queue_free()
+		var packed := catalog.scene(trial.model)
+		if packed:
+			var model := packed.instantiate() as Node3D
+			model.position = catalog.info(trial.model).offset
+			_ghost.add_child(model)
+			_thin(model)
+	_set_down(_ghost, trial)
+
+
+## Every surface under `model` half there.
+func _thin(model: Node3D) -> void:
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for k in mesh.get_surface_override_material_count():
+			var paint := mesh.get_active_material(k) as BaseMaterial3D
+			if paint == null:
+				continue
+			paint = paint.duplicate()
+			paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+			paint.albedo_color.a = settings.trial_solid
+			mesh.set_surface_override_material(k, paint)
 
 
 ## Put a new `model` on the floor under screen point `at`; null when there is none or
@@ -386,6 +461,7 @@ func _put(model: StringName, at: Vector2) -> RoomDesign.Item:
 		_try_at(at, model)   # a finger never rested there: say it in red now
 		Sfx.ui(get_tree(), &"error")
 		return null
+	_ghost.visible = false
 	edit_started.emit()
 	design.items.append(o)
 	placed.emit(o)

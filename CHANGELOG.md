@@ -3,6 +3,13 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.7.1 (2026-12-23): small fixes in the room builder
+- The piece in the hand is seen half there where it would stand, not as an empty outline. Pointing at the wall means the floor before it.
+- With a piece in the hand, a click on one that already stands there no longer picks that one up too.
+- The room turns only as far as its open side is still seen, and a double click on the mat brings it back. A click on the mat no longer tips the room: only a drag does.
+- On a phone, two fingers zoom without moving whatever is under them.
+- Try it: Room Designer on the title screen, click the sofa and move the mouse over the room.
+
 ## Trial 0.7.0 (2026-12-23): full rooms, and the room builder's new screen, on a phone too
 - **Every room is furnished again by the Artist** for the new scale, with wallpaper, floor, and people who stand where there is room for them. Eleven new models: an iron bed with brass knobs, a carved desk, a red barber's chair, an iron stove, a kitchen shelf, a wall clock, a tea set, a radio, suitcases, a lamp and a rag rug. Furniture is a little smaller and stands on finer squares, so more goes in.
 - **The people in the houses are painted**, eight of them, with hats for level 2 and white hair for the old tenants, who rock on their feet. The staircase is a photograph like the rooms.

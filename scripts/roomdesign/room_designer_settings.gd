@@ -197,6 +197,13 @@ extends Resource
 @export var view_pitch_wall := 0.12
 @export var view_pitch_floor := 0.349
 @export var view_seconds := 0.3
+## How far the room turns either way (degrees), and the part before that where it goes slower.
+@export var view_widest := 65.0
+@export var view_soft := 20.0
+## A finger that moved less than so many pixels has tapped.
+@export var tap_px := 10.0
+## How solid the piece in the hand is before it is put.
+@export_range(0.0, 1.0) var trial_solid := 0.6
 ## The part of its place on the screen a room leaves free.
 @export var view_spare := 0.02
 ## The squares under the picked piece.
@@ -231,7 +238,7 @@ extends Resource
 @export var hint_take := "Click a piece, then a square on the floor. Or drag it in."
 @export var hint_move := "Drag it to move it."
 @export var hint_try := "Rest the hand on one to try it. Click to keep it."
-@export var hint_turn := "Drag the mat to turn the room. Wheel to zoom."
+@export var hint_turn := "Drag: turn. Wheel: zoom. Double click: front."
 
 @export_group("Furniture pictures")
 ## Pixels of one picture, and where it is taken from: a little above, from the front corner.
