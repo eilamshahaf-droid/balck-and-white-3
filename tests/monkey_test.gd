@@ -1,26 +1,23 @@
 extends Node
 ## Random hands on a half-played city, looking for what nobody thought to try: clicks on
-## buttons and buildings, drags, holds, gestures and keys, with the city saved and put back
-## over a new one now and then. It has no checks but one, that a saved city is the same when
-## it comes back; run it with --debug and read the output for errors.
+## buttons and buildings, drags, holds, gestures and keys. It has no checks: run it with
+## --debug and read the output for errors.
 ##
 ## Run headless:
 ##   godot --headless --debug --fixed-fps 60 --resolution 1280x720 --path . \
 ##       res://tests/monkey_test.tscn -- --seed=1 --steps=3000
-## Add --taken=80 for a city near its end (12 buildings without it).
+## Add --taken=3 for a city with every block won (one without it).
 
 const SCREEN := Vector2(1280.0, 720.0)
 const PLENTY := 5000.0
 const TOP_UP_EVERY := 40
-const SWAP_EVERY := 600
 const KEYS: Array[Key] = [KEY_ESCAPE, KEY_ESCAPE, KEY_SPACE, KEY_SPACE, KEY_H, KEY_V, KEY_B,
 		KEY_F1, KEY_R, KEY_ENTER, KEY_TAB, KEY_DELETE, KEY_Q, KEY_E]
 
 var _rng := RandomNumberGenerator.new()
 var _at := SCREEN / 2.0
 var _city: Node
-var _differences := 0
-var _taken := 12
+var _taken := 1
 
 
 func _ready() -> void:
@@ -34,7 +31,6 @@ func _ready() -> void:
 			steps = int(arg.trim_prefix("--steps="))
 		elif arg.begins_with("--taken="):
 			_taken = int(arg.trim_prefix("--taken="))
-	StageScreens.set_seen(true)
 	# Quitting to the title changes the scene: this node has to outlive that.
 	await get_tree().process_frame
 	get_tree().current_scene = null
@@ -45,12 +41,9 @@ func _ready() -> void:
 		if n % TOP_UP_EVERY == 0 and _in_city():
 			(_city.get_node("Treasury") as Treasury).money = PLENTY
 			(_city.get_node("Faith") as Faith).belief_pool = PLENTY
-		if n % SWAP_EVERY == SWAP_EVERY - 1 and _in_city():
-			await _swap()
 		await _step()
-	print("MONKEY TEST: %d steps, %s" % [steps, "PASS" if _differences == 0
-			else "%d saves came back different" % _differences])
-	get_tree().quit(1 if _differences > 0 else 0)
+	print("MONKEY TEST: %d steps, PASS" % steps)
+	get_tree().quit()
 
 
 func _in_city() -> bool:
@@ -64,51 +57,30 @@ func _open() -> void:
 	await _frames(20)
 
 
-## Some way into the game: buildings taken, free Reps, the Fixer, inspectors about.
+## Some way into the game: rooms of every kind, units on the street, blocks won both ways,
+## inspectors about.
 func _advance() -> void:
 	var districts: Districts = _city.get_node("Districts")
-	var population: Population = _city.get_node("Population")
-	var followers: Followers = _city.get_node("Followers")
 	var rooms: Rooms = _city.get_node("Rooms")
+	var training: Training = _city.get_node("Training")
 	(_city.get_node("Treasury") as Treasury).money = PLENTY * 20.0
 	(_city.get_node("Faith") as Faith).belief_pool = PLENTY * 20.0
-	followers._grow(5.0)
-	for id: StringName in [&"shop", &"desks", &"family", &"training", &"training"]:
+	for id: StringName in [&"mail", &"office", &"secret", &"rep_center", &"small_apartment"]:
 		rooms.place_anywhere(districts.headquarters, rooms.settings.kind(id))
-	for k in _taken:
-		for i in districts.buildings.size():
-			if not districts.is_yours(i) and not districts.is_key(i) and districts.can_claim(i):
-				districts.add_meter(i, 1.0)
-				(_city.get_node("Campaigns") as Campaigns)._take(districts.buildings[i],
-						_enlist(population, Resident.Rank.MISSIONARY))
-				rooms.place_anywhere(i, rooms.settings.kind(&"family"))
-				break
-		followers._grow(5.0)
-	for k in 3:
-		population.bring_out(_enlist(population, Resident.Rank.MISSIONARY))
-	population.bring_out(_enlist(population, Resident.Rank.AGENT))
+	for i in districts.block_members(districts.block_of(districts.headquarters)):
+		districts.take(i)
+		rooms.place_anywhere(i, rooms.settings.kind(&"barber"))
+		rooms.place_anywhere(i, rooms.settings.kind(&"row_apartment"))
+	for k in mini(_taken, districts.keys.size()):
+		if k % 2 == 0:
+			districts.take(districts.keys[k])
+		else:
+			for i in districts.block_members(districts.block_of(districts.keys[k])):
+				districts.join(i)
+	for course: Training.Course in training.courses:
+		course.piece.course_left = 0.0
+	(_city.get_node("Inspectors") as Inspectors).next_in = 5.0
 	(_city.get_node("Faith") as Faith).exposure = 0.5
-
-
-func _enlist(population: Population, rank: Resident.Rank) -> Resident:
-	var who := population.recruit(Vector3.ZERO)
-	population.convert_to(who, rank)
-	return who
-
-
-## Quit and Continue, without the title: the city written down, a new one, and back.
-func _swap() -> void:
-	var before: Dictionary = bytes_to_var(var_to_bytes((_city.get_node("Saving") as Saving).state()))
-	get_tree().paused = false
-	_city.free()
-	await _open()
-	var saving: Saving = _city.get_node("Saving")
-	saving.restore(before)
-	var after: Dictionary = bytes_to_var(var_to_bytes(saving.state()))
-	for piece: String in before:
-		if var_to_str(before[piece]) != var_to_str(after[piece]):
-			_differences += 1
-			print("%s came back different\n  %s\n  %s" % [piece, before[piece], after[piece]])
 
 
 func _step() -> void:

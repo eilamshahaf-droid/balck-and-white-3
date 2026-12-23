@@ -6,6 +6,7 @@ extends Node
 ## here changes the game.
 
 const Sfx := preload("res://scripts/sfx.gd")
+const JOIN_STEPS := 6   # joined_1 to joined_6
 
 @export var districts: Districts
 @export var rooms: Rooms
@@ -16,8 +17,10 @@ const Sfx := preload("res://scripts/sfx.gd")
 @export var population: Population
 @export var breaches: Breaches
 @export var economy: Economy
+@export var flags: NeedFlags
 
 var _money := 0.0
+var _need_wait := 0.0   # seconds until another building may call for something missing
 
 @onready var _s: SoundSettings = Sfx.settings()
 
@@ -31,12 +34,19 @@ func _ready() -> void:
 	rooms.room_reopened.connect(func(i: int, _p: BuildingLayout.Piece) -> void:
 		_at(i, &"room_reopened"))
 	treasury.money_changed.connect(_on_money_changed)
-	economy.pay_noticed.connect(func(_seconds: float) -> void: _ui(&"ran_dry"))
+	economy.pay_noticed.connect(func(_seconds: float) -> void: _later(_s.notice_after, &"pay_notice"))
+	economy.pay_ended.connect(func() -> void: _ui(&"pay_ended"))
+	flags.raised.connect(_on_sign_raised)
 	faith.spent.connect(_on_paperwork_spent)
-	campaigns.taken.connect(func(_b: Node3D) -> void: _ui(&"taken"))
+	campaigns.taken.connect(func(b: Node3D) -> void:
+		if not districts.is_key(districts.index_of(b)):
+			_ui(&"taken"))
 	campaigns.mark_refused.connect(func(_b: Node3D, _why: String) -> void: _ui(&"error"))
 	inspectors.sent.connect(func(_i: Inspector, from: Node3D) -> void: _near(from, &"inspector_out"))
-	inspectors.papers_shown.connect(func(b: Node3D, _c: float) -> void: _near(b, &"stamp"))
+	inspectors.look_started.connect(func(b: Node3D) -> void: _near(b, &"inspection_start"))
+	inspectors.look_ended.connect(func(b: Node3D) -> void: _near(b, &"inspection_end"))
+	inspectors.papers_shown.connect(func(b: Node3D, _c: float) -> void:
+		get_tree().create_timer(_s.stamp_after, false).timeout.connect(_near.bind(b, &"stamp")))
 	inspectors.short_taken.connect(func(b: Node3D, _t: float) -> void: _near(b, &"short"))
 	inspectors.thrown.connect(func(i: Inspector) -> void: _near(i, &"thrown"))
 	inspectors.gave_up.connect(func(at: Vector3) -> void: Sfx.play(get_tree(), at, &"gave_up"))
@@ -45,12 +55,37 @@ func _ready() -> void:
 	population.canvasser_set_down.connect(func(_r: Resident, b: Node3D) -> void: _near(b, &"set_down"))
 	population.fixer_set_down.connect(func(_r: Resident, b: Node3D) -> void: _near(b, &"set_down"))
 	breaches.opened.connect(func(_b: Node3D) -> void: _ui(&"key_open"))
-	districts.building_joined.connect(func(_i: int) -> void: _ui(&"taken"))
-	districts.block_changed.connect(func(_b: int, _state: Districts.State) -> void: _ui(&"block"))
+	districts.building_joined.connect(_on_joined)
+	districts.block_changed.connect(func(_b: int, state: Districts.State) -> void:
+		if state == Districts.State.TAKEN:
+			_ui(&"block_taken")
+		else:
+			_later(_s.freed_after, &"block_freed"))
+
+
+func _process(delta: float) -> void:
+	_need_wait -= delta
 
 
 func _ui(event: StringName) -> void:
 	Sfx.ui(get_tree(), event)
+
+
+func _later(seconds: float, event: StringName) -> void:
+	get_tree().create_timer(seconds, false).timeout.connect(_ui.bind(event))
+
+
+## The buildings of a block climb one tune: each starts where the last one stopped.
+func _on_joined(index: int) -> void:
+	_ui(StringName("joined_%d" % clampi(districts.joined_in(districts.block_of(index)), 1, JOIN_STEPS)))
+
+
+## Something is missing: once a building, and not one after another. A room that closed has
+## its own sound, and a building nobody has planned yet isn't in trouble.
+func _on_sign_raised(building: Node3D, lack: Economy.Lack) -> void:
+	if _need_wait <= 0.0 and lack in [Economy.Lack.NEEDS, Economy.Lack.WORKERS]:
+		_need_wait = _s.need_every
+		_near(building, &"need_unmet")
 
 
 func _near(node: Node3D, event: StringName) -> void:

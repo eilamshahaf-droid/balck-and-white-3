@@ -51,6 +51,8 @@ func _ready() -> void:
 	box.add_child(_caption)
 	_done.theme_type_variation = &"Caption"
 	_done.visible = false
+	_done.clip_text = true
+	_done.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	box.add_child(_done)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title.theme_type_variation = &"SlipTitle"

@@ -144,19 +144,26 @@ func _draw_card(card: int) -> void:
 	draw_string(_head, Vector2(x, top), kind.title,
 			HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE, U.ink)
 	var note := kind.note
-	if kind.upkeep > 0.0:
-		note += ", -$%.1f/s" % kind.upkeep
-	if kind.upkeep_paperwork > 0.0:
-		note += ", -%.1f paper/s" % kind.upkeep_paperwork
 	var asking := economy.homes_asking_for(_index, kind.id)
 	if asking > 0:
 		note = "%d home%s here need%s it" % [asking, "" if asking == 1 else "s", "s" if asking == 1 else ""]
 	if kind.workers > 0 and economy.hands_for(_index, kind) < kind.workers:
 		note = economy.warning_for(_index, kind)
+	var clear := _draw_upkeep(kind, Vector2(r.end.x - 10.0, top + 21.0)) if can else r.end.x
 	draw_string(_body, Vector2(x, top + 21.0), note if can else _why[card],
-			HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - 6.0, TEXT_SIZE,
+			HORIZONTAL_ALIGNMENT_LEFT, clear - x - 6.0, TEXT_SIZE,
 			U.ink if can else (U.muted.darkened(0.25) if _no_place[card] != "" else U.red))
 	_draw_price(kind, Vector2(r.end.x - 10.0, top))
+
+
+## What it costs a second, written from the right end `at` back; returns where it starts.
+func _draw_upkeep(kind: RoomKind, at: Vector2) -> float:
+	if kind.upkeep_paperwork > 0.0:
+		at.x -= TEXT_SIZE - 3.0
+		UiIcon.draw_on(self, UiIcon.Kind.PAPERWORK,
+				Rect2(at + Vector2(0.0, -TEXT_SIZE * 0.85), Vector2.ONE * TEXT_SIZE))
+		at.x = _number_left("-%.1f" % kind.upkeep_paperwork, at, TEXT_SIZE) - 6.0
+	return _number_left("-$%.1f" % kind.upkeep, at, TEXT_SIZE) if kind.upkeep > 0.0 else at.x
 
 
 ## The price, written from the right end `at` back: money, then sheets of paperwork.
@@ -170,9 +177,9 @@ func _draw_price(kind: RoomKind, at: Vector2) -> void:
 	_number_left("$%d" % roundi(kind.money), at)
 
 
-func _number_left(text: String, at: Vector2) -> float:
-	var x := at.x - _number.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE).x
-	draw_string(_number, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE, U.ink)
+func _number_left(text: String, at: Vector2, tall := NAME_SIZE) -> float:
+	var x := at.x - _number.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall).x
+	draw_string(_number, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall, U.ink)
 	return x
 
 

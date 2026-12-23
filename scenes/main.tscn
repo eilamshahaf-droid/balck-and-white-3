@@ -399,8 +399,9 @@ script = ExtResource("75_pause")
 keep_awake = [NodePath("../CameraRig"), NodePath("../GodHand"), NodePath("../HandTools"), NodePath("../RoomEditor"), NodePath("../HUD")]
 screens = NodePath("../StageScreens")
 
-[node name="SoundCues" type="Node" parent="." node_paths=PackedStringArray("districts", "rooms", "treasury", "faith", "campaigns", "inspectors", "population", "breaches", "economy")]
+[node name="SoundCues" type="Node" parent="." node_paths=PackedStringArray("districts", "rooms", "treasury", "faith", "campaigns", "inspectors", "population", "breaches", "economy", "flags")]
 script = ExtResource("83_sound_cues")
+flags = NodePath("../HUD/Desk/Flags")
 districts = NodePath("../Districts")
 rooms = NodePath("../Rooms")
 treasury = NodePath("../Treasury")

@@ -108,12 +108,12 @@ func _process(delta: float) -> void:
 	_show(Item.MONEY, "$%d" % floori(treasury.money), "%+.1f/s" % economy.money_rate, economy.money_rate)
 	_show_cap(Item.MONEY, Economy.S.money_cap, treasury.money, economy.money_rate)
 	_show(Item.PULL, "%d" % roundi(economy.points), "pull" if pull.target < 0
-			else "of %d for the next building" % roundi(pull.needed_for(pull.target)), 0.0)
+			else "of %d pull" % roundi(pull.needed_for(pull.target)), 0.0)
 	_show(Item.REPS, "%d" % population.missionary_count, U.plural(Resident.Rank.MISSIONARY), 0.0)
 	_bar.max_value = maxi(districts.keys.size(), 1)
 	_bar.value = districts.settled_count()
 	_show(Item.BLOCKS, "", "%d of %d blocks" % [districts.settled_count(), districts.keys.size()], 0.0)
-	_pay.refresh(Vector2(_numbers[Item.MONEY].global_position.x, S.strip_position.y + size.y))
+	_pay.refresh(Vector2(_rates[Item.MONEY].global_position.x + S.pay_shift, S.strip_position.y + size.y))
 
 
 ## Item `i` reads `number` and `rate`; a rate in green when `trend` is above 0, red below.

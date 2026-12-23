@@ -24,13 +24,24 @@ func _build() -> void:
 	var pole := BoxMesh.new()
 	pole.size = Vector3(POLE_WIDTH, S.pennant_pole, POLE_WIDTH)
 	_prepare(_poles, pole, districts.buildings.size(), Color("c9a26b"))
-	_prepare(_flags, _pennant(), districts.buildings.size(), Color.WHITE)
+	var pennant := _pennant()
+	_prepare(_flags, pennant, districts.buildings.size(), Color.WHITE)
+	# It turns to whoever looks, as if there were always wind.
+	(pennant.surface_get_material(0) as StandardMaterial3D).billboard_mode = \
+			BaseMaterial3D.BILLBOARD_FIXED_Y
 	var ring := TorusMesh.new()
 	ring.inner_radius = S.halo_radius - S.halo_thickness
 	ring.outer_radius = S.halo_radius + S.halo_thickness
 	ring.rings = 32
 	ring.ring_segments = 8
 	_prepare(_halos, ring, districts.block_count(), S.halo_color)
+	# Round and shining, with its shadow on the roof, so it floats instead of lying there.
+	var gold := ring.surface_get_material(0) as StandardMaterial3D
+	gold.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	gold.emission_enabled = true
+	gold.emission = S.halo_color
+	gold.emission_energy_multiplier = S.halo_glow
+	(get_child(-1) as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	districts.building_joined.connect(_raise_pennant)
 	districts.block_changed.connect(func(block: int, _state: Districts.State) -> void: _crown(block))
 	decrees.roof_moved.connect(_on_roof_moved)

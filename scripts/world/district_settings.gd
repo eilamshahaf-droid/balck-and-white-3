@@ -94,14 +94,15 @@ extends Resource
 @export var free_tilt := 5.0
 @export var blank_tape := Color("f7f0dc")
 ## The pennant on a roof that came over (metres): its pole, and its flag, long and high.
-@export var pennant_pole := 5.0
-@export var pennant_flag := Vector2(4.2, 2.4)
+@export var pennant_pole := 7.0
+@export var pennant_flag := Vector2(5.5, 3.2)
 ## The gold ring over the office of every block that counts for you (metres).
-@export var halo_radius := 4.6
+@export var halo_radius := 3.6
 @export var halo_thickness := 0.7
 @export var halo_lift := 9.0
+@export var halo_glow := 0.35
 @export var halo_color := Color("f2bf3f")
-@export var border_width := 0.7
+@export var border_width := 1.2
 @export var dash_length := 2.6
 @export var dash_gap := 1.5
 @export var unit_ring_margin := 1.5             # how far a unit's ring stands out from its walls

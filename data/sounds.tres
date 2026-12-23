@@ -65,6 +65,19 @@ volumes = {
 }
 use_desk_set = true
 desk_files = {
+&"block_taken": PackedStringArray("block_taken.ogg"),
+&"block_freed": PackedStringArray("block_freed.ogg"),
+&"joined_1": PackedStringArray("joined_1.ogg"),
+&"joined_2": PackedStringArray("joined_2.ogg"),
+&"joined_3": PackedStringArray("joined_3.ogg"),
+&"joined_4": PackedStringArray("joined_4.ogg"),
+&"joined_5": PackedStringArray("joined_5.ogg"),
+&"joined_6": PackedStringArray("joined_6.ogg"),
+&"inspection_start": PackedStringArray("inspection_start.ogg"),
+&"inspection_end": PackedStringArray("inspection_end.ogg"),
+&"need_unmet": PackedStringArray("need_unmet.ogg"),
+&"pay_notice": PackedStringArray("pay_notice.ogg"),
+&"pay_ended": PackedStringArray("pay_ended.ogg"),
 &"click": PackedStringArray("click_1.ogg", "click_2.ogg", "click_3.ogg", "click_4.ogg"),
 &"choose": PackedStringArray("choose_1.ogg", "choose_2.ogg"),
 &"wheel": PackedStringArray("wheel_1.ogg", "wheel_2.ogg"),
@@ -95,6 +108,19 @@ desk_files = {
 &"set_down": PackedStringArray("set_down.ogg")
 }
 desk_volumes = {
+&"block_taken": 2.0,
+&"block_freed": 2.0,
+&"joined_1": -2.0,
+&"joined_2": -2.0,
+&"joined_3": -2.0,
+&"joined_4": -2.0,
+&"joined_5": -2.0,
+&"joined_6": -2.0,
+&"inspection_start": -0.1,
+&"inspection_end": -3.1,
+&"need_unmet": -4.7,
+&"pay_notice": 0.0,
+&"pay_ended": -0.1,
 &"click": -6.7,
 &"wheel": -8.8,
 &"choose": -7.1,

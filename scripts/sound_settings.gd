@@ -43,6 +43,15 @@ extends Resource
 @export var song_fade := 4.0
 @export var song_rest := Vector2(60.0, 90.0)
 
+@export_group("The trial's events")
+## Seconds: the stamp after an inspector starts looking around, a free block after its last
+## building, City Hall's call after the first block, and between two calls for something
+## missing.
+@export var stamp_after := 1.5
+@export var freed_after := 1.0
+@export var notice_after := 5.0
+@export var need_every := 10.0
+
 @export_group("When money and paperwork make a sound")
 ## Money that goes or comes at once by at least this much clinks (a purchase, a gift),
 ## so the takings and the upkeep, a little each tick, stay quiet.

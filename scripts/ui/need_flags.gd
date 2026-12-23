@@ -5,6 +5,9 @@ extends Control
 ## office short of workers, or nothing built at all. The tag under the hand says it in
 ## words (BuildingTooltip).
 
+## A sign went up over `building`, or the one there says something else now.
+signal raised(building: Node3D, lack: Economy.Lack)
+
 const S: UiSettings = preload("res://data/ui.tres")
 
 @export var districts: Districts
@@ -40,6 +43,8 @@ func _look() -> void:
 		var lack := economy.lack_of(districts.index_of(building))
 		if lack != Economy.Lack.NONE:
 			_lacks[building] = lack
+			if before.get(building, Economy.Lack.NONE) != lack:
+				raised.emit(building, lack)
 	if _lacks != before:
 		queue_redraw()
 

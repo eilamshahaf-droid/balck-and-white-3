@@ -16,6 +16,9 @@ signal sent(inspector: Inspector, from: Node3D)
 signal papers_shown(building: Node3D, cost: float)
 ## There was too little paperwork at `building`: he took `taken`.
 signal short_taken(building: Node3D, taken: float)
+## An inspector began, and finished, looking around at building `building` of yours.
+signal look_started(building: Node3D)
+signal look_ended(building: Node3D)
 ## There was no paperwork: the Fixer was sent back from key building `building`.
 signal fixer_caught(building: Node3D)
 ## The hand threw an inspector (or set him down somewhere).
@@ -145,10 +148,12 @@ func _at_door(inspector: Inspector) -> void:
 	if districts.owns(b):
 		if not inspector.asked:
 			inspector.asked = true
+			look_started.emit(b)
 			_ask(b)
 		inspector.inspecting_left -= I.tick
 		if inspector.inspecting_left > 0.0:
 			return
+		look_ended.emit(b)
 	elif breaches.target == b:
 		_ask(b)
 	_remove(inspector)

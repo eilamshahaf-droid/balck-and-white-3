@@ -49,7 +49,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_rank_changed(r: Resident, old: Resident.Rank, new: Resident.Rank) -> void:
-	if r.body == null or not is_instance_valid(r.body) or _budget < 1.0:
+	if maxi(old, new) <= Resident.Rank.BELIEVER or r.body == null or not is_instance_valid(r.body) or _budget < 1.0:
 		return
 	var text := "+ " + U.title(new)
 	var look := FloatingNote.Look.GAIN

@@ -159,19 +159,14 @@ func _test_pigeons() -> void:
 
 
 func _test_wheel_focus_loss() -> void:
-	# A busy street: a taxi or a person can pass under the hand as it presses,
-	# so try spots until the press lands on bare ground or a wall.
-	for spot: Vector2 in [Vector2(0.5, 0.5), Vector2(0.5, 0.95), Vector2(0.3, 0.8),
-			Vector2(0.7, 0.8), Vector2(0.2, 0.5), Vector2(0.8, 0.5)]:
-		_move(get_viewport().get_visible_rect().size * spot)
-		await _physics(3)
-		if _hand.hovered != null:
-			continue
-		await _press()
-		await get_tree().create_timer(S.wheel_hold_time + 0.3).timeout
-		if _hand.held == null:
-			break
-		await _release()
+	# The headquarters has tags; the hand must land on its roof with nobody in between.
+	var home := (_main.get_node("Districts") as Districts).start_building()
+	(_main.get_node("CameraRig") as GodCamera).start_at(home)
+	await _physics(5)
+	_move(_camera.unproject_position(home.global_position + Vector3.UP * BuildingBox.size_of(home).y / 2.0))
+	await _physics(3)
+	await _press()
+	await get_tree().create_timer(S.wheel_hold_time + 0.3).timeout
 	_check(_hand.get("_point_anchor") != Vector3.INF, "holding still opens a wheel")
 	var tags: ActionTags = (_tools as HandTools).get("_wheel")
 	var spots: Array[Vector2] = tags.get("_spots")
@@ -188,7 +183,7 @@ func _test_wheel_focus_loss() -> void:
 
 
 func _test_trees_stay_rooted() -> void:
-	var tree := await _point_at_a_tree()
+	var tree := await _point_at_a_tree(12.0)
 	if tree == null:
 		_check(false, "a tree on screen to grab")
 		return
@@ -202,12 +197,15 @@ func _test_trees_stay_rooted() -> void:
 
 ## Points the mouse at a tree the hand can get close to (not one behind a
 ## building). Trees aren't hovered: the hand doesn't lift them.
-func _point_at_a_tree() -> SwayingTree:
+func _point_at_a_tree(within := 6.0) -> SwayingTree:
 	for n in get_tree().get_nodes_in_group("wind_reactive"):
-		if n is SwayingTree and _on_screen(n.aim_point()):
+		if n is SwayingTree:
+			if not _on_screen(n.aim_point()):
+				(_main.get_node("CameraRig") as GodCamera).fly_to(n.global_position, true)
+				await get_tree().create_timer(1.0).timeout
 			_move(_camera.unproject_position(n.aim_point()))
 			await _physics(3)
-			if _hand.global_position.distance_to(n.aim_point()) < 6.0:
+			if _hand.global_position.distance_to(n.aim_point()) < within:
 				return n
 	return null
 

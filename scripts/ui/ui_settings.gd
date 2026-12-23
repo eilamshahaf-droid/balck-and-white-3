@@ -49,6 +49,8 @@ extends Resource
 @export var pay_notice_seconds := 8.0
 @export var pay_slip_width := 400.0
 @export var pay_string := 10.0
+## Pixels right of the money, so it hangs clear of the minutes slip.
+@export var pay_shift := 36.0
 
 @export_group("Paid actions")
 ## Buttons and pages fly from the strip to the building paid for: one for so much money

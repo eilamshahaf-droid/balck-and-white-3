@@ -110,6 +110,8 @@ func _draw() -> void:
 			_outline(cell, [cell])
 	for piece in layout.pieces:
 		_draw_room(piece)
+	if ghost:
+		_dim_closed(layout)
 	_draw_people(layout)
 	for piece in layout.pieces:
 		_draw_label(piece)
@@ -280,7 +282,7 @@ func _draw_label(piece: BuildingLayout.Piece) -> void:
 	for k in lines.size():
 		var w := _wide(_head if k == 0 else _body, lines[k]) + 14.0
 		if w > room and k > 0 and lines[k] == trouble:
-			lines[k] = "!"   # no room for the words: the note under the hand has them
+			lines[k] = _short_trouble_of(piece)   # the note under the hand has the words
 			w = _wide(_body, lines[k]) + 14.0
 		if w > room:
 			break
@@ -295,7 +297,7 @@ func _draw_label(piece: BuildingLayout.Piece) -> void:
 		var font := _head if k == 0 else _body
 		draw_string(font, Vector2(tag.end.x - 7.0 - _wide(font, shown[k]), tag.position.y + 17.0 + k * 20.0),
 				shown[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT,
-				U.red if k > 0 and trouble != "" else U.ink)
+				U.good if k > 0 and _helps(piece) else U.ink)
 
 
 ## What keeps `piece` from giving all it could; "" when nothing does.
@@ -303,13 +305,24 @@ func _trouble_of(piece: BuildingLayout.Piece) -> String:
 	if not piece.open:
 		return "Closed"
 	if piece.lacking:
-		if ghost and ghost.id == piece.kind.needs:
-			return "%d → %d live here" % [piece.living, piece.kind.residents]
+		if _helps(piece):
+			return "%d → %d live here" % [economy.housed_by(piece.kind, true), piece.kind.residents]
 		return "%d of %d: needs a %s" % [piece.living, piece.kind.residents,
 				rooms.settings.kind(piece.kind.needs).title]
 	if piece.working < piece.kind.workers:
 		return "%d of %d workers" % [piece.working, piece.kind.workers]
 	return ""
+
+
+func _short_trouble_of(piece: BuildingLayout.Piece) -> String:
+	if piece.kind.workers > 0 and piece.open:
+		return "%d of %d" % [piece.working, piece.kind.workers]
+	return "%d of %d" % [piece.living, piece.kind.residents] if piece.open else "Closed"
+
+
+## Is the room in the hand what the home `piece` waits for.
+func _helps(piece: BuildingLayout.Piece) -> bool:
+	return ghost != null and piece.open and piece.lacking and ghost.id == piece.kind.needs
 
 
 ## What `piece` does now.
@@ -323,19 +336,21 @@ func _work_of(piece: BuildingLayout.Piece) -> String:
 	return piece.kind.note
 
 
+## The places the room in the hand can't take go dark, but for the rooms it helps.
+func _dim_closed(layout: BuildingLayout) -> void:
+	for y in layout.rows:
+		for x in layout.columns:
+			var cell := Vector2i(x, y)
+			var piece := layout.piece_at(cell)
+			if not _open.has(cell) and not (piece and _helps(piece)):
+				draw_rect(_rect(cell), settings.closed_place)
+
+
 ## The room in the hand as tracing paper, green round the edge where it goes and red
 ## where it doesn't, with the reason beside it. The places that could take it stand out
 ## and the rest of the house is dimmed.
 func _draw_ghost(layout: BuildingLayout) -> void:
-	var open: Array[Vector2i] = []
-	for y in layout.rows:
-		for x in layout.columns:
-			var cell := Vector2i(x, y)
-			if _open.has(cell):
-				open.append(cell)
-			else:
-				draw_rect(_rect(cell), settings.closed_place)
-	for cell in open:
+	for cell: Vector2i in _open:
 		draw_rect(_rect(cell).grow(-settings.slab_width / 2.0 - settings.open_width / 2.0), U.good,
 				false, settings.open_width)
 	if hover.x < 0:
