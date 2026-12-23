@@ -360,3 +360,14 @@ func _closes_before(a: RoomKind, b: RoomKind, what: StringName) -> bool:
 	if a.sort != b.sort:
 		return CLOSING.find(a.sort) < CLOSING.find(b.sort)
 	return a.upkeep > b.upkeep if what == MONEY else a.upkeep_paperwork > b.upkeep_paperwork
+
+
+## What a saved city keeps of this (Saving): the rest is counted again.
+func to_save() -> Dictionary:
+	return {"pay_left": pay_left}
+
+
+## Back to a saved city: after Districts and Rooms.
+func from_save(saved: Dictionary) -> void:
+	pay_left = saved.pay_left
+	_recount()

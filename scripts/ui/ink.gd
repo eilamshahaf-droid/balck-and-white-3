@@ -22,12 +22,12 @@ static func tie(on: CanvasItem, from: Vector2, roof: Vector2) -> void:
 	on.draw_circle(roof, 5.0, S.brass)
 
 
-## Label `r` slid sideways until it is whole: inside `screen`, and clear of `paper` (which may
+## Label `r` slid sideways until it is whole: inside `screen`, and clear of `beside` (which may
 ## be empty) on the side where it already shows more.
-static func whole(r: Rect2, screen: Rect2, paper: Rect2) -> Rect2:
-	if paper.has_area() and r.intersects(paper):
-		r.position.x = paper.end.x + EDGE if r.get_center().x > paper.get_center().x \
-				else paper.position.x - EDGE - r.size.x
+static func whole(r: Rect2, screen: Rect2, beside: Rect2) -> Rect2:
+	if beside.has_area() and r.intersects(beside):
+		r.position.x = beside.end.x + EDGE if r.get_center().x > beside.get_center().x \
+				else beside.position.x - EDGE - r.size.x
 	r.position.x = clampf(r.position.x, screen.position.x + EDGE,
 			maxf(screen.end.x - EDGE - r.size.x, screen.position.x + EDGE))
 	return r

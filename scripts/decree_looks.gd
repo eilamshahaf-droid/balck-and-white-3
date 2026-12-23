@@ -29,6 +29,11 @@ static func grow(building: Node3D, floors: int) -> FloorGrowth:
 	return growth
 
 
+## Grow `building` with nothing to see (a saved city is put back).
+static func raise(building: Node3D, floors: int) -> void:
+	_raise(building, floors)
+
+
 ## Makes the box, the mesh and the decrees' looks `floors` taller; returns the old size.
 static func _raise(building: Node3D, floors: int) -> Vector3:
 	var running := building.get_node_or_null(NodePath(GROWTH)) as FloorGrowth

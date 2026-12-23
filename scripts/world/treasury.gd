@@ -37,3 +37,13 @@ func add_money(amount: float) -> void:
 func settle(change: float, cap: float) -> void:
 	money = maxf(money + change, 0.0) if change < 0.0 else maxf(money, minf(money + change, cap))
 	money_changed.emit(money)
+
+
+## What a saved city keeps of this (Saving).
+func to_save() -> Dictionary:
+	return {"money": money}
+
+
+func from_save(saved: Dictionary) -> void:
+	money = saved.money
+	money_changed.emit(money)

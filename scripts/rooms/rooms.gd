@@ -212,3 +212,18 @@ func _on_decree_issued(kind: StringName, building: Node3D) -> void:
 	var index := districts.index_of(building)
 	layout_of(index).add_floor()
 	changed.emit(index)
+
+
+## What a saved city keeps of this (Saving).
+func to_save() -> Dictionary:
+	var saved := {}
+	for index in _layouts:
+		saved[index] = _layouts[index].to_save()
+	return saved
+
+
+## Back to a saved city: after Districts, which says what is yours, and Decrees.
+func from_save(saved: Dictionary) -> void:
+	for index: int in saved:
+		layout_of(index).from_save(saved[index], settings)
+		_count(index)

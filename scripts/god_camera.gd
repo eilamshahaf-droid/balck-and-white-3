@@ -343,3 +343,21 @@ func _ray_plane(origin: Vector3, dir: Vector3, height: float):
 	if dir.y > -0.001:
 		return null
 	return origin + dir * ((height - origin.y) / dir.y)
+
+
+## What a saved city keeps of this (Saving): where the player was looking.
+func to_save() -> Dictionary:
+	return {"pivot": target_pivot, "yaw": target_yaw, "pitch": target_pitch,
+			"distance": target_distance}
+
+
+func from_save(saved: Dictionary) -> void:
+	target_pivot = saved.pivot
+	target_yaw = saved.yaw
+	target_pitch = saved.pitch
+	target_distance = saved.distance
+	pivot = target_pivot
+	yaw = target_yaw
+	pitch = target_pitch
+	distance = target_distance
+	_place_camera()

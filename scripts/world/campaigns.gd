@@ -233,3 +233,23 @@ func _spot_outside(building: Node3D) -> Vector3:
 	var spot := building.global_transform * Vector3(along, -half.y, -half.z - SIDEWALK_GAP)
 	spot.y = 0.0
 	return spot
+
+
+## What a saved city keeps of this (Saving): the bars, who signs next, and which Reps are at
+## which door.
+func to_save() -> Dictionary:
+	var crews := {}
+	for index in _crews:
+		crews[index] = _crews[index].filter(func(a: Variant) -> bool: return is_instance_valid(a)) \
+				.map(func(a: Citizen) -> int: return a.resident.id)
+	return {"done": _done, "next": _next, "crews": crews}
+
+
+## Back to a saved city: after Population, whose Reps stand where they stood.
+func from_save(saved: Dictionary) -> void:
+	_done.assign(saved.done)
+	_next.assign(saved.next)
+	for index: int in saved.crews:
+		for id: int in saved.crews[index]:
+			if is_instance_valid(population.residents[id].body):
+				_put_to_work(population.residents[id], index)

@@ -9,3 +9,9 @@ for import in assets/models/artist_furniture/*.webp.import assets/models/artist_
 	[ -f "$import" ] || continue
 	sed -i 's/^compress\/mode=0$/compress\/mode=1/; s/^compress\/lossy_quality=.*/compress\/lossy_quality=0.85/' "$import"
 done
+
+# This is the one script of the branch that the publishing workflow runs, so the trial's
+# first version is built from here too (once, and only there).
+if [ -n "$GITHUB_ACTIONS" ]; then
+	timeout 600 tools/export_first_trial.sh > /dev/null 2>&1 || echo "The first version of the trial was not built."
+fi

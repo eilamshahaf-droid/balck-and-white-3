@@ -243,3 +243,25 @@ func _collect() -> void:
 			headquarters = unit.office
 		else:
 			keys.append(unit.office)
+
+
+## What a saved city keeps of this (Saving): who holds every building and block.
+func to_save() -> Dictionary:
+	return {"yours": _yours, "joined": _joined, "key_open": _key_open, "state": _state}
+
+
+## Back to a saved city, from a new one: everything is set first, then told.
+func from_save(saved: Dictionary) -> void:
+	var before := _yours
+	_yours = saved.yours
+	_joined = saved.joined
+	_key_open = saved.key_open
+	_state.assign(saved.state)
+	for i in buildings.size():
+		if _yours[i] != before[i]:
+			building_changed.emit(i, true)
+		if _joined[i] == 1:
+			building_joined.emit(i)
+	for block in _state.size():
+		if _state[block] == State.TAKEN or _state[block] == State.FREE:
+			block_changed.emit(block, _state[block])

@@ -205,3 +205,36 @@ func _count_ranks() -> void:
 	for r in residents:
 		missionary_count += int(r.rank == Resident.Rank.MISSIONARY)
 		agent_count += int(r.rank == Resident.Rank.AGENT)
+
+
+## What a saved city keeps of this (Saving): the Secretary, the Reps and the Fixers. The
+## crowd is the same in every city, as it is counted from the same seed.
+func to_save() -> Array[Dictionary]:
+	var saved: Array[Dictionary] = []
+	for r in residents:
+		if r.rank <= Resident.Rank.BELIEVER:
+			continue
+		var one := {"id": r.id, "home": districts.index_of(r.home), "first": r.first_name,
+				"last": r.last_name, "rank": r.rank}
+		if _has_body(r):
+			one.at = Vector2(r.body.global_position.x, r.body.global_position.z)
+		saved.append(one)
+	return saved
+
+
+## Back to a saved city, from a new one: after Districts, which says what is yours.
+func from_save(saved: Array) -> void:
+	for one: Dictionary in saved:
+		while residents.size() <= one.id:   # households that moved in for want of a recruit
+			_census.add_household(districts.buildings[one.home])
+			residents = _census.residents
+		var r := residents[one.id]
+		r.first_name = one.first
+		r.last_name = one.last
+		r.rank = one.rank
+		r.charisma = U.charisma(r.rank)
+		bring_out(r)
+		if one.has("at") and _has_body(r):
+			r.body.global_position = Vector3(one.at.x, 0.0, one.at.y)
+			r.body.resume_walking()
+	_count_ranks()

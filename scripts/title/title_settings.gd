@@ -13,6 +13,7 @@ extends Resource
 @export var question := "PURPOSE OF REQUEST (TICK ONE BOX)"
 ## Each row's name and the hint beside it.
 @export var rows := {
+	&"continue": ["Continue", "%s, %s in"],
 	&"new_game": ["New Game", "begin a new term"],
 	&"settings": ["Settings", "adjust your complaint"],
 	&"credits": ["Credits", "who filed this"],
@@ -23,7 +24,16 @@ extends Resource
 	&"art_style": ["Miniature look", "blur, toy colours (V)"],
 }
 @export var note_header := "NOTE FROM THE SECRETARY"
-@export_multiline var note := "This is a trial of the first ten minutes with the new rules. Nothing is kept: close the page and the city is gone. I would file it for you, but I am on holiday."
+## In its place when the saved city can't be opened any more (%s: the version it is from).
+@export_multiline var note_refused := "Your city was filed on form %s. City Hall no longer accepts it. I am sorry. I liked that city."
+@export var continue_refused := "filed on an old form"
+@export var continue_buildings := PackedStringArray(["%d building", "%d buildings"])
+@export var continue_minutes := PackedStringArray(["%d minute", "%d minutes"])
+## New Game over a saved city.
+@export_multiline var note_asking := "Starting over puts the old city in the bin. I have not emptied the bin yet."
+@export var keep_city := "Keep my city"
+@export var start_over := "Start over"
+@export_multiline var note := "This is a trial of the new rules. Your city is filed by itself, in a drawer of its own. Please do not tick more than one box."
 
 @export_group("Form 1-B")
 @export var settings_header := "CITY HALL · FORM 1-B · ADJUSTMENT OF COMPLAINT"

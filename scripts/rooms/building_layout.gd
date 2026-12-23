@@ -108,3 +108,34 @@ func free_cells() -> int:
 	for p in pieces:
 		used += p.kind.cells.size()
 	return columns * rows - stairs.size() - used
+
+
+## What a saved city keeps of this building's rooms (Saving); Training keeps its people.
+func to_save() -> Dictionary:
+	var rooms: Array[Dictionary] = []
+	for p in pieces:
+		rooms.append({"kind": p.kind.id, "origin": p.origin, "open": p.open, "closed_for": p.closed_for,
+				"paid": p.paid, "paid_paperwork": p.paid_paperwork, "age": p.age,
+				"moved_in": p.moved_in, "course_left": p.course_left})
+	return {"columns": columns, "stairs": stairs, "rooms": rooms}
+
+
+## Back to a saved building. A kind the game no longer has, or a room that no longer fits,
+## is left out: a plain flat takes its place.
+func from_save(saved: Dictionary, settings: RoomSettings) -> void:
+	columns = saved.columns
+	stairs = saved.stairs
+	rows = stairs.size()
+	pieces.clear()
+	for room: Dictionary in saved.rooms:
+		var kind := settings.kind(room.kind)
+		if kind == null or not has_space(kind, room.origin):
+			continue
+		var piece := add(kind, room.origin)
+		piece.open = room.open
+		piece.closed_for = room.closed_for
+		piece.paid = room.paid
+		piece.paid_paperwork = room.paid_paperwork
+		piece.age = room.age
+		piece.moved_in = room.moved_in
+		piece.course_left = room.course_left

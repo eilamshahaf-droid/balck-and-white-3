@@ -89,3 +89,19 @@ func show_shop(building: Node3D, on: bool) -> void:
 	DecreeLooks.redecorate(building)
 	decree_issued.emit(&"use", building)
 
+
+## What a saved city keeps of this (Saving): how often each building was raised.
+func to_save() -> Dictionary:
+	var saved := {}
+	for i in districts.buildings.size():
+		if districts.buildings[i].has_meta(&"decree_floors"):
+			saved[i] = districts.buildings[i].get_meta(&"decree_floors")
+	return saved
+
+
+func from_save(saved: Dictionary) -> void:
+	for i: int in saved:
+		var building := districts.buildings[i]
+		building.set_meta(&"decree_floors", saved[i])
+		DecreeLooks.raise(building, saved[i] * D.floors_per_decree)
+		roof_moved.emit(building, 0.0)

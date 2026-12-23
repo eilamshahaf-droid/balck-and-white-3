@@ -213,3 +213,21 @@ func _door_of(building: Node3D) -> Vector3:
 	spot.y = 0.0
 	return spot
 
+
+## What a saved city keeps of this (Saving): the timer, the file, and every inspector out
+## with the building he is after.
+func to_save() -> Dictionary:
+	return {"next_in": next_in, "buried": _buried,
+			"out": out.map(func(inspector: Inspector) -> Dictionary:
+				return {"building": districts.index_of(inspector.building),
+						"walk": inspector.to_save()})}
+
+
+## Back to a saved city: after Breaches, whose Fixer one of them may be after.
+func from_save(saved: Dictionary) -> void:
+	next_in = saved.next_in
+	_buried = saved.buried
+	for one: Dictionary in saved.out:
+		var inspector := send_to(districts.buildings[one.building])
+		if inspector:
+			inspector.from_save(one.walk)

@@ -1,5 +1,6 @@
 [gd_scene load_steps=55 format=3]
 
+[ext_resource type="Script" path="res://scripts/saving.gd" id="95_saving"]
 [ext_resource type="Script" path="res://scripts/world/block_marks.gd" id="98_block_marks"]
 [ext_resource type="Script" path="res://scripts/world/economy.gd" id="97_economy"]
 [ext_resource type="Script" path="res://scripts/world/pull.gd" id="97_pull"]
@@ -65,10 +66,11 @@ script = ExtResource("2_cam")
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
 far = 3000.0
 
-[node name="GameMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("pause", "screens", "labels")]
+[node name="GameMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("pause", "screens", "saving", "labels")]
 layer = 20
 script = ExtResource("93_menu")
 pause = NodePath("../Pause")
+saving = NodePath("../Saving")
 screens = NodePath("../StageScreens")
 labels = [NodePath("../HUD/Desk/Flags"), NodePath("../HUD/Desk/People"), NodePath("../HUD/Desk/Bars"), NodePath("../HUD/Desk/Ticket"), NodePath("../HUD/Desk/Notes"), NodePath("../HUD/Desk/Marks"), NodePath("../HUD/Desk/Cases"), NodePath("../HUD/Desk/Tooltip"), NodePath("../HUD/Desk/Petition")]
 
@@ -413,6 +415,25 @@ city = NodePath("..")
 layer = 7
 script = ExtResource("75_pause")
 keep_awake = [NodePath("../CameraRig"), NodePath("../GodHand"), NodePath("../HandTools"), NodePath("../RoomEditor"), NodePath("../HUD")]
+screens = NodePath("../StageScreens")
+
+[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "camera", "screens")]
+script = ExtResource("95_saving")
+districts = NodePath("../Districts")
+decrees = NodePath("../Decrees")
+rooms = NodePath("../Rooms")
+economy = NodePath("../Economy")
+training = NodePath("../Training")
+pull = NodePath("../Pull")
+events = NodePath("../EventLog")
+treasury = NodePath("../Treasury")
+faith = NodePath("../Faith")
+population = NodePath("../Population")
+campaigns = NodePath("../Campaigns")
+breaches = NodePath("../Breaches")
+inspectors = NodePath("../Inspectors")
+mission = NodePath("../HUD/Desk/Mission")
+camera = NodePath("../CameraRig")
 screens = NodePath("../StageScreens")
 
 [node name="SoundCues" type="Node" parent="." node_paths=PackedStringArray("districts", "rooms", "treasury", "faith", "campaigns", "inspectors", "population", "breaches", "economy", "flags")]

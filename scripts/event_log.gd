@@ -53,3 +53,16 @@ func _log(what: String) -> void:
 	lines.append("%d:%02d  %s" % [floori(seconds / 60.0), floori(fmod(seconds, 60.0)), what])
 	print("TRIAL ", lines[-1])
 	logged.emit()
+
+
+## What a saved city keeps of this (Saving).
+func to_save() -> Dictionary:
+	return {"lines": lines, "seconds": seconds, "seen": _seen}
+
+
+## Back to a saved city: last, as putting it back wrote lines of its own.
+func from_save(saved: Dictionary) -> void:
+	lines = saved.lines
+	seconds = saved.seconds
+	_seen = saved.seen
+	logged.emit()

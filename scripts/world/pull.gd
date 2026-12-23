@@ -147,3 +147,14 @@ func _on_fixer_moved(building: Node3D) -> void:
 	if target >= 0 and breaches.has_fixer(building) \
 			and districts.block_of(districts.index_of(building)) == target:
 		_set_target(-1)
+
+
+## What a saved city keeps of this (Saving).
+func to_save() -> Dictionary:
+	return {"target": target, "done": _done}
+
+
+## Back to a saved city: after Districts and Breaches, which would call the pull off.
+func from_save(saved: Dictionary) -> void:
+	_set_target(saved.target)
+	_done.assign(saved.done)

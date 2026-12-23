@@ -3,6 +3,12 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.2.0 (2026-12-23): your city is kept
+The trial starts to grow from its first ten minutes into the whole first district.
+- One automatic save, and Continue on the title screen. It saves every half minute, when the menu opens and when you leave the page. It has its own file, so it never touches the Alpha's city.
+- The version of this morning (0.1.3, the first ten minutes) stays at https://eilamshahaf-droid.github.io/balck-and-white-3/trial/first/
+- Try it: play a few minutes, close the page, open it again and choose Continue.
+
 ## Trial 0.1.3 (2026-12-23): no label over another
 - Labels in the city slide sideways until they are whole, clear of the petition and the screen's edge, and go when their building is off the screen. The tack on the building an inspector is after stands at the roof's edge, beside its picket sign.
 - The Fixer's joke is written on his pink card for a few seconds, not on a scrap behind it.

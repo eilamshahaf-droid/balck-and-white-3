@@ -187,3 +187,22 @@ func _lay_out() -> void:
 func _rect_has_mouse() -> bool:
 	return get_global_rect().has_point(get_global_mouse_position())
 
+
+## What a saved city keeps of this (Saving): the steps done, in the order they stand above.
+func to_save() -> Dictionary:
+	return {"item": _item, "title": _title.text,
+			"done": [_fitted, _signed, _shops, _chose, _threw, _began]}
+
+
+func from_save(saved: Dictionary) -> void:
+	_item = saved.item
+	_title.text = saved.title
+	_caption.text = S.mission_item % _item if _item > 0 else S.mission_urgent
+	_done.text = ""
+	var done: Array = saved.done
+	_fitted = done[0]
+	_signed = done[1]
+	_shops = done[2]
+	_chose = done[3]
+	_threw = done[4]
+	_began = done[5]

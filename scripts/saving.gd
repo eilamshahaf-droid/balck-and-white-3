@@ -1,0 +1,190 @@
+class_name Saving
+extends Node
+## One automatic save of the city, and the way back to it (Continue on the title screen).
+## Every system says what it must keep (`to_save`) and takes it back (`from_save`); this
+## node only gathers the pieces, writes them to one file and puts them back in the order
+## they need each other. It saves every half minute, when the Esc menu opens, when the
+## window loses its focus (a browser tab gives no other warning) and when it closes.
+##
+## The file is a header the title screen reads (what the city is, which FORMAT) and the
+## state. An old file is refused only when it can't be read: FORMAT changes when a
+## system's `from_save` could not take an older state, and the map must be the same one,
+## as buildings are kept by their number. A new build alone never costs anyone a city.
+
+const S: SavingSettings = preload("res://data/saving.tres")
+const C: CitySettings = preload("res://data/city.tres")
+const Sfx := preload("res://scripts/sfx.gd")
+## Not the Alpha's file: in the browser both games keep theirs in one place.
+const PATH := "user://trial.save"
+const BACKUP := "user://trial.old.save"
+const FORMAT := 1
+
+## The title screen's Continue: the next city opened is the saved one.
+static var wanted := false
+
+@export var districts: Districts
+@export var decrees: Decrees
+@export var rooms: Rooms
+@export var economy: Economy
+@export var training: Training
+@export var pull: Pull
+@export var events: EventLog
+@export var treasury: Treasury
+@export var faith: Faith
+@export var population: Population
+@export var campaigns: Campaigns
+@export var breaches: Breaches
+@export var inspectors: Inspectors
+@export var mission: MissionCard
+@export var camera: GodCamera
+@export var screens: StageScreens
+
+## The last save worked (or none was tried yet).
+var works := true
+## Seconds this city has been played.
+var played := 0.0
+
+var _ready_to_save := false
+var _next := S.every_seconds
+var _since := 0.0
+
+
+func _ready() -> void:
+	population.cult_founded.connect(_on_cult_founded, CONNECT_ONE_SHOT)
+
+
+func _process(delta: float) -> void:
+	played += delta
+	_since += delta
+	_next -= delta
+	if _next <= 0.0:
+		save()
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			save()
+		NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT, \
+				NOTIFICATION_APPLICATION_PAUSED:
+			if _since >= S.least_seconds:
+				save()
+
+
+## Write the city to the file. False when it could not be written (and `works` says so).
+func save() -> bool:
+	_next = S.every_seconds
+	if not _ready_to_save or screens.is_open():
+		return works
+	_since = 0.0
+	works = write(PATH)
+	if works and played > S.backup_minutes * 60.0 and FileAccess.file_exists(BACKUP):
+		DirAccess.remove_absolute(BACKUP)
+	return works
+
+
+## Write the city to `path`: to a file beside it first, so a save cut short never costs the
+## one before it.
+func write(path: String) -> bool:
+	var fresh := path + ".new"
+	var file := FileAccess.open(fresh, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_var(_header())
+	file.store_var(state())
+	var error := file.get_error()
+	file.close()
+	return error == OK and DirAccess.rename_absolute(fresh, path) == OK
+
+
+## Everything that makes this city this city, as plain values.
+func state() -> Dictionary:
+	return {
+		"districts": districts.to_save(), "decrees": decrees.to_save(), "rooms": rooms.to_save(),
+		"economy": economy.to_save(), "training": training.to_save(),
+		"pull": pull.to_save(), "events": events.to_save(), "treasury": treasury.to_save(), "faith": faith.to_save(),
+		"population": population.to_save(), "campaigns": campaigns.to_save(),
+		"breaches": breaches.to_save(), "inspectors": inspectors.to_save(),
+		"mission": mission.to_save(), "camera": camera.to_save(), "played": played,
+	}
+
+
+## Put a saved city back over the new one that has just been built.
+func restore(saved: Dictionary) -> void:
+	# What it was like is no news: no sounds and no notes over the buildings.
+	Sfx.muted = true
+	FloatingNote.quiet = true
+	districts.from_save(saved.districts)
+	decrees.from_save(saved.decrees)
+	rooms.from_save(saved.rooms)
+	economy.from_save(saved.economy)
+	population.from_save(saved.population)
+	training.from_save(saved.training)
+	campaigns.from_save(saved.campaigns)
+	breaches.from_save(saved.breaches)
+	pull.from_save(saved.pull)
+	inspectors.from_save(saved.inspectors)
+	mission.from_save(saved.mission)
+	camera.from_save(saved.camera)
+	# Last: taking buildings over raises the exposure.
+	treasury.from_save(saved.treasury)
+	faith.from_save(saved.faith)
+	events.from_save(saved.events)
+	played = saved.played
+	Sfx.muted = false
+	FloatingNote.quiet = false
+
+
+## What is in the save at `path`: its header (buildings, minutes, version), with "fits"
+## whether this build can open it. Empty when there is none.
+static func look(path := PATH) -> Dictionary:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	var header: Variant = file.get_var()
+	if not header is Dictionary or not (header as Dictionary).has("format"):
+		return {}
+	header.fits = header.format == FORMAT and header.map == _map_mark()
+	return header
+
+
+## The state in the save at `path`; empty when there is none this build can open.
+static func read(path := PATH) -> Dictionary:
+	if not look(path).get("fits", false):
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	file.get_var()
+	var saved: Variant = file.get_var()
+	return saved if saved is Dictionary else {}
+
+
+## New Game over a saved city: that one is kept aside for the first minutes of the new one.
+static func set_aside() -> void:
+	if FileAccess.file_exists(PATH):
+		DirAccess.rename_absolute(PATH, BACKUP)
+
+
+## A new city left before its first save never was: the one kept aside is the city again.
+static func take_back() -> void:
+	if FileAccess.file_exists(BACKUP) and not FileAccess.file_exists(PATH):
+		DirAccess.rename_absolute(BACKUP, PATH)
+
+
+func _header() -> Dictionary:
+	return {"format": FORMAT, "map": _map_mark(),
+			"version": ProjectSettings.get_setting("application/config/version"),
+			"buildings": districts.converted_buildings().size(), "minutes": floori(played / 60.0)}
+
+
+## Which map a city stands on: buildings are kept by their number on it.
+static func _map_mark() -> String:
+	return FileAccess.get_md5(C.map_path)
+
+
+func _on_cult_founded(_office: Node3D) -> void:
+	var saved := read() if wanted else {}
+	wanted = false
+	if not saved.is_empty():
+		restore(saved)
+	# The checks and the balance bot run headless and must not touch the player's city.
+	_ready_to_save = DisplayServer.get_name() != "headless"

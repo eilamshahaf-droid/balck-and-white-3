@@ -69,6 +69,10 @@ func _begin(index: int, piece: BuildingLayout.Piece) -> void:
 	if piece.kind.sort != RoomKind.Sort.TRAINING:
 		return
 	piece.course_left = E.course_seconds
+	_start_course(index, piece)
+
+
+func _start_course(index: int, piece: BuildingLayout.Piece) -> void:
 	var course := Course.new()
 	course.index = index
 	course.piece = piece
@@ -90,3 +94,28 @@ func _end(_index: int, piece: BuildingLayout.Piece) -> void:
 	for who in piece.units:
 		population.dismiss(who)
 	piece.units.clear()
+
+
+## What a saved city keeps of this (Saving): the people each training room keeps. How far
+## a course is stands with its room.
+func to_save() -> Array[Dictionary]:
+	var saved: Array[Dictionary] = []
+	for index in rooms.layouts():
+		for piece in rooms.layout_of(index).pieces:
+			if not piece.units.is_empty():
+				saved.append({"building": index, "origin": piece.origin,
+						"units": piece.units.map(func(r: Resident) -> int: return r.id)})
+	return saved
+
+
+## Back to a saved city: after Rooms and Population.
+func from_save(saved: Array) -> void:
+	for room: Dictionary in saved:
+		for piece in rooms.layout_of(room.building).pieces:
+			if piece.origin == room.origin:
+				for id: int in room.units:
+					piece.units.append(population.residents[id])
+	for index in rooms.layouts():
+		for piece in rooms.layout_of(index).pieces:
+			if piece.open and piece.course_left > 0.0:
+				_start_course(index, piece)
