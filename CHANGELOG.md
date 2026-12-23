@@ -3,6 +3,9 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Publishing (2026-12-23): room for a trial beside the Alpha
+- The page can now also carry the trial of the new economy, at `/trial/` under the Alpha's address, once there is one. The game itself has not changed, and a trial that fails to build can't stop the Alpha.
+
 ## Pre-Alpha 0.42.5 (2026-12-23): the right doorstep
 - **A Rep or the Fixer goes to the building you set him down at.** On a street that isn't straight, about one spot in ten along a building's front counted as the neighbour's, or as nobody's. Now every spot along a front is its own building's.
 - Try it: lift a Rep and set him down near the corner of a crooked building in reach.
