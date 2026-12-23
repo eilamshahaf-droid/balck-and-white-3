@@ -87,6 +87,7 @@ func _ready() -> void:
 	await _test_refusal_and_forms()
 	await _test_capture()
 	_test_street_props()
+	_test_doorsteps()
 	print("CULT TEST: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -1180,6 +1181,19 @@ func _test_street_props() -> void:
 			if (node as StreetProp).global_position.y < 0.0:
 				fallen += 1
 	_check(props > 100 and fallen == 0, "nothing falls through the pavement (%d of %d)" % [fallen, props])
+
+
+## Whoever the hand sets down on a building's doorstep is at that building, however its
+## street turns.
+func _test_doorsteps() -> void:
+	var wrong := 0
+	for b in _districts.buildings:
+		var half := BuildingBox.size_of(b) / 2.0
+		for along: float in [-0.9, 0.0, 0.9]:
+			if _population._place_at(b.global_transform * Vector3(half.x * along, 0.0, -half.z - 0.2)) != b:
+				wrong += 1
+	_check(wrong == 0, "the pavement along a front is that building's (%d of %d spots aren't)"
+			% [wrong, _districts.buildings.size() * 3])
 
 
 ## Everyone in training finishes now.
