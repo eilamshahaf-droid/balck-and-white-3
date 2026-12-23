@@ -337,6 +337,16 @@ func undo_left(index: int) -> float:
 	return settings.undo_seconds - _last.age
 
 
+## The rooms that the last swap or taking out in building `index` can still bring back.
+func undo_rooms(index: int) -> Array[BuildingLayout.Piece]:
+	return _last.taken if undo_left(index) > 0.0 else ([] as Array[BuildingLayout.Piece])
+
+
+## The last swap stays as it is.
+func end_undo() -> void:
+	_last = null
+
+
 ## Put everything back as it was before the last swap or taking out, the money too.
 func undo(index: int) -> bool:
 	if undo_left(index) <= 0.0 or treasury.money + _last.money < 0.0 \

@@ -27,6 +27,12 @@ var taking_out := false
 ## take the place of.
 var aim := Vector2i.ZERO
 var leaving: Array[BuildingLayout.Piece] = []
+## Rooms that are out of the house just now, on their way to the table or back (TablePhotos).
+var away: Array[BuildingLayout.Piece] = []:
+	set(now):
+		if now != away:
+			away = now
+			queue_redraw()
 
 var _spot := Vector2.ZERO   # the hand, in places from the house's bottom left corner
 var _origins: Array[Vector2i] = []   # where the corner of the room in the hand could go
@@ -99,6 +105,22 @@ func point_to(at: Vector2) -> bool:
 	return true
 
 
+## The rooms that a click would take the place of now; none when it can't.
+func going() -> Array[BuildingLayout.Piece]:
+	if ghost == null or hover.x < 0 or _fresh or leaving.is_empty() \
+			or rooms.why_not_swap(index, ghost, aim) != "":
+		return []
+	return leaving
+
+
+## The box round `piece` in the house.
+func box_rect(piece: BuildingLayout.Piece) -> Rect2:
+	var box := RoomPictures.box_of(piece.kind)
+	var r := _rect(piece.origin + Vector2i(0, box.y - 1))
+	r.size *= Vector2(box)
+	return r
+
+
 ## The hand has not left the room it has just placed: another click there does nothing.
 func is_resting() -> bool:
 	return _fresh != null
@@ -109,7 +131,7 @@ func find_open() -> void:
 	_open.clear()
 	_swaps.clear()
 	_origins.clear()
-	leaving.clear()
+	leaving = []
 	queue_redraw()
 	if ghost == null:
 		return
@@ -145,7 +167,7 @@ func cell_at(at: Vector2) -> Vector2i:
 ## that covers the hand, or else one place beside it. Well inside a room that stands here it
 ## would take that room's place instead, or one beside it, and that of as few as can be.
 func _take_aim() -> void:
-	leaving.clear()
+	leaving = []
 	if ghost == null:
 		return
 	var layout := rooms.layout_of(index)
@@ -216,17 +238,19 @@ func _draw() -> void:
 			var cell := Vector2i(x, y)
 			if layout.is_stairs(cell):
 				_draw_stairs(_rect(cell), y)
-			elif layout.piece_at(cell) == null:
+			elif layout.piece_at(cell) == null or away.has(layout.piece_at(cell)):
 				_draw_bare(cell)
 			_outline(cell, [cell])
 	for piece in layout.pieces:
-		_draw_room(piece)
+		if not away.has(piece):
+			_draw_room(piece)
 	if ghost:
 		_dim_closed(layout)
 	_draw_people(layout)
 	for piece in layout.pieces:
-		_draw_label(piece)
-		_draw_missing(piece, layout)
+		if not away.has(piece):
+			_draw_label(piece)
+			_draw_missing(piece, layout)
 	if _fresh == null and ghost:
 		_draw_ghost(layout)
 	elif _fresh == null and hover.x >= 0:
@@ -301,12 +325,9 @@ func _mirror(points: PackedVector2Array, r: Rect2) -> void:
 
 func _draw_room(piece: BuildingLayout.Piece) -> void:
 	var cells := piece.cells()
-	var picture := pictures.picture(piece.kind)
+	var picture := pictures.picture(piece.kind, piece.tenant)
 	if picture:
-		var box := RoomPictures.box_of(piece.kind)
-		var r := _rect(piece.origin + Vector2i(0, box.y - 1))
-		r.size *= Vector2(box)
-		draw_texture_rect(picture, r, false, settings.worn if piece.tenant else Color.WHITE)
+		draw_texture_rect(picture, box_rect(piece), false)
 	for cell in cells:
 		if picture == null:
 			draw_rect(_rect(cell), piece.kind.color)
@@ -344,13 +365,8 @@ func _outline(cell: Vector2i, cells: Array[Vector2i], inside := 0.0, width := se
 ## still missing.
 func _draw_people(layout: BuildingLayout) -> void:
 	for piece in layout.pieces:
-		var seats := _seats_of(piece)
-		var cells := piece.cells()
-		var first := 0
-		for k in cells.size():
-			var count := floori(float(seats.size()) / cells.size()) + int(k < seats.size() % cells.size())
-			_draw_pegs(cells[k], seats.slice(first, first + count), _waving if piece.tenant else 0.0)
-			first += count
+		if not away.has(piece):
+			PegPeople.draw_room(self, piece, _rect, settings, 1.0 - _waving)
 	_draw_first_people(layout)
 
 
@@ -368,68 +384,13 @@ func _draw_first_people(layout: BuildingLayout) -> void:
 			var seats: Array[Vector2i] = []
 			for k in here:
 				seats.append(Vector2i(1, 1))
-			_draw_pegs(cell, seats)
+			PegPeople.draw(self, _rect(cell), seats, hash(cell), settings)
 			var r := _rect(cell)
 			var crate := r.size * settings.crate
 			var box := Rect2(Vector2(r.get_center().x - crate.x / 2.0, r.end.y - settings.slab_width - crate.y), crate)
 			draw_rect(box, settings.crate_wood)
 			draw_line(box.position + Vector2(0.0, crate.y / 2.0), Vector2(box.end.x, box.get_center().y), settings.crate_edge, 1.5)
 			draw_rect(box, settings.crate_edge, false, 1.5)
-
-
-## The people `piece` has room for: x is 1 when somebody is there, y is their level.
-func _seats_of(piece: BuildingLayout.Piece) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
-	for k in piece.kind.residents:
-		out.append(Vector2i(int(k < piece.living), piece.kind.level))
-	for k in piece.kind.workers:
-		out.append(Vector2i(int(k < piece.working - piece.skilled), 1))
-	for k in piece.kind.skilled_workers:
-		out.append(Vector2i(int(k < piece.skilled), 2))
-	return out
-
-
-func _draw_pegs(cell: Vector2i, seats: Array[Vector2i], waving := 0.0) -> void:
-	var count := seats.size()
-	var r := _rect(cell)
-	var tall := r.size.y * settings.peg_height
-	var wide := tall * settings.peg_width
-	var seat := absi(hash(cell))
-	# They stand closer together when there are many.
-	var step := minf(tall * settings.peg_step, (r.size.x - wide * 1.6) / maxi(count - 1, 1))
-	var aside := (0.2 * (seat % 5) / 4.0 - 0.1) * r.size.x if count < 3 else 0.0
-	for k in count:
-		var x := r.get_center().x + aside + (k - (count - 1) / 2.0) * step
-		var foot := Vector2(x, r.end.y - settings.slab_width - (seat + k) % 3)
-		var hat := seats[k].y > 1
-		if seats[k].x == 0:
-			Ink.missing_peg(self, foot, tall, U.ink, settings.peg_dash)
-			if hat:
-				_draw_hat(foot, tall, wide, U.ink, false)
-			continue
-		draw_set_transform(foot, 0.0, Vector2(1.0, 0.3))
-		draw_circle(Vector2.ZERO, wide * 0.75, settings.shadow)
-		draw_set_transform(Vector2.ZERO)
-		var body := Rect2(foot - Vector2(wide / 2.0, tall * 0.68), Vector2(wide, tall * 0.68))
-		draw_rect(body, settings.peg_body(seat + k))
-		draw_rect(Rect2(body.position, Vector2(wide * 0.3, body.size.y)), Color(1, 1, 1, 0.16))
-		draw_circle(foot - Vector2(0.0, tall * 0.8), wide * 0.6, settings.peg_head)
-		if waving > 0.0:   # an arm up, going from side to side
-			var shoulder := body.position + Vector2(wide * 0.9, wide * 0.35)
-			var swing := sin(waving * TAU * settings.waves + k) * 0.5
-			draw_line(shoulder, shoulder + Vector2(0.4 + swing, -1.0).normalized() * wide * 1.7,
-					settings.peg_body(seat + k), maxf(wide * 0.34, 2.0))
-		if hat:
-			_draw_hat(foot, tall, wide, settings.peg_hat, true)
-
-
-## The hat of somebody of level 2 standing at `foot`.
-func _draw_hat(foot: Vector2, tall: float, wide: float, color: Color, filled: bool) -> void:
-	var brim := foot - Vector2(0.0, tall * 0.8 + wide * 0.38)
-	draw_line(brim - Vector2(wide * 0.85, 0.0), brim + Vector2(wide * 0.85, 0.0), color,
-			maxf(wide * 0.18, 1.5))
-	draw_rect(Rect2(brim - Vector2(wide * 0.45, wide * 0.7), Vector2(wide * 0.9, wide * 0.7)), color,
-			filled, -1.0 if filled else 1.5)
 
 
 # --- Words ---
@@ -449,7 +410,7 @@ func _draw_label(piece: BuildingLayout.Piece) -> void:
 			most = bays
 			best = c
 	var trouble := _trouble_of(piece)
-	var lines: Array[String] = [piece.kind.title]
+	var lines: Array[String] = [settings.tenant_label if piece.tenant else piece.kind.title]
 	if trouble != "" and not (piece.open and piece.lacking and not _helps(piece)):
 		lines.append(trouble)
 	elif trouble == "" and bay.y >= settings.note_floor:
@@ -546,16 +507,26 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		return
 	var why := rooms.why_not(index, ghost, aim) if leaving.is_empty() \
 			else rooms.why_not_swap(index, ghost, aim)
-	if why == "":
-		_lift(leaving)
 	var cells: Array[Vector2i] = []
 	for c in ghost.cells:
 		var cell := aim + c
 		if Rect2i(0, 0, layout.columns, layout.rows).has_point(cell):
 			cells.append(cell)
-	for cell in cells:
-		draw_rect(_rect(cell), settings.tracing if leaving.is_empty() else settings.tracing_swap)
-	_trace(cells, U.good if why == "" else U.red)
+	var stay := leaving.filter(func(p: BuildingLayout.Piece) -> bool:
+		return p.kind == ghost or rooms.why_not_leave(p) != "")
+	if why == "" and (leaving.is_empty() or away == leaving):   # as it would stand
+		var there := BuildingLayout.Piece.new()
+		there.kind = ghost
+		there.origin = aim
+		_draw_room(there)
+		PegPeople.draw_room(self, there, _rect, settings)
+	elif why != "" and stay.is_empty():
+		for cell in cells:
+			draw_rect(_rect(cell), settings.tracing)
+	if stay.is_empty():
+		_trace(cells, U.good if why == "" else U.red)
+	for piece: BuildingLayout.Piece in stay:   # who refuses, not what is in the hand
+		_trace(piece.cells(), U.red)
 	if why != "":
 		var about := _box(cells)
 		about.position.x += sin(_shaking * TAU * 3.0) * _shaking * settings.shake_px
@@ -563,33 +534,11 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		_draw_note(about, [why if stays else "%s: %s" % [ghost.title, why]])
 		return
 	var lines: Array[String] = []
-	if not leaving.is_empty():
-		lines.append(_price_of_swap())
 	var warning := economy.warning_for(index, ghost, leaving)
 	if warning != "":
 		lines.append(warning)
 	if not lines.is_empty():
 		_draw_note(_box(cells), lines)
-
-
-## The rooms that would go stand out of the house a little.
-func _lift(pieces: Array[BuildingLayout.Piece]) -> void:
-	for piece in pieces:
-		var cells := piece.cells()
-		for cell in cells:
-			draw_rect(_rect(cell), settings.lifted_from)
-		draw_set_transform(-settings.lift)
-		_draw_room(piece)
-		_trace(cells, U.yellow)
-		draw_set_transform(Vector2.ZERO)
-
-
-## What is left to pay once the rooms that go have paid their share back.
-func _price_of_swap() -> String:
-	var backs := rooms.backs(leaving)
-	var line := "$%d − $%d = $%d" % [roundi(ghost.money), roundi(backs.x), roundi(ghost.money - backs.x)]
-	var sheets := roundi(rooms.paperwork_of(ghost) - backs.y)
-	return line + " · %d{paper}" % sheets if sheets > 0 else line
 
 
 ## What the hand is on: the room's name and work, or what taking it out gives back.

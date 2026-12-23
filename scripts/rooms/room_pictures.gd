@@ -10,15 +10,29 @@ signal taken(id: StringName)
 
 const ROW := &"row"   # on a piece of furniture: the floor it stands on
 
+## A picture to take: a kind of room, for you or as tenants have had it since long ago.
+class Shot:
+	var kind: RoomKind
+	var old := false
+
+	func _init(k: RoomKind, o: bool) -> void:
+		kind = k
+		old = o
+
+	static func key(k: RoomKind, o: bool) -> StringName:
+		return StringName(k.id + "_old") if o else k.id
+
+
 var settings: DollhouseSettings
 
 var _designer: RoomDesignerSettings = load("res://data/room_designer.tres")
 var _finishes: RoomFinishes = load("res://data/room_finishes.tres")
 var _store := DesignStore.new(_designer)
 var _catalog := FurnitureCatalog.new(_designer)
-var _pictures := {}   # room kind id -> ImageTexture
-var _asked := {}      # room kind id -> true
-var _queue: Array[RoomKind] = []
+var _old := RoomFinishes.new()   # the one paper and floor of the tenants who stay
+var _pictures := {}   # Shot.key() -> ImageTexture
+var _asked := {}      # and those asked for
+var _queue: Array[Shot] = []
 var _busy := false
 var _viewport := SubViewport.new()
 var _camera := Camera3D.new()
@@ -29,6 +43,8 @@ func _init(s: DollhouseSettings) -> void:
 
 
 func _ready() -> void:
+	_old.papers = [_tinted(_finishes.paper(settings.tenant_paper), settings.tenant_paper_tint)]
+	_old.floors = [_tinted(_finishes.ground(settings.tenant_floor), settings.tenant_floor_tint)]
 	_viewport.own_world_3d = true
 	_viewport.transparent_bg = true
 	_viewport.msaa_3d = Viewport.MSAA_4X
@@ -52,13 +68,20 @@ func _ready() -> void:
 
 
 ## The picture of `kind` over the box round its cells (clear where it has none), or null
-## while it is being taken.
-func picture(kind: RoomKind) -> Texture2D:
-	if not _pictures.has(kind.id) and not _asked.has(kind.id):
-		_asked[kind.id] = true
-		_queue.append(kind)
+## while it is being taken; `old` as its tenants have it.
+func picture(kind: RoomKind, old := false) -> Texture2D:
+	var key := Shot.key(kind, old)
+	if not _pictures.has(key) and not _asked.has(key):
+		_asked[key] = true
+		_queue.append(Shot.new(kind, old))
 		_work()
-	return _pictures.get(kind.id)
+	return _pictures.get(key)
+
+
+func _tinted(finish: RoomFinish, tint: Color) -> RoomFinish:
+	var out: RoomFinish = finish.duplicate()
+	out.tint = tint
+	return out
 
 
 func _work() -> void:
@@ -67,19 +90,20 @@ func _work() -> void:
 		return
 	_busy = true
 	while not _queue.is_empty():
-		var kind: RoomKind = _queue.pop_front()
-		await _take(kind)
-		taken.emit(kind.id)
+		var shot: Shot = _queue.pop_front()
+		await _take(shot)
+		taken.emit(shot.kind.id)
 	_busy = false
 
 
-func _take(kind: RoomKind) -> void:
+func _take(asked: Shot) -> void:
+	var kind := asked.kind
 	var bay := _designer.bay_width
 	var storey := _designer.floor_height
 	var px := settings.picture_width
 	var high := roundi(px * storey / bay)
 	var box := box_of(kind)
-	var stage := _build(kind)
+	var stage := _build(kind, _old if asked.old else _finishes)
 	_viewport.add_child(stage)
 	var whole := Image.create(box.x * px, box.y * high, false, Image.FORMAT_RGBA8)
 	for row in box.y:
@@ -108,7 +132,7 @@ func _take(kind: RoomKind) -> void:
 				Vector2i(first * px, (box.y - 1 - row) * high))
 	stage.queue_free()
 	whole.generate_mipmaps()
-	_pictures[kind.id] = ImageTexture.create_from_image(whole)
+	_pictures[Shot.key(kind, asked.old)] = ImageTexture.create_from_image(whole)
 
 
 ## Bays across and floors up of the box round `kind`'s cells.
@@ -119,14 +143,14 @@ static func box_of(kind: RoomKind) -> Vector2i:
 	return box
 
 
-## The open box of `kind`, its left edge at x = 0, its ground floor at y = 0.
-func _build(kind: RoomKind) -> Node3D:
+## The open box of `kind` in one of `finishes`, its left edge at x = 0, its ground floor at y = 0.
+func _build(kind: RoomKind, finishes: RoomFinishes) -> Node3D:
 	var stage := Node3D.new()
 	# Its own soft light, not the city's toon shading.
 	stage.add_to_group(&"no_toon")
 	var design := _store.furnished(kind)
 	FurnitureSpots.bring_in(design, kind, _catalog)
-	stage.add_child(RoomShell.new(kind, design, _finishes, _designer))
+	stage.add_child(RoomShell.new(kind, design, finishes, _designer))
 	for o in design.items:
 		_stand(stage, o)
 	return stage

@@ -78,10 +78,17 @@ extends Resource
 @export var peg_bodies: Array[Color] = [Color("8b5e3c"), Color("5b7f95"), Color("7d9455"),
 		Color("c58b3f")]
 
-## The tenants who stay: how long they wave and how often, and how worn their room looks.
-@export var wave_seconds := 1.8
-@export var waves := 4.0
-@export var worn := Color(0.93, 0.88, 0.78)
+## The tenants who stay: how long they wave, how often each, how long one waits for the one
+## before (a share of it all), and the paper and floor of their room.
+@export var wave_seconds := 1.5
+@export var waves := 3.0
+@export var wave_gap := 0.12
+@export var peg_old_hair := Color("f2efe9")
+@export var tenant_label := "Here since 1961"
+@export var tenant_paper := &"paper_flowers_small"
+@export var tenant_paper_tint := Color(0.86, 0.76, 0.58)
+@export var tenant_floor := &"floor_lino"
+@export var tenant_floor_tint := Color(0.72, 0.6, 0.45)
 ## The dashes round somebody who is missing.
 @export var peg_dash := 3.5
 
@@ -93,11 +100,6 @@ extends Resource
 @export var open_width := 3.0
 @export var ghost_width := 3.5
 @export var ghost_dash := 9.0
-## Over rooms it would take the place of the paper is thinner, and they stand out this far
-## (pixels) from the shade behind them.
-@export var tracing_swap := Color(0.97, 0.96, 0.92, 0.42)
-@export var lift := Vector2(5, 9)
-@export var lifted_from := Color(0.13, 0.11, 0.1, 0.55)
 ## Over a room, so near its edge (in places) the free place beside it still comes first.
 @export var swap_edge := 0.2
 ## The tick on a room just placed (pixels, and seconds it stays).
@@ -137,8 +139,23 @@ extends Resource
 @export var card_foot := 18.0
 @export var card_left := 22.0
 
-@export_group("Buttons")
-@export var undo_words := "Undo · %d s"
+@export_group("Photographs of the rooms that go")
+## The hand rests on old rooms this long; then they lift (and grow by this share), and slide
+## out to the table (seconds).
+@export var photo_rest := 0.15
+@export var photo_lift := 0.1
+@export var photo_slide := 0.2
+@export var photo_grow := 0.04
+## Seconds for the last way, off the table.
+@export var photo_off := 0.35
+## The biggest one on the table, and how much smaller each is when there are three or more.
+@export var photo_most := Vector2(290, 150)
+@export var photo_many := 0.62
+@export var photo_edge := 8.0
+@export var photo_back := "{coin}$%d back"
+@export var photo_back_paper := "{coin}$%d and %d{paper} back"
+@export var undo_texture: Texture2D
+@export var undo_words := "Undo  %d s"
 
 @export_group("Pull card")
 @export var pull_paper := Color("ecdeb4")
@@ -161,7 +178,6 @@ extends Resource
 @export var price_paper := " · %d{paper}"
 @export var card_most := 66.0
 @export var card_gap := 10.0
-@export var full_line := 40.0
 ## The picked card slides this far to the side.
 @export var card_shift := 16.0
 @export var chip := 15.0

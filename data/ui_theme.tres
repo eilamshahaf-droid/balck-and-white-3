@@ -90,6 +90,21 @@ content_margin_top = 12.0
 content_margin_right = 28.0
 content_margin_bottom = 14.0
 
+[sub_resource type="StyleBoxFlat" id="yellow_btn"]
+bg_color = Color(1, 0.894, 0.361, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.141, 0.125, 0.11, 1)
+shadow_color = Color(0.08, 0.05, 0.02, 0.35)
+shadow_size = 3
+shadow_offset = Vector2(3, 5)
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+
 [sub_resource type="StyleBoxTexture" id="btn_hot"]
 texture = ExtResource("11_btnhot")
 texture_margin_left = 12.0
@@ -341,6 +356,13 @@ Memo/base_type = &"PanelContainer"
 Memo/styles/panel = SubResource("memo")
 MemoText/base_type = &"Label"
 MemoText/font_sizes/font_size = 18
+YellowButton/base_type = &"TapeButton"
+YellowButton/constants/h_separation = 12
+YellowButton/font_sizes/font_size = 24
+YellowButton/styles/normal = SubResource("yellow_btn")
+YellowButton/styles/hover = SubResource("yellow_btn")
+YellowButton/styles/pressed = SubResource("yellow_btn")
+YellowButton/styles/focus = SubResource("yellow_btn")
 TapeButton/base_type = &"Button"
 TapeButton/colors/font_color = Color(0.141, 0.125, 0.11, 1)
 TapeButton/colors/font_hover_color = Color(0.141, 0.125, 0.11, 1)

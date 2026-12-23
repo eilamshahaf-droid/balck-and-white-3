@@ -34,7 +34,7 @@ var _side := VBoxContainer.new()
 var _totals := RoomTotals.new()
 var _pull := PullCard.new()
 var _take_out := Button.new()
-var _undo := Button.new()
+var _photos := TablePhotos.new()
 var _back := Button.new()
 var _pointer := Control.new()
 var _index := -1
@@ -82,7 +82,6 @@ func _process(delta: float) -> void:
 		if change:
 			more = economy.plan(_index, change.adding, change.leaving).points - economy.plan(_index).points
 		_pull.refresh(more)
-		_offer_undo()
 
 
 func _input(event: InputEvent) -> void:
@@ -100,6 +99,7 @@ func open(building: Node3D) -> void:
 	_title.text = "%s  ·  THE FRONT IS OFF" % _name_of(_index).to_upper()
 	_view.index = _index
 	_place_arrows()
+	_photos.clear()
 	_view.point_to(Vector2(-1.0, -1.0))
 	_offer()
 	_hold(null)
@@ -146,6 +146,8 @@ func close() -> void:
 	if visible:
 		Sfx.ui(get_tree(), &"close")
 	_show(false)
+	rooms.end_undo()
+	_photos.clear()
 	_index = -1
 	_view.index = -1
 
@@ -274,14 +276,6 @@ func _click(cell: Vector2i) -> void:
 			Sfx.ui(get_tree(), &"error")
 
 
-## For a while after a swap or a taking out there is a button to have it all back.
-func _offer_undo() -> void:
-	var left := rooms.undo_left(_index)
-	_undo.visible = left > 0.0
-	if left > 0.0:
-		_undo.text = S.undo_words % ceili(left)
-
-
 func _on_undo() -> void:
 	Sfx.ui(get_tree(), &"room_removed" if rooms.undo(_index) else &"error")
 	_refresh()
@@ -338,19 +332,22 @@ func _build_side() -> void:
 	_take_out.text = "Take a room out"
 	_take_out.toggle_mode = true
 	_take_out.toggled.connect(_on_take_out)
-	_undo.theme_type_variation = &"TapeButton"
-	_undo.pressed.connect(_on_undo)
 	_back.theme_type_variation = &"TapeButton"
 	_back.text = "Back"
 	_back.pressed.connect(close)
-	for button: Button in [_take_out, _undo, _back]:
+	for button: Button in [_take_out, _back]:
 		button.focus_mode = Control.FOCUS_NONE
 	_take_out.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_side.add_child(_take_out)
-	_undo.size_flags_horizontal = Control.SIZE_SHRINK_END
-	_side.add_child(_undo)
 	# Always in the same corner, whatever the papers above it say.
 	_board.add_child(_back)
+	_photos.settings = S
+	_photos.rooms = rooms
+	_photos.view = _view
+	_photos.pictures = _pictures
+	_photos.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_photos.undo_pressed.connect(_on_undo)
+	_board.add_child(_photos)
 
 
 func _lay_out() -> void:
@@ -369,6 +366,8 @@ func _lay_out() -> void:
 	_hint.position.y = screen.y - 60.0
 	_back.reset_size()
 	_back.position = screen - Vector2.ONE * S.margin - _back.size
+	var foot := _side.position.y + _side.get_combined_minimum_size().y + S.margin
+	_photos.table = Rect2(_side.position.x, foot, S.card_width, _back.position.y - foot - 18.0)
 	_set_hint(_hint.text)
 	_board.queue_redraw()
 

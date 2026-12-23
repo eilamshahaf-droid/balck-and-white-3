@@ -15,7 +15,6 @@ signal picked(kind: RoomKind)
 const U: UiSettings = preload("res://data/ui.tres")
 const NAME_SIZE := 18
 const TEXT_SIZE := 16
-const FULL := "Full. Drop a room on an old one."
 
 var settings: DollhouseSettings
 var rooms: Rooms
@@ -34,7 +33,6 @@ var _why: Array[String] = []         # per card, why it can't be had now, but fo
 var _jumping := 0.0                  # 1 when a click couldn't be paid, back to 0
 var _dear: Array[bool] = []          # per card: there isn't enough for it yet
 var _hover := -1
-var _full := false
 var _over_parcel := false
 var _words := Label.new()
 
@@ -89,7 +87,6 @@ func slide_in(kinds: Array[RoomKind]) -> void:
 func find_places() -> void:
 	for k in _cards.size():
 		_no_place[k] = _why_no_place(_cards[k])
-	_full = not _cards.any(func(kind: RoomKind) -> bool: return rooms.has_place(_index, kind))
 	refresh()
 
 
@@ -141,12 +138,7 @@ func _click(at: Vector2) -> void:
 # --- Layout ---
 
 func _step() -> float:
-	return minf(settings.card_most + settings.card_gap, (size.y - _top() - _foot()) / maxi(_cards.size(), 1))
-
-
-## Room for the line that says the building is full.
-func _top() -> float:
-	return settings.full_line if _full else 0.0
+	return minf(settings.card_most + settings.card_gap, (size.y - _foot()) / maxi(_cards.size(), 1))
 
 
 ## Room for the parcel of rooms still to be opened.
@@ -162,14 +154,14 @@ func _parcel_rect() -> Rect2:
 
 ## The parcel of the room `_waiting[k]`.
 func _small_parcel_rect(k: int) -> Rect2:
-	return Rect2(0.0, _top() + _cards.size() * _step() + k * (settings.small_parcel + settings.card_gap),
+	return Rect2(0.0, _cards.size() * _step() + k * (settings.small_parcel + settings.card_gap),
 			size.x - settings.card_shift, settings.small_parcel)
 
 
 func _card_rect(card: int) -> Rect2:
 	var slide := settings.card_shift if in_hand and _cards[card] == in_hand else 0.0
 	slide -= (1.0 - _coming.get(_cards[card], 1.0)) * (size.x + global_position.x)
-	return Rect2(slide, _top() + card * _step(), size.x - settings.card_shift, _step() - settings.card_gap)
+	return Rect2(slide, card * _step(), size.x - settings.card_shift, _step() - settings.card_gap)
 
 
 func _card_at(at: Vector2) -> int:
@@ -182,11 +174,6 @@ func _card_at(at: Vector2) -> int:
 # --- Drawing ---
 
 func _draw() -> void:
-	if _full:
-		var strip := Rect2(0.0, 0.0, size.x - settings.card_shift, settings.full_line - settings.card_gap)
-		draw_rect(strip, settings.paper)
-		draw_string(_body, Vector2(12.0, strip.size.y / 2.0 + 6.0), FULL, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-				TEXT_SIZE, U.ink)
 	for k in _cards.size():
 		_draw_card(k)
 	for k in _waiting.size():

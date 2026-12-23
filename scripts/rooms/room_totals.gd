@@ -39,8 +39,9 @@ func refresh(index: int, change: Change) -> void:
 	if change:
 		then = economy.plan(index, change.adding, change.leaving)
 	var before := _lines.duplicate()
-	var people := "{person} %s" % (_to(now.residents, then.residents) if change or sum.residents == now.residents
-			else "%d of %d" % [sum.residents, now.residents])
+	var people := "{person} %s" % (_to(now.residents - now.skilled, then.residents - then.skilled)
+			if change or sum.residents == now.residents
+			else "%d of %d" % [sum.residents - sum.skilled, now.residents - now.skilled])
 	if now.skilled + then.skilled > 0:
 		people += "   {skilled} %s" % _to(now.skilled, then.skilled)
 	_lines = [people, settings.card_working % _to(now.working, then.working),
