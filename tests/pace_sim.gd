@@ -158,8 +158,11 @@ func _take_step() -> bool:
 	_attack()
 	for building in _districts.converted_buildings():
 		var i := _districts.index_of(building)
-		if _districts.is_office(i) and _count_in(i, &"secret") == 0:
-			return _place(i, &"secret")
+		if i == hq or not _districts.is_office(i):
+			continue
+		for id: StringName in [&"mail", &"small_apartment", &"office", &"secret"]:
+			if _count_in(i, id) == 0:
+				return _place(i, id)
 	return _earn_step()
 
 

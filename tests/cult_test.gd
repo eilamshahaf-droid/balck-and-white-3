@@ -94,7 +94,7 @@ func _test_map() -> void:
 		same = same and _districts.block_members(block).size() == 7
 	_check(same, "seven buildings in each block")
 	var hq := _rooms.layout_of(_hq)
-	_check(hq.columns == 5 and hq.rows == 5 and hq.stairs == PackedInt32Array([3, 3, 3, 2, 2]),
+	_check(hq.columns == 5 and hq.rows == 5 and hq.stairs == PackedInt32Array([4, 4, 4, 4, 4]),
 			"the headquarters is 5 by 5 with its stairs where the brief says")
 	var reachable := 0
 	for key in _districts.keys:
@@ -125,11 +125,11 @@ func _test_rooms_fit() -> void:
 	_check(_why(plain, &"corner", Vector2i(0, 1)) == "must be on the ground floor", "shops on the ground floor only")
 	_check(_why(plain, &"corner", Vector2i(0, 0)) == "", "a shop fits on the ground floor")
 	_check(_why(_hq, &"office", Vector2i(0, 0)) == "not on the ground floor", "offices off the ground floor")
-	_check(_why(_hq, &"small_apartment", Vector2i(2, 0)) == "does not fit there", "nothing fits over the stairs")
+	_check(_why(_hq, &"small_apartment", Vector2i(3, 0)) == "does not fit there", "nothing fits over the stairs")
 	_check(is_zero_approx(_rooms.paperwork_of(_kind(&"office"))), "the first office costs no paperwork")
-	_check(_rooms.place(_hq, _kind(&"office"), Vector2i(4, 1)), "the office is fitted in")
+	_check(_rooms.place(_hq, _kind(&"office"), Vector2i(3, 1)), "the office is fitted in")
 	_check(is_equal_approx(_rooms.paperwork_of(_kind(&"office")), 50.0), "the next one costs 50")
-	_check(not _rooms.place(_hq, _kind(&"mail"), Vector2i(4, 2)), "two rooms never share a place")
+	_check(not _rooms.place(_hq, _kind(&"mail"), Vector2i(3, 2)), "two rooms never share a place")
 
 
 func _test_residents() -> void:
@@ -175,6 +175,7 @@ func _test_workers() -> void:
 	_economy.money_rate = 1.1
 	_check(_economy.leaves_little(i, _kind(&"mail")), "a room that would leave under a dollar a second is marked")
 	_check(not _economy.leaves_little(i, _kind(&"small_apartment")), "a home costs nothing to run and isn't")
+	_check(is_equal_approx(_economy.paperwork_after(_hq, _kind(&"secret")), 1.0), "and what paperwork would be left")
 	_check(_economy.plan(i, _kind(&"row_apartment")).working == 6, "the plan says what one home more would do")
 
 
@@ -378,7 +379,7 @@ func _test_upkeep() -> void:
 	_rich()
 	_rooms.place(_hq, _kind(&"mail"), Vector2i(2, 0))
 	_rooms.place(_hq, _kind(&"rep_center"), Vector2i(0, 3))
-	_rooms.place(_hq, _kind(&"office"), Vector2i(4, 1))
+	_rooms.place(_hq, _kind(&"office"), Vector2i(3, 1))
 	_run(_economy, 1.0)
 	_check(is_equal_approx(_economy.money_rate, 1.5), "while the pay runs the headquarters' rooms cost no money")
 	_faith.belief_pool = 0.0

@@ -60,6 +60,8 @@ extends Resource
 @export var opening_direction_color := Color(0.7, 0.72, 0.8)
 @export_group("Missions: the card that says what to do next")
 @export var mission_width := 380.0
+@export var mission_item := "MINUTES · ITEM %d"
+@export var mission_urgent := "MINUTES · ANY OTHER BUSINESS"
 @export var mission_build := "Build a mail room, a small apartment and a small office"
 @export var mission_build_hint := "Double click the headquarters (gold roof) and fit them in. People live in the apartment, need the mail room, and work in the office: it makes paperwork. Esc closes the plan."
 @export var mission_sign := "Your neighbours are signing over"
@@ -71,7 +73,7 @@ extends Resource
 @export var mission_inspector := "An inspector. Throw him!"
 @export var mission_inspector_hint := "He wants paperwork, and nobody comes over while he looks around. Lift him and throw him far away: it buys time."
 @export var mission_win := "Win your first block"
-@export var mission_win_hint := "More homes to free it, or a Rep Center and a Secret Office in the headquarters to take it."
+@export var mission_win_hint := "More homes bring them over. A Rep Center and a Secret Office take it."
 ## After every block won; the first time the note says why the pay stops.
 @export var mission_blocks := "Blocks won: %d of %d"
 @export var mission_blocks_hint := "The City has stopped the Secretary's holiday pay. Win the next block: its office needs a neighbour of yours or a free block next to it."

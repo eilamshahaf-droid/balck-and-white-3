@@ -150,14 +150,23 @@ func _draw_card(card: int) -> void:
 	var hands := economy.hands_for(_index, kind)
 	if hands < kind.workers:
 		note = "%d of %d workers here" % [hands, kind.workers]
-	var poor := can and economy.leaves_little(_index, kind)
+	var warning := _warning(kind) if can else ""
+	var poor := warning != ""
 	if poor:
-		note = settings.little_left % PayScrap.money_a_second(economy.money_after(_index, kind))
+		note = warning
 	var clear := _draw_upkeep(kind, Vector2(r.end.x - 10.0, top + 21.0)) if can else r.end.x
 	draw_string(_body, Vector2(x, top + 21.0), note if can else _why[card],
 			HORIZONTAL_ALIGNMENT_LEFT, clear - x - 6.0, TEXT_SIZE,
 			U.red if poor else U.ink if can else (U.muted.darkened(0.25) if _no_place[card] != "" else U.red))
 	_draw_price(kind, Vector2(r.end.x - 10.0, top), U.red if poor else U.ink)
+
+
+## What would be left a second, where that is hardly any money or less than no paperwork.
+func _warning(kind: RoomKind) -> String:
+	if economy.leaves_little(_index, kind):
+		return settings.little_left % PayScrap.money_a_second(economy.money_after(_index, kind))
+	var paperwork := economy.paperwork_after(_index, kind)
+	return settings.paperwork_left % absf(paperwork) if kind.upkeep_paperwork > 0.0 and paperwork < 0.0 else ""
 
 
 ## What it costs a second, written from the right end `at` back; returns where it starts.

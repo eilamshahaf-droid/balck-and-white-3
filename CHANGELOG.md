@@ -6,8 +6,11 @@ Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-
 ## Trial 0.1.1 (2026-12-23): the petition, and a second Fixer
 - **The petition.** With the hand on the block you are winning over, its neighbours' letter to City Hall lies beside it: a line for every building with the pull it asks for, signed as they join, and what is missing for the next one.
 - **A second Fixer.** Every office building you take can have a Secret Office of its own, so two closed offices can be worked on at once.
-- **A red price** on a room that would leave less than $1 a second coming in, with what would be left. It only warns.
+- **A red price** on a room that would leave less than $1 a second coming in, or less than no paperwork, with what would be left. It only warns.
 - The shop that earns most for each worker is staffed first (a corner shop before a barber).
+- **The headquarters' stairs moved to its right wall**, so a Secret Office still fits after almost any opening.
+- One EMPTY sign at a time, on the next building to plan, and only while there is money for it. "Win your first block" stays open until you do something about it, and the minutes no longer count inspectors.
+- The strip shows the pull against what the whole block asks. Taxis no longer park in one heap.
 - The thirteen new sounds were made again, and the tunes start in time with the music.
 - Try it: win a block over with your homes and rest the hand on it; or take one, and fit a Secret Office into it.
 

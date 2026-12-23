@@ -145,6 +145,12 @@ func money_after(index: int, kind: RoomKind) -> float:
 	return money_rate - upkeep_of(index, kind) + kind.makes_money * hands
 
 
+## Paperwork a second there would be with `kind` in building `index` too.
+func paperwork_after(index: int, kind: RoomKind) -> float:
+	var hands := float(hands_for(index, kind)) / maxi(kind.workers, 1)
+	return paperwork_rate - kind.upkeep_paperwork + kind.makes_paperwork * hands
+
+
 ## Homes in building `index` that wait for a room of kind `id`.
 func homes_asking_for(index: int, id: StringName) -> int:
 	return rooms.layout_of(index).pieces.filter(func(p: BuildingLayout.Piece) -> bool:
@@ -174,6 +180,25 @@ func lack_of(index: int) -> Lack:
 		elif worst == Lack.NONE and _short_of(index, piece) > 0:
 			worst = Lack.WORKERS
 	return worst
+
+
+## The empty building to plan next, the nearest to the headquarters, while a mail room and a
+## small apartment for it can be paid; -1 when there is none.
+func next_to_plan() -> int:
+	var mail := rooms.settings.kind(&"mail")
+	if treasury.money < mail.money + rooms.settings.kind(&"small_apartment").money \
+			or faith.belief_pool < mail.paperwork:
+		return -1
+	var from := districts.start_building().global_position
+	var best := -1
+	var best_d := INF
+	for building in districts.converted_buildings():
+		var index := districts.index_of(building)
+		var d := building.global_position.distance_squared_to(from)
+		if d < best_d and rooms.layout_of(index).pieces.is_empty():
+			best_d = d
+			best = index
+	return best
 
 
 ## What building `index` is missing, in words, the worst first; empty when all is well.

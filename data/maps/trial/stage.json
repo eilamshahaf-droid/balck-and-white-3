@@ -12,6 +12,7 @@
   "names": [
     "Carbon Copy Flats"
   ],
+  "ground_cell": 1.5,
   "unit_max": 8,
   "unit_min": 5,
   "unit_gap": 60,
@@ -29,7 +30,7 @@
     "civic": "Old civic"
   },
   "grids": {
-    "headquarters": { "columns": 5, "stairs": [3, 3, 3, 2, 2] },
+    "headquarters": { "columns": 5, "stairs": [4, 4, 4, 4, 4] },
     "ordinary": [
       { "columns": 4, "stairs": [3, 3, 3, 3] },
       { "columns": 5, "stairs": [3, 3, 2, 2] },

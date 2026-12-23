@@ -133,7 +133,7 @@ func actions_at(building: Node3D) -> Array[FixerAction]:
 func why_not(building: Node3D) -> String:
 	var i := districts.index_of(building)
 	if i < 0 or not districts.is_key(i):
-		return "not a key building"
+		return "not an office building"
 	if districts.is_key_open(i):
 		return "open already: send a Rep"
 	var block := districts.block_of(i)

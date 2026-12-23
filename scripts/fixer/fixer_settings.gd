@@ -40,7 +40,7 @@ extends Resource
 @export var not_wanted := "They are coming over by themselves."
 @export var caught_note := "Fixer sent back to the office"
 @export var left_note := "%d%% open, no Fixer"
-@export var case_header := "KEY BUILDING"
+@export var case_header := "OFFICE BUILDING"
 @export var case_open := "%d%% open"
 @export var case_foreseen := "%d%% → %d%% open, in %d seconds"
 @export var case_doing := "%s, %d s"

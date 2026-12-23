@@ -111,7 +111,7 @@ func _draw_column(count: int) -> void:
 	var r := Rect2(S.petition_inset + S.petition_prices, S.petition_words, S.petition_column,
 			count * S.petition_line)
 	draw_rect(r, S.note_paper.lightened(0.5))
-	var share := clampf(economy.points / (pull.price() * count), 0.0, 1.0)
+	var share := clampf(economy.points / pull.whole_price(), 0.0, 1.0)
 	draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * share)), S.freedom)
 	draw_rect(r, S.ink, false, 1.5)
 	for k in range(1, count + 1):

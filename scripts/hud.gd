@@ -108,7 +108,7 @@ func _process(delta: float) -> void:
 	_show(Item.MONEY, "$%d" % floori(treasury.money), "%+.1f/s" % economy.money_rate, economy.money_rate)
 	_show_cap(Item.MONEY, Economy.S.money_cap, treasury.money, economy.money_rate)
 	_show(Item.PULL, "%d" % roundi(economy.points), "pull" if pull.target < 0
-			else "of %d pull" % roundi(pull.needed_for(pull.target)), 0.0)
+			else "of %d pull" % roundi(pull.whole_price()), 0.0)
 	_show(Item.REPS, "%d" % population.missionary_count, U.plural(Resident.Rank.MISSIONARY), 0.0)
 	_bar.max_value = maxi(districts.keys.size(), 1)
 	_bar.value = districts.settled_count()

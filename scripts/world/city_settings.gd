@@ -31,13 +31,15 @@ extends Resource
 ## Land colour per Map Lab use: homes, offices, industry, public, parks, squares, countryside.
 @export var use_colors: PackedColorArray = [
 	Color(0.6, 0.58, 0.54), Color(0.62, 0.62, 0.62), Color(0.5, 0.48, 0.45),
-	Color(0.64, 0.6, 0.55), Color(0.25, 0.5, 0.22), Color(0.78, 0.72, 0.62), Color(0.45, 0.55, 0.3),
+	Color(0.64, 0.6, 0.55), Color(0.25, 0.5, 0.22), Color(0.66, 0.62, 0.56), Color(0.45, 0.55, 0.3),
 ]
 @export var water_color := Color(0.2, 0.35, 0.5)
 @export_group("Life")
 ## Share of the map's trees that are planted (each one sways and costs a little).
 @export_range(0.0, 1.0) var tree_share := 0.3
 @export var taxi_count := 24
+## Parked taxis stand at least this far from each other where the streets have the room.
+@export var taxi_apart := 14.0
 @export var litter_count := 140
 @export var pigeon_flocks := 8
 ## Taxis keep this far from the centre line, toward their side.

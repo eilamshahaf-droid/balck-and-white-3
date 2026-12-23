@@ -97,6 +97,11 @@ func price() -> float:
 	return S.price + S.price_step * districts.freed_count()
 
 
+## Points the last building of the target asks: what the whole block takes.
+func whole_price() -> float:
+	return price() * _order.size()
+
+
 ## Points the next building of `block` asks.
 func needed_for(block: int) -> float:
 	return price() * (districts.joined_in(block) + 1)
@@ -114,7 +119,7 @@ func progress_of(index: int) -> float:
 
 ## Seconds a building of the target takes at the pull there is now.
 func join_seconds() -> float:
-	var whole := price() * districts.block_members(target).size()
+	var whole := whole_price()
 	return lerpf(S.seconds, S.fastest_seconds, clampf(economy.points / whole - 1.0, 0.0, 1.0))
 
 

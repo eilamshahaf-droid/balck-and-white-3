@@ -2,7 +2,8 @@ class_name NeedFlags
 extends Control
 ## A picket sign on the roof of every building of yours with something missing, the worst
 ## thing first: a closed room (and what for), homes without their mail room, a shop or an
-## office short of workers, or nothing built at all. The tag under the hand says it in
+## office short of workers. Of the buildings with nothing in them only the next one to plan
+## has a sign, while there is money for it. The tag under the hand says it in
 ## words (BuildingTooltip).
 
 ## A sign went up over `building`, or the one there says something else now.
@@ -39,9 +40,11 @@ func is_flagged(building: Node3D) -> bool:
 func _look() -> void:
 	var before := _lacks
 	_lacks = {}
+	var to_plan := economy.next_to_plan()
 	for building in districts.converted_buildings():
-		var lack := economy.lack_of(districts.index_of(building))
-		if lack != Economy.Lack.NONE:
+		var index := districts.index_of(building)
+		var lack := economy.lack_of(index)
+		if lack != Economy.Lack.NONE and (lack != Economy.Lack.ROOMS or index == to_plan):
 			_lacks[building] = lack
 			if before.get(building, Economy.Lack.NONE) != lack:
 				raised.emit(building, lack)

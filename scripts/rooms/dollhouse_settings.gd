@@ -120,6 +120,7 @@ extends Resource
 @export_group("Palette")
 ## On a room that would leave hardly any money coming in.
 @export var little_left := "leaves %s"
+@export var paperwork_left := "leaves −%.1f paper/s"
 @export var paper := Color("eee0c1")
 @export var paper_edge := Color("8d7a58")
 @export var card_most := 60.0

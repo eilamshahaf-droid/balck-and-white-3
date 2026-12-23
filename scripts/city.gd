@@ -8,6 +8,7 @@ extends Node3D
 const GROUND_MARGIN := Vector2(8.0, 8.0)   # asphalt past the edge of the map
 
 # Physics layers: 1 = world, 2 = citizens, 3 = props, 4 = critters (pigeons).
+const TAXI_TRIES := 6   # spots looked at for each parked taxi
 const LAYER_WORLD := 1
 const LAYER_CITIZENS := 2
 const LAYER_PROPS := 4
@@ -189,13 +190,19 @@ func _spawn_taxis() -> void:
 			wide.append(road)
 	if wide.is_empty():
 		wide = plan.roads
-	for n in S.taxi_count:
+	var parked: Array[Vector2] = []
+	for n in S.taxi_count * TAXI_TRIES:
+		if parked.size() == S.taxi_count:
+			break
 		var road: CityPlan.Road = wide[rng.randi_range(0, wide.size() - 1)]
 		var i := rng.randi_range(0, road.points.size() - 2)
 		var a := road.points[i]
 		var b := road.points[i + 1]
 		var along := (b - a).normalized()
 		var p := a.lerp(b, rng.randf()) + Vector2(-along.y, along.x) * S.taxi_lane * (1.0 if rng.randf() < 0.5 else -1.0)
+		if parked.any(func(q: Vector2) -> bool: return q.distance_to(p) < S.taxi_apart):
+			continue
+		parked.append(p)
 		var taxi: RigidBody3D = TaxiScript.new()
 		taxi.collision_layer = LAYER_PROPS
 		taxi.collision_mask = LAYER_WORLD | LAYER_PROPS

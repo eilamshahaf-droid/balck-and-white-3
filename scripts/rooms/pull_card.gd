@@ -43,7 +43,7 @@ func _draw() -> void:
 	if target < 0:
 		return
 	var marks := districts.block_members(target).size()
-	var whole := pull.price() * marks
+	var whole := pull.whole_price()
 	var bar := Rect2(left, 76.0, size.x - left * 2.0, 20.0)
 	Ink.bar(self, bar, now / whole, (now + _more) / whole, U.freedom)
 	for k in range(1, marks):

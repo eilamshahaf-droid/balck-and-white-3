@@ -8,9 +8,9 @@ extends PanelContainer
 ## inspector, win the block; then on to all of them. Each step follows what really happened
 ## and, once done, never comes back. Texts are in data/districts.tres ("Missions").
 
+const WIN := 5   # the step that stays open until the player acts on it
 const S: DistrictSettings = preload("res://data/districts.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
-const ITEM := "MINUTES · ITEM %d"
 
 @export var districts: Districts
 @export var campaigns: Campaigns
@@ -35,11 +35,14 @@ var _signed := false      # a neighbour signed over
 var _shops := false       # a building with its mail room, homes and shops
 var _chose := false       # a block to win over, one way or the other
 var _threw := false       # an inspector thrown
+var _began := false       # a home or a Secret Office since a block was chosen
 
 
 func _ready() -> void:
 	campaigns.taken.connect(func(_b: Node3D) -> void: _signed = true)
 	inspectors.thrown.connect(func(_i: Inspector) -> void: _threw = true)
+	rooms.placed.connect(func(_i: int, piece: BuildingLayout.Piece) -> void:
+		_began = _began or _item == WIN and (piece.kind.sort == RoomKind.Sort.HOME or piece.kind.fixers > 0))
 	theme_type_variation = &"Slip"
 	custom_minimum_size.x = S.mission_width
 	mouse_entered.connect(_unfold)
@@ -74,7 +77,7 @@ func _draw() -> void:
 
 func _process(delta: float) -> void:
 	_fold_in -= delta
-	if not _folded and _fold_in <= 0.0 and not _rect_has_mouse():
+	if not _folded and _fold_in <= 0.0 and not _rect_has_mouse() and (_item != WIN or _began):
 		_fold(true)
 	_timer -= delta
 	if _timer > 0.0 or districts.buildings.is_empty():
@@ -88,22 +91,22 @@ func _process(delta: float) -> void:
 	var won := districts.settled_count()
 	var all := districts.keys.size()
 	if won == all:
-		_show(S.mission_done, S.mission_done_hint, 1.0)
+		_show(7, S.mission_done, S.mission_done_hint, 1.0)
 	elif not _threw and not inspectors.out.is_empty():
-		_show(S.mission_inspector, S.mission_inspector_hint, 0.0)
+		_show(0, S.mission_inspector, S.mission_inspector_hint, 0.0)
 	elif not _fitted:
-		_show(S.mission_build, S.mission_build_hint, _share_of(office, [&"mail", &"small_apartment", &"office"]))
+		_show(1, S.mission_build, S.mission_build_hint, _share_of(office, [&"mail", &"small_apartment", &"office"]))
 	elif not _signed:
 		var next := campaigns.next_in(districts.block_of(office))
-		_show(S.mission_sign, S.mission_sign_hint, campaigns.progress_of(next))
+		_show(2, S.mission_sign, S.mission_sign_hint, campaigns.progress_of(next))
 	elif not _shops:
-		_show(S.mission_shops, S.mission_shops_hint, best)
+		_show(3, S.mission_shops, S.mission_shops_hint, best)
 	elif not _chose:
-		_show(S.mission_choose, S.mission_choose_hint, 0.0)
+		_show(4, S.mission_choose, S.mission_choose_hint, 0.0)
 	elif won == 0:
-		_show(S.mission_win, S.mission_win_hint, _winning())
+		_show(WIN, S.mission_win, S.mission_win_hint, _winning())
 	else:
-		_show(S.mission_blocks % [won, all], S.mission_blocks_hint, _winning())
+		_show(6, S.mission_blocks % [won, all], S.mission_blocks_hint, _winning())
 
 
 ## How much of `wanted` (room ids; one twice means two of them) stands in building `index`.
@@ -138,14 +141,15 @@ func _winning() -> float:
 	return best
 
 
-func _show(title: String, hint: String, value: float) -> void:
+## Item `item` of the minutes (0: something that came up in between).
+func _show(item: int, title: String, hint: String, value: float) -> void:
 	if _title.text != title:
 		if _title.text != "":
 			_done.text = _title.text
 			_done.strike = 0.0
 			create_tween().tween_property(_done, ^"strike", 1.0, UI.strike_seconds)
-		_item += 1
-		_caption.text = ITEM % _item
+		_item = item
+		_caption.text = S.mission_item % item if item > 0 else S.mission_urgent
 		_title.text = title
 		_unfold()
 	if _hint.text != hint:
