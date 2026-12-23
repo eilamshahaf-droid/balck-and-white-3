@@ -252,3 +252,34 @@ func _door_of(building: Node3D) -> Vector3:
 	var spot := building.global_transform * Vector3(0.0, -half.y, -half.z - SIDEWALK_GAP)
 	spot.y = 0.0
 	return spot
+
+
+## What a saved city keeps of this (Saving): the bars, and where the Fixer is and at what.
+func to_save() -> Dictionary:
+	var bars := {}
+	for building: Node3D in _bar:
+		bars[districts.index_of(building)] = _bar[building]
+	var saved := {"bars": bars}
+	if target:
+		saved.target = districts.index_of(target)
+		saved.fixer = fixer.id
+		saved.action = actions_at(target).find(doing)   # -1: waiting for orders
+		saved.left = _left
+	return saved
+
+
+## Back to a saved city: after Population, whose Fixer stands where he stood.
+func from_save(saved: Dictionary) -> void:
+	for i: int in saved.bars:
+		_bar[districts.buildings[i]] = saved.bars[i]
+	if not saved.has("target"):
+		return
+	var building := districts.buildings[saved.target]
+	var who := population.residents[saved.fixer]
+	if not is_instance_valid(who.body):
+		return
+	_assign(who, building)
+	var actions := actions_at(building)
+	if saved.action >= 0 and saved.action < actions.size():
+		doing = actions[saved.action]
+		_left = saved.left

@@ -8,6 +8,7 @@ signal taken(model: StringName)
 
 const U: UiSettings = preload("res://data/ui.tres")
 const COLUMNS := 3
+const PICTURE := "Picture"
 
 var catalog: FurnitureCatalog
 var settings: RoomDesignerSettings
@@ -17,10 +18,15 @@ var _group := "all"
 var _tabs := ButtonGroup.new()
 var _search := LineEdit.new()
 var _cells := GridContainer.new()
+var _pictures := FurniturePictures.new()
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_pictures.catalog = catalog
+	_pictures.settings = settings
+	_pictures.taken.connect(_on_picture_taken)
+	add_child(_pictures)
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, settings.page_padding)
 	box.add_theme_constant_override(&"separation", 10)
@@ -92,6 +98,7 @@ func _cell_of(model: StringName) -> Button:
 	cell.pressed.connect(func() -> void: taken.emit(&"" if _armed == model else model))
 	cell.set_drag_forwarding(_drag.bind(model, cell), Callable(), Callable())
 	var picture := _picture(model)
+	picture.name = PICTURE
 	picture.size = Vector2(settings.page_cell.x - 12.0, settings.page_picture)
 	picture.position = Vector2(6.0, 6.0)
 	cell.add_child(picture)
@@ -111,11 +118,18 @@ func _cell_of(model: StringName) -> Button:
 
 func _picture(model: StringName) -> TextureRect:
 	var picture := TextureRect.new()
-	picture.texture = catalog.icon(model)
+	picture.texture = _pictures.picture(model)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return picture
+
+
+## The drawing in the cell of `model` makes way for its photograph.
+func _on_picture_taken(model: StringName) -> void:
+	var cell := _cells.get_node_or_null(NodePath(model))
+	if cell:
+		(cell.get_node(PICTURE) as TextureRect).texture = _pictures.picture(model)
 
 
 func _drag(_at: Vector2, model: StringName, cell: Button) -> Variant:

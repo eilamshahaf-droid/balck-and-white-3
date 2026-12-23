@@ -6,6 +6,7 @@ extends Control
 
 const S: UiSettings = preload("res://data/ui.tres")
 const U: UnitSettings = preload("res://data/units.tres")
+const CHEST := 1.2
 
 @export var population: Population
 @export var camera: Camera3D
@@ -38,7 +39,9 @@ func _look() -> void:
 		if r.rank <= Resident.Rank.BELIEVER or not is_instance_valid(r.body):
 			continue
 		if r.rank != Resident.Rank.AGENT or breaches.is_at(breaches.target):
-			var sight := PhysicsRayQueryParameters3D.create(camera.global_position, _head(r), 1)
+			# To the chest: a pin held high clears a roof that hides the one it is about.
+			var chest := r.body.global_position + Vector3.UP * CHEST
+			var sight := PhysicsRayQueryParameters3D.create(camera.global_position, chest, 1)
 			if space.intersect_ray(sight):
 				continue
 		_marked.append(r)

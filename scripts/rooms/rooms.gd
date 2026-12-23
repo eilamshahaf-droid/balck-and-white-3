@@ -408,3 +408,23 @@ func _on_decree_issued(kind: StringName, building: Node3D) -> void:
 	if kind == &"floors" and _layouts.has(index):
 		_measure(_layouts[index], index)
 		changed.emit(index)
+
+
+## What a saved city keeps of this (Saving).
+func to_save() -> Dictionary:
+	var saved := {}
+	for index: int in _layouts:
+		saved[index] = (_layouts[index] as BuildingLayout).to_save()
+	return {"layouts": saved, "taken_any": _taken_any}
+
+
+## Back to a saved city: after Districts and Decrees, whose floors make the rows.
+func from_save(saved: Dictionary) -> void:
+	_taken_any = saved.taken_any
+	for index: int in saved.layouts:
+		var layout := BuildingLayout.new()
+		layout.stairs = saved.layouts[index].stairs
+		_measure(layout, index)
+		layout.from_save(saved.layouts[index], settings)
+		_layouts[index] = layout
+		_count(index)

@@ -84,3 +84,14 @@ func borrow() -> bool:
 	money += F.loan_money
 	money_changed.emit(money)
 	return true
+
+
+## What a saved city keeps of this (Saving).
+func to_save() -> Dictionary:
+	return {"money": money, "owed": owed}
+
+
+func from_save(saved: Dictionary) -> void:
+	money = saved.money
+	owed = saved.owed
+	money_changed.emit(money)

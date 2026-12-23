@@ -16,6 +16,9 @@ extends Resource
 @export var zoom_drag_sensitivity := 0.01   # both buttons + mouse, per pixel
 @export var distance_min := 8.0
 @export var distance_max := 450.0
+## What is nearer the camera than this share of its distance is cut off. Any smaller, and
+## from high up the streets flicker through the ground a few centimetres under them.
+@export var near_share := 0.012
 @export_range(5, 89) var pitch_min_deg := 15.0   # degrees below the horizon
 @export_range(5, 89) var pitch_max_deg := 80.0
 @export var min_clearance := 3.0            # metres above whatever is below the camera

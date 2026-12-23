@@ -22,6 +22,9 @@ var _menu: FormSheet
 var _settings: SettingsSheet
 var _credits: Control
 var _rows: Array[FormRow] = []
+var _fresh: FormRow   # New Game
+var _note: Label      # what the Secretary writes
+var _saved := {}   # the header of the saved city (Saving.look), empty when there is none
 
 
 func _ready() -> void:
@@ -31,6 +34,8 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless" or _has_shot_arg():
 		get_tree().change_scene_to_file.call_deferred(GAME)
 		return
+	Saving.take_back()
+	_saved = Saving.look()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Sfx.watch_buttons(get_tree())
 	_build()
@@ -78,7 +83,15 @@ func _build_menu() -> void:
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_menu.space(14.0)
 	_menu.label(_menu, _s.question, &"FormHeader")
-	_row(&"new_game", func() -> void: LoadingScreen.go(get_tree(), GAME), true)
+	var fits: bool = _saved.get("fits", false)
+	if not _saved.is_empty():
+		var city := _row(&"continue", _continue, fits)
+		if fits:
+			city.write_hint(_s.rows[&"continue"][1] % [_count(_s.continue_buildings, _saved.buildings),
+					_count(_s.continue_minutes, _saved.minutes)])
+		else:
+			city.strike(_s.continue_refused)
+	_fresh = _row(&"new_game", _ask_new_game if fits else _new_game, not fits)
 	_row(&"designer", func() -> void: LoadingScreen.go(get_tree(), DESIGNER))
 	_row(&"settings", _open_settings)
 	_row(&"credits", _open_credits)
@@ -120,9 +133,13 @@ func _open_menu() -> void:
 	_menu.show()
 	_settings.hide()
 	_credits.hide()
+	_note.text = _note_line()
 	for row in _rows:
 		row.clear()
-	_rows[0].grab_focus()
+	for row in _rows:
+		if not row.disabled:
+			row.grab_focus()
+			break
 
 
 func _open_settings() -> void:
@@ -132,6 +149,26 @@ func _open_settings() -> void:
 	_settings.focus()
 
 
+func _continue() -> void:
+	Saving.wanted = true
+	LoadingScreen.go(get_tree(), GAME)
+
+
+## There is a city already: throwing it away is asked about on the row itself.
+func _ask_new_game() -> void:
+	_note.text = _s.note_asking
+	_fresh.ask(_s.keep_city, _open_menu, _s.start_over, _new_game)
+
+
+func _new_game() -> void:
+	Saving.set_aside()
+	LoadingScreen.go(get_tree(), GAME)
+
+
+func _count(words: PackedStringArray, n: int) -> String:
+	return words[0 if n == 1 else 1] % n
+
+
 ## The memo is pinned up beside the form, which stays as it is.
 func _open_credits() -> void:
 	_credits.show()
@@ -139,7 +176,7 @@ func _open_credits() -> void:
 
 # --- Making things ---
 
-func _row(id: StringName, action: Callable, big := false) -> void:
+func _row(id: StringName, action: Callable, big := false) -> FormRow:
 	var row := FormRow.new(_s, id, big)
 	row.ticked.connect(func() -> void:
 		for other in _rows:   # one box only
@@ -149,6 +186,7 @@ func _row(id: StringName, action: Callable, big := false) -> void:
 		action.call())
 	_menu.add_child(row)
 	_rows.append(row)
+	return row
 
 
 func _secretary_note() -> Control:
@@ -163,9 +201,14 @@ func _secretary_note() -> Control:
 	var lines := VBoxContainer.new()
 	box.add_child(lines)
 	_menu.label(lines, _s.note_header, &"FormHeader")
-	var note := _menu.label(lines, _s.note, &"FormHint")
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note = _menu.label(lines, _note_line(), &"FormHint")
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return box
+
+
+func _note_line() -> String:
+	var refused: bool = not _saved.is_empty() and not _saved.fits
+	return _s.note_refused % _saved.version if refused else _s.note
 
 
 static func _has_shot_arg() -> bool:

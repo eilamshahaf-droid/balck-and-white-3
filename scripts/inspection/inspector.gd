@@ -181,3 +181,16 @@ func _part(size: Vector3, at: Vector3, material: Material) -> void:
 	mesh.scale = size
 	mesh.position = at
 	_body.add_child(mesh)
+
+
+## What a saved city keeps of him (Saving). One who is in the air or lies on the street is
+## on his feet again when it opens.
+func to_save() -> Dictionary:
+	return {"at": Vector2(global_position.x, global_position.z), "age": age, "throws": _throws}
+
+
+func from_save(saved: Dictionary) -> void:
+	global_position = Vector3(saved.at.x, 0.0, saved.at.y)
+	age = saved.age
+	_throws = saved.throws
+	head_for(_city, _goal)

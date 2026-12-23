@@ -242,7 +242,7 @@ Decided against, and gone from the game: landmarks, murals and the Vandalist; aw
 
 ## 14. The rules as built (the Programmer's)
 
-What Pre-Alpha 0.41.0 does. Numbers live in `data/*.tres`.
+What Pre-Alpha 0.42.0 does. Numbers live in `data/*.tres`.
 
 - **Map.** One district, the Slums: 97 buildings in nine large blocks (8 to 13 buildings) plus the core. Every block but the Office's own has one key building (nine in all). Buildings are taken one at a time, only within the influence radius of one you hold. A block whose ordinary buildings are all yours is complete: followers come to it faster, its buildings cost half the upkeep, and inspectors don't audit it.
 - **The opening.** The opening scene (five panels) shows on the first run only. You start with $600 and 100 paperwork, an empty Office and one free Rep. The mission card follows the first ten minutes: a Shop, a Desk Room and two Family Flats in the Office (its first four rooms bought keep their base price, so this costs exactly $600 and 50 paperwork), send the Rep, take the first building, save up for a Training Room, throw the inspector, train the Fixer, open a key building, then "Key buildings: 1 of 9".
@@ -260,6 +260,7 @@ What Pre-Alpha 0.41.0 does. Numbers live in `data/*.tres`.
 - **Key buildings and the Fixer.** A Rep can't take a key building until the Fixer (trained at the Office, 80 paperwork, one at a time) has opened it. Set him down at any key building, or choose Send the Fixer on its wheel. At the door, its wheel offers that building's own three actions with their jokes (`data/fixer.tres`): two quiet (20 paperwork, $20, +3% exposure, 15% of the bar) and one loud (60 paperwork, $60, +12%, 45%), 30 seconds each, faster under the hand. A loud one sends an inspector to his door from another key building: with no paperwork for him, the Fixer goes back to the Office and the bar loses 30%. From 70% exposure he starts nothing. While he is elsewhere a bar falls back 2% a minute. A Guard Room in any building of yours covers for him: 20% less exposure from his actions, 15% of the bar lost instead of 30%. A full bar opens the building; a Rep takes it like any other, and yours, it is an office (desks, archive, vault, training room) that sends no more inspectors.
 - **Winning the district.** 80% of the key buildings (control), or 30% of them and 60% of the district's people (freedom). The district's people are your followers plus the residents of every building not yours; followers you make room for count in the total too, so real growth means more buildings.
 - **Pause** is the player's own (Space); the hand, the wheels and the room editor go on working. Nothing pauses by itself.
+- **Saving.** One city, saved by itself every half minute and on leaving; Continue on the title screen goes back to it, New Game asks before replacing it.
 - **Names on screen**: Member, Rep (a Manager once in a building), Clerk, the Secretary, the Fixer, the Committee.
 - **Pace.** By Eilam's direction his own play is the balance check; the bot (`tests/pace_sim`) is not rerun for each round. Its last full runs (0.22.2, before the economy round) won the Slums in 78 to 86 minutes.
 

@@ -341,3 +341,15 @@ func give_back() -> void:
 	if best >= 0:
 		_count[best] += 1.0
 		recount()
+
+
+## What a saved city keeps of this (Saving).
+func to_save() -> Dictionary:
+	return {"count": _count, "limit": _limit}
+
+
+## Back to a saved city: after Rooms, which say how many fit.
+func from_save(saved: Dictionary) -> void:
+	_count = saved.count
+	_limit = saved.limit
+	recount()

@@ -10,6 +10,7 @@ extends Node3D
 
 const S = preload("res://data/hand_settings.tres")
 const LAYER_WORLD := 1
+const NEAREST := 0.05          # the near plane when right up against something
 const RAY_LENGTH := 3000.0
 const MIN_RAY_DOWN := 0.12      # ignore drag rays this close to the horizon: they jump wildly
 
@@ -234,6 +235,7 @@ func _place_camera() -> void:
 	# it only keeps off the street, and whatever is in the way fades out instead.
 	desired.y = maxf(desired.y, S.min_clearance)
 	camera.global_position = desired
+	camera.near = maxf(distance * S.near_share, NEAREST)
 	if not desired.is_equal_approx(pivot):
 		camera.look_at(pivot, Vector3.UP)
 	_update_fade(get_process_delta_time())
@@ -328,3 +330,21 @@ func _ray_plane(origin: Vector3, dir: Vector3, height: float):
 	if dir.y > -0.001:
 		return null
 	return origin + dir * ((height - origin.y) / dir.y)
+
+
+## What a saved city keeps of this (Saving): where the player was looking.
+func to_save() -> Dictionary:
+	return {"pivot": target_pivot, "yaw": target_yaw, "pitch": target_pitch,
+			"distance": target_distance}
+
+
+func from_save(saved: Dictionary) -> void:
+	target_pivot = saved.pivot
+	target_yaw = saved.yaw
+	target_pitch = saved.pitch
+	target_distance = saved.distance
+	pivot = target_pivot
+	yaw = target_yaw
+	pitch = target_pitch
+	distance = target_distance
+	_place_camera()

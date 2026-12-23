@@ -38,6 +38,7 @@ var _viewport := SubViewport.new()
 var _camera := Camera3D.new()
 var _room := Node3D.new()
 var _nodes := {}   # item -> its Node3D
+var _sides := {}   # a side wall -> the way it faces outward, -1 left or 1 right
 var _outline := MeshInstance3D.new()
 var _yaw := 0.5
 var _pitch := 0.5
@@ -87,6 +88,7 @@ func rebuild() -> void:
 	for child in _room.get_children():
 		child.queue_free()
 	_nodes.clear()
+	_sides.clear()
 	if kind == null:
 		return
 	var bay := settings.bay_width
@@ -103,10 +105,10 @@ func rebuild() -> void:
 		_block(Vector3(bay, FLOOR_THICK, settings.depth), Vector3(mid, c.y * fh - FLOOR_THICK / 2.0, 0), floor_mat)
 		_block(Vector3(bay, fh, WALL_THICK), Vector3(mid, c.y * fh + fh / 2.0, -settings.depth / 2.0), wall_mat)
 		_grid(c, w)
-		if not kind.cells.has(c + Vector2i.LEFT):
-			_block(Vector3(WALL_THICK, fh, settings.depth), Vector3(c.x * bay - w / 2.0, c.y * fh + fh / 2.0, 0), side_mat)
-		if not kind.cells.has(c + Vector2i.RIGHT):
-			_block(Vector3(WALL_THICK, fh, settings.depth), Vector3((c.x + 1) * bay - w / 2.0, c.y * fh + fh / 2.0, 0), side_mat)
+		for way: int in [-1, 1]:
+			if not kind.cells.has(c + Vector2i(way, 0)):
+				_sides[_block(Vector3(WALL_THICK, fh, settings.depth),
+						Vector3(mid + way * bay / 2.0, c.y * fh + fh / 2.0, 0), side_mat)] = way
 	for o in design.items:
 		var packed := catalog.scene(o.model)
 		if packed == null:
@@ -362,9 +364,12 @@ func _update_camera() -> void:
 	_camera.position = Vector3(sin(_yaw) * cos(_pitch) * _dist, eye_y + sin(_pitch) * _dist,
 			cos(_yaw) * cos(_pitch) * _dist)
 	_camera.look_at(Vector3(0, eye_y, 0))
+	# A side wall seen from outside would stand in front of the furniture.
+	for wall: MeshInstance3D in _sides:
+		wall.visible = (_camera.position.x - wall.position.x) * _sides[wall] < 0.0
 
 
-func _block(s: Vector3, at: Vector3, mat: Material) -> void:
+func _block(s: Vector3, at: Vector3, mat: Material) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = s
@@ -372,6 +377,7 @@ func _block(s: Vector3, at: Vector3, mat: Material) -> void:
 	mesh.material_override = mat
 	mesh.position = at
 	_room.add_child(mesh)
+	return mesh
 
 
 func _width() -> float:

@@ -5,6 +5,7 @@ extends Node3D
 ## street swaps people in and out.
 
 const M: MiracleSettings = preload("res://data/miracles.tres")
+const LIFT := 0.12   # clear of the pavement
 
 @export var population: Population
 
@@ -20,7 +21,6 @@ func _ready() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = M.priest_ring_color
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.no_depth_test = true
 	disc.material = mat
 	_ring = MeshInstance3D.new()
 	_ring.mesh = disc
@@ -34,4 +34,4 @@ func _process(_delta: float) -> void:
 	var body := priest.body if priest else null
 	visible = body != null and is_instance_valid(body)
 	if visible:
-		global_position = body.global_position
+		global_position = body.global_position + Vector3.UP * LIFT

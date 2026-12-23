@@ -66,15 +66,18 @@ func _look_at(building: Node3D) -> void:
 
 func _draw() -> void:
 	_seen = camera.global_transform
+	var f := breaches.settings
 	for building in _told:
-		if not is_instance_valid(building) or not marks.bounds_of(building).has_area():
-			continue
-		if breaches.target == building:
-			_draw_card(building)
-		else:
-			var f := breaches.settings
+		if _on_screen(building) and breaches.target != building:
 			_draw_label(building, f.open_note if districts.is_key_open(districts.index_of(building))
 					else f.left_note % roundi(breaches.bar_of(building) * 100.0))
+	# Last, over the labels: the card the player is using.
+	if _told.has(breaches.target) and _on_screen(breaches.target):
+		_draw_card(breaches.target)
+
+
+func _on_screen(building: Node3D) -> bool:
+	return is_instance_valid(building) and marks.bounds_of(building).has_area()
 
 
 func _draw_card(building: Node3D) -> void:
