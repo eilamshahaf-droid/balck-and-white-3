@@ -84,6 +84,8 @@ extends Resource
 		&"vase_blue",
 ]
 ## Each group is a regular expression on the model's name.
+## The group that comes first on every page.
+@export var first_group := "handmade"
 @export var groups := {
 	"all": ".",
 	"handmade": "^(bed_|sofa_(mustard|navy)|armchair_(red|cream)|chair_oak|table_marble|nightstand|dresser_" \
@@ -150,6 +152,17 @@ extends Resource
 @export var page_padding := 24
 @export var page_cell := Vector2(120, 162)
 @export var page_picture := 90.0
+
+@export_group("Furniture pictures")
+## Pixels of one picture, and where it is taken from: a little above, from the front corner.
+@export var photo_size := Vector2i(216, 180)
+@export var photo_from_degrees := Vector3(-24.0, 32.0, 0.0)
+## 1: the piece just fits.
+@export var photo_margin := 1.06
+@export var photo_sun_degrees := Vector3(-48.0, -28.0, 0.0)
+@export var photo_sun_energy := 0.6
+@export var photo_ambient := Color(0.93, 0.93, 1.0)
+@export var photo_ambient_energy := 0.5
 @export var side_width := 280.0
 @export var side_margin := 50.0
 @export var side_top := 150.0

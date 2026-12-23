@@ -9,6 +9,9 @@ const THEME: Theme = preload("res://data/ui_theme.tres")
 const LAYER := 100
 const BOXES := 12
 const LAST := 2   # boxes left for building the scene and drawing it
+## Whatever goes on building itself over the scene's first frames is in this group until it
+## is done, and the card stays up that long.
+const STILL_BUILDING := &"still_building"
 
 var _s: TitleSettings = load("res://data/title.tres")
 var _path := ""
@@ -50,6 +53,11 @@ func _run() -> void:
 	tree.change_scene_to_file(_path)
 	while tree.current_scene == null or tree.current_scene == before:
 		await tree.process_frame
+	# Nobody sees the scene behind the card: it is drawn once it stands.
+	tree.root.disable_3d = true
+	while tree.get_first_node_in_group(STILL_BUILDING):
+		await tree.process_frame
+	tree.root.disable_3d = false
 	_tick(BOXES - 1)
 	await _drawn(_s.loading_frames)
 	_tick(BOXES)

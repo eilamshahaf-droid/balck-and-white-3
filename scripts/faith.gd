@@ -110,3 +110,13 @@ func _witness(subject: Node3D, e: Dictionary, people: Array) -> void:
 		var filmed: bool = c.witness(e, at)
 		if filmed:
 			exposure = minf(exposure + B.exposure_per_video * e.intensity, 1.0)
+
+
+## What a saved city keeps of this (Saving).
+func to_save() -> Dictionary:
+	return {"paperwork": belief_pool, "exposure": exposure}
+
+
+func from_save(saved: Dictionary) -> void:
+	belief_pool = saved.paperwork
+	exposure = saved.exposure

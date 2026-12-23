@@ -2,7 +2,8 @@ class_name GameMenu
 extends CanvasLayer
 ## Esc with nothing else open: a sign over the dimmed city, OUT TO LUNCH, and three
 ## buttons: back to work, the settings (Form 1-B on its clipboard) and quitting to the
-## title, which is asked about once, as there is no saved game. The city stands still
+## title. The city is filed when the sign goes up (Saving), so quitting asks nothing;
+## only when it could not be, the player is told and asked once. The city stands still
 ## while it is up. What closes on Esc by itself (the rooms, a column of tags, the help
 ## card) sits after this node in the scene, so it gets the key first.
 
@@ -12,6 +13,7 @@ const TITLE := "res://scenes/title.tscn"
 
 @export var pause: Pause
 @export var screens: StageScreens
+@export var saving: Saving
 ## What hangs in the city, out of sight while the menu is up.
 @export var labels: Array[CanvasItem] = []
 
@@ -20,6 +22,7 @@ var _front := Control.new()          # the sign and the first buttons
 var _asking := Control.new()         # "Withdraw the request?"
 var _back: Button
 var _stay: Button
+var _promise: Label                  # what quitting does to the city
 var _settings: Clipboard = null      # while the settings are open
 
 
@@ -57,6 +60,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func open() -> void:
 	visible = true
 	pause.hold(true)
+	_promise.text = S.menu_promise if saving.save() else S.menu_warning
+	_promise.reset_size()
+	_promise.position.x = -_promise.size.x / 2.0
 	_show_labels(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_show_front()
@@ -83,7 +89,11 @@ func _show_front() -> void:
 	_back.grab_focus()
 
 
-func _ask() -> void:
+## Quit, or, where the city can't be saved, ask first.
+func _on_quit() -> void:
+	if saving.works:
+		_quit()
+		return
 	_front.hide()
 	_asking.show()
 	_stay.grab_focus()
@@ -135,8 +145,8 @@ func _build_front() -> void:
 	var row := _row(_front)
 	_back = _button(row, S.menu_back, close, true)
 	_button(row, S.menu_settings, _open_settings)
-	_button(row, S.menu_quit, _ask)
-	_scrap(_front, S.menu_warning)
+	_button(row, S.menu_quit, _on_quit)
+	_promise = _scrap(_front, S.menu_promise)
 
 
 func _build_asking() -> void:
@@ -169,13 +179,14 @@ func _button(parent: Control, text: String, action: Callable, main := false) -> 
 	return button
 
 
-func _scrap(parent: Control, text: String) -> void:
+func _scrap(parent: Control, text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.theme_type_variation = &"NoteScrap"
 	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	label.position.y = S.menu_warning_at
 	parent.add_child(label)
+	return label
 
 
 ## Four o'clock, always.

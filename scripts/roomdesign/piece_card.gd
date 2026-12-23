@@ -20,6 +20,7 @@ const SLIDER_STEP := 0.05
 const HEIGHT_MAX := 3.0
 const SCALE_MIN := 0.5
 const SCALE_MAX := 3.0
+const FOOT := 10.0
 const SLOTS: Array[String] = ["Back", "Middle", "Front"]
 
 var settings: RoomDesignerSettings
@@ -65,6 +66,9 @@ func show_piece(item: RoomDesign.Item) -> void:
 	if type == FurnitureCatalog.Place.Type.SMALL:
 		_button(row, "Rest on what is below", rested.emit)
 	_box.add_child(row)
+	var foot := Control.new()   # the slip's torn edge comes close under the last row
+	foot.custom_minimum_size.y = FOOT
+	_box.add_child(foot)
 
 
 func _line(text: String, look: StringName) -> Label:

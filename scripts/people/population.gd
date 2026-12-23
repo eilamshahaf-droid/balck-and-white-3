@@ -300,3 +300,57 @@ func _count_ranks() -> void:
 			agent_count += 1
 		elif r.job == Resident.Job.TRAIN and r.training_for == Resident.Rank.MISSIONARY:
 			reps_out += 1
+
+
+## What a saved city keeps of this (Saving): the people with a rank or a post. The crowd
+## is the same in every city, as it is counted from the same seed.
+func to_save() -> Array[Dictionary]:
+	var saved: Array[Dictionary] = []
+	for r in residents:
+		if r.rank <= Resident.Rank.BELIEVER and r.job == Resident.Job.FREE:
+			continue
+		var one := {"id": r.id, "first": r.first_name, "last": r.last_name, "rank": r.rank,
+				"job": r.job, "post": districts.index_of(r.post) if r.post else -1,
+				"training_for": r.training_for, "training_left": r.training_left}
+		if _has_body(r):
+			one.at = Vector2(r.body.global_position.x, r.body.global_position.z)
+		saved.append(one)
+	return saved
+
+
+## Back to a saved city, from a new one: after Districts, which says what is yours.
+func from_save(saved: Array) -> void:
+	for r in residents:
+		if r.rank != Resident.Rank.RESIDENT or r.job != Resident.Job.FREE:
+			staffing.unassign(r)
+			r.rank = Resident.Rank.RESIDENT
+	for building in districts.converted_buildings():
+		for r: Resident in _by_home.get(building, []):
+			r.rank = Resident.Rank.BELIEVER
+	for one: Dictionary in saved:
+		while residents.size() <= one.id:   # households that moved in for want of a recruit
+			_census.add_household(districts.start_building())
+			residents = _census.residents
+		_reinstate(residents[one.id], one)
+	_count_ranks()
+
+
+func _reinstate(r: Resident, saved: Dictionary) -> void:
+	r.first_name = saved.first
+	r.last_name = saved.last
+	r.rank = saved.rank
+	r.charisma = U.charisma(r.rank)
+	if r.rank == Resident.Rank.HIGH_PRIEST:
+		priest = r
+		r.color = U.color(r.rank)
+	if saved.job != Resident.Job.FREE:
+		staffing.post(r, saved.job, districts.buildings[saved.post])
+		r.training_for = saved.training_for
+		r.training_left = saved.training_left
+	else:
+		bring_out(r)
+	if r.job == Resident.Job.MANAGER:
+		put_away(r)
+	elif saved.has("at") and _has_body(r):
+		r.body.global_position = Vector3(saved.at.x, 0.0, saved.at.y)
+		r.body.resume_walking()

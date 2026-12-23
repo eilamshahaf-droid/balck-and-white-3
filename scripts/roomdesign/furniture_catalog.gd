@@ -70,14 +70,17 @@ func group_names() -> Array[String]:
 	return out
 
 
-## The models in `group` whose name holds `search`.
+## The models in `group` whose name holds `search`; those of `first_group`, which the
+## rooms are furnished with, before the rest.
 func models_in(group: String, search: String) -> Array[StringName]:
 	var re: RegEx = _groups.get(group, _groups.get("all"))
+	var ahead: RegEx = _groups[settings.first_group]
 	var out: Array[StringName] = []
-	for m in settings.models + settings.artist_models:
+	var rest: Array[StringName] = []
+	for m in settings.artist_models + settings.models:
 		if re.search(m) and (search == "" or name_of(m).to_lower().contains(search.to_lower())):
-			out.append(m)
-	return out
+			(out if ahead.search(m) else rest).append(m)
+	return out + rest
 
 
 func scene(model: StringName) -> PackedScene:

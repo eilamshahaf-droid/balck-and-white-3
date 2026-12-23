@@ -13,6 +13,7 @@ extends PanelContainer
 const S: DistrictSettings = preload("res://data/districts.tres")
 const U: UnitSettings = preload("res://data/units.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
+const ITEM := "MINUTES · ITEM %d"
 
 @export var districts: Districts
 @export var population: Population
@@ -168,7 +169,7 @@ func _show(title: String, hint: String, value: float) -> void:
 			_done.strike = 0.0
 			create_tween().tween_property(_done, ^"strike", 1.0, UI.strike_seconds)
 		_item += 1
-		_caption.text = "MINUTES · ITEM %d" % _item
+		_caption.text = ITEM % _item
 		_title.text = title
 		_unfold()
 	if _hint.text != hint:
@@ -193,3 +194,28 @@ func _fold(on: bool) -> void:
 
 func _rect_has_mouse() -> bool:
 	return get_global_rect().has_point(get_global_mouse_position())
+
+
+## What a saved city keeps of this (Saving): the steps done, in the order they stand above.
+func to_save() -> Dictionary:
+	return {"item": _item, "title": _title.text, "done": [_shop, _desks, _homes, _training, _sent, _first, _threw,
+			_short, _more_desks, _fixer, _opened]}
+
+
+func from_save(saved: Dictionary) -> void:
+	_item = saved.item
+	_title.text = saved.title
+	_caption.text = ITEM % _item
+	_done.text = ""
+	var done: Array = saved.done
+	_shop = done[0]
+	_desks = done[1]
+	_homes = done[2]
+	_training = done[3]
+	_sent = done[4]
+	_first = done[5]
+	_threw = done[6]
+	_short = done[7]
+	_more_desks = done[8]
+	_fixer = done[9]
+	_opened = done[10]
