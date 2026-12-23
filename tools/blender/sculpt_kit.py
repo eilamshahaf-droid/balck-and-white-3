@@ -243,7 +243,7 @@ def finish(name, out, highs, tris=7000, res=1024, share=None, cage=.012, back=.5
         z = 1 - (i + .5) / 20; a = i * 2.39996; r = math.sqrt(max(0, 1 - z * z)); dirs.append(Vector((r * math.cos(a), r * math.sin(a), z)))
     gone = []
     for f in bm.faces:
-        pts = [f.calc_center_median()] + [v.co.lerp(f.calc_center_median(), .15) for v in f.verts]
+        c = f.calc_center_median(); vs = [v.co for v in f.verts]; pts = [c] + [v.lerp(c, .15) for v in vs] + [vs[k - 1].lerp(v, .5).lerp(c, q) for k, v in enumerate(vs) for q in (.1, .5)]
         if not any(d.dot(f.normal) > .05 and p.z + d.z > -.2 and hid.ray_cast(p + f.normal * .001, d)[0] is None for p in pts for d in dirs): gone.append(f)
     bmesh.ops.delete(bm, geom=gone, context='FACES'); bm.to_mesh(me); bm.free()
     for p in me.polygons: p.use_smooth = True
