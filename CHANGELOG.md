@@ -3,6 +3,9 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Design (2026-12-23): six districts
+- `docs/GDD.md`: the Gentrification district is gone (Eilam's decision) and its streets are part of the Students district. The first asks of the last three districts moved down to close the gap. The game has not changed.
+
 ## Design (2026-12-23): City Hall appeals
 - `docs/GDD.md`: from the third settled block on, City Hall sends a clerk to take something back (Eilam's decision). The special building's modules and the Workers' first ask have the simulation's numbers, and taken and freed blocks have their own tape. Nothing to try yet: it comes after the trial.
 
