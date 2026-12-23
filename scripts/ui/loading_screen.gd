@@ -59,7 +59,13 @@ func _run() -> void:
 		await tree.process_frame
 	tree.root.disable_3d = false
 	_tick(BOXES - 1)
+	await _drawn(1)
+	var warm_up: WarmUp = tree.get_first_node_in_group(WarmUp.GROUP)
+	if warm_up:
+		warm_up.begin()
 	await _drawn(_s.loading_frames)
+	if warm_up:
+		warm_up.queue_free()
 	_tick(BOXES)
 	await _drawn(1)
 	var fade := create_tween()

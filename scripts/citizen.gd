@@ -216,17 +216,12 @@ func has_seen_event(id: int) -> bool:
 
 
 ## Saw miracle event `e` (see faith.gd) happen at `at`: stops to stare and
-## maybe films it. A miracle doesn't change belief by itself (it gives a priest proof to
-## preach with), but one that hurt this person scares them.
+## maybe films it. A miracle doesn't change belief by itself.
 ## Returns true if this person filmed it.
 func witness(e: Dictionary, at: Vector3) -> bool:
 	if _events_seen.size() > 30:
 		_events_seen.clear()
 	_events_seen[e.id] = true
-	var helped: bool = e.helped.has(self)
-	var situation: float = B.helped_situation if helped else e.situation
-	if situation < 0.0:
-		resident.fear = minf(resident.fear - situation * e.intensity * _people.fear_per_harm, 1.0)
 	# Big miracles hold people longer.
 	var hold: float = B.look_time * (1.0 + e.intensity * 3.0)
 	if state != State.WALKING:

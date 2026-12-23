@@ -57,8 +57,11 @@ func _init(s: RoomDesignerSettings) -> void:
 		_wall_heights.append(float(s.wall_heights[pattern]))
 
 
-## `model`'s name for people: "kitchenFridgeSmall" is "Kitchen fridge small".
-static func name_of(model: StringName) -> String:
+## `model`'s name for people: the settings', or its file's in words ("kitchenFridgeSmall" is
+## "Kitchen fridge small").
+func name_of(model: StringName) -> String:
+	if settings.shown_names.has(model):
+		return settings.shown_names[model]
 	var words := String(model).to_snake_case().replace("_", " ")
 	return words.left(1).to_upper() + words.substr(1)
 
@@ -239,4 +242,5 @@ func _read_sidecar(p: Place, d: Dictionary) -> void:
 
 ## The Kenney kit's folder, or the Artist's for a piece of theirs.
 func _folder_of(model: StringName) -> String:
-	return settings.artist_folder if settings.artist_models.has(model) else settings.model_folder
+	var ours := settings.artist_models.has(model) or settings.retired_models.has(model)
+	return settings.artist_folder if ours else settings.model_folder

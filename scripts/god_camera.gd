@@ -43,6 +43,8 @@ var _fly_to_distance := 0.0
 
 # Buildings between the camera and what it looks at fade out, like the Sims' cutaway walls.
 var _fade := {}                 # building body -> current fade (0 solid .. 1 fully faded)
+var _in_the_way := {}           # building bodies to fade, as a set
+var _look_in := 0.0             # seconds until the next look for them
 var _probe := CapsuleShape3D.new()
 
 
@@ -241,13 +243,15 @@ func _place_camera() -> void:
 	_update_fade(get_process_delta_time())
 
 
-func _update_fade(delta: float) -> void:
+## What stands in the way of the view: three shape queries, so a few times a second.
+func _find_blockers() -> void:
 	# Fade what hides the centre of the view, and anything the camera is in or
 	# brushing against. Never fade the building the hand is on: the hand always
 	# sits in front of what it points at, and later it will work with buildings.
 	# Nor the building the view is centred on (the pivot is on its roof or at its
 	# foot): that is what the player is looking at, not something in the way.
-	var wanted := {}
+	var wanted := _in_the_way
+	wanted.clear()
 	var cam := camera.global_position
 	var to_pivot := pivot - cam
 	var end := cam + to_pivot * maxf(0.0, 1.0 - 3.0 / maxf(to_pivot.length(), 0.01))
@@ -264,12 +268,21 @@ func _update_fade(delta: float) -> void:
 	for body in wanted:
 		if not _fade.has(body):
 			_fade[body] = 0.0
+
+
+func _update_fade(delta: float) -> void:
+	_look_in -= delta
+	if _look_in <= 0.0:
+		_look_in = S.fade_look_every
+		_find_blockers()
+	if _fade.is_empty():
+		return
 	var w := 1.0 - exp(-S.fade_speed * delta)
 	for body in _fade.keys():
 		if not is_instance_valid(body):
 			_fade.erase(body)
 			continue
-		var goal: float = 1.0 if wanted.has(body) else 0.0
+		var goal: float = 1.0 if _in_the_way.has(body) else 0.0
 		_fade[body] = lerpf(_fade[body], goal, w)
 		var done: bool = goal == 0.0 and _fade[body] < 0.01
 		for mesh in body.find_children("*", "MeshInstance3D", false, false):

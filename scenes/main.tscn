@@ -1,6 +1,7 @@
-[gd_scene load_steps=51 format=3]
+[gd_scene load_steps=52 format=3]
 
 [ext_resource type="Script" path="res://scripts/saving.gd" id="95_saving"]
+[ext_resource type="Script" path="res://scripts/world/warm_up.gd" id="96_warm_up"]
 [ext_resource type="Script" path="res://scripts/city.gd" id="1_city"]
 [ext_resource type="Script" path="res://scripts/god_camera.gd" id="2_cam"]
 [ext_resource type="Script" path="res://scripts/god_hand.gd" id="3_hand"]
@@ -445,5 +446,10 @@ inspectors = NodePath("../Inspectors")
 population = NodePath("../Population")
 breaches = NodePath("../Breaches")
 unit_upkeep = NodePath("../UnitUpkeep")
+
+[node name="WarmUp" type="Node3D" parent="." node_paths=PackedStringArray("rig", "editor")]
+script = ExtResource("96_warm_up")
+rig = NodePath("../CameraRig")
+editor = NodePath("../RoomEditor")
 
 [connection signal="cult_founded" from="Population" to="CameraRig" method="start_at"]

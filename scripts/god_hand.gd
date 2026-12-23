@@ -618,6 +618,8 @@ func _update_hover(h: Node3D) -> void:
 func _set_outline(node: Node, on: bool) -> void:
 	for mesh in node.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_overlay = _outline_mat if on else null
+		if mesh is BatchedMesh:
+			(mesh as BatchedMesh).stand_out(on, BatchedMesh.Why.OUTLINE)
 
 
 func _update_shadow() -> void:

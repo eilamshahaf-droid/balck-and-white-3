@@ -310,12 +310,21 @@ func _test_taking() -> void:
 	_check(_districts.is_yours(near), "a Rep set down at a building that wants you takes it")
 	_check(_population.manager_of(_districts.buildings[near]) == rep \
 			and rep.job == Resident.Job.MANAGER, "and stays as its Manager")
+	_check(rep.body == null and not _may_go_out(rep), "indoors: nobody sends a Manager out for a walk")
 	_check(_population.reps_out == out - 1, "a Manager no longer counts against the Rep cap")
 	_check(_followers.count_of(near) == floori(_followers.room_of(near) * F.start_share) \
 			and _followers.total == pool + _followers.count_of(near),
 			"the building joins the pool half full (%d of %d)"
 			% [_followers.count_of(near), _followers.room_of(near)])
 	_near = near
+
+
+## Whether the street, looking for someone of `who`'s home to show, may pick them.
+func _may_go_out(who: Resident) -> bool:
+	for i in 200:
+		if _population._street._indoors_at(who.home) == who:
+			return true
+	return false
 
 
 ## Followers come by themselves up to the room there is; attraction brings them faster.

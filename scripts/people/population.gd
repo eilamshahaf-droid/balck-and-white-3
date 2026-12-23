@@ -190,7 +190,7 @@ func recruit(p: Vector3) -> Resident:
 	var best: Resident = null
 	var best_d := INF
 	for r in residents:
-		if not r.alive or r.job != Resident.Job.FREE or r.rank > Resident.Rank.BELIEVER \
+		if r.job != Resident.Job.FREE or r.rank > Resident.Rank.BELIEVER \
 				or not districts.owns(r.home):
 			continue
 		var d := _where(r).distance_squared_to(p)
@@ -296,7 +296,7 @@ func _count_ranks() -> void:
 				free_rep_count += 1
 			if r.job != Resident.Job.MANAGER:
 				reps_out += 1
-		elif r.rank == Resident.Rank.AGENT and r.alive:
+		elif r.rank == Resident.Rank.AGENT:
 			agent_count += 1
 		elif r.job == Resident.Job.TRAIN and r.training_for == Resident.Rank.MISSIONARY:
 			reps_out += 1

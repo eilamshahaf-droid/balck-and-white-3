@@ -3,6 +3,16 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Pre-Alpha 0.42.1 (2026-12-23): lighter
+No change in the rules or the look.
+- **The city takes a quarter of the drawing steps it did** (about 600 instead of 2,500 from high up): every door, tree, pigeon, taxi, trash bag and sheet of paper of a kind is drawn in one go. The browser version should gain the most.
+- **No more freeze when something appears for the first time.** The first block party stopped the game for seconds, because its lights made the graphics card prepare almost everything again. That is done behind the loading card now, for all the miracles, for buildings that turn see-through and for the room editor, so the card stays up a little longer.
+- **A Manager stays in the building.** One could go out for a walk and look like a free Rep.
+- **Room Designer:** furniture has names you can read ("Mustard sofa", "Counter with till"), and the search finds them. Three early pieces are out of the catalogue; a room that has one still shows it.
+- Pigeons, trees and the see-through buildings cost less while nothing happens to them.
+- New for us: `tests/monkey_test.tscn`, random clicks and keys on a half-played city.
+- Try it: cast a block party. Then look at the whole city from high up.
+
 ## Pre-Alpha 0.42.0 (2026-12-23): the city is on file
 - **The city is saved.** One save, by itself: every half minute, when you open the Esc menu or leave the window, and when you quit. It works in the browser too. The title screen has **Continue**, with how many buildings and minutes it holds. Everything comes back as it stood: buildings, rooms, floors, people, takeovers under way, the Fixer, inspectors on the street, the loan, the camera.
 - **New Game asks first** when there is a saved city, and the old one is kept aside for the first five minutes. A save this build can't read is refused politely on the title screen, with the version it came from. A new version alone doesn't throw a city away.

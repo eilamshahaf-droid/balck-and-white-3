@@ -40,6 +40,7 @@ func _ready() -> void:
 	rng.seed = 3
 	plan = CityPlan.load_file(S.map_path)
 	half_size = plan.size / 2.0
+	add_child(MeshBatches.new())
 	_build_environment()
 	_builder = PlanBuilder.new(self, plan, S)
 	_build_ground()

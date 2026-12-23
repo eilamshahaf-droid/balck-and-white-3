@@ -44,17 +44,11 @@ var faith := 0.5
 ## Scales converting; set by rank.
 var charisma := 0.0
 
-## What a miracle that hurts leaves behind, 0..1.
-var fear := 0.0
 var color := Color.WHITE
 var job := Job.FREE
 ## While training: the rank they will have, and the seconds left.
 var training_for := Rank.RESIDENT
 var training_left := 0.0
-## False once the person died (a building burned down around them).
-var alive := true
-## Seconds left in jail (an arrested special agent); off the street meanwhile.
-var jailed_left := 0.0
 ## The building this person works in (null while FREE); their body stays around it.
 var post: Node3D
 ## Null while indoors.

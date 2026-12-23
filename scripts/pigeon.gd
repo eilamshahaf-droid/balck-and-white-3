@@ -8,6 +8,8 @@ enum State { IDLE, FLEE, LAND }
 const FLEE_SPEED := 9.0
 const SCARE_DISTANCE := 7.0
 const SCARE_WIND := 0.12
+## A pigeon on the ground moves so little that one physics tick in this many is enough.
+const IDLE_EVERY := 3
 
 var city: Node3D
 var state := State.IDLE
@@ -16,6 +18,7 @@ var _timer := 0.0
 var _landing := Vector3.ZERO
 var _wings: Array[Node3D] = []
 var _t := randf() * 10.0
+var _turn := randi() % IDLE_EVERY
 
 
 func build(body_mat: Material) -> void:
@@ -28,12 +31,12 @@ func build(body_mat: Material) -> void:
 	shape.position.y = 0.2
 	add_child(shape)
 	set_meta("surface", &"feathers")
-	var body := MeshInstance3D.new()
+	var body := BatchedMesh.new()
 	body.mesh = SharedMeshes.box(Vector3(0.22, 0.2, 0.36))
 	body.material_override = body_mat
 	body.position.y = 0.16
 	add_child(body)
-	var head := MeshInstance3D.new()
+	var head := BatchedMesh.new()
 	head.mesh = SharedMeshes.unit_sphere(8, 4)
 	head.scale = Vector3.ONE * 0.08
 	head.material_override = body_mat
@@ -43,7 +46,7 @@ func build(body_mat: Material) -> void:
 		var hinge := Node3D.new()
 		hinge.position = Vector3(0.11 * side, 0.22, 0)
 		add_child(hinge)
-		var wing := MeshInstance3D.new()
+		var wing := BatchedMesh.new()
 		wing.mesh = SharedMeshes.box(Vector3(0.3, 0.02, 0.22))
 		wing.material_override = body_mat
 		wing.position.x = 0.15 * side
@@ -67,11 +70,12 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	match state:
 		State.IDLE:
+			if (Engine.get_physics_frames() + _turn) % IDLE_EVERY != 0:
+				return
 			# Peck: a little bob and an occasional turn.
 			position.y = absf(sin(_t * 3.0)) * 0.02
-			if randf() < 0.005:
+			if randf() < 0.005 * IDLE_EVERY:
 				rotation.y += randf_range(-1.5, 1.5)
-			_flap(0.0)
 		State.FLEE:
 			_velocity.y = maxf(_velocity.y - 2.0 * delta, 1.0)
 			position += _velocity * delta
@@ -87,6 +91,7 @@ func _physics_process(delta: float) -> void:
 			if to.length() < 0.3:
 				position = _landing
 				state = State.IDLE
+				_flap(0.0)
 			else:
 				var v := to.normalized() * FLEE_SPEED
 				position += v * delta
