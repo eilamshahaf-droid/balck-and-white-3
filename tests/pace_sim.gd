@@ -139,7 +139,7 @@ func _free_step() -> bool:
 			return _place(hq, id)
 	if _economy.money_rate < ENOUGH:
 		return _earn_step()
-	if _pull.target >= 0 and _economy.points + _homes_filling() < _whole_price():
+	if _pull.target >= 0 and _economy.points_to_be < _whole_price():
 		return _home_step()
 	return _earn_step()
 
@@ -192,15 +192,6 @@ func _earn_step() -> bool:
 ## What every building of the block being won asks together.
 func _whole_price() -> float:
 	return _pull.price() * _districts.block_members(_pull.target).size()
-
-
-func _homes_filling() -> float:
-	var out := 0.0
-	for index in _rooms.layouts():
-		for piece in _rooms.layout_of(index).pieces:
-			if not piece.is_full():
-				out += piece.kind.points
-	return out
 
 
 ## More homes for the pull, wherever they fit: better ones, with their laundry, once a block

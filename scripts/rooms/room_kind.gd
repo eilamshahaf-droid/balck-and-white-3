@@ -51,6 +51,10 @@ enum Ground { ANY, ON, OFF }
 @export var needs: Array[StringName] = []
 ## Blocks that must be settled before it can be had.
 @export var after_blocks := 0
+## The kind that must have been built once before this one can be had (its id), and what its
+## own parcel in the palette says until then.
+@export var after_room := &""
+@export var locked_words := ""
 ## Free of paperwork while you have none: without an office there is no paperwork at all.
 @export var first_free := false
 

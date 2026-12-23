@@ -33,6 +33,8 @@ extends Resource
 @export var fade_look_every := 0.08         # seconds between looks for what is in the way
 @export var fade_near_camera := 6.0         # buildings this close to the camera fade too
 @export var fade_max_distance := 40.0         # only buildings this close to the camera ever fade
+@export var near_miss_px := 48.0           # a press this near an inspector takes him, not the ground
+@export var glass_reach_px := 170.0         # what hides an inspector this near the hand on screen turns to glass
 @export var fade_keep_radius := 6.0         # buildings this close to the centre of the view never fade
 
 @export_group("Building menus")

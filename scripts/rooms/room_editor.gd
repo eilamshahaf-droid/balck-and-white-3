@@ -37,6 +37,7 @@ var _take_out := Button.new()
 var _back := Button.new()
 var _pointer := Control.new()
 var _index := -1
+var _arrows: Array[Button] = []    # to the house of yours before and after this one
 var _shown: Array[RoomKind] = []   # the kinds on offer for this building, in palette order
 var _timer := 0.0
 var _placed := 0   # rooms ever placed: after a few the hint has done its work
@@ -97,12 +98,33 @@ func open(building: Node3D) -> void:
 	_index = districts.index_of(building)
 	_title.text = "%s  ·  THE FRONT IS OFF" % _name_of(_index).to_upper()
 	_view.index = _index
-	_view.hover = Vector2i(-1, -1)
+	_place_arrows()
+	_view.point_at(Vector2i(-1, -1))
 	_offer()
 	_hold(null)
 	_show(true)
 	Sfx.ui(get_tree(), &"open")
 	_pointer.position = _board.get_local_mouse_position()
+
+
+## The house of yours after this one, or before it, in the order they became yours.
+func _open_next(step: int) -> void:
+	var all := districts.converted_buildings()
+	open(all[posmod(all.find(districts.buildings[_index]) + step, all.size())])
+
+
+## On both sides of the address, while there is another house to go to.
+func _place_arrows() -> void:
+	var font := _title.get_theme_font(&"font")
+	var wide := font.get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			_title.get_theme_font_size(&"font_size")).x
+	for k in _arrows.size():
+		var arrow := _arrows[k]
+		arrow.visible = _index >= 0 and districts.converted_buildings().size() > 1
+		arrow.reset_size()
+		arrow.position = Vector2(_title.position.x + _title.size.x / 2.0
+				+ (wide / 2.0 + 18.0 if k == 1 else -wide / 2.0 - 18.0 - arrow.size.x),
+				_title.position.y + (_title.size.y - arrow.size.y) / 2.0)
 
 
 ## Put out the rooms this building can have; new ones come sliding in.
@@ -128,13 +150,14 @@ func close() -> void:
 
 ## Take the first room's picture before anybody asks (WarmUp).
 func warm_up() -> void:
-	_pictures.plain()
+	_pictures.picture(rooms.settings.kinds[0])
 
 
 ## The mat hides the whole city, so nothing of it is drawn while the editor is up.
 func _show(on: bool) -> void:
 	visible = on
 	set_process(on)
+	economy.in_city = not on
 	get_viewport().disable_3d = on
 
 
@@ -210,11 +233,8 @@ func _on_rooms_changed(index: int) -> void:
 func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var cell := _view.cell_at((event as InputEventMouseMotion).position - _view.position)
-		if cell != _view.hover:
-			_view.hover = cell
-			_view.queue_redraw()
-			if _view.taking_out:
-				_timer = 0.0
+		if _view.point_at(cell) and _view.taking_out:
+			_timer = 0.0
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_click(_view.cell_at(event.position - _view.position))
@@ -223,12 +243,20 @@ func _on_gui_input(event: InputEvent) -> void:
 
 
 func _click(cell: Vector2i) -> void:
-	if cell.x < 0:
+	if cell.x < 0 or _view.is_resting():
 		return
 	if _view.taking_out:
 		Sfx.ui(get_tree(), &"room_removed" if rooms.remove(_index, cell) else &"error")
 	elif _view.ghost:
-		if not rooms.place(_index, _view.ghost, _view.origin_at(cell)):
+		var origin := _view.origin_at(cell)
+		if rooms.place(_index, _view.ghost, origin):
+			_view.tick(rooms.layout_of(_index).piece_at(origin + _view.ghost.cells[0]))
+			if _view.ghost.one_each or not rooms.has_place(_index, _view.ghost):
+				_hold(null)
+		else:
+			_view.shake()
+			if rooms.is_too_dear(_view.ghost):
+				_palette.jump_price()
 			Sfx.ui(get_tree(), &"error")
 	else:
 		var piece := rooms.layout_of(_index).piece_at(cell)
@@ -248,6 +276,14 @@ func _build_house() -> void:
 	_view.economy = economy
 	_view.pictures = _pictures
 	_board.add_child(_view)
+	for step: int in [-1, 1]:
+		var arrow := Button.new()
+		arrow.theme_type_variation = &"TapeButton"
+		arrow.text = "<" if step < 0 else ">"
+		arrow.focus_mode = Control.FOCUS_NONE
+		arrow.pressed.connect(_open_next.bind(step))
+		_board.add_child(arrow)
+		_arrows.append(arrow)
 	_palette.settings = S
 	_palette.rooms = rooms
 	_palette.economy = economy
@@ -284,8 +320,10 @@ func _build_side() -> void:
 	_back.pressed.connect(close)
 	for button: Button in [_take_out, _back]:
 		button.focus_mode = Control.FOCUS_NONE
-		button.size_flags_horizontal = Control.SIZE_SHRINK_END
-		_side.add_child(button)
+	_take_out.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_side.add_child(_take_out)
+	# Always in the same corner, whatever the papers above it say.
+	_board.add_child(_back)
 
 
 func _lay_out() -> void:
@@ -298,9 +336,12 @@ func _lay_out() -> void:
 	_view.size = Vector2(screen.x - left - right, screen.y - S.title_room - S.hint_room)
 	_title.position = Vector2(left, 30.0)
 	_title.size = Vector2(_view.size.x, 40.0)
+	_place_arrows()
 	_side.position = Vector2(screen.x - right, S.title_room - 14.0)
 	_side.size = Vector2(S.card_width, 0.0)
 	_hint.position.y = screen.y - 60.0
+	_back.reset_size()
+	_back.position = screen - Vector2.ONE * S.margin - _back.size
 	_set_hint(_hint.text)
 	_board.queue_redraw()
 

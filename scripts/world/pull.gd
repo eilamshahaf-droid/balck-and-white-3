@@ -4,17 +4,19 @@ extends Node
 ## are aimed at one closed block the player chose, next to yours or to a free one. Its
 ## buildings come over one at a time, the nearest to your headquarters first and the office
 ## last, each asking for more points than the one before. Nobody dares while an inspector is
-## looking around at a building of yours. When all have come the block is free.
+## looking around at a building of yours. When all have come the block is free. The Fixer
+## may be at work on the same block meanwhile: whichever way is done first wins it.
 
 ## The block the homes pull at changed (-1: none).
 signal target_changed(block: int)
 
 const S: PullSettings = preload("res://data/pull.tres")
+const UI: UiSettings = preload("res://data/ui.tres")
 
 @export var districts: Districts
 @export var economy: Economy
 @export var inspectors: Inspectors
-@export var breaches: Breaches
+@export var hand: GodHand
 
 ## The closed block the homes pull at, or -1.
 var target := -1
@@ -26,7 +28,6 @@ var _timer := 0.0
 
 func _ready() -> void:
 	districts.block_changed.connect(_on_block_changed)
-	breaches.changed.connect(_on_fixer_moved)
 
 
 func _physics_process(delta: float) -> void:
@@ -50,12 +51,7 @@ func why_not(block: int) -> String:
 		Districts.State.FREE: return "free already"
 		Districts.State.OPEN, Districts.State.TAKEN: return "already yours"
 	if not districts.borders_open(block):
-		return "too far: win a block next to it first"
-	var office := districts.office_of(block)
-	if breaches.has_fixer(districts.buildings[office]):
-		return "the Fixer is at work here"
-	if districts.is_key_open(office):
-		return "its office is open: take it"
+		return "too far: win a block beside it first"
 	return ""
 
 
@@ -113,6 +109,26 @@ func needed_for(block: int) -> float:
 	return price() * (districts.joined_in(block) + 1)
 
 
+## How much of the target has come over, 0..1.
+func won_share() -> float:
+	if target < 0:
+		return 0.0
+	var next := next_building()
+	return (districts.joined_in(target) + (progress_of(next) if next >= 0 else 0.0)) / _order.size()
+
+
+## What the pull there is would bring in the end, 0..1.
+func reached_share() -> float:
+	return clampf(economy.points / whole_price(), 0.0, 1.0) if target >= 0 else 0.0
+
+
+## The pull against what the next building of `block` asks, in words: "20 of 40", and with
+## enough of it "120, next 40" and a tick.
+func words(block: int) -> String:
+	var there := [roundi(economy.points), roundi(needed_for(block))]
+	return (UI.pull_short if economy.points < needed_for(block) else UI.pull_enough_next) % there
+
+
 ## Are there points enough for the target's next building.
 func is_pulling() -> bool:
 	return target >= 0 and economy.points >= needed_for(target)
@@ -123,10 +139,24 @@ func progress_of(index: int) -> float:
 	return _done.get(index, 0.0)
 
 
-## Seconds a building of the target takes at the pull there is now.
+## Seconds a building of the target takes now.
 func join_seconds() -> float:
-	var whole := whole_price()
-	return lerpf(S.seconds, S.fastest_seconds, clampf(economy.points / whole - 1.0, 0.0, 1.0))
+	return helped_seconds() if is_helped() else seconds_at(economy.points)
+
+
+## And with the god's hand over it.
+func helped_seconds() -> float:
+	return maxf(seconds_at(economy.points) / S.hand_join, S.fastest_seconds)
+
+
+## Seconds a building of the target takes at so many points.
+func seconds_at(points: float) -> float:
+	return lerpf(S.seconds, S.fastest_seconds, clampf(points / whole_price() - 1.0, 0.0, 1.0))
+
+
+## The god's hand is over the building that comes over next.
+func is_helped() -> bool:
+	return target >= 0 and hand.pointed_part == districts.buildings[next_building()]
 
 
 func _set_target(block: int) -> void:
@@ -138,14 +168,9 @@ func _set_target(block: int) -> void:
 
 
 func _on_block_changed(block: int, _state: Districts.State) -> void:
+	for i in districts.block_members(block):
+		_done.erase(i)
 	if block == target:
-		_set_target(-1)
-
-
-## The Fixer went to work on the block the homes pull at: the player chose the other way.
-func _on_fixer_moved(building: Node3D) -> void:
-	if target >= 0 and breaches.has_fixer(building) \
-			and districts.block_of(districts.index_of(building)) == target:
 		_set_target(-1)
 
 
@@ -154,7 +179,7 @@ func to_save() -> Dictionary:
 	return {"target": target, "done": _done}
 
 
-## Back to a saved city: after Districts and Breaches, which would call the pull off.
+## Back to a saved city: after Districts, whose blocks would call the pull off.
 func from_save(saved: Dictionary) -> void:
 	_set_target(saved.target)
 	_done.assign(saved.done)

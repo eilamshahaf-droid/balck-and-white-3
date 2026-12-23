@@ -6,7 +6,8 @@ extends Control
 ## still takes or what it waits for, and has a push pin for every Rep at the door. Under the
 ## god's hand, where that counts, it is edged in yellow. Where two would overlap the one
 ## farther from the hand has just its bar. A scrap at the office of the block being won
-## counts who has joined, and while nobody is joining says what the pull lacks.
+## counts who has joined, and while nobody is joining says what the pull lacks; the office of
+## the closed block under the hand says its name.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -15,6 +16,7 @@ class Strip:
 	var building: Node3D
 	var share := 0.0
 	var pins := 0
+	var coming_pins := 0   # Reps on their way
 	var line := ""
 	var fast := false
 	var coming := false   # it comes over by itself: a free block
@@ -29,6 +31,8 @@ class Strip:
 @export var pull: Pull
 @export var economy: Economy
 @export var inspectors: Inspectors
+@export var breaches: Breaches
+@export var hand: GodHand
 @export var camera: Camera3D
 @export var petition: Petition
 
@@ -60,7 +64,12 @@ func _read() -> void:
 			_add(campaigns.next_in(block), S.strip_signing)
 	for index in districts.keys:
 		if districts.is_key_open(index) and not districts.is_yours(index):
-			_add(index, S.strip_taking)
+			var joined := districts.joined_in(districts.block_of(index))
+			_add(index, S.strip_taking + (S.strip_again % joined if joined > 0 else ""))
+	var under := _closed_block_under()
+	if under >= 0 and under != pull.target and not districts.is_key_open(districts.office_of(under)) \
+			and not breaches.has_fixer(districts.buildings[districts.office_of(under)]):
+		_strips.append(_count_at(districts.office_of(under), districts.key_name(districts.office_of(under))))
 	var next := pull.next_building()
 	if next < 0:
 		return
@@ -71,14 +80,24 @@ func _read() -> void:
 		strip.building = districts.buildings[next]
 		strip.share = pull.progress_of(next)
 		strip.coming = true
+		strip.fast = pull.is_helped()
 		strip.line = S.strip_watched if inspectors.is_watching() \
 				else S.strip_joining % ceili((1.0 - strip.share) * pull.join_seconds())
 		_strips.append(strip)
 		if next != office:
 			_strips.append(_count_at(office, S.strip_joined % counted))
 	else:
-		counted.append_array([roundi(economy.points), roundi(pull.needed_for(pull.target))])
+		counted.append(pull.words(pull.target))
 		_strips.append(_count_at(office, S.strip_waiting % counted))
+
+
+## The closed block the hand is over, but for its office, or -1.
+func _closed_block_under() -> int:
+	var index := districts.index_of(hand.pointed_part) if hand.pointed_part else -1
+	if index < 0 or districts.is_office(index):
+		return -1
+	var block := districts.block_of(index)
+	return block if districts.state_of(block) == Districts.State.CLOSED else -1
 
 
 ## Just a scrap over building `index`, no bar.
@@ -96,6 +115,7 @@ func _add(index: int, line: String) -> void:
 	strip.building = districts.buildings[index]
 	strip.share = campaigns.progress_of(index)
 	strip.pins = campaigns.crew_at(index)
+	strip.coming_pins = campaigns.crew_sent(index) - strip.pins
 	strip.fast = campaigns.is_at_work(index) and campaigns.is_watched(index)
 	strip.line = line % ceili(campaigns.seconds_left(index)) if campaigns.is_at_work(index) else S.strip_rep
 	_strips.append(strip)
@@ -146,7 +166,7 @@ func _whole_rect(strip: Strip) -> Rect2:
 
 
 func _scrap_width(line: String) -> float:
-	return get_theme_font(&"font", &"Label").get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 20.0
+	return IconText.width(line, get_theme_font(&"font", &"Label"), 16) + 20.0
 
 
 func _draw_strip(strip: Strip) -> void:
@@ -158,7 +178,7 @@ func _draw_strip(strip: Strip) -> void:
 		draw_rect(tape.grow(3.0), S.yellow)
 	if not strip.count_only:
 		_draw_tape(tape, strip)
-	var line := "%s, %s" % [strip.line, S.strip_fast] if strip.fast else strip.line
+	var line := "%s, %s" % [strip.line, S.strip_fast] if strip.fast and not strip.coming else strip.line
 	if line == "":
 		return
 	var body := get_theme_font(&"font", &"Label")
@@ -167,7 +187,7 @@ func _draw_strip(strip: Strip) -> void:
 	var scrap := Rect2(middle - wide / 2.0, top, wide, S.scrap_height)
 	draw_rect(Rect2(scrap.position + Vector2(1, 3), scrap.size), S.paper_shadow)
 	draw_rect(scrap, S.yellow if strip.fast else S.tape_color)
-	draw_string(body, scrap.position + Vector2(10.0, 17.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
+	IconText.draw(self, scrap.position + Vector2(10.0, 17.0), line, body, 16, S.ink)
 
 
 func _draw_tape(tape: Rect2, strip: Strip) -> void:
@@ -179,9 +199,10 @@ func _draw_tape(tape: Rect2, strip: Strip) -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, S.ink)
 	var right := tape.end.x - 10.0
 	var pin := S.pin_texture.get_size() * (S.strip_pin / S.pin_texture.get_width())
-	for k in mini(strip.pins, S.strip_most_pins):
+	for k in mini(strip.pins + strip.coming_pins, S.strip_most_pins):
 		right -= pin.x
-		draw_texture_rect(S.pin_texture, Rect2(Vector2(right, middle - pin.y / 2.0), pin), false)
+		draw_texture_rect(S.pin_texture, Rect2(Vector2(right, middle - pin.y / 2.0), pin), false,
+				Color(1.0, 1.0, 1.0, 1.0 if k < strip.pins else S.strip_coming))
 		right -= 3.0
 	var from := tape.position.x + 58.0
 	_draw_bar(Rect2(from, middle - 6.0, right - 6.0 - from, 12.0), strip)

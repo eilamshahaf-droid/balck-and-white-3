@@ -3,7 +3,8 @@ extends Control
 ## A picket sign on the roof of every building of yours with something missing, the worst
 ## thing first: a closed room (and what for), homes without their mail room, a shop or an
 ## office short of workers. Of the buildings with nothing in them only the next one to plan
-## has a sign, while there is money for it.
+## has a sign, while there is money for it. A sign is a button: under the hand it is yellow
+## and shows the house, and a click opens its rooms.
 
 ## A sign went up over `building`, or the one there says something else now.
 signal raised(building: Node3D, lack: Economy.Lack)
@@ -13,8 +14,11 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var districts: Districts
 @export var economy: Economy
 @export var camera: Camera3D
+@export var hand: GodHand
+@export var rooms: Rooms
 
 var _lacks := {}   # building -> Economy.Lack
+var _hot: Node3D   # its sign is under the hand
 var _seen := Transform3D()
 
 @onready var _font: Font = get_theme_font(&"font", &"Number")
@@ -24,16 +28,34 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	economy.changed.connect(_look)
+	hand.papers.append(_building_at)
 
 
 func _process(_delta: float) -> void:
-	if not _lacks.is_empty() and camera.global_transform != _seen:
+	if _lacks.is_empty():
+		return
+	var hot := _building_at(get_viewport().get_mouse_position())
+	if hot != _hot or camera.global_transform != _seen:
+		_hot = hot
 		queue_redraw()
 
 
 ## Is there a sign on `building` (for the tests).
 func is_flagged(building: Node3D) -> bool:
 	return _lacks.has(building)
+
+
+## The building whose sign is at `at`, or null.
+func _building_at(at: Vector2) -> Node3D:
+	for building: Node3D in _lacks:
+		var top := building.global_position \
+				+ Vector3.UP * BuildingBox.size_of(building).y / 2.0
+		if camera.is_position_behind(top):
+			continue
+		var card := Rect2(Vector2(-S.picket_card.x / 2.0, -S.picket_stick - 6.0), S.picket_card)
+		if card.has_point((at - camera.unproject_position(top)).rotated(-deg_to_rad(S.picket_tilt))):
+			return building
+	return null
 
 
 func _look() -> void:
@@ -56,7 +78,9 @@ func _draw() -> void:
 	for building: Node3D in _lacks:
 		var top := building.global_position \
 				+ Vector3.UP * BuildingBox.size_of(building).y / 2.0
-		if not camera.is_position_behind(top):
+		if building == _hot:
+			_draw_hot(camera.unproject_position(top), building)
+		elif not camera.is_position_behind(top):
 			_draw_picket(camera.unproject_position(top), _lacks[building], building)
 
 
@@ -82,6 +106,19 @@ func _draw_picket(foot: Vector2, lack: Economy.Lack, building: Node3D) -> void:
 				UiIcon.draw_on(self, UiIcon.Kind.PAPERWORK,
 						Rect2(middle + Vector2(3.0, 2.0), Vector2.ONE * 18.0))
 	draw_set_transform(Vector2.ZERO)
+
+
+## The sign under the hand: yellow, with the house on it.
+func _draw_hot(foot: Vector2, building: Node3D) -> void:
+	var card := Rect2(foot - Vector2(S.house_on_sign.x / 2.0 + 14.0, S.picket_stick + S.house_on_sign.y + 26.0),
+			S.house_on_sign + Vector2(28.0, 52.0))
+	draw_line(foot, Vector2(foot.x, card.end.y), S.kraft_edge, 7.0, true)
+	draw_line(foot, Vector2(foot.x, card.end.y), S.picket_wood, 5.0, true)
+	Ink.paper(self, card, S.yellow, S.ink)
+	_write(Vector2(card.get_center().x, card.position.y + 26.0), S.picket_empty if _lacks[building] == Economy.Lack.ROOMS
+			else S.picket_look)
+	HousePicture.draw(self, Rect2(card.position + Vector2(14.0, 38.0), S.house_on_sign),
+			rooms.layout_of(districts.index_of(building)))
 
 
 func _write(at: Vector2, words: String) -> void:

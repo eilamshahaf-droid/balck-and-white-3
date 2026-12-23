@@ -3,6 +3,18 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.4.0 (2026-12-23): what the first players tripped over
+Four players who had never seen the game played the first version. This is the answer to their notes.
+- **Two ways, side by side.** When it is time to win a block, two cards say what each way asks for and what it gives: win them over, or send the Fixer. The tags over a building are written in little pictures.
+- **The hand helps.** Held over a building of the block you are winning, it makes it join half as fast again. Press and hold the sign over an inspector to lift him; a near miss is a catch.
+- **Every house has a face.** A small drawing of its rooms hangs on its tag and its sign, and a click on the sign opens it. In the planner, arrows go to the next house, a price you can't pay jumps, and an empty place shows its people sitting among the paint pots.
+- **The first block you win is a party**, and the slip says what it brought. City Hall takes the holiday pay away only after the second.
+- The first inspector comes earlier and the red dial shows a clock until there is something to hide. A Rep you don't need walks home by himself.
+- The petition says how long the next signature takes and what would make it faster. A home pulls more as it fills.
+- **Wallpapers and floors by the Artist**, a whole set, and three new pieces: the press stamp, the disguise table and the guard's booth.
+- Fixed: a city saved during a course could give a Rep to the wrong room.
+- Try it: a new game, and win a block without reading anything first.
+
 ## Trial 0.3.0 (2026-12-23): rooms in proportion, wallpapers, and homes one step up
 - **The rooms are in proportion.** Ceilings are a quarter higher, rooms no longer have an empty front half, the people are the size of people beside the furniture, and stairs are stairs. The room designer shows a room exactly as the game does, and opens it with its furniture already in it.
 - **Walls and Floors**: two new drawers in the room designer. Rest the hand on a swatch to see it in the room, click to keep it. It is free, it is saved with the room, and the buildings in the game show it. The edge of the walls keeps the colour of the room's kind. Two of each for now; the Artist is making the rest.

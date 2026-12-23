@@ -2,7 +2,8 @@ class_name PullCard
 extends Control
 ## The pull of all your homes, on its own card in the room editor: this is what ties the
 ## house to the block across the street. A bar with a mark for each building of the block
-## being won, hatched for what the room in the hand would add, and what that would do.
+## being won, hatched for what the people still moving in and the room in the hand would add,
+## and what that would do.
 
 const U: UiSettings = preload("res://data/ui.tres")
 
@@ -38,14 +39,15 @@ func _draw() -> void:
 	draw_string(_head, Vector2(left, 32.0), title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT,
 			size.x - left * 2.0, 16, U.ink)
 	var now := economy.points
-	var sum := str(roundi(now)) if is_zero_approx(_more) else "%d → %d" % [roundi(now), roundi(now + _more)]
+	var will := economy.points_to_be + _more
+	var sum := str(roundi(now)) if roundi(will) == roundi(now) else "%d → %d" % [roundi(now), roundi(will)]
 	IconText.draw(self, Vector2(left, 62.0), "{pull} " + sum, _number, 24, U.ink)
 	if target < 0:
 		return
 	var marks := districts.block_members(target).size()
 	var whole := pull.whole_price()
 	var bar := Rect2(left, 76.0, size.x - left * 2.0, 20.0)
-	Ink.bar(self, bar, now / whole, (now + _more) / whole, U.freedom)
+	Ink.bar(self, bar, now / whole, will / whole, U.freedom)
 	var joined := districts.joined_in(target)
 	draw_string(_body, Vector2(left, 60.0), settings.pull_joined % [joined, marks], HORIZONTAL_ALIGNMENT_RIGHT,
 			size.x - left * 2.0, 16, U.ink)
@@ -60,7 +62,10 @@ func _draw() -> void:
 
 
 func _said(target: int) -> String:
-	var short := pull.needed_for(target) - economy.points - _more
+	var needed := pull.needed_for(target)
+	var short := needed - economy.points_to_be - _more
 	if short > 0.0:
 		return settings.pull_more % ceili(short)
+	if economy.points < needed:
+		return settings.pull_moving
 	return settings.pull_watched if inspectors.is_watching() else settings.pull_joins

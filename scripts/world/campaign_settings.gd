@@ -15,4 +15,6 @@ extends Resource
 ## Seconds one Rep takes; more Reps, up to this many, share the work.
 @export var office_seconds := 150.0
 @export var office_reps := 2
+## A Rep set down where there is no work, and why.
+@export var nothing_for_reps := "nothing for a Rep here yet: %s"
 @export var missionary_line := "Have you got a minute for the Committee?"

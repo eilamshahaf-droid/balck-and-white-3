@@ -112,7 +112,8 @@ func to_save() -> Array[Dictionary]:
 func from_save(saved: Array) -> void:
 	for room: Dictionary in saved:
 		for piece in rooms.layout_of(room.building).pieces:
-			if piece.origin == room.origin:
+			# Another room may have the same origin: a shape needn't cover its own.
+			if piece.origin == room.origin and piece.kind.sort == RoomKind.Sort.TRAINING:
 				for id: int in room.units:
 					piece.units.append(population.residents[id])
 	for index in rooms.layouts():

@@ -5,6 +5,14 @@ extends Control
 
 const LINE_GAP := 5.0
 
+## Room left free under the first line, for a picture.
+var gap_under_first := 0.0:
+	set(v):
+		if v != gap_under_first:
+			gap_under_first = v
+			update_minimum_size()
+			queue_redraw()
+
 var text := "":
 	set(v):
 		if v != text:
@@ -27,7 +35,7 @@ func _get_minimum_size() -> Vector2:
 	for line in lines:
 		wide = maxf(wide, IconText.width(line, font, tall))
 	var paper := get_theme_stylebox(&"normal")
-	return Vector2(wide, lines.size() * _step(font, tall) - LINE_GAP) + paper.get_minimum_size()
+	return Vector2(wide, lines.size() * _step(font, tall) - LINE_GAP + gap_under_first) + paper.get_minimum_size()
 
 
 func _draw() -> void:
@@ -38,10 +46,11 @@ func _draw() -> void:
 	var step := _step(font, tall)
 	var lines := text.split("\n")
 	var inside := size.y - paper.get_minimum_size().y
-	var y := paper.get_margin(SIDE_TOP) + (inside - lines.size() * step + LINE_GAP) / 2.0 + font.get_ascent(tall)
-	for line in lines:
+	var y := paper.get_margin(SIDE_TOP) + (inside - lines.size() * step + LINE_GAP - gap_under_first) / 2.0 + font.get_ascent(tall)
+	for k in lines.size():
+		var line := lines[k]
 		IconText.draw(self, Vector2(paper.get_margin(SIDE_LEFT), y), line, font, tall, get_theme_color(&"font_color"))
-		y += step
+		y += step + (gap_under_first if k == 0 else 0.0)
 
 
 func _step(font: Font, tall: int) -> float:

@@ -38,7 +38,7 @@ extends Resource
 @export var cap_from := 0.8
 ## What each thing on the strip is, under the hand: paperwork, money, pull, Reps.
 @export var strip_words: Array[String] = ["Paperwork, from offices. You can keep %d.",
-		"Money, from shops. You can keep $%d.", "Pull: your full homes, on the block you are winning over.",
+		"Money, from shops. You can keep $%d.", "Pull: who lives in your homes, on the block you are winning over.",
 		"Reps, from a Rep Center."]
 
 @export_group("Little pictures")
@@ -58,13 +58,53 @@ extends Resource
 @export var taken_edge := Color("7a5210")
 ## Between two slots, for a slot's height.
 @export var row_gap := 0.5
-@export var row_words := "%d free, %d taken, %d to go."
+@export var row_words := "%d free, %d taken, %d to go. Your own block doesn't count."
 @export var row_goal := " Four free: Freedom."
 @export var row_taken_near := "2 taken. One more and it is Control."
 @export var row_free_sure := "Four free: it is Freedom."
 @export var row_taken_sure := "Three taken: it is Control."
-## Seconds the words show by themselves when a block changes.
-@export var row_seconds := 5.0
+
+## A block just won falls into its slot from this many times its size.
+@export var row_falls_from := 3.0
+
+@export_group("A block won: its slot fills, and for the first one a banner hangs from the halo")
+@export var party_row_tall := 30.0
+@export var party_row_top := 84.0
+@export var party_row_seconds := 6.0
+@export var party_fall_seconds := 0.7
+@export var party_banner := Vector2(470, 108)
+@export var party_tilt_degrees := -3.0
+## Pixels from the halo down to the banner, and between its strings at the halo.
+@export var party_string := 90.0
+@export var party_halo_wide := 90.0
+@export var party_banner_seconds := 6.0
+@export var party_free := "%s is free!"
+@export var party_taken := "%s is yours!"
+@export var party_line := "City Hall lost a block. %s to go."
+@export var party_numbers: Array[String] = ["None", "One", "Two", "Three", "Four", "Five"]
+## Scraps of confetti for the first block and for a later one: how big, how fast they fall.
+@export var party_scraps := 110
+@export var party_scraps_later := 36
+@export var party_scrap := Vector2(20, 11)
+@export var party_fall := Vector2(150, 300)
+@export var party_gold: Array[Color] = [Color("e0ad3c"), Color("f2c14a"), Color("f7f0dc"), Color("b98420")]
+
+@export_group("A house as a small flat picture (HousePicture)")
+@export var house_roof := 7.0
+@export var house_empty := Color("fffdf6")
+@export var house_stairs := Color("8a5a34")
+@export var house_step := Color("f0dcb8")
+## On the tag of a house of yours, and on its sign under the hand.
+@export var house_on_tag := Vector2(190, 100)
+@export var house_on_sign := Vector2(150, 88)
+
+@export_group("Two ways to win a block, on the minutes")
+@export var ways_height := 128.0
+@export var ways_gap := 44.0
+@export var ways_or := Color("1f3f8f")
+@export var ways_pictures: Array[String] = ["{house} {arrow} {pull}", "{fixer} {arrow} {rep}"]
+@export var ways_titles: Array[String] = ["Win them over", "Send the Fixer"]
+@export var ways_lines: Array[String] = ["more homes", "then Reps take it"]
 
 @export_group("Holiday pay")
 ## The scrap hanging under the money: while it runs, when City Hall notices, the clock
@@ -102,7 +142,17 @@ extends Resource
 
 @export_group("Action tags")
 @export var tag_texture: Texture2D
-@export var tag_size := Vector2(230, 78)
+@export var tag_size := Vector2(290, 80)
+## A tag that can't be had, or isn't the one to pick: the same card, paler, and its words.
+@export var tag_pale := Color(1.085, 1.19, 1.35)
+@export var tag_pale_ink := Color("4a3826")
+## Between two tags that are two ways to one thing.
+@export var tag_or := "or"
+## Until a tag has been chosen once, a glove slides to the first one while the button is
+## held: how large it is, and seconds for one slide.
+@export var glove_texture: Texture2D
+@export var teach_size := Vector2(38, 72)
+@export var teach_seconds := 1.1
 ## The arc the column of tags follows, round the fingertip (pixels).
 @export var tag_arc_radius := 230.0
 ## Pixels between one place in the column and the next.
@@ -117,7 +167,7 @@ extends Resource
 @export var tag_slots := {
 	&"rooms": 0, &"floors": 1, &"bury": 2,
 	&"sign": 0, &"send": 1,
-	&"win": 0, &"fixer": 1,
+	&"win": 0, &"fixer_else": 1, &"fixer": 2,
 }
 
 @export_group("Cuff tag")
@@ -143,6 +193,8 @@ extends Resource
 @export var note_clear := 10.0
 @export var note_fade := 0.2
 @export var note_title := "Not yet."
+## The hand is on a building that asks nothing of you.
+@export var free_line := "Free. They run it themselves."
 
 @export_group("Papers")
 @export var card := Color("f1dfb6")
@@ -234,15 +286,22 @@ extends Resource
 @export var strip_small := Vector2(64, 9)
 @export var strip_pin := 17.0
 @export var strip_most_pins := 3
+## The pin of a Rep who is still on his way is this solid.
+@export_range(0.0, 1.0) var strip_coming := 0.4
 @export var scrap_height := 24.0
 @export var strip_fast := "twice as fast"
-@export var strip_signing := "signs over in %d s"
+@export var strip_signing := "joins you in %d s"
 @export var strip_rep := "set a Rep down at its door"
 @export var strip_taking := "yours in %d s"
+## With somebody there who came over by himself.
+@export var strip_again := ", %d sign again"
 @export var strip_joining := "joining, %d s"
 @export var strip_watched := "waiting: inspector watching"
 @export var strip_joined := "%d of %d joined"
-@export var strip_waiting := "%d of %d joined, pull %d of %d"
+@export var strip_waiting := "%d of %d joined, {pull}%s"
+## The pull against what the next building of a block asks.
+@export var pull_short := "%d of %d"
+@export var pull_enough_next := "%d, next %d {tick}"
 ## The petition of the block being won: the sheet, where its lines begin and their height,
 ## the prices, the column of pull, the words and the signatures (%s: a name).
 @export var petition_width := 480.0
@@ -263,6 +322,10 @@ extends Resource
 @export var petition_nobody := "A neighbour"
 @export var petition_office := "The office (we quit)"
 @export var petition_pull := "{pull}%d"
+## Under the name being written: a slip for the god's hand and one for more pull.
+@export var petition_slips := 34.0
+@export var petition_slip_hand := "{hand}%d s"
+@export var petition_slip_pull := "{pull}+%d: %d s"
 @export var petition_more := "{pull}%d: %d more home%s"
 ## The picket sign on a building with something missing (pixels): its card, how far that
 ## is tilted, and its stick.
@@ -274,6 +337,8 @@ extends Resource
 @export var picket_font := 16
 @export var picket_closed := "CLOSED"
 @export var picket_empty := "PLAN US"
+## On the sign of a house with something missing, under the hand.
+@export var picket_look := "LOOK INSIDE"
 @export var ticket_size := Vector2(206, 82)
 @export var ticket_title := "Training a %s"
 @export var ticket_line := "%d%% · %d s left"
@@ -302,11 +367,17 @@ extends Resource
 @export var target_texture: Texture2D
 @export var target_note := "inspected next"
 @export var target_size := Vector2(30, 44)
-## The red tag over an inspector, how far over his head it hangs, and how near the
-## screen's edge it stops.
-@export var alert_size := Vector2(32, 38)
-@export var alert_above := 34.0
-@export var alert_edge := 30.0
+## The sign over an inspector says to lift him, and is itself a handle: how large it is
+## drawn, stick and all, how much of it the hand can grab, how far over his head it stands
+## and how near the screen's edge it stops.
+@export var alert_texture: Texture2D
+@export var alert_size := Vector2(66, 100)
+@export var alert_grab := Vector2(66, 66)
+@export var alert_above := 4.0
+@export var alert_edge := 40.0
+## The white ring on the ground round him: how wide in pixels, and its line.
+@export var alert_ring := 34.0
+@export var alert_ring_width := 4.0
 
 @export_group("Audit forms")
 @export var form_width := 316.0
@@ -341,3 +412,26 @@ func words_for(i: int) -> String:
 ## The picture of `kind` (UiIcon.Kind).
 func icon(kind: int) -> Texture2D:
 	return icon_pictures[kind]
+
+
+## "Two" for 2.
+func number_word(n: int) -> String:
+	return party_numbers[clampi(n, 0, party_numbers.size() - 1)]
+
+
+## The colour of scrap `k` of the confetti for a block that came over, or was taken.
+func scrap_color(k: int, free: bool) -> Color:
+	return free_colors[k % free_colors.size()] if free else party_gold[k % party_gold.size()]
+
+
+## The picture, the title and the line on the card of way `i` to win a block.
+func way_picture(i: int) -> String:
+	return ways_pictures[i]
+
+
+func way_title(i: int) -> String:
+	return ways_titles[i]
+
+
+func way_line(i: int) -> String:
+	return ways_lines[i]

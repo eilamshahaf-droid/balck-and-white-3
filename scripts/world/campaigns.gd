@@ -13,6 +13,8 @@ signal mark_refused(building: Node3D, why: String)
 signal taken(building: Node3D)
 ## `building` is next to sign over in its block.
 signal next_changed(building: Node3D)
+## The tag sent a Rep on his way to `building`.
+signal rep_sent(rep: Citizen, building: Node3D)
 
 const S: CampaignSettings = preload("res://data/campaigns.tres")
 const E: EconomySettings = preload("res://data/economy.tres")
@@ -25,11 +27,13 @@ const SIDEWALK_GAP := 1.5   # metres out from the wall
 var _done: Dictionary[int, float] = {}    # building -> how much of its bar is full, 0..1
 var _next: Dictionary[int, int] = {}      # open block -> the building that signs now
 var _crews: Dictionary[int, Array] = {}   # building -> the Reps (Citizens) sent to its door
+var _going_home := {}   # Reps (Citizens) with nothing to do where they were set down (a set)
 var _timer := 0.0
 
 
 func _ready() -> void:
 	population.canvasser_set_down.connect(_on_canvasser_set_down)
+	districts.block_changed.connect(_on_block_changed)
 
 
 func _physics_process(delta: float) -> void:
@@ -129,12 +133,18 @@ func send(index: int) -> bool:
 	if rep == null:
 		return false
 	_put_to_work(rep, index)
+	rep_sent.emit(rep.body, districts.buildings[index])
 	return true
 
 
 ## Is there a Rep to send.
 func has_free_rep() -> bool:
-	return population.free_reps().any(func(r: Resident) -> bool: return r.body.can_answer())
+	return population.free_reps().any(_is_free)
+
+
+## `r` is on his feet and at no door, or on his way home from one.
+func _is_free(r: Resident) -> bool:
+	return r.body.can_answer() or _going_home.has(r.body)
 
 
 ## Reps sent to building `index`, on the way or there.
@@ -170,10 +180,7 @@ func _work(index: int) -> void:
 	if _done[index] < 1.0:
 		return
 	_done.erase(index)
-	for a: Citizen in _crews.get(index, []):
-		if is_instance_valid(a):
-			a.end_errand()
-	_crews.erase(index)
+	_send_home(index)
 	districts.take(index)
 	taken.emit(districts.buildings[index])
 
@@ -191,12 +198,29 @@ func _nearest_unsigned(block: int) -> int:
 	return best
 
 
-## The hand set a Rep down at `building`: he works at its door, and it signs over first.
+## The whole block came over by itself: the Reps at its office go home.
+func _on_block_changed(block: int, state: Districts.State) -> void:
+	if state == Districts.State.FREE:
+		_send_home(districts.office_of(block))
+		_done.erase(districts.office_of(block))
+
+
+func _send_home(index: int) -> void:
+	for a: Variant in _crews.get(index, []):
+		if is_instance_valid(a):
+			(a as Citizen).end_errand()
+	_crews.erase(index)
+
+
+## The hand set a Rep down at `building`: he works at its door, and it signs over first. With
+## nothing to do there he walks back to the headquarters.
 func _on_canvasser_set_down(r: Resident, building: Node3D) -> void:
 	var index := districts.index_of(building)
 	var why := why_not(index)
 	if why != "":
-		mark_refused.emit(building, why)
+		mark_refused.emit(building, S.nothing_for_reps % (why.get_slice(": ", 1) if why.contains(": ") else why))
+		if is_instance_valid(r.body):
+			_walk_home(r.body)
 	elif is_instance_valid(r.body):
 		_put_to_work(r, index)
 
@@ -205,6 +229,7 @@ func _put_to_work(r: Resident, index: int) -> void:
 	var building := districts.buildings[index]
 	for other: int in _crews:
 		_crews[other].erase(r.body)
+	_going_home.erase(r.body)
 	# Lifted from this very door and set down again: the errand ended in the hand.
 	r.body.send_on_errand(_spot_outside(building), building.global_position, INF, S.missionary_line)
 	if not _crews.has(index):
@@ -214,12 +239,19 @@ func _put_to_work(r: Resident, index: int) -> void:
 		put_first(index)
 
 
+func _walk_home(rep: Citizen) -> void:
+	var home := districts.start_building()
+	rep.send_on_errand(_spot_outside(home), home.global_position, 0.0, "")
+	_going_home[rep] = true
+	rep.tree_exited.connect(_going_home.erase.bind(rep), CONNECT_ONE_SHOT)
+
+
 func _nearest_free(from: Vector3) -> Resident:
 	var best: Resident = null
 	var best_d := INF
 	for r in population.free_reps():
 		var d := r.body.global_position.distance_squared_to(from)
-		if r.body.can_answer() and d < best_d:
+		if _is_free(r) and d < best_d:
 			best_d = d
 			best = r
 	return best

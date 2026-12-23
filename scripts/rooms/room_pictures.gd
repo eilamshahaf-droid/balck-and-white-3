@@ -8,7 +8,6 @@ extends Node
 ## The picture of room kind `id` is ready.
 signal taken(id: StringName)
 
-const PLAIN := &"plain"
 const ROW := &"row"   # on a piece of furniture: the floor it stands on
 
 var settings: DollhouseSettings
@@ -17,7 +16,6 @@ var _designer: RoomDesignerSettings = load("res://data/room_designer.tres")
 var _finishes: RoomFinishes = load("res://data/room_finishes.tres")
 var _store := DesignStore.new(_designer)
 var _catalog := FurnitureCatalog.new(_designer)
-var _plain := RoomKind.new()
 var _pictures := {}   # room kind id -> ImageTexture
 var _asked := {}      # room kind id -> true
 var _queue: Array[RoomKind] = []
@@ -31,8 +29,6 @@ func _init(s: DollhouseSettings) -> void:
 
 
 func _ready() -> void:
-	_plain.id = PLAIN
-	_plain.color = settings.plain_wall
 	_viewport.own_world_3d = true
 	_viewport.transparent_bg = true
 	_viewport.msaa_3d = Viewport.MSAA_4X
@@ -63,11 +59,6 @@ func picture(kind: RoomKind) -> Texture2D:
 		_queue.append(kind)
 		_work()
 	return _pictures.get(kind.id)
-
-
-## The picture of a plain flat: a place nobody has fitted a room into.
-func plain() -> Texture2D:
-	return picture(_plain)
 
 
 func _work() -> void:

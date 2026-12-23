@@ -3,7 +3,8 @@ extends Control
 ## The hand says no (the UI brief): the finger wags, and a torn paper note hangs from the
 ## glove's cuff in place of the building's tag, saying why and what would help. The
 ## building is outlined (WorldMarks). It goes after a few seconds, when
-## the hand moves away or when the next wheel opens.
+## the hand moves away or when the next wheel opens. `tell` hangs the same paper with one
+## line and no wag, where nothing was refused.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -15,6 +16,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var marks: WorldMarks
 @export var forms: AuditForms
 
+var _title := ""
 var _reason := ""
 var _remedy := ""
 var _building: Node3D  # the building refused, or null
@@ -31,6 +33,7 @@ func _ready() -> void:
 	campaigns.mark_refused.connect(refuse)
 	breaches.refused.connect(refuse)
 	tools.refused.connect(refuse)
+	tools.told.connect(tell)
 	tools.opened.connect(_leave)
 
 
@@ -38,11 +41,25 @@ func _ready() -> void:
 func refuse(building: Node3D, why: String) -> void:
 	hand.refuse()
 	var parts := why.split(": ", true, 1)
+	_title = S.note_title
 	_reason = _sentence(parts[0])
 	_remedy = _sentence(parts[1]) if parts.size() > 1 else ""
-	_building = building
 	if building:
 		marks.show_refused(building)
+	_hang_up(building)
+
+
+## Say `line` about `building`: it wants nothing.
+func tell(building: Node3D, line: String) -> void:
+	_leave()
+	_title = ""
+	_reason = line
+	_remedy = ""
+	_hang_up(building)
+
+
+func _hang_up(building: Node3D) -> void:
+	_building = building
 	_tear()
 	_left = S.note_seconds
 	_from = get_viewport().get_mouse_position()
@@ -91,10 +108,10 @@ func _hang() -> void:
 
 ## Size the paper to its words and tear its lower edge.
 func _tear() -> void:
-	var width := maxf(_width(S.note_title, &"Heading", &"Heading"),
+	var width := maxf(_width(_title, &"Heading", &"Heading"),
 			_width(_reason, &"Label", &"SlipText"))
 	width = maxf(width, _width(_remedy, &"Label", &"SlipText"))
-	var rows := 2 + (1 if _remedy != "" else 0)
+	var rows := 1 + int(_title != "") + int(_remedy != "")
 	size = Vector2(width, rows * S.note_line) + S.note_padding * 2.0
 	_edge = PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0.0)])
 	var x := size.x
@@ -112,8 +129,9 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	draw_colored_polygon(_edge, S.note_paper)
 	var at := S.note_padding + Vector2(0.0, S.note_line * 0.7)
-	_write(at, S.note_title, &"Heading", &"Heading", S.red)
-	at.y += S.note_line
+	if _title != "":
+		_write(at, _title, &"Heading", &"Heading", S.red)
+		at.y += S.note_line
 	_write(at, _reason, &"Label", &"SlipText", S.ink)
 	at.y += S.note_line
 	_write(at, _remedy, &"Label", &"SlipText", S.ink)

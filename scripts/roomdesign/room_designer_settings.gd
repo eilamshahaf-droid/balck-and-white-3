@@ -88,7 +88,7 @@ extends Resource
 		&"shelf_goods_wood", &"shelf_files", &"rack_clothes", &"barrier_guard",
 		&"desk_screens", &"parcel_pile", &"mirror_barber", &"typewriter",
 		&"paper_stack", &"mannequin", &"board_lesson", &"shelf_paper",
-		&"clothesline", &"can_giant",
+		&"clothesline", &"can_giant", &"table_disguise", &"press_stamp", &"booth_guard",
 ]
 ## The Artist's pieces no longer on offer; a room that has one still shows it.
 @export var retired_models: Array[StringName] = [&"armchair", &"sofa_two", &"chair_plain"]
@@ -129,7 +129,7 @@ extends Resource
 			+ "|fridge$|lamp_thimble|plant_(monstera|thimble)|vase_|mail_cabinet|desk_oak|counter_shop" \
 			+ "|chair_barber|door_practice|board_secret|washer_front|shelf_goods_wood|shelf_files|rack_clothes|barrier_guard" \
 			+ "|desk_screens|parcel_pile|mirror_barber|typewriter|paper_stack|mannequin" \
-			+ "|board_lesson|shelf_paper|clothesline|can_giant)",
+			+ "|board_lesson|shelf_paper|clothesline|can_giant|table_disguise|press_stamp|booth_guard)",
 	"beds": "(?i)^bed|bunk",
 	"seats": "(?i)chair|sofa|lounge|bench|stool|ottoman",
 	"tables": "(?i)table|nightstand|desk|bar|counter",

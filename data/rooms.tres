@@ -31,7 +31,7 @@ needs = Array[StringName]([&"mail"])
 script = ExtResource("2")
 id = &"mail"
 title = "Mail Room"
-note = "Every home needs one in its building."
+note = "One for the whole house: its homes need it."
 color = Color(0.722, 0.878, 0.863, 1)
 sort = 1
 cells = Array[Vector2i]([Vector2i(0, 0)])
@@ -97,6 +97,8 @@ upkeep = 0.4
 upkeep_paperwork = 0.5
 reps = 2
 where = 2
+after_room = &"secret"
+locked_words = "Opens with your first Fixer"
 
 [sub_resource type="Resource" id="secret"]
 script = ExtResource("2")

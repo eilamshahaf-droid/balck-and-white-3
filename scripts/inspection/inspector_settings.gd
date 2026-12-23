@@ -15,7 +15,7 @@ extends Resource
 @export_group("Sending inspectors")
 ## A clerk of City Hall on a timer: the first comes this many seconds in, then one every
 ## interval_seconds; exposure sends more at once (1 + floor(exposure x per_exposure)).
-@export var first_seconds := 300.0
+@export var first_seconds := 210.0
 @export var interval_seconds := 120.0
 @export var per_exposure := 3.0
 

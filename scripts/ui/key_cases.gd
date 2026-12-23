@@ -2,8 +2,9 @@ class_name KeyCases
 extends Control
 ## City Hall's pink card over a key building the Fixer is at: its name, how far open it
 ## is, what he is doing and, while one of his cards is under the hand (FixerCards), what
-## that would add and its joke. One he has left has a small pink label, and so has one
-## that is open and waits for a Rep. One Control draws them all.
+## that would add and its joke. The hand on the card is the hand on the building. One he has
+## left has a small pink label; one that is open has TakeoverBars' strip. One Control draws
+## them all.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -13,6 +14,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var camera: Camera3D
 @export var marks: WorldMarks
 @export var hud: Hud
+@export var forms: AuditForms
 
 ## What the hand points at on the Fixer's cards, or null.
 var foreseen: FixerAction:
@@ -26,11 +28,14 @@ var _joking: Dictionary[Node3D, float] = {}   # seconds the joke of a new action
 var _told: Array[Node3D] = []   # key buildings with something to say
 var _timer := 0.0
 var _seen := Transform3D()
+var _held: Node3D             # the card under the hand stands still
+var _held_foot := Vector2.ZERO   # its lower left corner
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hand.papers.append(_building_at)
 	breaches.changed.connect(_look_at)
 	breaches.opened.connect(_look_at)
 	breaches.action_started.connect(_on_action_started)
@@ -43,6 +48,12 @@ func _process(delta: float) -> void:
 		return
 	for building: Node3D in _joking:
 		_joking[building] -= delta
+	var under := _building_at(get_local_mouse_position())
+	if under != _held:
+		if under:
+			var r := card_of(under)
+			_held_foot = Vector2(r.position.x, r.end.y)
+		_held = under
 	_timer -= delta
 	if _timer <= 0.0 or camera.global_transform != _seen:
 		_timer = S.refresh
@@ -54,9 +65,19 @@ func card_of(building: Node3D) -> Rect2:
 	var box := marks.bounds_of(building)
 	var tall := S.case_height + (S.case_joke if _is_tall(building) else 0.0)
 	var at := Vector2(box.get_center().x - S.case_width / 2.0, box.position.y - S.case_gap - tall)
-	at.x = clampf(at.x, S.case_gap, size.x - S.case_width - S.case_gap)
 	at.y = maxf(at.y, S.case_top)
+	if building == _held and camera.global_transform == _seen:
+		return Rect2(_held_foot - Vector2(0.0, tall), Vector2(S.case_width, tall))
+	at.x = clampf(at.x, S.case_gap, forms.clear_to(at.y, at.y + tall) - S.case_width - S.case_gap)
 	return _clear_of_pay(Rect2(at, Vector2(S.case_width, tall)))
+
+
+## The building whose card is at `at`, or null.
+func _building_at(at: Vector2) -> Node3D:
+	for building in _told:
+		if breaches.has_fixer(building) and _on_screen(building) and card_of(building).has_point(at):
+			return building
+	return null
 
 
 ## `r`, moved to the right of the holiday pay's slip where it would lie on it.
@@ -80,8 +101,8 @@ func _look_at(building: Node3D) -> void:
 	_told.erase(building)
 	if building:
 		var i := districts.index_of(building)
-		if i >= 0 and districts.is_key(i) and not districts.is_yours(i) and (breaches.has_fixer(building)
-				or districts.is_key_open(i) or breaches.bar_of(building) > 0.0):
+		if i >= 0 and districts.is_key(i) and not districts.is_yours(i) and not districts.is_key_open(i) \
+				and (breaches.has_fixer(building) or breaches.bar_of(building) > 0.0):
 			_told.append(building)
 	queue_redraw()
 
@@ -91,8 +112,7 @@ func _draw() -> void:
 	var f := breaches.settings
 	for building in _told:
 		if _on_screen(building) and not breaches.has_fixer(building):
-			_draw_label(building, f.open_note if districts.is_key_open(districts.index_of(building))
-					else f.left_note % roundi(breaches.bar_of(building) * 100.0))
+			_draw_label(building, f.left_note % roundi(breaches.bar_of(building) * 100.0))
 	# Over the labels, the cards with a Fixer: first the one in use or under the hand; one
 	# that would lie on another is only a label.
 	var at_work := _told.filter(func(b: Node3D) -> bool: return breaches.has_fixer(b) and _on_screen(b))
@@ -178,6 +198,7 @@ func _draw_label(building: Node3D, line: String) -> void:
 	r.position.y = maxf(r.position.y, S.case_top)   # under the numbers strip
 	if r.end.y > roof.y:
 		return
+	r.position.x = minf(r.position.x, forms.clear_to(r.position.y, r.end.y) - wide - S.case_gap)
 	r = _clear_of_pay(r)
 	Ink.tie(self, Vector2(roof.x, r.end.y), roof)
 	Ink.paper(self, r, S.pink, Color(S.red, 0.5))

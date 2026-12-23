@@ -43,10 +43,18 @@ func _build() -> void:
 	gold.emission_energy_multiplier = S.halo_glow
 	(get_child(-1) as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	districts.building_joined.connect(_raise_pennant)
-	districts.block_changed.connect(func(block: int, _state: Districts.State) -> void: _crown(block))
+	districts.block_changed.connect(_on_block_changed)
 	decrees.roof_moved.connect(_on_roof_moved)
 	for block in districts.block_count():
 		_crown(block)
+
+
+func _on_block_changed(block: int, state: Districts.State) -> void:
+	_crown(block)
+	if state == Districts.State.TAKEN:   # nobody there is with you by himself any more
+		for index in districts.block_members(block):
+			_poles.set_instance_transform(index, _hidden)
+			_flags.set_instance_transform(index, _hidden)
 
 
 func _raise_pennant(index: int) -> void:

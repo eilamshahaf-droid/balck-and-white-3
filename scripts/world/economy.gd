@@ -1,8 +1,8 @@
 class_name Economy
 extends Node
 ## Who lives and works in every building of yours, and what it all comes to a second.
-## A plain place holds a few people who are only a number. A home fills in a minute, and
-## holds half when its building lacks what it needs. People work in the building they
+## A plain place holds a few people who are only a number. A home fills in a minute, its
+## points with it, and holds half when its building lacks what it needs. People work in the building they
 ## live in: the room that earns the most for each worker is staffed first, each job by the
 ## lowest level that can do it, and a room short of people gives less in proportion. Rooms cost upkeep; when the money or the paperwork runs out, rooms
 ## that cost it close one by one, training first, then offices, homes and utilities, and stay
@@ -33,6 +33,8 @@ class Sum:
 	var residents := 0
 	var working := 0
 	var points := 0.0
+	## The points once everybody has moved in.
+	var points_to_be := 0.0
 	var money := 0.0
 	var paperwork := 0.0
 	var upkeep := 0.0
@@ -70,13 +72,18 @@ class Hands:
 @export var treasury: Treasury
 @export var faith: Faith
 
-## Money and paperwork a second, net of upkeep; the points of all full homes.
+## Money and paperwork a second, net of upkeep; the points of all homes, now and once
+## everybody has moved in.
 var money_rate := 0.0
 var paperwork_rate := 0.0
 var points := 0.0
+var points_to_be := 0.0
 ## Seconds until the holiday pay ends; INF while nobody noticed, 0 once it has.
 var pay_left := INF
+## The player is in the city, not in the planner: City Hall's bill waits for that.
+var in_city := true
 
+var _notice_in := INF   # seconds in the city until City Hall notices; INF: too few blocks won yet
 var _sums: Dictionary[int, Sum] = {}
 var _timer := 0.0
 
@@ -91,7 +98,11 @@ func _physics_process(delta: float) -> void:
 	if _timer > 0.0 or districts.headquarters < 0:
 		return
 	_timer = S.tick
-	if pay_left < INF and pay_left > 0.0:
+	if _notice_in < INF and pay_left == INF and in_city:
+		_notice_in -= S.tick
+		if _notice_in <= 0.0:
+			_notice()
+	elif pay_left < INF and pay_left > 0.0:
 		pay_left = maxf(pay_left - S.tick, 0.0)
 		if pay_left <= 0.0:
 			pay_ended.emit()
@@ -337,6 +348,11 @@ func _by_need(kinds: Array) -> Array[RoomKind]:
 	return out
 
 
+## The points home `piece` gives once it is full: half when its needs are not met.
+func points_of(piece: BuildingLayout.Piece) -> float:
+	return piece.kind.points * (S.lacking_share if piece.lacking else 1.0)
+
+
 ## How many a home holds now: half when its needs are not met.
 func _room_in(piece: BuildingLayout.Piece) -> int:
 	return housed_by(piece.kind, piece.lacking)
@@ -350,8 +366,12 @@ func housed_by(kind: RoomKind, lacking: bool) -> int:
 
 
 func _on_block_changed(_block: int, _state: Districts.State) -> void:
-	if pay_left < INF or districts.settled_count() == 0:
-		return
+	if _notice_in == INF and districts.settled_count() >= S.notice_block:
+		_notice_in = S.notice_after
+
+
+## City Hall noticed that a block is missing.
+func _notice() -> void:
 	pay_left = S.notice_seconds
 	if pay_left > 0.0:
 		pay_noticed.emit(pay_left)
@@ -362,6 +382,7 @@ func _on_block_changed(_block: int, _state: Districts.State) -> void:
 ## Count everybody again and find them work.
 func _recount() -> void:
 	points = 0.0
+	points_to_be = 0.0
 	money_rate = S.holiday_pay if is_paying() else 0.0
 	paperwork_rate = 0.0
 	for index in rooms.layouts():
@@ -370,6 +391,7 @@ func _recount() -> void:
 		var sum := _count(index)
 		_sums[index] = sum
 		points += sum.points
+		points_to_be += sum.points_to_be
 		money_rate += sum.money - sum.upkeep
 		paperwork_rate += sum.paperwork - sum.upkeep_paperwork
 	changed.emit()
@@ -391,8 +413,9 @@ func _count(index: int) -> Sum:
 		if piece.kind.residents > 0:
 			piece.living = floori(_room_in(piece) * piece.moved_in)
 			_house(free, piece.kind, piece.living, piece.lacking)
-			if piece.is_full():
-				sum.points += piece.kind.points * (S.lacking_share if piece.lacking else 1.0)
+			var whole := points_of(piece)
+			sum.points += whole * piece.living / _room_in(piece)
+			sum.points_to_be += whole
 		if piece.kind.seats() > 0:
 			jobs.append(piece)
 		sum.upkeep += upkeep_of(index, piece.kind)
@@ -460,10 +483,11 @@ func _closes_before(a: RoomKind, b: RoomKind, what: StringName) -> bool:
 
 ## What a saved city keeps of this (Saving): the rest is counted again.
 func to_save() -> Dictionary:
-	return {"pay_left": pay_left}
+	return {"pay_left": pay_left, "notice_in": _notice_in}
 
 
 ## Back to a saved city: after Districts and Rooms.
 func from_save(saved: Dictionary) -> void:
 	pay_left = saved.pay_left
+	_notice_in = saved.get("notice_in", INF)
 	_recount()

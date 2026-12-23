@@ -4,8 +4,9 @@ extends Node3D
 ## tape on the ground round the blocks: gold and ruler-straight round yours and the ones you
 ## took, dashed until every building is yours; strips of many colours, none quite straight,
 ## round a free one; and round the one being won blank tape, that gets those colours piece by
-## piece with the buildings that came over. A closed block has none. All MultiMeshes, so hundreds of roofs cost one draw call. How a building goes is
-## TakeoverBars' strip.
+## piece with the buildings that came over. A closed block has none, but for a cream line while
+## the hand is on it. All MultiMeshes, so hundreds of roofs cost one draw call. How a building
+## goes is TakeoverBars' strip.
 
 const S: DistrictSettings = preload("res://data/districts.tres")
 const ROOF_LIFT := 1.4      # above the roof modules (Kenney roofs stand about a metre proud of the box)
@@ -22,9 +23,12 @@ var _first_dash := PackedInt32Array()     # per block: its first dash (one more 
 var _dash_middle := PackedVector3Array()
 var _dash_turn := PackedFloat32Array()    # each dash's angle round the vertical
 var _dash_room := PackedFloat32Array()    # and the length it fills with its gap
+var _pointed: Node3D                      # the building under the hand
+var _under := -1                          # and its block
 
 @onready var districts: Districts = get_node("../Districts")
 @onready var pull: Pull = get_node("../Pull")
+@onready var hand: GodHand = get_node("../GodHand")
 
 
 func _ready() -> void:
@@ -38,6 +42,21 @@ func _ready() -> void:
 		for block in districts.block_count():
 			_tape_block(block))
 	(get_node("../Decrees") as Decrees).roof_moved.connect(_on_roof_moved)
+
+
+func _process(_delta: float) -> void:
+	if hand.pointed_part == _pointed:
+		return
+	_pointed = hand.pointed_part
+	var index := districts.index_of(_pointed) if _pointed else -1
+	var block := districts.block_of(index) if index >= 0 else -1
+	if block == _under:
+		return
+	var before := _under
+	_under = block
+	for changed: int in [before, block]:
+		if changed >= 0:
+			_tape_block(changed)
 
 
 func _build() -> void:
@@ -176,7 +195,7 @@ func _tape_block(block: int) -> void:
 		k += _lay_free(first + k, n, k + 1 < coloured)
 		n += 1
 	for rest in range(coloured, count):
-		_lay_blank(first + rest, coming or pull.target == block)
+		_lay_blank(first + rest, coming or block in [pull.target, _under])
 
 
 ## Coloured strip `n` of a free block from dash `k` on, over the next dash too where that one

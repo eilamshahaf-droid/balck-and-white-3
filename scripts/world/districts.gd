@@ -178,6 +178,8 @@ func take(index: int) -> void:
 	building_changed.emit(index, true)
 	var block := block_of(index)
 	if _state[block] == State.CLOSED and is_office(index):
+		for i in block_members(block):   # who had come over by himself signs over like the rest
+			_joined[i] = 0
 		_set_state(block, State.TAKEN)
 
 

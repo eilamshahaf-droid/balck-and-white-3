@@ -7,9 +7,12 @@ extends Node
 ## Dragging still moves the city.
 
 const Sfx = preload("res://scripts/sfx.gd")
+const UI: UiSettings = preload("res://data/ui.tres")
 
 ## The hand chose something that can't be had at `building`, and why.
 signal refused(building: Node3D, why: String)
+## The hand held `building`, which wants nothing: `line` says why.
+signal told(building: Node3D, line: String)
 ## The tags opened.
 signal opened
 
@@ -84,7 +87,7 @@ func _open(hit: Dictionary, at: Vector2) -> void:
 		return
 	var items := menus.items(building)
 	if items.is_empty():
-		refused.emit(building, "free: nothing to run here")
+		told.emit(building, UI.free_line)
 		return
 	_target = hit
 	opened.emit()

@@ -18,6 +18,8 @@ const LAYER_WORLD := 1
 
 ## 0..1, shown to the player.
 var exposure := 0.0
+## The city has noticed something at least once: until then nobody needs to know about it.
+var ever_exposed := false
 ## The paperwork pool: the offices fill it; rooms, floors, exit forms and the Fixer spend it.
 var belief_pool := B.belief_start
 
@@ -76,6 +78,7 @@ func settle(change: float, cap: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	ever_exposed = ever_exposed or exposure > 0.0
 	exposure = maxf(exposure - B.exposure_decay * delta, 0.0)
 	for subject in _events.keys():
 		_events[subject].time_left -= delta
@@ -112,9 +115,10 @@ func _witness(subject: Node3D, e: Dictionary, people: Array) -> void:
 
 ## What a saved city keeps of this (Saving).
 func to_save() -> Dictionary:
-	return {"paperwork": belief_pool, "exposure": exposure}
+	return {"paperwork": belief_pool, "exposure": exposure, "ever_exposed": ever_exposed}
 
 
 func from_save(saved: Dictionary) -> void:
 	belief_pool = saved.paperwork
 	exposure = saved.exposure
+	ever_exposed = saved.get("ever_exposed", true)

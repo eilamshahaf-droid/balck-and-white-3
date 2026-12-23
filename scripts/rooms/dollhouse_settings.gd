@@ -51,8 +51,12 @@ extends Resource
 ## A room closed for want of upkeep has its lights out.
 @export var closed_shade := Color(0.13, 0.11, 0.1, 0.62)
 
-## A place with no room of its own is this faint.
-@export_range(0.0, 1.0) var plain_alpha := 0.4
+## A place with no room of its own: plaster and boards, in a few drawings and their mirrors.
+@export var bare_pictures: Array[Texture2D] = []
+## The crate its people sit on, as a share of the place.
+@export var crate := Vector2(0.52, 0.13)
+@export var crate_wood := Color("c39a66")
+@export var crate_edge := Color("8a6a44")
 
 @export_group("Labels")
 @export var label_paper := Color(0.965, 0.941, 0.886, 0.84)
@@ -85,6 +89,13 @@ extends Resource
 @export var open_width := 3.0
 @export var ghost_width := 3.5
 @export var ghost_dash := 9.0
+## The tick on a room just placed (pixels, and seconds it stays).
+@export var placed_size := 50.0
+@export var price_jump := 9.0
+@export var price_jump_seconds := 0.33
+@export var shake_px := 14.0
+@export var shake_seconds := 0.4
+@export var placed_seconds := 1.0
 @export var note_pad := Vector2(12, 8)
 @export var note_line := 22.0
 
@@ -95,7 +106,6 @@ extends Resource
 ## floor (in floors): near makes the rooms deep, high shows more of the floors.
 @export var picture_distance := 21.0
 @export var picture_height := 1.25
-@export var plain_wall := Color("e6dcc4")
 @export var ambient := Color("fff4e2")
 @export var ambient_energy := 0.38
 @export var sun := Color("ffeed2")
@@ -121,6 +131,7 @@ extends Resource
 @export var pull_title := "Pull on %s"
 @export var pull_none := "Choose a block to win over"
 @export var pull_joined := "%d of %d joined"
+@export var pull_moving := "Enough, once they have moved in."
 @export var pull_joins := "The next building joins"
 @export var pull_more := "{pull}%d more for the next building"
 @export var pull_watched := "Nobody joins while an inspector is watching"
@@ -140,11 +151,20 @@ extends Resource
 @export var card_shift := 16.0
 @export var chip := 15.0
 @export var chips_width := 60.0
-@export var poor_alpha := 0.72
+## A card that can't be had now.
+@export var paper_pale := Color("dccfae")
+## Under a price there isn't enough for: a coin that fills up, and how long it still takes.
+@export var wait_words := "in %d s"
+@export var wait_words_long := "in %d min"
+@export var wait_coin := 19.0
+## A shop's little house with its ground floor yellow: how high, and how far from the edge.
+@export var ground_sign := 26.0
 ## The parcel of rooms that can't be had yet, and how the cards of new ones slide in.
 @export var parcel_height := 150.0
 @export var parcel_chip := 20.0
 @export var parcel_words := "Opens when you win a block"
+## The parcel of a room that waits for another one.
+@export var small_parcel := 76.0
 @export var slide_seconds := 0.45
 @export var slide_gap := 0.12
 
@@ -152,3 +172,8 @@ extends Resource
 ## Clothes `n` of the peg people.
 func peg_body(n: int) -> Color:
 	return peg_bodies[n % peg_bodies.size()]
+
+
+## The drawing for the bare place `cell`.
+func bare_picture(cell: Vector2i) -> Texture2D:
+	return bare_pictures[(cell.x + cell.y * 2) % bare_pictures.size()]

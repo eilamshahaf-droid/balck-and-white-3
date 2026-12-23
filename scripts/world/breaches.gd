@@ -5,7 +5,8 @@ extends Node
 ## holding on the building opens its own actions (FixerCards; data/fixer.tres): each costs
 ## paperwork, money and exposure, takes a while, and fills part of the bar. Quiet ones are
 ## small; loud ones are big and send an inspector to his door. Past a certain exposure he
-## starts nothing. A block whose buildings are coming over by themselves wants no Fixer.
+## starts nothing. The homes may pull at the same block meanwhile; when all of it has come
+## over he goes home.
 
 ## The Fixer started `action` at `building`.
 signal action_started(building: Node3D, action: FixerAction)
@@ -22,6 +23,7 @@ signal refused(building: Node3D, why: String)
 
 const E: EconomySettings = preload("res://data/economy.tres")
 const SIDEWALK_GAP := 1.5
+const NO_FIXER := "needs a Secret Office"
 
 ## A Fixer at a key building, or on his way to it.
 class Job:
@@ -45,6 +47,7 @@ var _timer := 0.0
 
 func _ready() -> void:
 	population.fixer_set_down.connect(_on_fixer_set_down)
+	districts.block_changed.connect(_on_block_changed)
 
 
 func _physics_process(delta: float) -> void:
@@ -140,10 +143,21 @@ func why_not(building: Node3D) -> String:
 	if districts.state_of(block) != Districts.State.CLOSED:
 		return "not a closed block"
 	if not districts.borders_open(block):
-		return "too far: win a block next to it first"
-	if districts.joined_in(block) > 0:
-		return settings.not_wanted
-	return "" if population.agent_count > 0 else "needs the Fixer: fit a Secret Office"
+		return "too far: win a block beside it first"
+	return "" if population.agent_count > 0 else NO_FIXER
+
+
+## The other office nearest to `building` he can be sent to and nobody is at, or null.
+func other_than(building: Node3D) -> Node3D:
+	var best: Node3D = null
+	var least := INF
+	for i in districts.keys:
+		var other := districts.buildings[i]
+		var far := other.global_position.distance_squared_to(building.global_position)
+		if other != building and far < least and not has_fixer(other) and why_not(other) == "":
+			least = far
+			best = other
+	return best
 
 
 ## Past the exposure where he starts nothing, the words for it; "" below it.
@@ -217,6 +231,13 @@ func caught(building: Node3D) -> void:
 		return
 	_bar[building] = maxf(bar_of(building) - settings.caught_loss, 0.0)
 	call_back(building)
+
+
+## The block was won: nothing left for him to do at its office.
+func _on_block_changed(block: int, _state: Districts.State) -> void:
+	var office := districts.buildings[districts.office_of(block)]
+	if has_fixer(office):
+		call_back(office)
 
 
 ## The hand set the Fixer down at `building`: he goes to work on it, or says why not.

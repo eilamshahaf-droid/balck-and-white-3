@@ -1,8 +1,12 @@
-[gd_resource type="Resource" script_class="DollhouseSettings" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="DollhouseSettings" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/rooms/dollhouse_settings.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/ui/pale-wood.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/ui/bare_1.svg" id="b1"]
+[ext_resource type="Texture2D" path="res://assets/ui/bare_2.svg" id="b2"]
+[ext_resource type="Texture2D" path="res://assets/ui/bare_3.svg" id="b3"]
 
 [resource]
 script = ExtResource("1")
 wood = ExtResource("2")
+bare_pictures = Array[Texture2D]([ExtResource("b1"), ExtResource("b2"), ExtResource("b3")])

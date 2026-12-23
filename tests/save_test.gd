@@ -76,8 +76,8 @@ func _play() -> void:
 	var pull: Pull = _main.get_node("Pull")
 	var hq := districts.headquarters
 	_give()
-	for id: StringName in [&"mail", &"small_apartment", &"small_apartment", &"small_apartment", &"office",
-			&"rep_center", &"secret"]:
+	for id: StringName in [&"secret", &"rep_center", &"mail", &"office", &"small_apartment", &"small_apartment",
+			&"small_apartment"]:
 		_check(rooms.place_anywhere(hq, rooms.settings.kind(id)), "%s is fitted" % id)
 	(_main.get_node("Decrees") as Decrees).issue(&"floors", districts.start_building())
 	await _frames(60 * 70)   # the homes fill, the courses end, a neighbour signs over

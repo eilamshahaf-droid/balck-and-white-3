@@ -34,7 +34,8 @@ signal circle_drawn(screen_pos: Vector2, screen_radius: float)
 signal gesture_unrecognised
 ## A right click without drawing anything.
 signal right_clicked
-## A double click on a building of yours (it opens its rooms; elsewhere the camera flies).
+## A double click on a building of yours, or a click on its sign (it opens its rooms;
+## elsewhere the camera flies).
 signal own_building_double_clicked(building: Node3D)
 const RAY_LENGTH := 3000.0
 const RIGID_GRAVITY := 9.8
@@ -50,6 +51,7 @@ const HISTORY_SIZE := 64
 enum Press { NONE, PENDING_GROUND, PENDING_OBJECT, DRAG_GROUND, HOLDING }
 
 @export var districts: Districts
+@export var inspectors: Inspectors
 
 @onready var rig: Node3D = get_node("../CameraRig")
 
@@ -62,6 +64,12 @@ var pointed_part: Node3D = null
 ## The hand carries a tool (a miracle): it can't pick anything up, and a short
 ## click uses the tool instead of tapping. Dragging still moves the city.
 var carrying_tool := false
+## Whose sign is at a place on the screen (Vector2 -> Node3D or null): grabbing the sign grabs
+## whoever is under it. Set by whoever draws the signs (WorldMarks).
+var handle_at := Callable()
+## Papers that stand for a building (Vector2 on the screen -> Node3D or null): a press on one
+## is a press on its building. Whoever draws them adds how to find them.
+var papers: Array[Callable] = []
 
 var _visual: Node3D
 var _shadow: MeshInstance3D
@@ -75,6 +83,7 @@ var _press_time := 0.0
 var _press_pos := Vector2.ZERO
 var _press_hit := {}
 var _press_target: Node3D = null
+var _press_paper: Node3D = null   # the building whose paper was pressed
 var _surface := Vector3.ZERO
 # Recent hand samples, oldest first, for throw velocity.
 var _history_time := PackedFloat64Array()
@@ -305,6 +314,9 @@ func _on_press(event: InputEventMouseButton) -> void:
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		return
 	var hit := _raycast_mouse()
+	var paper := paper_at(event.position)
+	if paper:
+		hit = {"collider": paper, "position": paper.global_position}
 	if event.double_click:
 		_press = Press.NONE
 		var building: Node3D = BuildingBox.building_of(hit.collider) if hit else null
@@ -316,8 +328,11 @@ func _on_press(event: InputEventMouseButton) -> void:
 	_press_time = _time()
 	_press_pos = event.position
 	_press_hit = hit
+	_press_paper = paper
 	# While the player has the game paused nothing can be lifted: the city stands still.
 	_press_target = null if carrying_tool or get_tree().paused else _pick_target(hit)
+	if _press_target == null and not get_tree().paused and not paper:
+		_press_target = near_inspector(S.near_miss_px)   # a near miss never drags the city
 	# Over empty sky the city can still be grabbed: the grip goes on the street plane.
 	_press = Press.PENDING_OBJECT if _press_target else Press.PENDING_GROUND
 
@@ -330,6 +345,11 @@ func _on_release() -> void:
 			if _time() - _press_time <= S.tap_max_time and not _press_hit.is_empty():
 				if carrying_tool:
 					tool_clicked.emit(_press_hit)
+				elif is_instance_valid(_press_paper):
+					if districts.owns(_press_paper):
+						own_building_double_clicked.emit(_press_paper)
+					else:
+						rig.fly_to(_press_paper.global_position, false)
 				else:
 					_knock(_press_hit.position, Sfx.surface_of(_press_hit.collider))
 		Press.DRAG_GROUND:
@@ -538,12 +558,17 @@ func wind_strength(p: Vector3) -> float:
 ## What the hand is reaching for. One rule for everything grabbable, with no
 ## per-object code: the whole drawn hand is the grab area, and each object
 ## counts by its real size on screen, so a big tree is as easy to catch as it
-## looks and a far-away person still gets a fair margin.
+## looks and a far-away person still gets a fair margin. An inspector goes before whatever
+## else is there, and his sign is a handle.
 func _pick_target(hit: Dictionary) -> Node3D:
-	if hit and _is_grabbable(hit.collider):
-		return hit.collider
 	var camera := get_viewport().get_camera_3d()
 	var mouse := get_viewport().get_mouse_position()
+	var signed: Node3D = handle_at.call(mouse) if handle_at.is_valid() else null
+	if signed:
+		return signed
+	var under: Node3D = hit.collider if hit and _is_grabbable(hit.collider) else null
+	if under and (under is Inspector or inspectors.out.is_empty()):
+		return under
 	var reach := maxf(S.pick_assist_px, _screen_radius(camera, global_position, S.hand_scale)) * S.grab_reach
 	var px_per_m := _screen_radius(camera, global_position, 1.0)
 	var best: Node3D = null
@@ -554,7 +579,7 @@ func _pick_target(hit: Dictionary) -> Node3D:
 	var seen := {}
 	for near in get_world_3d().direct_space_state.intersect_shape(_pick_query, 64):
 		var obj: Node3D = near.collider
-		if seen.has(obj) or not _is_grabbable(obj):
+		if seen.has(obj) or not _is_grabbable(obj) or under and not obj is Inspector:
 			continue
 		seen[obj] = true
 		var bounds := _pick_bounds(obj)
@@ -565,6 +590,8 @@ func _pick_target(hit: Dictionary) -> Node3D:
 		# Size helps only up to the hand's own reach, so a big tree crown can't
 		# swallow the people standing under it.
 		var score := camera.unproject_position(center).distance_to(mouse) - minf(_screen_radius(camera, center, radius), reach)
+		if score < reach and obj is Inspector:
+			score -= reach * 4.0   # before taxis and passers-by
 		if score < best_score:
 			best = obj
 			best_score = score
@@ -572,7 +599,32 @@ func _pick_target(hit: Dictionary) -> Node3D:
 		var query := PhysicsRayQueryParameters3D.create(camera.global_position, _aim_point(best), LAYER_WORLD)
 		query.exclude = rig.faded_rids()
 		if get_world_3d().direct_space_state.intersect_ray(query):
-			return null  # hidden behind a building
+			return under  # hidden behind a building
+	return best if best else under
+
+
+## The building whose paper lies at `at` on the screen, or null.
+func paper_at(at: Vector2) -> Node3D:
+	for find in papers:
+		var building: Node3D = find.call(at)
+		if building:
+			return building
+	return null
+
+
+## The inspector the hand is within `reach` pixels of, or null. The camera makes what hides
+## him glass.
+func near_inspector(reach: float = S.glass_reach_px) -> Node3D:
+	var camera := get_viewport().get_camera_3d()
+	var mouse := get_viewport().get_mouse_position()
+	var best: Node3D = null
+	var best_d := reach
+	for inspector in inspectors.out:
+		var at := inspector.global_position + Vector3.UP
+		var d := camera.unproject_position(at).distance_to(mouse)
+		if inspector != held and not camera.is_position_behind(at) and d < best_d:
+			best = inspector
+			best_d = d
 	return best
 
 

@@ -6,14 +6,21 @@ extends Control
 ## where +Floors is; the column goes to the side with open screen and stays on screen.
 ## The hand points at a tag, which grows; the tag it points at when the button comes up
 ## is the choice. Pointing back at the fingertip chooses nothing. A tag that can't be
-## had is dimmed and says why in red.
+## had is a paler card and says what it needs. Until a tag has been chosen once, a glove
+## slides from the fingertip to the first one, to show what to do with the button held.
 ##
-## Items: {"id": StringName, "label": String, "color": Color, optional "note": String,
-## optional "effect": String (a third line), optional "enabled": bool}.
+## Items: {"id": StringName, "label": String (two lines at most), "color": Color, optional
+## "note": String (IconText), "effect": String (a line more), "enabled": bool, "pale": bool
+## (it can be had, but isn't the one to pick), "shape": RoomKind (drawn before the note),
+## "or_next": bool (this and the next are two ways to one thing)}.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const H: HandSettings = preload("res://data/hand_settings.tres")
 const THEME: Theme = preload("res://data/ui_theme.tres")
+const LABEL_SIZE := 20
+const NOTE_SIZE := 16
+const LEADING := 1.12   # a line's height for its letters'
+const SHAPE_CHIP := 8.0
 
 var items: Array[Dictionary] = []
 var center := Vector2.ZERO
@@ -21,6 +28,8 @@ var highlighted := -1
 
 var _spots: Array[Vector2] = []   # per item, its tag's middle on screen
 var _left := false
+var _learnt := false   # a tag was chosen once
+var _slide := 0.0      # seconds the button has been held with the glove showing how
 
 
 func _ready() -> void:
@@ -39,6 +48,7 @@ func open(at: Vector2, p_items: Array[Dictionary]) -> void:
 	size = get_viewport().get_visible_rect().size
 	_lay_out()
 	highlighted = -1
+	_slide = 0.0
 	visible = true
 	set_process(true)
 	queue_redraw()
@@ -57,10 +67,14 @@ func close() -> StringName:
 	set_process(false)
 	if highlighted < 0 or not items[highlighted].get("enabled", true):
 		return &""
+	_learnt = true
 	return items[highlighted].id
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not _learnt:
+		_slide += delta
+		queue_redraw()
 	point_at(get_viewport().get_mouse_position())
 
 
@@ -128,27 +142,60 @@ func _draw() -> void:
 		var tilt := deg_to_rad(S.tag_tilt_degrees) * clampf((mid.y - center.y) / S.tag_arc_radius,
 				-1.0, 1.0) * side
 		draw_set_transform(mid, tilt, Vector2(side * grow, grow))
-		var shade := Color.WHITE if enabled else Color(0.75, 0.72, 0.68, 0.7)
-		draw_texture_rect(paper, Rect2(-tag_size / 2.0, tag_size), false, shade)
+		var pale: bool = not enabled or item.get("pale", false)
+		draw_texture_rect(paper, Rect2(-tag_size / 2.0, tag_size), false, S.tag_pale if pale else Color.WHITE)
 		draw_set_transform(mid, tilt, Vector2.ONE * grow)
-		var text_x := -tag_size.x * 0.27 if not _left else -tag_size.x * 0.46
-		var width := tag_size.x * 0.72
-		_text(Vector2(text_x, -8.0), width, item.label, &"Heading", 20,
-				S.ink if enabled else S.muted)
-		if item.has("note"):
-			_text(Vector2(text_x, 11.0), width, item.note, &"Label", 16,
-					S.ink if enabled else S.red)
-		if item.has("effect"):
-			_text(Vector2(text_x, 28.0), width, item.effect, &"Label", 16, S.muted.darkened(0.3))
-	draw_set_transform(Vector2.ZERO)
+		_write(item, -tag_size.x * (0.46 if _left else 0.29), tag_size.x * 0.73, S.tag_pale_ink if pale else S.ink)
+		draw_set_transform(Vector2.ZERO)
+		if item.get("or_next", false) and i + 1 < items.size():
+			var font := get_theme_font(&"font", &"Heading")
+			var at := (mid + _spots[i + 1]) / 2.0 + Vector2(-10.0, 8.0)
+			draw_string_outline(font, at, S.tag_or, HORIZONTAL_ALIGNMENT_LEFT, -1.0, LABEL_SIZE + 2, 8, S.ink)
+			draw_string(font, at, S.tag_or, HORIZONTAL_ALIGNMENT_LEFT, -1.0, LABEL_SIZE + 2, Color.WHITE)
+	if not _learnt and highlighted < 0 and not _spots.is_empty():
+		var far := smoothstep(0.0, 0.8, fmod(_slide / S.teach_seconds, 1.0))
+		var tip := center.lerp(_spots[0], far)
+		draw_texture_rect(S.glove_texture, Rect2(tip - Vector2(S.teach_size.x * 0.45, 0.0), S.teach_size), false,
+				Color(1.0, 1.0, 1.0, 1.0 - smoothstep(0.85, 1.0, fmod(_slide / S.teach_seconds, 1.0))))
 
 
-## `text` at `at`, in the theme's `face` font, as big as `font_size` but small enough to
-## fit `width`.
-func _text(at: Vector2, width: float, text: String, face: StringName, font_size: int,
-		color: Color) -> void:
-	var font := get_theme_font(&"font", face)
-	var px := font_size
-	while px > S.tag_min_font and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+## The words of `item` from `x` on, `wide` across at most, their middle in the tag's.
+func _write(item: Dictionary, x: float, wide: float, ink: Color) -> void:
+	var head := get_theme_font(&"font", &"Heading")
+	var body := get_theme_font(&"font", &"Label")
+	var labels: PackedStringArray = (item.label as String).split("\n")
+	var notes := PackedStringArray()
+	for key: String in ["note", "effect"]:
+		if item.get(key, "") != "":
+			notes.append_array((item[key] as String).split("\n"))
+	var tall := (labels.size() * LABEL_SIZE + notes.size() * NOTE_SIZE) * LEADING
+	var y := -tall / 2.0
+	for line in labels:
+		y += LABEL_SIZE * LEADING
+		draw_string(head, Vector2(x, y - 4.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+				_fitting(head, line, LABEL_SIZE, wide), ink)
+	for k in notes.size():
+		y += NOTE_SIZE * LEADING
+		var from := x
+		if k == 0 and item.has("shape"):
+			from += _draw_shape(item.shape, Vector2(x, y - 1.0)) + 6.0
+		IconText.draw(self, Vector2(from, y - 2.0), notes[k], body,
+				_fitting(body, notes[k], NOTE_SIZE, wide - from + x), ink)
+
+
+## The size `line` is written in: `px`, or what fits `wide`.
+func _fitting(font: Font, line: String, px: int, wide: float) -> int:
+	while px > S.tag_min_font and IconText.width(line, font, px) > wide:
 		px -= 1
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+	return px
+
+
+## The shape of `kind`, small, standing on `at`; returns how wide it is.
+func _draw_shape(kind: RoomKind, at: Vector2) -> float:
+	var wide := 0.0
+	for c in kind.cells:
+		var cell := Rect2(at + Vector2(c.x, -c.y - 1) * SHAPE_CHIP, Vector2.ONE * SHAPE_CHIP)
+		draw_rect(cell, kind.color)
+		draw_rect(cell, S.ink, false, 1.2)
+		wide = maxf(wide, cell.end.x - at.x)
+	return wide

@@ -14,6 +14,14 @@ var tall := 13.0:
 		tall = v
 		update_minimum_size()
 
+## The slot of the block won last falls in: 0 it is still large over its place, 1 it lies there.
+var arrival := 1.0:
+	set(v):
+		arrival = v
+		queue_redraw()
+## That block came over by itself; else it was taken.
+var newest_free := true
+
 var _free := 0
 var _taken := 0
 var _tied_free := 0
@@ -58,6 +66,10 @@ func _draw() -> void:
 	var top := (size.y - box.y) / 2.0
 	for k in slots:
 		var r := Rect2(Vector2(k * step, top), box)
+		if arrival < 1.0 and k == (_free - 1 if newest_free else slots - _taken):
+			_dash(r)
+			var large := box * lerpf(S.row_falls_from, 1.0, arrival)
+			r = Rect2(r.get_center() - large / 2.0, large)
 		var tied := false
 		if k < _free:
 			_draw_free(r, k)

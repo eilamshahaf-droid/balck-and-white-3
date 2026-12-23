@@ -2,8 +2,9 @@ class_name DollhouseView
 extends Control
 ## The house in the room editor: one building of yours with its front off, a room in
 ## every opening (RoomPictures), the staircase climbing through it and its people as
-## clothes pegs. A place with no room of its own is a plain flat, never a hole. A picked room
-## hangs over it as tracing paper. Draws and says what is where; RoomEditor does the rest.
+## clothes pegs. A place with no room of its own is bare walls and a floor, never a hole. A
+## picked room hangs over it as tracing paper, at the nearest place it fits; one just placed
+## has a tick, and the next waits until the hand has left it. Draws and says what is where; RoomEditor does the rest.
 
 const U: UiSettings = preload("res://data/ui.tres")
 const TEXT := 16
@@ -22,8 +23,12 @@ var ghost: RoomKind
 ## The hand is taking rooms out.
 var taking_out := false
 
+var _origins: Array[Vector2i] = []   # where the corner of the room in the hand could go
+var _fresh: BuildingLayout.Piece   # the room just placed, while the hand is still on it
+var _tick_left := 0.0
 var _open := {}   # places the room in the hand could cover (used as a set)
 var _note_box := StyleBoxFlat.new()
+var _shaking := 0.0   # 1 when a click was refused, back to 0: the reason shakes
 
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
 @onready var _body: Font = get_theme_font(&"font", &"Label")
@@ -37,11 +42,51 @@ func _ready() -> void:
 	_note_box.shadow_offset = Vector2(2, 3)
 	pictures.taken.connect(func(_id: StringName) -> void: queue_redraw())
 	resized.connect(queue_redraw)
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	_tick_left -= delta
+	if _tick_left <= 0.0:
+		set_process(false)
+		queue_redraw()
+
+
+## `piece` was fitted in under the hand: tick it.
+func tick(piece: BuildingLayout.Piece) -> void:
+	_fresh = piece
+	_tick_left = settings.placed_seconds
+	set_process(true)
+	queue_redraw()
+
+
+## A click was refused: shake the note that says why.
+func shake() -> void:
+	create_tween().tween_method(func(left: float) -> void:
+		_shaking = left
+		queue_redraw(), 1.0, 0.0, settings.shake_seconds)
+
+
+## The hand is on `cell` now; true when that changes what is shown.
+func point_at(cell: Vector2i) -> bool:
+	if cell == hover:
+		return false
+	hover = cell
+	if _fresh and not _fresh.cells().has(cell):
+		_fresh = null
+	queue_redraw()
+	return true
+
+
+## The hand has not left the room it has just placed: another click there does nothing.
+func is_resting() -> bool:
+	return _fresh != null
 
 
 ## Look again for the places the room in the hand could go.
 func find_open() -> void:
 	_open.clear()
+	_origins.clear()
 	queue_redraw()
 	if ghost == null:
 		return
@@ -49,6 +94,7 @@ func find_open() -> void:
 	for y in layout.rows:
 		for x in layout.columns:
 			if layout.fits(ghost, Vector2i(x, y)):
+				_origins.append(Vector2i(x, y))
 				for c in ghost.cells:
 					_open[Vector2i(x, y) + c] = true
 
@@ -66,10 +112,23 @@ func cell_at(at: Vector2) -> Vector2i:
 			layout.rows - 1 - mini(int(local.y), layout.rows - 1))
 
 
-## Where the corner of the room in the hand is with the hand at `cell`: it is held by its
-## lowest place, which may not be in its corner.
+## Where the corner of the room in the hand is with the hand at `cell`. It is held by its
+## lowest place, which may not be in its corner; where it doesn't fit like that it goes to
+## the nearest place it does fit that covers `cell`, or else one place beside it.
 func origin_at(cell: Vector2i) -> Vector2i:
-	return cell - ghost.cells[0]
+	var held := cell - ghost.cells[0]
+	var best := held
+	var least := INF
+	for origin in _origins:
+		var aside := INF
+		for c in ghost.cells:
+			var off := (origin + c - cell).abs()
+			aside = minf(aside, off.x + off.y)
+		var far := aside * 100.0 + (origin - held).length()
+		if aside <= 1.0 and far < least:
+			least = far
+			best = origin
+	return held if _origins.has(held) else best
 
 
 ## One place on the screen, in the shape the rooms are furnished in.
@@ -106,7 +165,7 @@ func _draw() -> void:
 			if layout.is_stairs(cell):
 				_draw_stairs(_rect(cell), y)
 			elif layout.piece_at(cell) == null:
-				_draw_plain(cell)
+				_draw_bare(cell)
 			_outline(cell, [cell])
 	for piece in layout.pieces:
 		_draw_room(piece)
@@ -116,10 +175,13 @@ func _draw() -> void:
 	for piece in layout.pieces:
 		_draw_label(piece)
 		_draw_missing(piece, layout)
-	if ghost:
+	if _fresh == null and ghost:
 		_draw_ghost(layout)
-	elif hover.x >= 0:
+	elif _fresh == null and hover.x >= 0:
 		_draw_hover(layout)
+	if _fresh and _tick_left > 0.0:
+		draw_texture_rect(U.placed_texture, Rect2(_box(_fresh.cells()).get_center()
+				- Vector2.ONE * settings.placed_size / 2.0, Vector2.ONE * settings.placed_size), false)
 
 
 # --- The house ---
@@ -145,21 +207,13 @@ func _draw_shell(layout: BuildingLayout) -> void:
 		_text_centred(_head, at, str(y + 1), U.ink)
 
 
-func _draw_plain(cell: Vector2i) -> void:
+## A free place: a wall, its skirting and the floor.
+func _draw_bare(cell: Vector2i) -> void:
 	var r := _rect(cell)
-	var picture := pictures.plain()
-	draw_rect(r, settings.slab)
-	var faint := Color(1.0, 1.0, 1.0, settings.plain_alpha)
-	if picture == null:
-		draw_rect(r, settings.plain_wall * faint)
-		return
-	# Every other one the other way round, so a row of them isn't a stamp.
-	if (cell.x + cell.y) % 2 == 0:
-		draw_texture_rect(picture, r, false, faint)
-	else:
-		draw_set_transform(Vector2(r.end.x, r.position.y), 0.0, Vector2(-1.0, 1.0))
-		draw_texture_rect(picture, Rect2(Vector2.ZERO, r.size), false, faint)
-		draw_set_transform(Vector2.ZERO)
+	# Every second one from the other side, so they don't look like a pattern.
+	if (cell.x + cell.y) % 2 == 1:
+		r = Rect2(r.position, Vector2(-r.size.x, r.size.y))
+	draw_texture_rect(settings.bare_picture(cell), r, false)
 
 
 ## One flight of the staircase, seen from the side: thin steps up to the next floor, the
@@ -245,6 +299,30 @@ func _draw_people(layout: BuildingLayout) -> void:
 			var count := floori(float(seats.size()) / cells.size()) + int(k < seats.size() % cells.size())
 			_draw_pegs(cells[k], seats.slice(first, first + count))
 			first += count
+	_draw_first_people(layout)
+
+
+## Who lives in the places with no room, but for those at work: on a crate, two in each.
+func _draw_first_people(layout: BuildingLayout) -> void:
+	var sum := economy.sum_of(index)
+	var idle := maxi(sum.plain - sum.working, 0)
+	for y in layout.rows:
+		for x in layout.columns:
+			var cell := Vector2i(x, y)
+			if idle <= 0 or not layout.is_free(cell):
+				continue
+			var here := mini(idle, Economy.S.plain_per_place)
+			idle -= here
+			var seats: Array[Vector2i] = []
+			for k in here:
+				seats.append(Vector2i(1, 1))
+			_draw_pegs(cell, seats)
+			var r := _rect(cell)
+			var crate := r.size * settings.crate
+			var box := Rect2(Vector2(r.get_center().x - crate.x / 2.0, r.end.y - settings.slab_width - crate.y), crate)
+			draw_rect(box, settings.crate_wood)
+			draw_line(box.position + Vector2(0.0, crate.y / 2.0), Vector2(box.end.x, box.get_center().y), settings.crate_edge, 1.5)
+			draw_rect(box, settings.crate_edge, false, 1.5)
 
 
 ## The people `piece` has room for: x is 1 when somebody is there, y is their level.
@@ -379,7 +457,9 @@ func _helps(piece: BuildingLayout.Piece) -> bool:
 ## What `piece` does now.
 func _work_of(piece: BuildingLayout.Piece) -> String:
 	if piece.kind.residents > 0 and not piece.is_full():
-		return "Moving in: %d of %d" % [piece.living, piece.kind.residents]
+		var whole := economy.points_of(piece)
+		return "{pull}+%d of %d" % [roundi(whole * piece.living / economy.housed_by(piece.kind, piece.lacking)),
+				roundi(whole)]
 	if piece.course_left > 0.0:
 		return "Training: %d s" % ceili(piece.course_left)
 	if piece.kind.seats() > 0:
@@ -417,7 +497,9 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		draw_rect(_rect(cell), settings.tracing)
 	_trace(cells, U.good if why == "" else U.red)
 	if why != "":
-		_draw_note(_box(cells), ["%s: %s" % [ghost.title, why]])
+		var about := _box(cells)
+		about.position.x += sin(_shaking * TAU * 3.0) * _shaking * settings.shake_px
+		_draw_note(about, ["%s: %s" % [ghost.title, why]])
 	elif economy.warning_for(index, ghost) != "":
 		_draw_note(_box(cells), [economy.warning_for(index, ghost)])
 
@@ -427,7 +509,7 @@ func _draw_hover(layout: BuildingLayout) -> void:
 	var piece := layout.piece_at(hover)
 	if piece == null:
 		if layout.is_free(hover) and not taking_out:
-			_draw_note(_rect(hover), ["Empty: %d people live here for now" % Economy.S.plain_per_place])
+			_draw_note(_rect(hover), ["%d people live here" % Economy.S.plain_per_place])
 		return
 	if taking_out:
 		_draw_leaving(piece)

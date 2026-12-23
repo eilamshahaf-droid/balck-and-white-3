@@ -1,8 +1,10 @@
 class_name WorldMarks
 extends Control
-## What a message on the desk points at in the city (the UI brief): the refused building
-## in a red dashed outline, and for every inspector out a red tag over his head and a named brass tack on the roof
-## he is after (red push pins are Reps only; his way there is InspectorTrails).
+## What a message on the desk points at in the city (the UI brief): the house of yours under
+## the hand in a yellow line, the refused building
+## in a red dashed outline, and for every inspector out a sign over his head, a white ring on
+## the ground round him and a named brass tack on the roof he is after (red push pins are Reps
+## only; his way there is InspectorTrails). The sign is a handle: the hand on it lifts him.
 ## One Control draws them all over the city and under the paper, and draws again only
 ## while something moves.
 
@@ -12,8 +14,10 @@ const HEAD := Vector3(0.0, 2.2, 0.0)
 @export var inspectors: Inspectors
 @export var districts: Districts
 @export var camera: Camera3D
+@export var hand: GodHand
 
 var _refused: Node3D
+var _under: Node3D           # the house of yours under the hand
 var _seen := Transform3D()   # the camera when this was last drawn
 var _blank := true
 
@@ -21,6 +25,7 @@ var _blank := true
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hand.handle_at = _inspector_at
 
 
 ## Outline `building` as refused.
@@ -35,15 +40,24 @@ func clear_refused() -> void:
 
 
 func _process(_delta: float) -> void:
+	var under := hand.pointed_part if hand.pointed_part and districts.owns(hand.pointed_part) else null
+	if under != _under:
+		_under = under
+		queue_redraw()
 	var busy := not inspectors.out.is_empty()
 	if busy or not _blank and camera.global_transform != _seen or not busy and _refused == null \
-			and not _blank:
+			and _under == null and not _blank:
 		queue_redraw()
 
 
 func _draw() -> void:
 	_seen = camera.global_transform
-	_blank = inspectors.out.is_empty() and _refused == null
+	_blank = inspectors.out.is_empty() and _refused == null and _under == null
+	if is_instance_valid(_under) and _under != _refused:
+		var hull := _silhouette(_under)
+		if not hull.is_empty():
+			draw_polyline(hull, S.ink, S.mark_width + 4.0, true)
+			draw_polyline(hull, S.yellow, S.mark_width, true)
 	for inspector in inspectors.out:
 		if is_instance_valid(inspector.building):
 			_draw_tack(inspector.building)
@@ -116,29 +130,44 @@ func _draw_tack(building: Node3D) -> void:
 	draw_string(body, scrap.position + Vector2(8.0, 17.0), S.target_note, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 
 
-## The red tag on a string over the inspector; at the screen's edge when he is off it.
-func _draw_alert(inspector: Inspector) -> void:
+## The inspector whose sign is at `at` on screen, or null.
+func _inspector_at(at: Vector2) -> Node3D:
+	for inspector in inspectors.out:
+		var r := _sign_of(inspector)
+		if r.has_area() and Rect2(r.position, S.alert_grab).has_point(at):
+			return inspector
+	return null
+
+
+## Where the sign over `inspector` stands on screen; empty when he is off it.
+func _sign_of(inspector: Inspector) -> Rect2:
 	var head := inspector.global_position + HEAD
-	var at := camera.unproject_position(head)
 	if camera.is_position_behind(head):
-		at = Vector2(size.x - at.x, size.y)
-	var mid := at - Vector2(0.0, S.alert_above + S.alert_size.y / 2.0)
-	var edge := Vector2.ONE * S.alert_edge
-	var kept := mid.clamp(edge, size - edge)
-	if kept == mid:
-		draw_line(at, mid, S.red, 2.0, true)
-	var half := S.alert_size / 2.0
-	# A luggage tag: a rectangle with its top corners cut.
-	var cut := half.x * 0.55
-	var shape := PackedVector2Array([Vector2(-half.x, half.y), Vector2(-half.x, -half.y + cut),
-			Vector2(-half.x + cut, -half.y), Vector2(half.x - cut, -half.y),
-			Vector2(half.x, -half.y + cut), half])
-	draw_set_transform(kept)
-	draw_colored_polygon(shape, S.red)
-	shape.append(shape[0])
-	draw_polyline(shape, S.note_paper, 2.0, true)
-	draw_set_transform(Vector2.ZERO)
-	var font := get_theme_font(&"font", &"Number")
-	var width := font.get_string_size("!", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-	draw_string(font, kept + Vector2(-width / 2.0, 12.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 30,
-			S.note_paper)
+		return Rect2()
+	var foot := camera.unproject_position(head) - Vector2(0.0, S.alert_above)
+	return Rect2(foot - Vector2(S.alert_size.x / 2.0, S.alert_size.y), S.alert_size) \
+			if get_rect().has_point(foot) else Rect2()
+
+
+## The sign over the inspector and the ring round him; when he is off the screen only the
+## sign, at its edge. In the hand he needs none.
+func _draw_alert(inspector: Inspector) -> void:
+	if hand.held == inspector:
+		return
+	var r := _sign_of(inspector)
+	if r.has_area():
+		var feet := camera.unproject_position(inspector.global_position)
+		draw_set_transform(feet, 0.0, Vector2(1.0, maxf(absf(camera.global_basis.z.y), 0.2)))
+		draw_arc(Vector2.ZERO, S.alert_ring, 0.0, TAU, 40, Color(S.ink, 0.45), S.alert_ring_width + 2.0, true)
+		draw_arc(Vector2.ZERO, S.alert_ring, 0.0, TAU, 40, Color.WHITE, S.alert_ring_width, true)
+		draw_set_transform(Vector2.ZERO)
+	else:
+		var head := inspector.global_position + HEAD
+		var at := camera.unproject_position(head)
+		if camera.is_position_behind(head):
+			at = Vector2(size.x - at.x, size.y)
+		var edge := S.alert_size / 2.0 + Vector2.ONE * S.alert_edge
+		r = Rect2(at.clamp(edge, size - edge) - S.alert_size / 2.0, S.alert_size)
+	if hand.hovered == inspector:
+		draw_rect(Rect2(r.position, S.alert_grab).grow(4.0), S.yellow)
+	draw_texture_rect(S.alert_texture, r, false)

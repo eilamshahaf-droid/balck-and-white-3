@@ -16,3 +16,5 @@ extends Resource
 ## (or less), falling evenly to fastest_seconds at twice that.
 @export var seconds := 50.0
 @export var fastest_seconds := 25.0
+## The god's hand over the building makes it this many times as fast, but never faster.
+@export var hand_join := 1.5

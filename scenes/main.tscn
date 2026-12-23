@@ -1,5 +1,6 @@
-[gd_scene load_steps=55 format=3]
+[gd_scene load_steps=56 format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/block_party.gd" id="98_party"]
 [ext_resource type="Script" path="res://scripts/saving.gd" id="95_saving"]
 [ext_resource type="Script" path="res://scripts/world/block_marks.gd" id="98_block_marks"]
 [ext_resource type="Script" path="res://scripts/world/economy.gd" id="97_economy"]
@@ -100,8 +101,9 @@ districts = NodePath("../Districts")
 [node name="Faith" type="Node" parent="."]
 script = ExtResource("4_faith")
 
-[node name="GodHand" type="Node3D" parent="." node_paths=PackedStringArray("districts")]
+[node name="GodHand" type="Node3D" parent="." node_paths=PackedStringArray("districts", "inspectors")]
 script = ExtResource("3_hand")
+inspectors = NodePath("../Inspectors")
 districts = NodePath("../Districts")
 
 [node name="InspectorTrails" type="Node3D" parent="." node_paths=PackedStringArray("inspectors")]
@@ -193,12 +195,12 @@ districts = NodePath("../Districts")
 population = NodePath("../Population")
 hand = NodePath("../GodHand")
 
-[node name="Pull" type="Node" parent="." node_paths=PackedStringArray("districts", "economy", "inspectors", "breaches")]
+[node name="Pull" type="Node" parent="." node_paths=PackedStringArray("districts", "economy", "inspectors", "hand")]
 script = ExtResource("97_pull")
+hand = NodePath("../GodHand")
 districts = NodePath("../Districts")
 economy = NodePath("../Economy")
 inspectors = NodePath("../Inspectors")
-breaches = NodePath("../Breaches")
 
 [node name="EventLog" type="Node" parent="." node_paths=PackedStringArray("districts", "rooms", "campaigns", "inspectors")]
 script = ExtResource("97_events")
@@ -233,8 +235,10 @@ mouse_filter = 2
 theme = ExtResource("90_ui_theme")
 script = ExtResource("90_desk")
 
-[node name="Flags" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "economy", "camera")]
+[node name="Flags" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "economy", "camera", "hand", "rooms")]
 script = ExtResource("97_flags")
+rooms = NodePath("../../../Rooms")
+hand = NodePath("../../../GodHand")
 districts = NodePath("../../../Districts")
 economy = NodePath("../../../Economy")
 camera = NodePath("../../../CameraRig/Camera3D")
@@ -245,8 +249,10 @@ breaches = NodePath("../../../Breaches")
 population = NodePath("../../../Population")
 camera = NodePath("../../../CameraRig/Camera3D")
 
-[node name="Bars" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "campaigns", "pull", "economy", "inspectors", "camera", "petition")]
+[node name="Bars" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "campaigns", "pull", "economy", "inspectors", "breaches", "hand", "camera", "petition")]
 script = ExtResource("92_bars")
+breaches = NodePath("../../../Breaches")
+hand = NodePath("../../../GodHand")
 petition = NodePath("../Petition")
 districts = NodePath("../../../Districts")
 campaigns = NodePath("../../../Campaigns")
@@ -269,14 +275,16 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Marks" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("inspectors", "districts", "camera")]
+[node name="Marks" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("inspectors", "districts", "camera", "hand")]
 script = ExtResource("91_marks")
+hand = NodePath("../../../GodHand")
 inspectors = NodePath("../../../Inspectors")
 districts = NodePath("../../../Districts")
 camera = NodePath("../../../CameraRig/Camera3D")
 
-[node name="Cases" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("breaches", "districts", "hand", "camera", "marks", "hud")]
+[node name="Cases" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("breaches", "districts", "hand", "camera", "marks", "hud", "forms")]
 script = ExtResource("94_cases")
+forms = NodePath("../AuditForms")
 hud = NodePath("../Stats")
 breaches = NodePath("../../../Breaches")
 districts = NodePath("../../../Districts")
@@ -337,13 +345,14 @@ hand = NodePath("../../../GodHand")
 text = "Left-drag the ground: move the city    Left-drag a person or taxi: pick up, flick to throw
 Click: tap / knock on a wall    Double-click: fly there, or plan the rooms of a building of yours    Middle-drag: orbit    Wheel: zoom    Keys: WASD, Q/E, R/F
 Hold LEFT still on a building: what can be done there. On yours: rooms, a floor more; on a closed block: win it over, or send the Fixer to its office
-Keep the hand over a building that signs over, an office being taken or a training room: twice as fast
-Inspectors (red !) walk from closed blocks to your buildings and want paperwork: lift one and throw him far away to buy time
+Keep the hand over a building that joins you, an office being taken or a training room: twice as fast
+Inspectors walk from closed blocks to your buildings and want paperwork: lift one, by the sign over him too, and throw him far away
 A paper flag on a roof: something is missing there; the tag under the hand says what
-Space: pause (the hand, the tags and the room editor still work) · Esc: menu · F1: what happened when"
+Space: pause (the tags and the room editor still work, but the hand lifts nobody) · Esc: menu · F1: what happened when"
 
-[node name="Tooltip" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "economy", "pull", "camera", "hand", "note", "forms", "city", "campaigns", "office_cards", "breaches")]
+[node name="Tooltip" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "economy", "pull", "camera", "hand", "note", "forms", "city", "campaigns", "office_cards", "breaches", "rooms")]
 script = ExtResource("22_tooltip")
+rooms = NodePath("../../../Rooms")
 districts = NodePath("../../../Districts")
 economy = NodePath("../../../Economy")
 pull = NodePath("../../../Pull")
@@ -356,8 +365,10 @@ campaigns = NodePath("../../../Campaigns")
 office_cards = NodePath("../OfficeCards")
 breaches = NodePath("../../../Breaches")
 
-[node name="Petition" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("tooltip", "districts", "pull", "economy", "inspectors", "population", "rooms", "forms", "marks", "mission")]
+[node name="Petition" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("tooltip", "districts", "pull", "economy", "inspectors", "population", "rooms", "forms", "marks", "mission", "cases", "breaches")]
 script = ExtResource("95_petition")
+cases = NodePath("../Cases")
+breaches = NodePath("../../../Breaches")
 mission = NodePath("../Mission")
 tooltip = NodePath("../Tooltip")
 districts = NodePath("../../../Districts")
@@ -412,6 +423,13 @@ economy = NodePath("../Economy")
 treasury = NodePath("../Treasury")
 faith = NodePath("../Faith")
 city = NodePath("..")
+
+[node name="BlockParty" type="CanvasLayer" parent="." node_paths=PackedStringArray("districts", "economy", "camera")]
+layer = 5
+script = ExtResource("98_party")
+districts = NodePath("../Districts")
+economy = NodePath("../Economy")
+camera = NodePath("../CameraRig/Camera3D")
 
 [node name="Pause" type="CanvasLayer" parent="." node_paths=PackedStringArray("keep_awake", "screens")]
 layer = 7

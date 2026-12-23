@@ -1,41 +1,160 @@
-[gd_resource type="Resource" script_class="RoomFinishes" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="RoomFinishes" load_steps=47 format=3]
 
 [ext_resource type="Script" path="res://scripts/roomdesign/room_finishes.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/roomdesign/room_finish.gd" id="2"]
-[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_as_it_was.png" id="3"]
-[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_plain.png" id="4"]
-[ext_resource type="Texture2D" path="res://assets/ui/pale-wood.jpg" id="5"]
-[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/floor_lino.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_plain.webp" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_plain_normal.webp" id="4"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_stripe_wide.webp" id="5"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_stripe_wide_normal.webp" id="6"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_stripe_thin.webp" id="7"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_stripe_thin_normal.webp" id="8"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_flowers_small.webp" id="9"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_flowers_small_normal.webp" id="10"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_flowers_big.webp" id="11"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_flowers_big_normal.webp" id="12"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_checks.webp" id="13"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_checks_normal.webp" id="14"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_panel.webp" id="15"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_panel_normal.webp" id="16"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_tiles.webp" id="17"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_tiles_normal.webp" id="18"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/floor_boards.webp" id="19"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/floor_boards_normal.webp" id="20"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/floor_herringbone.webp" id="21"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/floor_herringbone_normal.webp" id="22"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/floor_checker.webp" id="23"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/floor_checker_normal.webp" id="24"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/floor_tiles.webp" id="25"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/floor_tiles_normal.webp" id="26"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/floor_carpet.webp" id="27"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/floor_carpet_normal.webp" id="28"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/floor_lino.webp" id="29"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/floor_lino_normal.webp" id="30"]
 
 [sub_resource type="Resource" id="paper_as_it_was"]
 script = ExtResource("2")
 id = &"as_it_was"
 title = "As it was"
 texture = ExtResource("3")
+normal = ExtResource("4")
 in_kind_color = true
 
 [sub_resource type="Resource" id="paper_plain"]
 script = ExtResource("2")
 id = &"paper_plain"
 title = "Plain paint"
-texture = ExtResource("4")
+texture = ExtResource("3")
+normal = ExtResource("4")
+tint = Color(0.93, 0.87, 0.76, 1)
+
+[sub_resource type="Resource" id="paper_stripe_wide"]
+script = ExtResource("2")
+id = &"paper_stripe_wide"
+title = "Wide stripe"
+texture = ExtResource("5")
+normal = ExtResource("6")
+
+[sub_resource type="Resource" id="paper_stripe_thin"]
+script = ExtResource("2")
+id = &"paper_stripe_thin"
+title = "Thin stripe"
+texture = ExtResource("7")
+normal = ExtResource("8")
+
+[sub_resource type="Resource" id="paper_flowers_small"]
+script = ExtResource("2")
+id = &"paper_flowers_small"
+title = "Small flowers"
+texture = ExtResource("9")
+normal = ExtResource("10")
+
+[sub_resource type="Resource" id="paper_flowers_big"]
+script = ExtResource("2")
+id = &"paper_flowers_big"
+title = "Big flowers"
+texture = ExtResource("11")
+normal = ExtResource("12")
+
+[sub_resource type="Resource" id="paper_checks"]
+script = ExtResource("2")
+id = &"paper_checks"
+title = "Checks"
+texture = ExtResource("13")
+normal = ExtResource("14")
+
+[sub_resource type="Resource" id="paper_panel"]
+script = ExtResource("2")
+id = &"paper_panel"
+title = "Half panel"
+texture = ExtResource("15")
+normal = ExtResource("16")
+
+[sub_resource type="Resource" id="paper_tiles"]
+script = ExtResource("2")
+id = &"paper_tiles"
+title = "Tiles"
+texture = ExtResource("17")
+normal = ExtResource("18")
 
 [sub_resource type="Resource" id="floor_as_it_was"]
 script = ExtResource("2")
 id = &"as_it_was"
 title = "As it was"
-texture = ExtResource("5")
-metres = Vector2(3, 3)
-tint = Color(0.769, 0.635, 0.478, 1)
+texture = ExtResource("19")
+normal = ExtResource("20")
+metres = Vector2(2, 2)
+tint = Color(0.80, 0.62, 0.43, 1)
+
+[sub_resource type="Resource" id="floor_boards"]
+script = ExtResource("2")
+id = &"floor_boards"
+title = "Boards"
+texture = ExtResource("19")
+normal = ExtResource("20")
+metres = Vector2(2, 2)
+tint = Color(0.72, 0.54, 0.38, 1)
+
+[sub_resource type="Resource" id="floor_herringbone"]
+script = ExtResource("2")
+id = &"floor_herringbone"
+title = "Herringbone"
+texture = ExtResource("21")
+normal = ExtResource("22")
+metres = Vector2(2, 2)
+
+[sub_resource type="Resource" id="floor_checker"]
+script = ExtResource("2")
+id = &"floor_checker"
+title = "Black and white"
+texture = ExtResource("23")
+normal = ExtResource("24")
+metres = Vector2(2, 2)
+
+[sub_resource type="Resource" id="floor_tiles"]
+script = ExtResource("2")
+id = &"floor_tiles"
+title = "Small tiles"
+texture = ExtResource("25")
+normal = ExtResource("26")
+metres = Vector2(2, 2)
+
+[sub_resource type="Resource" id="floor_carpet"]
+script = ExtResource("2")
+id = &"floor_carpet"
+title = "Carpet"
+texture = ExtResource("27")
+normal = ExtResource("28")
+metres = Vector2(2, 2)
 
 [sub_resource type="Resource" id="floor_lino"]
 script = ExtResource("2")
 id = &"floor_lino"
 title = "Linoleum"
-texture = ExtResource("6")
+texture = ExtResource("29")
+normal = ExtResource("30")
 metres = Vector2(2, 2)
 
 [resource]
 script = ExtResource("1")
-papers = Array[ExtResource("2")]([SubResource("paper_as_it_was"), SubResource("paper_plain")])
-floors = Array[ExtResource("2")]([SubResource("floor_as_it_was"), SubResource("floor_lino")])
+papers = Array[ExtResource("2")]([SubResource("paper_as_it_was"), SubResource("paper_plain"), SubResource("paper_stripe_wide"), SubResource("paper_stripe_thin"), SubResource("paper_flowers_small"), SubResource("paper_flowers_big"), SubResource("paper_checks"), SubResource("paper_panel"), SubResource("paper_tiles")])
+floors = Array[ExtResource("2")]([SubResource("floor_as_it_was"), SubResource("floor_boards"), SubResource("floor_herringbone"), SubResource("floor_checker"), SubResource("floor_tiles"), SubResource("floor_carpet"), SubResource("floor_lino")])

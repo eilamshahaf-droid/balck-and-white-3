@@ -23,7 +23,10 @@ extends Resource
 ## Money a second the headquarters pays at the start; its own rooms cost no money while
 ## it does.
 @export var holiday_pay := 1.5
-## Seconds after the first block is settled that it stops (0: at once).
+## The block won that City Hall notices, the seconds in the city until it does, and then
+## those until the pay stops (0: at once).
+@export var notice_block := 2
+@export var notice_after := 30.0
 @export var notice_seconds := 120.0
 
 ## The planner warns when a room would leave less than this coming in a second.

@@ -141,7 +141,7 @@ func _test_residents() -> void:
 	_run(_economy, 30.0)
 	sum = _economy.sum_of(_hq)
 	_check(sum.plain == 2 * (25 - 5 - 2 - 3), "two people in every place with no room")
-	_check(sum.residents < 2 and is_zero_approx(_economy.points), "a home half moved in adds no pull")
+	_check(sum.residents == 1 and is_equal_approx(_economy.points, 5.0), "a home half moved in gives half its pull")
 	_run(_economy, 31.0)
 	sum = _economy.sum_of(_hq)
 	_check(sum.residents == 2 and is_equal_approx(_economy.points, 10.0), "full after a minute, half without a mail room")
@@ -248,12 +248,21 @@ func _test_pull() -> void:
 	_check(_districts.joined_in(block) == 1, "and then the first does")
 	_run(_pull, 100.0)
 	_check(_districts.joined_in(block) == 1, "the second asks for 80")
-	_check(_breaches.why_not(_districts.buildings[_districts.keys[0]]) == _breaches.settings.not_wanted,
-			"they want no Fixer any more")
+	_check(_breaches.why_not(_districts.buildings[_districts.keys[0]]) == Breaches.NO_FIXER,
+			"the Fixer may go there too, once there is one")
 	_economy.points = 560.0
 	_check(is_equal_approx(_pull.join_seconds(), 25.0), "with twice the pull it takes 25 seconds")
 	_run(_pull, 25.0 * 5.0 + 2.0)
 	_check(_districts.joined_in(block) == 6 and not _districts.is_joined(_districts.keys[0]), "the office comes last")
+	_check(_ids(_districts.buildings[_districts.keys[0]]) == [&"win", &"fixer_here"],
+			"over half of them: the Fixer isn't what they wait for")
+	_economy.points = 280.0
+	_main.get_node("GodHand").pointed_part = _districts.buildings[_districts.keys[0]]
+	_check(is_equal_approx(_pull.join_seconds(), 50.0 / 1.5), "under the hand it goes half as fast again")
+	_economy.points = 560.0
+	_check(is_equal_approx(_pull.join_seconds(), 25.0), "but never faster than 25 seconds")
+	_main.get_node("GodHand").pointed_part = null
+	_economy.points = 560.0
 	_run(_pull, 26.0)
 	_check(_districts.state_of(block) == Districts.State.FREE and _pull.target < 0, "all seven: the block is free")
 	_check(is_equal_approx(_pull.price(), 55.0), "the next block asks 15 more a building")
@@ -265,7 +274,8 @@ func _test_taking() -> void:
 	_rich()
 	var key := _districts.keys[0]
 	var office := _districts.buildings[key]
-	_check(_breaches.why_not(office).begins_with("needs the Fixer"), "no Fixer yet")
+	_check(_breaches.why_not(office) == Breaches.NO_FIXER, "no Fixer yet")
+	_check(not _rooms.place(_hq, _kind(&"rep_center"), Vector2i(0, 3)), "a Rep Center waits for the first Fixer")
 	_rooms.place(_hq, _kind(&"secret"), Vector2i(0, 1))
 	_rooms.place(_hq, _kind(&"rep_center"), Vector2i(0, 3))
 	_check(_population.agent_count == 0, "they are trained first")
@@ -276,7 +286,14 @@ func _test_taking() -> void:
 	_check(_population.agent_count == 1 and _population.missionary_count == 2, "one Fixer and two Reps")
 	_check(_rooms.why_not_have(_hq, _kind(&"secret")) != "", "one Secret Office in a building")
 	_check(_campaigns.why_not(key).begins_with("locked"), "Reps can't take a closed office")
-	_check(_breaches.send(office), "the Fixer goes there")
+	var closed := _districts.block_of(key)
+	_check(_ids(office) == [&"win", &"fixer"], "an office offers both ways")
+	_pull.aim(closed)
+	_economy.points = 40.0
+	_run(_pull, 51.0)
+	_check(_ids(office) == [&"win", &"fixer"], "where one has come over he just goes")
+	_check(_districts.joined_in(closed) == 1 and _pull.target == closed, "one has come over")
+	_check(_breaches.send(office) and _pull.target == closed, "the Fixer goes there all the same, and they go on")
 	await _walk_to(_breaches.fixer_at(office).body, _breaches._door_of(office))
 	var exposure := _faith.exposure
 	var loud: FixerAction = null
@@ -316,6 +333,7 @@ func _test_taking() -> void:
 	_run(_campaigns, 60.0)
 	var block := _districts.block_of(key)
 	_check(_districts.is_yours(key) and _districts.state_of(block) == Districts.State.TAKEN, "the office is yours")
+	_check(_districts.joined_in(block) == 0 and _pull.target < 0, "who had come over signs over like the rest")
 	_check(_faith.exposure > exposure, "that is noticed too")
 	_check(_rooms.offers(key, _kind(&"office")), "it is an office building for you")
 	_run(_campaigns, STEP)
@@ -337,7 +355,7 @@ func _test_taking() -> void:
 
 func _test_inspectors() -> void:
 	print("Inspectors (6b, 17)")
-	_check(is_equal_approx(_inspectors.next_in, 300.0), "the first after five minutes")
+	_check(is_equal_approx(_inspectors.next_in, 210.0), "the first after three and a half minutes")
 	_check(is_equal_approx(_inspectors.demand_cost(), 48.0), "he asks 45, and 3 for every building")
 	var plain := _plain_building()
 	_districts.take(plain)
@@ -380,6 +398,8 @@ func _test_upkeep() -> void:
 	print("Upkeep (7)")
 	_rich()
 	_rooms.place(_hq, _kind(&"mail"), Vector2i(2, 0))
+	_rooms.place(_hq, _kind(&"secret"), Vector2i(0, 1))
+	_rooms.remove(_hq, Vector2i(0, 1))
 	_rooms.place(_hq, _kind(&"rep_center"), Vector2i(0, 3))
 	_rooms.place(_hq, _kind(&"office"), Vector2i(3, 1))
 	_run(_economy, 1.0)
@@ -411,9 +431,19 @@ func _test_holiday_pay() -> void:
 	_rich()
 	_rooms.place(_hq, _kind(&"mail"), Vector2i(2, 0))
 	_run(_economy, 600.0)
-	_check(_economy.is_paying(), "it runs until a block is settled")
 	for i in _districts.block_members(_districts.block_of(_districts.keys[0])):
 		_districts.join(i)
+	_run(_economy, 60.0)
+	_check(_economy.pay_left == INF, "it runs on after the first block")
+	for i in _districts.block_members(_districts.block_of(_districts.keys[1])):
+		_districts.join(i)
+	_run(_economy, 29.0)
+	_check(_economy.pay_left == INF, "the party first")
+	_economy.in_city = false
+	_run(_economy, 60.0)
+	_check(_economy.pay_left == INF, "and nobody notices while the player is in the planner")
+	_economy.in_city = true
+	_run(_economy, 1.0)
 	_check(is_equal_approx(_economy.pay_left, 120.0), "then City Hall gives two minutes")
 	_run(_economy, 119.0)
 	_check(_economy.is_paying() and is_equal_approx(_economy.money_rate, 1.5), "for which nothing changes")

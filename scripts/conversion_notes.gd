@@ -30,10 +30,10 @@ func _ready() -> void:
 		_over(districts.buildings[i], "%s closed: no %s" % [piece.kind.title, lack], FloatingNote.Look.BAD))
 	rooms.room_reopened.connect(func(i: int, piece: BuildingLayout.Piece) -> void:
 		_over(districts.buildings[i], "%s open again" % piece.kind.title))
-	campaigns.taken.connect(func(b: Node3D) -> void: _over(b, "Signed over!", FloatingNote.Look.GAIN))
+	campaigns.taken.connect(func(b: Node3D) -> void: _over(b, "Joined you!", FloatingNote.Look.GAIN))
 	districts.building_joined.connect(func(i: int) -> void:
 		_over(districts.buildings[i], "They came over!", FloatingNote.Look.GAIN))
-	districts.block_changed.connect(_on_block_changed)
+	campaigns.rep_sent.connect(func(_rep: Citizen, b: Node3D) -> void: _over(b, "A Rep is on his way"))
 	breaches.opened.connect(func(b: Node3D) -> void:
 		_over(b, breaches.settings.open_note))
 	inspectors.fixer_caught.connect(func(b: Node3D) -> void:
@@ -56,12 +56,6 @@ func _on_rank_changed(r: Resident, old: Resident.Rank, new: Resident.Rank) -> vo
 		look = FloatingNote.Look.PLAIN
 	_budget -= 1.0
 	FloatingNote.pop(self, r.body.global_position + ABOVE, text, look)
-
-
-func _on_block_changed(block: int, state: Districts.State) -> void:
-	var office := districts.buildings[districts.office_of(block)]
-	_over(office, "A free block!" if state == Districts.State.FREE else "A second office!",
-			FloatingNote.Look.GAIN)
 
 
 func _over(building: Node3D, line: String, look := FloatingNote.Look.PLAIN) -> void:

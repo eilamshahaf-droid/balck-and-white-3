@@ -25,7 +25,6 @@ var _caps: Array[Label] = []            # paperwork and money: what can be kept
 var _row := BlockRow.new()
 var _items: Array[Control] = []
 var _words := Label.new()               # what the thing under the hand is
-var _row_left := 0.0                    # seconds the row's words still show by themselves
 var _pay := PayScrap.new()              # the holiday pay, hanging under the money
 var _spent: Array[Label] = []           # paperwork and money: the amount just paid
 var _spent_sum := PackedFloat32Array([0.0, 0.0])
@@ -73,9 +72,6 @@ func _ready() -> void:
 	_words.top_level = true
 	_words.visible = false
 	add_child(_words)
-	districts.block_changed.connect(func(_b: int, state: Districts.State) -> void:
-		if state == Districts.State.TAKEN or state == Districts.State.FREE:
-			_row_left = S.row_seconds)
 	_pay.economy = economy
 	add_child(_pay)
 	faith.spent.connect(func(amount: float, _use: StringName) -> void:
@@ -102,7 +98,6 @@ func _process(delta: float) -> void:
 		if _spent_left[i] > 0.0:
 			_fade_spent(i, delta)
 	_timer -= delta
-	_row_left -= delta
 	if _timer > 0.0:
 		return
 	_timer = S.refresh
@@ -119,14 +114,12 @@ func _process(delta: float) -> void:
 	_pay.refresh(Vector2(_rates[Item.MONEY].global_position.x + S.pay_shift, S.strip_position.y + size.y))
 
 
-## The words for what the hand is on, or for the row when a block has just changed.
+## The words for what the hand is on.
 func _explain() -> void:
 	var over := -1
 	for i in _items.size():
 		if _items[i].get_global_rect().grow(6.0).has_point(get_global_mouse_position()):
 			over = i
-	if over < 0 and _row_left > 0.0:
-		over = Item.BLOCKS
 	_words.visible = over >= 0
 	if over < 0:
 		return

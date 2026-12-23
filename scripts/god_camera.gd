@@ -265,6 +265,10 @@ func _find_blockers() -> void:
 	wanted.erase(hand.pointed_part)
 	for body in _bodies_between(pivot, pivot + Vector3.UP * 0.1, S.fade_keep_radius):
 		wanted.erase(body)
+	var inspector: Node3D = hand.near_inspector()
+	if inspector:
+		for body in _bodies_between(cam, inspector.global_position + Vector3.UP * 1.5, 0.3):
+			wanted[body] = true
 	for body in wanted:
 		if not _fade.has(body):
 			_fade[body] = 0.0

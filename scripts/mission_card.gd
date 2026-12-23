@@ -8,6 +8,7 @@ extends PanelContainer
 ## inspector, win the block; then on to all of them. Each step follows what really happened
 ## and, once done, never comes back. Texts are in data/districts.tres ("Missions").
 
+const FIRST_FIT := 3   # what a new building has first: a mail room, a home, a shop
 const WIN := 5   # the step that stays open until the player acts on it
 const BLOCKS := 7   # the way to the end: it shows the row of blocks
 const S: DistrictSettings = preload("res://data/districts.tres")
@@ -31,13 +32,15 @@ var _parts: Array = []    # which of its parts are done
 var _hint := Label.new()
 var _bar := ProgressBar.new()
 var _row := BlockRow.new()
+var _ways := TwoWays.new()
 var _folded := false
 var _aside := false       # another paper needs the room under it
 var _fold_in := 0.0
 # Steps done, latched so a step never shows twice.
 var _fitted := false      # the headquarters has its first three rooms
 var _signed := false      # a neighbour signed over
-var _shops := false       # a building with its mail room, homes and shops
+var _shop := false        # a building with its mail room, a home and a shop
+var _shops := false       # and one more of each
 var _chose := false       # a block to win over, one way or the other
 var _threw := false       # an inspector thrown
 var _better := false      # a room that the first block opened
@@ -79,6 +82,7 @@ func _ready() -> void:
 	_bar.custom_minimum_size.y = 6.0
 	box.add_child(_bar)
 	box.add_child(_row)
+	box.add_child(_ways)
 
 
 func _draw() -> void:
@@ -99,6 +103,7 @@ func _process(delta: float) -> void:
 	_fitted = _fitted or not first.has(false)
 	_chose = _chose or pull.target >= 0 or not breaches.targets().is_empty()
 	var best := _best_fitted()
+	_shop = _shop or not best.slice(0, FIRST_FIT).has(false)
 	_shops = _shops or not best.has(false)
 	var won := districts.settled_count()
 	var all := districts.keys.size()
@@ -111,19 +116,23 @@ func _process(delta: float) -> void:
 	elif not _signed:
 		var next := campaigns.next_in(districts.block_of(office))
 		_show(2, S.mission_sign, S.mission_sign_hint, campaigns.progress_of(next))
+	elif not _shop:
+		_show(3, S.mission_shops, S.mission_shops_hint, _share(best.slice(0, FIRST_FIT)), best.slice(0, FIRST_FIT))
 	elif not _shops:
-		_show(3, S.mission_shops, S.mission_shops_hint, _share(best), best)
+		_show(3, S.mission_more, "", _share(best.slice(FIRST_FIT)), best.slice(FIRST_FIT))
 	elif not _chose:
 		_show(4, S.mission_choose, S.mission_choose_hint, 0.0)
 	elif won == 0:
-		_show(WIN, S.mission_win, S.mission_win_hint, _winning())
+		_show(WIN, S.mission_win, "", 0.0)
+		_ways.refresh([pull.won_share(), _forced()], [pull.reached_share(), _forced(true)])
 	elif not _better:
 		_show(6, S.mission_rooms, S.mission_rooms_hint, 0.0)
 	else:
 		_show(BLOCKS, S.mission_blocks, "", 0.0)
 	_row.show_blocks(districts.freed_count(), won - districts.freed_count())
 	_row.visible = _item == BLOCKS
-	_bar.visible = _item != BLOCKS
+	_ways.visible = _item == WIN
+	_bar.visible = _item != BLOCKS and _item != WIN
 
 
 ## Which of `wanted` (room ids; any home does for the small apartment) stand in building `index`.
@@ -138,29 +147,36 @@ static func _share(done: Array) -> float:
 	return float(done.count(true)) / done.size()
 
 
-## What the best of your other buildings has of its mail room, home and two shops.
+## What the best of your other buildings has of its mail room, home and shop, and then of one
+## more home and one more shop.
 func _best_fitted() -> Array:
-	var best := [false, false, false]
+	var best := [false, false, false, false, false]
 	for building in districts.converted_buildings():
 		var index := districts.index_of(building)
 		var have := {}
 		for piece in rooms.layout_of(index).pieces:
 			have[piece.kind.sort] = have.get(piece.kind.sort, 0) + 1
 		if not districts.is_office(index):
-			var done := [have.has(RoomKind.Sort.UTILITY), have.has(RoomKind.Sort.HOME),
-					have.get(RoomKind.Sort.SHOP, 0) >= 2]
+			var homes: int = have.get(RoomKind.Sort.HOME, 0)
+			var shops: int = have.get(RoomKind.Sort.SHOP, 0)
+			var done := [have.has(RoomKind.Sort.UTILITY), homes > 0, shops > 0, homes > 1, shops > 1]
 			if done.count(true) > best.count(true):
 				best = done
 	return best
 
 
-## How far the block being won is: buildings that came over, or how open its office is.
-func _winning() -> float:
-	if pull.target >= 0:
-		return float(districts.joined_in(pull.target)) / districts.block_members(pull.target).size()
+## How far the Fixer's way is on the closed block it has come farthest on: opening the office
+## is half of it, the Reps taking it the other. With `soon` what he is doing counts as done.
+func _forced(soon := false) -> float:
 	var best := 0.0
-	for building in breaches.targets():
-		best = maxf(best, breaches.bar_of(building))
+	for index in districts.keys:
+		if districts.state_of(districts.block_of(index)) != Districts.State.CLOSED:
+			continue
+		var building := districts.buildings[index]
+		var bar := 1.0 if districts.is_key_open(index) else breaches.bar_of(building)
+		if soon and breaches.doing_at(building):
+			bar = minf(bar + breaches.settings.progress(breaches.doing_at(building)), 1.0)
+		best = maxf(best, (bar + campaigns.progress_of(index)) / 2.0)
 	return best
 
 
@@ -168,7 +184,9 @@ func _winning() -> float:
 ## in square brackets those that are `done` are struck through.
 func _show(item: int, title: String, hint: String, value: float, done: Array = []) -> void:
 	if _task != title:
-		if _task != "":
+		if item == 0 or _item == 0 and not _threw:   # put off, not done
+			_done.text = ""
+		elif _task != "":
 			_done.text = _task.replace("[", "").replace("]", "")
 			_done.strike = 0.0
 			create_tween().tween_property(_done, ^"strike", 1.0, UI.strike_seconds)
@@ -231,7 +249,7 @@ func _rect_has_mouse() -> bool:
 func to_save() -> Dictionary:
 	return {"item": _item, "title": _task,
 			"fitted": _fitted, "signed": _signed,
-			"shops": _shops, "chose": _chose, "threw": _threw, "began": _began,
+			"shop": _shop, "shops": _shops, "chose": _chose, "threw": _threw, "began": _began,
 			"better": _better}
 
 
@@ -243,6 +261,7 @@ func from_save(saved: Dictionary) -> void:
 	_fitted = saved.fitted
 	_signed = saved.signed
 	_shops = saved.shops
+	_shop = saved.get("shop", _shops)
 	_chose = saved.chose
 	_threw = saved.threw
 	_began = saved.began
