@@ -42,7 +42,6 @@ var agent_count := 0
 var staffing := Staffing.new(self)
 
 var _by_home: Dictionary = {}     # building -> Array[Resident]
-var _footprints: Dictionary = {}  # building -> Rect2 on the ground (x, z)
 var _timer := 0.0
 var _census: Census
 var _street := Street.new()
@@ -126,8 +125,6 @@ func _populate() -> void:
 	residents = _census.residents
 	_by_home = _census.by_home
 	_street.fill(city, _by_home, residents)
-	for b: Node3D in _by_home:
-		_footprints[b] = _footprint(b)
 	found_cult.call_deferred()
 
 
@@ -263,25 +260,21 @@ func _set_home(r: Resident, building: Node3D) -> void:
 
 ## The building `p` stands on, or the nearest one within occupy_reach of its walls (null if none).
 func _place_at(p: Vector3) -> Node3D:
-	var at := Vector2(p.x, p.z)
 	var best: Node3D = null
 	var best_d := _people.occupy_reach
-	for b: Node3D in _footprints:
-		var rect: Rect2 = _footprints[b]
-		var d := at.distance_to(at.clamp(rect.position, rect.end))
-		if d <= best_d:
+	for b in districts.buildings:
+		if b == null:
+			continue
+		# In the building's own frame, as it is turned to its street.
+		var local := b.global_transform.affine_inverse() * p
+		var at := Vector2(local.x, local.z)
+		var size := BuildingBox.size_of(b)
+		var half := Vector2(size.x, size.z) / 2.0
+		var d := at.distance_to(at.clamp(-half, half))
+		if d < best_d:
 			best_d = d
 			best = b
 	return best
-
-
-func _footprint(building: Node3D) -> Rect2:
-	for child in building.get_children():
-		if child is CollisionShape3D and child.shape is BoxShape3D:
-			var size := (child.shape as BoxShape3D).size
-			var c := building.global_position
-			return Rect2(c.x - size.x / 2.0, c.z - size.z / 2.0, size.x, size.z)
-	return Rect2()
 
 
 func _count_ranks() -> void:
