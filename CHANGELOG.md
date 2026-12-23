@@ -3,6 +3,10 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Pre-Alpha 0.42.5 (2026-12-23): the right doorstep
+- **A Rep or the Fixer goes to the building you set him down at.** On a street that isn't straight, about one spot in ten along a building's front counted as the neighbour's, or as nobody's. Now every spot along a front is its own building's.
+- Try it: lift a Rep and set him down near the corner of a crooked building in reach.
+
 ## Pre-Alpha 0.42.4 (2026-12-23): the far bank, only when you look at it
 Performance only; it should look the same.
 - **Less than half the triangles.** The land, houses and woods past the map were drawn whole every frame, and again for the shadows, even with the camera over one street. They are now cut into squares, and only those in view are drawn: 1.71 million triangles a frame down to 0.68 million in a usual view, as few as 0.2 million looking at the river. This is for laptops and for the browser; compared picture by picture, the look has not changed.
