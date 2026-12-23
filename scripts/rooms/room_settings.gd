@@ -8,7 +8,7 @@ extends Resource
 
 @export_group("The grid, as it is drawn")
 @export var bay_width := 4.0
-@export var floor_height := 4.0
+@export var floor_height := 3.2
 
 @export_group("Taking a room out")
 ## All of the price within this many seconds of placing it, this share of the money later.

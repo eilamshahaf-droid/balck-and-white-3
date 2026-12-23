@@ -57,19 +57,23 @@ extends Resource
 @export var crate := Vector2(0.52, 0.13)
 @export var crate_wood := Color("c39a66")
 @export var crate_edge := Color("8a6a44")
+## Those people sit, so they are smaller, and pale: the colour of the wall and how much of it.
+@export var first_people_tall := 0.5
+@export var first_people_pale := Color(0.87, 0.847, 0.792, 0.45)
 
 @export_group("Labels")
-@export var label_paper := Color(0.965, 0.941, 0.886, 0.84)
-## A floor lower than this has no names in its rooms (the note under the hand has them),
-## and lower than the second no second line.
-@export var label_floor := 56.0
-@export var note_floor := 92.0
-## The card with what a home lacks, crossed out.
-@export var missing_card := Vector2(38, 30)
+## The edge of every floor, with the names of the rooms over it. Floors lower than the last
+## number have none, only the strip under the hand.
+@export var strip_height := 26.0
+@export var strip_wood := Color("dcc096")
+@export var strip_edge := Color("a88658")
+@export var strip_font := 15
+@export var strip_floor := 56.0
+@export var first_people := "%d people live here"
 
 @export_group("People")
 ## A clothes-peg person: how tall for a floor's height, and how wide for its own.
-@export_range(0.0, 1.0) var peg_height := 0.46
+@export_range(0.0, 1.0) var peg_height := 0.69
 @export var peg_width := 0.29
 @export var peg_step := 0.72
 @export var peg_head := Color("e8c48f")

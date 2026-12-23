@@ -2,9 +2,9 @@
 
 Kept by the Programmer. Read this first when you pick the code up again; update it when a round ships or the queue changes. What shipped is in `CHANGELOG.md`.
 
-**This branch: Trial 0.5.0** (2026-12-23), the new economy, built from `design/trial/trial-brief.md` in the project folder and growing into the whole first district (`design/trial/district-brief.md`, looks in `ui/district/DISTRICT-BRIEF.md`). It waits for Eilam to play it. The Artist's 22 pieces and 16 rooms are provisional: never into `main` or `alpha` before Eilam's yes.
+**This branch: Trial 0.6.0** (2026-12-23), the new economy, built from `design/trial/trial-brief.md` in the project folder and growing into the whole first district (`design/trial/district-brief.md`, looks in `ui/district/DISTRICT-BRIEF.md`). It waits for Eilam to play it. The Artist's 22 pieces and 16 rooms are provisional: never into `main` or `alpha` before Eilam's yes.
 
-Queue of this branch, in order: step 0 and 0b of `design/trial/step-0-playtests.md` are in; what is left of `ui/district/d9_blind.png` and `d10_answers.png`; the room designer's new screen (`ui/designer/DESIGNER-BRIEF.md`); eight blocks and the end; City Hall's appeal; two blocks at once, repeating a plan, the envelope. Everything below is about `main` and `alpha`.
+Queue of this branch, in order: step 0 and 0b of `design/trial/step-0-playtests.md` are in; the answers to the blind players (`ui/district/d9_blind.png`, `d10_answers.png`) and the UI designer's list for 0.5.0 too; scale D is in (floor 3.2, depth 3.5, people 0.69 of the floor), but the Artist's re-laid rooms, furniture at about 1.3 and the camera's numbers are still to come; the room designer's new screen (`ui/designer/DESIGNER-BRIEF.md`); eight blocks and the end, with the house that asks and what each office holds; City Hall's appeal; two blocks at once, repeating a plan, the envelope. Everything below is about `main` and `alpha`.
 
 **Now: Pre-Alpha 0.42.5** (2026-12-23): bugs and performance on top of 0.42.0 (one automatic save with Continue on the title screen). `main` and `alpha` hold the same game.
 

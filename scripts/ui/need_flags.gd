@@ -45,8 +45,12 @@ func is_flagged(building: Node3D) -> bool:
 	return _lacks.has(building)
 
 
-## The building whose sign is at `at`, or null.
+## The building whose sign is at `at`, or null: the one under the hand is bigger, and first.
 func _building_at(at: Vector2) -> Node3D:
+	if is_instance_valid(_hot) and _lacks.has(_hot):
+		var foot := camera.unproject_position(_hot.global_position + Vector3.UP * BuildingBox.size_of(_hot).y / 2.0)
+		if _hot_card(foot).merge(Rect2(foot, Vector2.ZERO)).has_point(at):
+			return _hot
 	for building: Node3D in _lacks:
 		var top := building.global_position \
 				+ Vector3.UP * BuildingBox.size_of(building).y / 2.0
@@ -108,10 +112,15 @@ func _draw_picket(foot: Vector2, lack: Economy.Lack, building: Node3D) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+## The card of the sign under the hand, which stands at `foot`.
+func _hot_card(foot: Vector2) -> Rect2:
+	return Rect2(foot - Vector2(S.house_on_sign.x / 2.0 + 14.0, S.picket_stick + S.house_on_sign.y + 26.0),
+			S.house_on_sign + Vector2(28.0, 52.0))
+
+
 ## The sign under the hand: yellow, with the house on it.
 func _draw_hot(foot: Vector2, building: Node3D) -> void:
-	var card := Rect2(foot - Vector2(S.house_on_sign.x / 2.0 + 14.0, S.picket_stick + S.house_on_sign.y + 26.0),
-			S.house_on_sign + Vector2(28.0, 52.0))
+	var card := _hot_card(foot)
 	draw_line(foot, Vector2(foot.x, card.end.y), S.kraft_edge, 7.0, true)
 	draw_line(foot, Vector2(foot.x, card.end.y), S.picket_wood, 5.0, true)
 	Ink.paper(self, card, S.yellow, S.ink)

@@ -5,7 +5,8 @@ extends RefCounted
 ## floor_height, depth, cells, items: [{model, cell: [col, row], x (metres from the
 ## cell's left to the item's middle), y (metres above that floor), z (metres from the
 ## room's middle, back negative), depth (0 back, 1 middle, 2 front), rot (quarter
-## turns), scale}], paper, ground (names of RoomFinishes; left out: as it was)}. Rooms are designed unturned; the game may turn them. A room has one
+## turns), scale}], people: [{cell, x}] (where they stand, first person first; may be left out),
+## paper, ground (names of RoomFinishes; left out: as it was)}. Rooms are designed unturned; the game may turn them. A room has one
 ## level today: the file keeps the field, and a room saved at another level opens as 1.
 
 
@@ -39,6 +40,8 @@ const LEVEL := 1
 
 var room: StringName
 var items: Array[Item] = []
+## Where its people stand on the game's picture: x metres from the room's left edge, y the floor.
+var people: Array[Vector2] = []
 ## The wallpaper and the floor, by name; empty for what a room has by itself.
 var paper: StringName
 var ground: StringName
@@ -84,6 +87,10 @@ func to_dict(kind: RoomKind, s: RoomDesignerSettings) -> Dictionary:
 		"category": s.category_of(room), "level": LEVEL, "bay_width": s.bay_width,
 		"floor_height": s.floor_height, "depth": s.depth, "cells": cells, "items": out,
 	}
+	if not people.is_empty():
+		file["people"] = people.map(func(p: Vector2) -> Dictionary:
+			var col := floori(p.x / s.bay_width)
+			return {"cell": [col, int(p.y)], "x": snappedf(p.x - col * s.bay_width, 0.001)})
 	if paper != &"":
 		file["paper"] = String(paper)
 	if ground != &"":
@@ -99,6 +106,9 @@ static func from_dict(d: Dictionary, s: RoomDesignerSettings) -> RoomDesign:
 	design.paper = StringName(str(d.get("paper", "")))
 	design.ground = StringName(str(d.get("ground", "")))
 	var bay := float(d.get("bay_width", s.bay_width))
+	for raw: Variant in d.get("people", []):
+		var cell: Array = raw["cell"]
+		design.people.append(Vector2(int(cell[0]) * bay + float(raw["x"]), int(cell[1])))
 	# Rooms were deeper once: everything keeps its distance from the back wall.
 	var nearer := (float(d.get("depth", s.depth)) - s.depth) / 2.0
 	var reach := s.depth / 2.0 - s.wall_margin
@@ -127,6 +137,7 @@ func copy() -> RoomDesign:
 	var out := RoomDesign.new(room)
 	out.paper = paper
 	out.ground = ground
+	out.people = people.duplicate()
 	for o in items:
 		out.items.append(o.copy())
 	return out

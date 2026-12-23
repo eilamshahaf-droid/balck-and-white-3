@@ -407,8 +407,9 @@ faith = NodePath("../Faith")
 hand = NodePath("../GodHand")
 treasury = NodePath("../Treasury")
 
-[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("rooms", "menus", "districts", "economy", "treasury", "faith", "city", "pull", "inspectors")]
+[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("rooms", "menus", "districts", "economy", "treasury", "faith", "city", "pull", "inspectors", "mission")]
 script = ExtResource("74_editor")
+mission = NodePath("../HUD/Desk/Mission")
 pull = NodePath("../Pull")
 inspectors = NodePath("../Inspectors")
 rooms = NodePath("../Rooms")

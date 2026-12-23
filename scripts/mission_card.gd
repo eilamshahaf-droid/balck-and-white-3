@@ -2,7 +2,7 @@ class_name MissionCard
 extends PanelContainer
 ## The one thing to do next, the "minutes": a lined paper slip held by a clothes peg
 ## (the UI brief), with the item number, the step just done struck through in red pen,
-## the step now and a thin bar. After a while it folds back to the step alone; the mouse
+## the step now and a thin bar. After a while it folds back to the step and its hint; the mouse
 ## over it opens it again. One step at a time (the trial's brief): fit out the
 ## headquarters, hurry a neighbour, fit out the new building, choose a block, throw the
 ## inspector, win the block; then on to all of them. Each step follows what really happened
@@ -158,6 +158,11 @@ func _full_line() -> String:
 			and not rooms.has_home_place() else ""
 
 
+## Has the player come to the step that asks for a block to win over.
+func asks_for_block() -> bool:
+	return _shops or _chose
+
+
 ## Which of `wanted` (room ids; any home does for the small apartment) stand in building `index`.
 func _has(index: int, wanted: Array[StringName]) -> Array:
 	var there := {}
@@ -261,7 +266,7 @@ func give_way(on: bool) -> void:
 func _lay_out() -> void:
 	var small := _folded or _aside
 	_done.visible = not small and _done.text != ""
-	_hint.visible = not small and _hint.text != ""
+	_hint.visible = not _aside and _hint.text != ""   # it stays until the step is done
 	reset_size()
 
 

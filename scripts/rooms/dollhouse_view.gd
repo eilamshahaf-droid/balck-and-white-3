@@ -2,12 +2,14 @@ class_name DollhouseView
 extends Control
 ## The house in the room editor: one building of yours with its front off, a room in
 ## every opening (RoomPictures), the staircase climbing through it and its people as
-## clothes pegs. A place with no room of its own is bare walls and a floor, never a hole. A
-## picked room hangs over it as tracing paper, at the nearest place it fits; one just placed
+## clothes pegs. Under every floor runs its edge, a strip of pale wood with the names of the
+## rooms and what they give; under the hand it is yellow and says more. A place with no room
+## of its own is bare walls and a floor, never a hole. A picked room hangs over it as tracing paper, at the nearest place it fits; one just placed
 ## has a tick, and the next waits until the hand has left it. Draws and says what is where; RoomEditor does the rest.
 
 const U: UiSettings = preload("res://data/ui.tres")
 const TEXT := 16
+const PAD := 7.0   # from a strip's end to its words
 
 var settings: DollhouseSettings
 var rooms: Rooms
@@ -46,6 +48,7 @@ var _waving := 0.0    # 1 when the tenants begin to wave, back to 0
 
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
 @onready var _body: Font = get_theme_font(&"font", &"Label")
+@onready var _number: Font = get_theme_font(&"font", &"Number")
 
 
 func _ready() -> void:
@@ -95,7 +98,7 @@ func point_to(at: Vector2) -> bool:
 	hover = cell_at(at)
 	if hover.x >= 0:
 		var house := _house()
-		_spot = Vector2(at.x - house.position.x, house.end.y - at.y) / _bay()
+		_spot = Vector2(at.x - house.position.x, house.end.y - at.y) / _pitch()
 		_take_aim()
 	if hover == before and aim == aimed:
 		return false
@@ -113,12 +116,13 @@ func going() -> Array[BuildingLayout.Piece]:
 	return leaving
 
 
-## The box round `piece` in the house.
+## Where the photograph of `piece` leaves the house: in the middle of the room, all its floors
+## one on another.
 func box_rect(piece: BuildingLayout.Piece) -> Rect2:
 	var box := RoomPictures.box_of(piece.kind)
-	var r := _rect(piece.origin + Vector2i(0, box.y - 1))
-	r.size *= Vector2(box)
-	return r
+	var whole := _rect(piece.origin).merge(_rect(piece.origin + box - Vector2i.ONE))
+	var shape := _bay() * Vector2(box)
+	return Rect2(whole.get_center() - shape / 2.0, shape)
 
 
 ## The hand has not left the room it has just placed: another click there does nothing.
@@ -157,7 +161,7 @@ func cell_at(at: Vector2) -> Vector2i:
 	var house := _house()
 	if not house.has_point(at):
 		return Vector2i(-1, -1)
-	var local := (at - house.position) / _bay()
+	var local := (at - house.position) / _pitch()
 	return Vector2i(mini(int(local.x), layout.columns - 1),
 			layout.rows - 1 - mini(int(local.y), layout.rows - 1))
 
@@ -165,7 +169,7 @@ func cell_at(at: Vector2) -> Vector2i:
 ## Where the room in the hand goes from here. It is held by its lowest place, which may not
 ## be in its corner; where it doesn't fit like that it goes to the nearest place it does fit
 ## that covers the hand, or else one place beside it. Well inside a room that stands here it
-## would take that room's place instead, or one beside it, and that of as few as can be.
+## would take that room's place instead, and that of as few others as can be.
 func _take_aim() -> void:
 	leaving = []
 	if ghost == null:
@@ -191,13 +195,9 @@ func _take_aim() -> void:
 	if least < INF or not on_room:
 		return
 	for origin in rooms.swaps(index, ghost):
-		var aside := INF
-		for c in ghost.cells:
-			var off := (origin + c - hover).abs()
-			aside = minf(aside, off.x + off.y)
 		var there := layout.touched(ghost, origin)
-		var far := aside * 100.0 + there.size() * 10.0 + (origin - held).length()
-		if aside <= 1.0 and far < least:
+		var far := there.size() * 10.0 + (origin - held).length()
+		if ghost.cells.has(hover - origin) and far < least:   # only the room under the hand itself
 			least = far
 			aim = origin
 			leaving = there
@@ -205,27 +205,42 @@ func _take_aim() -> void:
 		leaving = layout.touched(ghost, aim)
 
 
-## One place on the screen, in the shape the rooms are furnished in.
+## One place on the screen, in the shape the rooms are furnished in: its picture only.
 func _bay() -> Vector2:
 	var layout := rooms.layout_of(index)
 	var shape := rooms.settings.bay_width / rooms.settings.floor_height
 	var free := size - Vector2(settings.gutter, 0.0) - Vector2.ONE * settings.frame_width * 2.0
-	var wide := minf(settings.bay_most, minf(free.x / layout.columns, free.y / layout.rows * shape))
+	var wide := minf(settings.bay_most, minf(free.x / layout.columns, (free.y / layout.rows - _strip()) * shape))
 	return Vector2(wide, wide / shape).floor()
 
 
-## The openings of the house, standing in the middle of the view.
+## How high the edge of a floor is: in a house of many low floors there is no room for names.
+func _strip() -> float:
+	var storey := (size.y - settings.frame_width * 2.0) / rooms.layout_of(index).rows
+	return settings.strip_height if storey - settings.strip_height >= settings.strip_floor else settings.slab_width
+
+
+## From one place to the next, the edge of the floor and all.
+func _pitch() -> Vector2:
+	return _bay() + Vector2(0.0, _strip())
+
+
+## The openings of the house and the edges of its floors, in the middle of the view.
 func _house() -> Rect2:
 	var layout := rooms.layout_of(index)
-	var bay := _bay()
-	var area := bay * Vector2(layout.columns, layout.rows)
+	var area := _pitch() * Vector2(layout.columns, layout.rows)
 	return Rect2(((size - area) / 2.0).floor(), area)
 
 
+## Where the picture of the place `cell` is.
 func _rect(cell: Vector2i) -> Rect2:
-	var bay := _bay()
 	return Rect2(_house().position
-			+ Vector2(cell.x, rooms.layout_of(index).rows - 1 - cell.y) * bay, bay)
+			+ Vector2(cell.x, rooms.layout_of(index).rows - 1 - cell.y) * _pitch(), _bay())
+
+
+## The place `cell` with the edge of the floor under it.
+func _slot(cell: Vector2i) -> Rect2:
+	return _rect(cell).grow_individual(0.0, 0.0, 0.0, _strip())
 
 
 func _draw() -> void:
@@ -244,13 +259,10 @@ func _draw() -> void:
 	for piece in layout.pieces:
 		if not away.has(piece):
 			_draw_room(piece)
-	if ghost:
+	if ghost and _fresh == null:
 		_dim_closed(layout)
 	_draw_people(layout)
-	for piece in layout.pieces:
-		if not away.has(piece):
-			_draw_label(piece)
-			_draw_missing(piece, layout)
+	_draw_strips(layout)
 	if _fresh == null and ghost:
 		_draw_ghost(layout)
 	elif _fresh == null and hover.x >= 0:
@@ -277,7 +289,7 @@ func _draw_shell(layout: BuildingLayout) -> void:
 	draw_line(top.position, top.position + Vector2(top.size.x, 0.0), settings.roof.lightened(0.18), 2.0)
 	for y in layout.rows:
 		var at := Vector2(frame.position.x - settings.number_radius - 8.0,
-				_rect(Vector2i(0, y)).get_center().y)
+				_slot(Vector2i(0, y)).get_center().y)
 		draw_circle(at, settings.number_radius, U.ink)
 		draw_circle(at, settings.number_radius - 1.5, settings.slab)
 		_text_centred(_head, at, str(y + 1), U.ink)
@@ -289,7 +301,10 @@ func _draw_bare(cell: Vector2i) -> void:
 	# Every second one from the other side, so they don't look like a pattern.
 	if (cell.x + cell.y) % 2 == 1:
 		r = Rect2(r.position, Vector2(-r.size.x, r.size.y))
-	draw_texture_rect(settings.bare_picture(cell), r, false)
+	var picture := settings.bare_picture(cell)
+	var whole := picture.get_size()   # drawn for a high floor: the wall loses its top
+	var part := whole.x * r.size.y / absf(r.size.x)
+	draw_texture_rect_region(picture, r, Rect2(0.0, whole.y - part, whole.x, part))
 
 
 ## One flight of the staircase, seen from the side: thin steps up to the next floor, the
@@ -326,8 +341,13 @@ func _mirror(points: PackedVector2Array, r: Rect2) -> void:
 func _draw_room(piece: BuildingLayout.Piece) -> void:
 	var cells := piece.cells()
 	var picture := pictures.picture(piece.kind, piece.tenant)
-	if picture:
-		draw_texture_rect(picture, box_rect(piece), false)
+	if picture:   # floor by floor, for the edges between them
+		var box := RoomPictures.box_of(piece.kind)
+		var high := picture.get_size().y / box.y
+		for y in box.y:
+			var r := _rect(piece.origin + Vector2i(0, y))
+			r.size.x *= box.x
+			draw_texture_rect_region(picture, r, Rect2(0.0, (box.y - 1 - y) * high, picture.get_size().x, high))
 	for cell in cells:
 		if picture == null:
 			draw_rect(_rect(cell), piece.kind.color)
@@ -366,11 +386,12 @@ func _outline(cell: Vector2i, cells: Array[Vector2i], inside := 0.0, width := se
 func _draw_people(layout: BuildingLayout) -> void:
 	for piece in layout.pieces:
 		if not away.has(piece):
-			PegPeople.draw_room(self, piece, _rect, settings, 1.0 - _waving)
+			PegPeople.draw_room(self, piece, _rect, settings, pictures.people_of(piece.kind), 1.0 - _waving)
 	_draw_first_people(layout)
 
 
-## Who lives in the places with no room, but for those at work: on a crate, two in each.
+## Who lives in the places with no room, but for those at work: on a crate, two in each. They
+## are pale, for they are many and nobody counts them yet, but for those under the hand.
 func _draw_first_people(layout: BuildingLayout) -> void:
 	var sum := economy.sum_of(index)
 	var idle := maxi(sum.plain - sum.working, 0)
@@ -384,73 +405,114 @@ func _draw_first_people(layout: BuildingLayout) -> void:
 			var seats: Array[Vector2i] = []
 			for k in here:
 				seats.append(Vector2i(1, 1))
-			PegPeople.draw(self, _rect(cell), seats, hash(cell), settings)
+			var pale := Color.TRANSPARENT if cell == hover and ghost == null else settings.first_people_pale
+			PegPeople.draw(self, _rect(cell), seats, hash(cell), settings, pale)
 			var r := _rect(cell)
 			var crate := r.size * settings.crate
 			var box := Rect2(Vector2(r.get_center().x - crate.x / 2.0, r.end.y - settings.slab_width - crate.y), crate)
-			draw_rect(box, settings.crate_wood)
-			draw_line(box.position + Vector2(0.0, crate.y / 2.0), Vector2(box.end.x, box.get_center().y), settings.crate_edge, 1.5)
-			draw_rect(box, settings.crate_edge, false, 1.5)
+			var edge := PegPeople.toward(settings.crate_edge, pale)
+			draw_rect(box, PegPeople.toward(settings.crate_wood, pale))
+			draw_line(box.position + Vector2(0.0, crate.y / 2.0), Vector2(box.end.x, box.get_center().y), edge, 1.5)
+			draw_rect(box, edge, false, 1.5)
 
 
 # --- Words ---
 
-## The room's name, and how it is doing, in the corner of its widest floor.
-func _draw_label(piece: BuildingLayout.Piece) -> void:
-	var bay := _bay()
-	if bay.y < settings.label_floor:
-		return
-	var best := Vector2i.ZERO
-	var most := 0
-	for c in piece.kind.cells:
+## The edges of the floors: a piece of wood under every room, with its name on its widest floor.
+func _draw_strips(layout: BuildingLayout) -> void:
+	for y in layout.rows:
+		var x := 0
+		while x < layout.columns:
+			var piece := layout.piece_at(Vector2i(x, y))
+			if piece and away.has(piece):
+				piece = null
+			var bays := 1
+			while piece and x + bays < layout.columns and layout.piece_at(Vector2i(x + bays, y)) == piece:
+				bays += 1
+			var r := _strip_rect(Vector2i(x, y), bays)
+			draw_rect(r, settings.strip_wood)
+			draw_line(Vector2(r.position.x, r.end.y - 1.0), r.end - Vector2(0.0, 1.0), settings.strip_edge, 2.0)
+			draw_line(Vector2(r.end.x, r.position.y), r.end, settings.strip_edge, 1.5)
+			if piece and _name_row(piece.kind).y == y - piece.origin.y:
+				_write_strip(r, _name_of(piece), _brief_of(piece, layout), not piece.open or piece.lacking,
+						U.good if _helps(piece) else U.ink)
+			x += bays
+
+
+## The edge of the floor under `bays` places from `cell` on.
+func _strip_rect(cell: Vector2i, bays: int) -> Rect2:
+	var bay := _rect(cell)
+	return Rect2(bay.position.x, bay.end.y, bay.size.x * bays, _strip())
+
+
+## Where the name of a room of `kind` goes: from its corner, the first place of its widest
+## floor (the lowest of them), and in z how many places that floor has.
+static func _name_row(kind: RoomKind) -> Vector3i:
+	var best := Vector3i(0, 0, 0)
+	for c in kind.cells:
+		if kind.cells.has(c - Vector2i(1, 0)):
+			continue
 		var bays := 1
-		while piece.kind.cells.has(c - Vector2i(bays, 0)):
+		while kind.cells.has(c + Vector2i(bays, 0)):
 			bays += 1
-		if bays > most or (bays == most and c.y > best.y):
-			most = bays
-			best = c
+		if bays > best.z or bays == best.z and c.y < best.y:
+			best = Vector3i(c.x, c.y, bays)
+	return best
+
+
+## `title` at the left of the strip `r` and `brief` at its right; where both don't fit the
+## brief goes, or with `matters` the last words of the title.
+func _write_strip(r: Rect2, title: String, brief: String, matters: bool, ink := U.ink) -> void:
+	if r.size.y < settings.strip_height:
+		return
+	var y := r.get_center().y + TEXT * 0.36
+	var room := r.size.x - PAD * 2.0
+	var wide := IconText.width(brief, _number, settings.strip_font) if brief != "" else 0.0
+	if wide > 0.0 and (matters or _wide(_head, title) + PAD * 2.0 + wide <= room):
+		IconText.draw_back(self, Vector2(r.end.x - PAD, y), brief, _number, settings.strip_font, ink)
+		room -= wide + PAD
+	while title.contains(" ") and _wide(_head, title) > room:
+		title = title.left(title.rfind(" "))
+	draw_string(_head, Vector2(r.position.x + PAD, y), title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, U.ink)
+
+
+## The strip under the room at `origin`, yellow, as long as `title` and `more` need.
+func _draw_hot_strip(kind: RoomKind, origin: Vector2i, title: String, more: String) -> void:
+	var row := _name_row(kind)
+	_hot_strip(_strip_rect(origin + Vector2i(row.x, row.y), row.z), title, more)
+
+
+func _hot_strip(r: Rect2, title: String, more: String) -> void:
+	r.size.y = settings.strip_height
+	var wide := _wide(_head, title) + PAD * 2.0
+	if more != "":
+		wide += IconText.width(more, _number, settings.strip_font) + PAD * 2.0
+	r.size.x = maxf(r.size.x, wide)
+	r.position.x = clampf(r.position.x, 0.0, maxf(size.x - r.size.x, 0.0))
+	draw_rect(Rect2(r.position + Vector2(2, 3), r.size), settings.shadow)
+	draw_rect(r, U.yellow)
+	draw_rect(r, U.ink, false, 1.5)
+	_write_strip(r, title, more, true)
+
+
+func _name_of(piece: BuildingLayout.Piece) -> String:
+	return settings.tenant_label if piece.tenant else piece.kind.title
+
+
+## What stands beside the name of `piece`: what it gives, or crossed out what it lacks.
+func _brief_of(piece: BuildingLayout.Piece, layout: BuildingLayout) -> String:
+	if piece.open and piece.lacking and not _helps(piece):
+		var out := ""
+		for picture in RoomSigns.missing(piece.kind.needs, layout):
+			out += "{no_%s}" % IconText.PICTURES.find_key(picture)
+		return out
 	var trouble := _trouble_of(piece)
-	var lines: Array[String] = [settings.tenant_label if piece.tenant else piece.kind.title]
-	if trouble != "" and not (piece.open and piece.lacking and not _helps(piece)):
-		lines.append(trouble)
-	elif trouble == "" and bay.y >= settings.note_floor:
-		lines.append(_work_of(piece))
-	var right := _rect(piece.origin + best)
-	var room := most * bay.x - settings.slab_width * 2.0
-	var wide := 0.0
-	var shown: Array[String] = []
-	for k in lines.size():
-		var w := _wide(_head if k == 0 else _body, lines[k]) + 14.0
-		if w > room:
-			break
-		wide = maxf(wide, w)
-		shown.append(lines[k])
-	if shown.is_empty():
-		return
-	var tag := Rect2(right.end.x - settings.slab_width / 2.0 - wide, right.position.y + settings.slab_width / 2.0,
-			wide, shown.size() * 20.0 + 4.0)
-	draw_rect(tag, settings.label_paper)
-	for k in shown.size():
-		var font := _head if k == 0 else _body
-		IconText.draw_back(self, Vector2(tag.end.x - 7.0, tag.position.y + 17.0 + k * 20.0), shown[k], font, TEXT,
-				U.good if k > 0 and _helps(piece) else U.ink)
-
-
-## What the home `piece` lacks, crossed out on a card in its corner: the same as on the roof.
-func _draw_missing(piece: BuildingLayout.Piece, layout: BuildingLayout) -> void:
-	if not piece.open or not piece.lacking or _helps(piece):
-		return
-	var box := RoomPictures.box_of(piece.kind)
-	var top := piece.origin + Vector2i(0, box.y - 1)
-	if not piece.cells().has(top):
-		top = piece.cells()[-1]
-	var at := _rect(top).position + Vector2(6.0, _rect(top).size.y * 0.3)
-	for picture in RoomSigns.missing(piece.kind.needs, layout):
-		var card := Rect2(at, settings.missing_card)
-		draw_rect(card, U.picket_paper)
-		draw_rect(card, U.ink, false, 1.5)
-		UiIcon.draw_crossed(self, picture, card.grow(-5.0), U.picket_paper)
-		at.x += card.size.x + 4.0
+	if trouble != "":
+		return trouble
+	if piece.course_left > 0.0:
+		return _work_of(piece)
+	return RoomSigns.of(piece.kind, 0, 0, rooms.settings.kinds).replace("   ", " ") \
+			if piece.kind.residents > 0 else ""
 
 
 ## What keeps `piece` from giving all it could; "" when nothing does.
@@ -519,7 +581,7 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		there.kind = ghost
 		there.origin = aim
 		_draw_room(there)
-		PegPeople.draw_room(self, there, _rect, settings)
+		PegPeople.draw_room(self, there, _rect, settings, pictures.people_of(ghost))
 	elif why != "" and stay.is_empty():
 		for cell in cells:
 			draw_rect(_rect(cell), settings.tracing)
@@ -533,12 +595,7 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		var stays := leaving.any(func(p: BuildingLayout.Piece) -> bool: return p.tenant)
 		_draw_note(about, [why if stays else "%s: %s" % [ghost.title, why]])
 		return
-	var lines: Array[String] = []
-	var warning := economy.warning_for(index, ghost, leaving)
-	if warning != "":
-		lines.append(warning)
-	if not lines.is_empty():
-		_draw_note(_box(cells), lines)
+	_draw_hot_strip(ghost, aim, ghost.title, economy.warning_for(index, ghost, leaving))
 
 
 ## What the hand is on: the room's name and work, or what taking it out gives back.
@@ -546,53 +603,41 @@ func _draw_hover(layout: BuildingLayout) -> void:
 	var piece := layout.piece_at(hover)
 	if piece == null:
 		if layout.is_free(hover) and not taking_out:
-			_draw_note(_rect(hover), ["%d people live here" % Economy.S.plain_per_place])
+			_hot_strip(_strip_rect(hover, 1), settings.first_people % Economy.S.plain_per_place, "")
 		return
+	_trace(piece.cells(), U.yellow)
 	if taking_out:
-		_draw_leaving(piece)
+		if piece.tenant:
+			_draw_note(_box(piece.cells()), [rooms.settings.tenant_words])
+		else:
+			_draw_hot_strip(piece.kind, piece.origin, _name_of(piece), _back_of(piece))
 		return
-	var kind := piece.kind
-	var cells := piece.cells()
-	_trace(cells, U.yellow)
-	var lines: Array[String] = ["%s. %s" % [kind.title, kind.note]]
+	var parts := PackedStringArray()
 	if not piece.open:
 		var why := rooms.why_not_reopen(piece)
-		lines.append("Closed. Click to open it again" if why == "" else "Closed: %s to open it" % why)
+		parts.append("Click to open it again" if why == "" else "Closed: %s" % why)
 	else:
 		var trouble := _trouble_of(piece)
-		if trouble != "":
-			lines.append(trouble)
-		elif kind.seats() > 0 or piece.course_left > 0.0 or not piece.is_full() and kind.residents > 0:
-			lines.append(_work_of(piece))
+		parts.append(trouble if trouble != "" else _work_of(piece))
 		var cost := economy.upkeep_of(index, piece.kind)
-		if cost > 0.0 or kind.upkeep_paperwork > 0.0:
-			lines.append("Costs %s, %s" % [PayScrap.money_a_second(-cost),
-					PayScrap.paperwork_a_second(-kind.upkeep_paperwork)])
-	_draw_note(_box(cells), lines)
+		if cost > 0.0:
+			parts.append(PayScrap.money_a_second(-cost))
+		if piece.kind.upkeep_paperwork > 0.0:
+			parts.append(PayScrap.paperwork_a_second(-piece.kind.upkeep_paperwork))
+	_draw_hot_strip(piece.kind, piece.origin, _name_of(piece), "  ".join(parts))
 
 
-## The room the hand would take out, with what comes back written in it.
-func _draw_leaving(piece: BuildingLayout.Piece) -> void:
-	var cells := piece.cells()
-	_trace(cells, U.yellow)
-	if piece.tenant:
-		_draw_note(_box(cells), [rooms.settings.tenant_words])
-		return
-	var r := _rect(hover)
-	var lines: Array[String] = ["Gives all back" if rooms.is_fresh(piece) else "Gives half back",
-			"$%d" % roundi(rooms.money_back(piece))]
+## What comes back when `piece` is taken out.
+func _back_of(piece: BuildingLayout.Piece) -> String:
 	var paperwork := roundi(rooms.paperwork_back(piece))
-	if paperwork > 0:
-		lines[1] += " and %d{paper}" % paperwork
-	var note := _note_rect(lines)
-	note.position = (r.get_center() - note.size / 2.0).floor()
-	_write_note(note, lines)
+	return ("Gives all back: $%d" if rooms.is_fresh(piece) else "Gives half back: $%d") % roundi(rooms.money_back(piece)) \
+			+ (" and %d{paper}" % paperwork if paperwork > 0 else "")
 
 
 ## Dashes round all the places in `cells` as one shape.
 func _trace(cells: Array[Vector2i], edge: Color) -> void:
 	for cell in cells:
-		var r := _rect(cell)
+		var r := _slot(cell)
 		if not cells.has(cell + Vector2i(0, 1)):
 			_dash(r.position, Vector2(r.end.x, r.position.y), edge)
 		if not cells.has(cell + Vector2i(0, -1)):
@@ -632,9 +677,9 @@ func _write_note(note: Rect2, lines: Array[String]) -> void:
 
 
 func _box(cells: Array[Vector2i]) -> Rect2:
-	var out := _rect(cells[0])
+	var out := _slot(cells[0])
 	for cell in cells:
-		out = out.merge(_rect(cell))
+		out = out.merge(_slot(cell))
 	return out
 
 

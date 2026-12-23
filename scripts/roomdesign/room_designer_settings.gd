@@ -6,9 +6,9 @@ extends Resource
 @export_group("A place")
 ## Metres across one bay, up one floor, and from the back wall to the open front.
 @export var bay_width := 4.0
-## The furniture stands at 1.5 times life size, so this is a ceiling of 2.7 m.
-@export var floor_height := 4.0
-@export var depth := 4.5
+## Scale D (Eilam, 2026-12-23): low and shallow, so that more goes in.
+@export var floor_height := 3.2
+@export var depth := 3.5
 ## How close to the back or front wall an item may stand.
 @export var wall_margin := 0.25
 ## Past this far from the middle (metres) an item counts as at the back or at the front.

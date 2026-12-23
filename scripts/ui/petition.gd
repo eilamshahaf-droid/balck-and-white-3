@@ -175,8 +175,7 @@ func _draw_line(k: int, index: int, joined: int) -> void:
 				"" if homes == 1 else "s"], LINE_SIZE)
 
 
-## The time building `index` still takes, and the slips of what makes it shorter: yellow
-## while it does.
+## The time building `index` still takes, and the slips of what would make it shorter.
 func _draw_hurry(at: Vector2, index: int) -> void:
 	if inspectors.is_watching():
 		_write(_body, at, S.strip_watched, LINE_SIZE)
@@ -185,18 +184,19 @@ func _draw_hurry(at: Vector2, index: int) -> void:
 	var x := IconText.draw(self, at, "%d s" % ceili(left * pull.join_seconds()), _number, 20, S.ink) + 12.0
 	if pull.seconds_at(economy.points) <= Pull.S.fastest_seconds:
 		return
-	x = _draw_slip(Vector2(x, at.y), S.petition_slip_hand % ceili(left * pull.helped_seconds()), pull.is_helped())
+	if not pull.is_helped():   # with the hand there the big number says it already
+		x = _draw_slip(Vector2(x, at.y), S.petition_slip_hand % ceili(left * pull.helped_seconds()))
 	# More pull hurries them only once there is enough for the whole block.
 	var more := pull.whole_price() * 1.5 - economy.points
 	if economy.points >= pull.whole_price() and more > 0.0:
 		_draw_slip(Vector2(x, at.y), S.petition_slip_pull % [ceili(more),
-				ceili(left * pull.seconds_at(economy.points + more))], false)
+				ceili(left * pull.seconds_at(economy.points + more))])
 
 
 ## Returns where the next one goes.
-func _draw_slip(at: Vector2, text: String, on: bool) -> float:
+func _draw_slip(at: Vector2, text: String) -> float:
 	var r := Rect2(at + Vector2(0.0, -19.0), Vector2(IconText.width(text, _number, LINE_SIZE) + 14.0, 26.0))
-	draw_rect(r, S.yellow if on else Color.WHITE)
+	draw_rect(r, Color.WHITE)
 	draw_rect(r, S.ink, false, 1.5)
 	_write(_number, at + Vector2(7.0, 0.0), text, LINE_SIZE)
 	return r.end.x + 8.0

@@ -32,6 +32,7 @@ var _catalog := FurnitureCatalog.new(_designer)
 var _old := RoomFinishes.new()   # the one paper and floor of the tenants who stay
 var _pictures := {}   # Shot.key() -> ImageTexture
 var _asked := {}      # and those asked for
+var _people := {}     # room kind id -> Array[Vector2]
 var _queue: Array[Shot] = []
 var _busy := false
 var _viewport := SubViewport.new()
@@ -76,6 +77,17 @@ func picture(kind: RoomKind, old := false) -> Texture2D:
 		_queue.append(Shot.new(kind, old))
 		_work()
 	return _pictures.get(key)
+
+
+## Where the people of `kind` stand in its design, x in places and y in floors; empty where it
+## doesn't say.
+func people_of(kind: RoomKind) -> Array[Vector2]:
+	if not _people.has(kind.id):
+		var out: Array[Vector2] = []
+		for p in _store.furnished(kind).people:
+			out.append(p / Vector2(_designer.bay_width, 1.0))
+		_people[kind.id] = out
+	return _people[kind.id]
 
 
 func _tinted(finish: RoomFinish, tint: Color) -> RoomFinish:

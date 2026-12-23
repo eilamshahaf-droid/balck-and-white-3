@@ -24,6 +24,7 @@ const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 24), Vector2(6, 18), 
 @export var city: City
 @export var pull: Pull
 @export var inspectors: Inspectors
+@export var mission: MissionCard
 
 var _board := CuttingMat.new()
 var _title := Label.new()
@@ -84,6 +85,7 @@ func _process(delta: float) -> void:
 		if change:
 			more = economy.plan(_index, change.adding, change.leaving).points - economy.plan(_index).points
 		_pull.refresh(more)
+		_pull.visible = mission.asks_for_block()   # not before there is one to choose
 
 
 func _input(event: InputEvent) -> void:
@@ -176,6 +178,8 @@ func _name_of(index: int) -> String:
 ## What a click would change now, or null: the room in the hand if it can be paid for, or
 ## the room the hand would take out.
 func _change() -> RoomTotals.Change:
+	if _view.is_resting():
+		return null   # the room just placed is counted already
 	var change := RoomTotals.Change.new()
 	if _view.ghost:
 		if not _view.leaving.is_empty() and not rooms.swaps(_index, _view.ghost).has(_view.aim):

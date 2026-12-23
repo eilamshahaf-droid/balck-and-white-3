@@ -77,7 +77,8 @@ func _sheet(on: Node3D, size: Vector2, mat: StandardMaterial3D, at: Vector3, tur
 	var metres: Vector2 = mat.get_meta(&"metres")
 	var own := mat.duplicate() as StandardMaterial3D
 	own.uv1_scale = Vector3(size.x / metres.x, size.y / metres.y, 1.0)
-	own.uv1_offset = Vector3(fposmod(along / metres.x, 1.0), 0.0, 0.0)
+	# From the bottom up: under a low ceiling a paper keeps its skirting and loses its top.
+	own.uv1_offset = Vector3(fposmod(along / metres.x, 1.0), fposmod(-own.uv1_scale.y, 1.0), 0.0)
 	_add(on, quad, own, at).rotation = turned
 
 

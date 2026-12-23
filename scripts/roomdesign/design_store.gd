@@ -40,7 +40,9 @@ func furnished(kind: RoomKind) -> RoomDesign:
 	if design.items.is_empty():
 		var d: Variant = _draft(kind)
 		if d is Dictionary:
-			design.items = RoomDesign.from_dict(d, settings).items
+			var draft := RoomDesign.from_dict(d, settings)
+			design.items = draft.items
+			design.people = draft.people
 	return design
 
 

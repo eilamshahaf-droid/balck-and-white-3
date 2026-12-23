@@ -3,6 +3,14 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.6.0 (2026-12-23): lower rooms, taller people, and a dial that counts inspectors
+- **The rooms have the scale Eilam chose**: lower and shallower, with taller people. The name of a room is no longer on its wall but on the edge of the floor under it, with what it gives; under the hand the edge turns yellow and says more. Today's furniture is moved to fit; the Artist is laying the rooms out again, fuller.
+- **The dial counts inspectors.** No percent any more: an eye, and hats with a 2 and a 3 where that many come at a time. A scrap of tape says when the next one sets out, and the tag under the hand says how to lower it.
+- **Cards at the edge can be pressed.** An office out of sight where the Fixer waits or a Rep works has a card at the right; a click flies there. So does the sign of an inspector you can't see. "Orders" on the Fixer's card opens what he can do.
+- **H is four pictures**: throw him, press and hold, double click, stay close. The other keys are in the settings.
+- **Small things that got in the way**: the slip's hint stays until the step is done and says "Click PLAN US."; all of the big sign is the button; a room just placed stays bright and the numbers wait until the hand moves on; the people of an empty house are pale; a swap is only offered for the room right under the hand; the glove wags its finger at a price you can't pay; the slip says so when no home fits anywhere any more.
+- Try it: open your headquarters and rest the hand on the rooms, then press H.
+
 ## Trial 0.5.0 (2026-12-23): an old room for a better one, and tenants who stay
 - **Swap in one click.** Hold a room from the palette over rooms that are already there: they come out of the house and lie on the table as photographs, with what they give back, and the new room stands in their place. A click does it. Free places still come first.
 - **Undo**, for half a minute after a swap or after taking a room out, on the photographs: rooms, people and money are back as they were.
