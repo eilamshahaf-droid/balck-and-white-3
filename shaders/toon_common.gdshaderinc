@@ -43,7 +43,10 @@ float bands(float t) {
 void fragment() {
 	vec3 col = albedo.rgb * texture(albedo_tex, UV).rgb;
 #ifdef VERTEX_TINT
-	col *= COLOR.rgb;  // per-instance colour of a MultiMesh crowd
+	// The colour of this vertex, or of this body of the crowd. Godot turns the uniforms above
+	// into linear light where the renderer needs it, but leaves these to us.
+	col *= OUTPUT_IS_SRGB ? COLOR.rgb : mix(COLOR.rgb / 12.92,
+			pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, COLOR.rgb));
 #endif
 	float grey = dot(col, vec3(0.3, 0.59, 0.11));
 	col = clamp(mix(vec3(grey), col, saturation), 0.0, 1.0);
