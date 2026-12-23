@@ -34,16 +34,16 @@ func _dress(d: int) -> void:
 		return
 	var building := districts.buildings[index]
 	var size := BuildingBox.size_of(building)
-	var at := building.global_position
+	# Seen from the street, which its front (local -z) is on.
+	var at := building.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 	var made: Array[Node3D] = []
 	var portico := PropModel.of(_s.core_portico)
 	var front := Vector3(0.0, -size.y / 2.0, size.z / 2.0 + _s.wall_gap)
-	made.append(_prop(_s.core_portico, Transform3D(Basis.IDENTITY, at + front)
-			* portico.against_wall()))
+	made.append(_prop(_s.core_portico, at.translated_local(front) * portico.against_wall()))
 	var board := PropModel.of(_s.core_sign)
 	var roof := Vector3(0.0, size.y / 2.0, 0.0)
-	made.append(_prop(_s.core_sign, Transform3D(Basis.IDENTITY, at + roof) * board.offset))
-	made.append(_name_label(districts.district_name(d), at + roof, board.size))
+	made.append(_prop(_s.core_sign, at.translated_local(roof) * board.offset))
+	made.append(_name_label(districts.district_name(d), at.translated_local(roof), board.size))
 	_nodes[d] = made
 
 
@@ -59,7 +59,7 @@ func _prop(kind: PropKind, frame: Transform3D) -> MeshInstance3D:
 
 
 ## The district's name on the sign's front, the size of its panel.
-func _name_label(text: String, roof: Vector3, board: Vector3) -> Label3D:
+func _name_label(text: String, roof: Transform3D, board: Vector3) -> Label3D:
 	var label := Label3D.new()
 	label.text = text
 	label.font_size = _s.core_label_font_size
@@ -68,7 +68,8 @@ func _name_label(text: String, roof: Vector3, board: Vector3) -> Label3D:
 	label.outline_size = 0
 	label.width = board.x * 0.85 / label.pixel_size
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.position = roof + Vector3(0.0, board.y * _s.core_label_height, board.z / 2.0 + 0.02)
+	label.transform = roof.translated_local(
+			Vector3(0.0, board.y * _s.core_label_height, board.z / 2.0 + 0.02))
 	label.visibility_range_end = _s.core_visible_distance
 	add_child(label)
 	return label

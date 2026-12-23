@@ -3,6 +3,13 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Pre-Alpha 0.42.2 (2026-12-23): against the wall
+Bugs only.
+- **Things on the walls are on the walls.** Since the streets became crooked (0.9.0), air conditioners, laundry, banners, flags, bins and the core building's portico stood where a straight building would have been: some hung in the air, some were inside a wall. About a hundred bags and bins were squeezed inside walls, and some fell through the ground. Now all of them stand by their building, and none falls. This also cut the drawing steps again, from about 600 to about 400.
+- **A key building's sign** stands along the roof's street edge, so the water tank doesn't stand in the middle of its name.
+- **The inspectors' pink forms cover nothing you need.** The tag under the hand, the refusal note and the Fixer's cards keep clear of them; they go away while the loan or the bury card is up; and those with no room above the district's file wait until there is.
+- Try it: fly close to one of your buildings and look at its windows, then send for the Fixer when two inspectors are out.
+
 ## Pre-Alpha 0.42.1 (2026-12-23): lighter
 No change in the rules or the look.
 - **The city takes a quarter of the drawing steps it did** (about 600 instead of 2,500 from high up): every door, tree, pigeon, taxi, trash bag and sheet of paper of a kind is drawn in one go. The browser version should gain the most.

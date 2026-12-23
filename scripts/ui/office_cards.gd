@@ -16,6 +16,8 @@ const I: InspectorSettings = preload("res://data/inspectors.tres")
 @export var faith: Faith
 @export var inspectors: Inspectors
 @export var dial: ExposureDial
+## Out of sight while a card is up: they would lie over it.
+@export var forms: AuditForms
 @export var hud: Hud
 @export var camera: Camera3D
 
@@ -50,6 +52,7 @@ func open(id: StringName) -> void:
 	_card.finished.connect(close)
 	_done = false
 	_tell()
+	forms.visible = false
 	visible = true
 	set_process(true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE   # the glove is under the paper
@@ -60,6 +63,7 @@ func close() -> void:
 	if not visible:
 		return
 	_drop()
+	forms.visible = true
 	visible = false
 	set_process(false)
 	dial.foresee(-1.0)
