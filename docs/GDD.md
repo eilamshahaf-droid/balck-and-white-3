@@ -134,7 +134,7 @@ A double click on a building of yours moves the camera to its front, blurs the c
 A building comes with 2 lv.0 residents in each place. They only count; they do nothing. A room replaces the residents of the places it takes, a room taken out brings them back, and a new floor brings its own. Homes bring residents of lv.1 to lv.4, who fill a new home within a minute and work in the other rooms.
 
 - **Everyone works in the building he lives in.** A room with workers missing gives less in proportion.
-- **A higher resident can do a lower job,** never the other way round. The game places them by itself: utilities first, then the room that earns most.
+- **A higher resident can do a lower job,** never the other way round. The game places them by itself: utilities first, then the room that earns most for each worker.
 - **Unmet needs** halve a home's residents and its impressiveness, once however many are missing, and never below one resident. From lv.2 up they also work one level lower, so a fine shop can't run on one unhappy neighbour (provisional since 2026-12-23, awaiting Eilam).
 - **The player sees what is missing.** In the planner a home says which room it wants, and a shop or an office shows how many workers it has out of how many. In the city a small paper flag stands on a building with something missing, and the tag under the hand says what.
 
@@ -273,19 +273,18 @@ The hand and the powers divide the work. The hand carries an inspector away for 
 - **A rain of frogs** turns inspectors on foot back for a minute.
 - **A block party** doubles a block's money for a minute and a half.
 
-## 7. The city, in seven stages
+## 7. The city, in six stages
 
-One city, seven districts, each a stage, each harder than the last by its numbers and its rooms, never by new rules.
+One city, six districts, each a stage, each harder than the last by its numbers and its rooms, never by new rules.
 
 | District | Who and what | Blocks | Best rooms | First ask |
 | --- | --- | --- | --- | --- |
 | Slums | Where the Committee starts. Cheap to win, poor in everything but time | 8 | Lv.2 | 40 |
 | Workers | Factory and shift workers with just enough to lose | 8 | Lv.2 | 50 |
-| Students | A university quarter. Curious, broke and hard to keep | 9 | Lv.3 | 80 |
-| Gentrification | Old tenants and new money share one street | 10 | Lv.3 | 110 |
-| Tourism and nightlife | Crowds that never sleep and never stay | 10 | Lv.3 | 140 |
-| Financial | Towers of money and sceptics | 11 | Lv.4 | 180 |
-| Old civic | City Hall. Win it and the city is yours | 12 | Lv.4 | 220 |
+| Students | A university quarter. Curious, broke and hard to keep, with new cafes among the old tenants | 9 | Lv.3 | 80 |
+| Tourism and nightlife | Crowds that never sleep and never stay | 10 | Lv.3 | 110 |
+| Financial | Towers of money and sceptics | 11 | Lv.4 | 150 |
+| Old civic | City Hall. Win it and the city is yours | 12 | Lv.4 | 200 |
 
 Pacing is slow on purpose: minutes and hours, never seconds, and nothing pauses by itself (Space is the player's own pause). For now the work is the Slums alone, and the first target is ten good opening minutes, not a full stage. In every district the better rooms open as blocks are settled. “First ask” is the pull that brings over one building of the first block.
 
@@ -295,16 +294,16 @@ Eight kinds of resident give each district its look. They are faces, not mechani
 
 ### Who lives where
 
-|  | Slums | Workers | Students | Gentrification | Nightlife | Financial | Old civic |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Homeless | Yes |  |  |  |  |  |  |
-| Blue collar | Yes | Yes |  |  |  |  |  |
-| Student |  |  | Yes | Yes |  |  |  |
-| Bohemian |  |  |  | Yes | Yes |  |  |
-| Pink collar |  |  |  |  | Yes | Yes |  |
-| Clubber |  |  |  |  | Yes |  |  |
-| Pensioner |  |  |  |  |  | Yes | Yes |
-| White collar |  |  |  |  |  | Yes | Yes |
+|  | Slums | Workers | Students | Nightlife | Financial | Old civic |
+| --- | --- | --- | --- | --- | --- | --- |
+| Homeless | Yes |  |  |  |  |  |
+| Blue collar | Yes | Yes |  |  |  |  |
+| Student |  |  | Yes |  |  |  |
+| Bohemian |  |  | Yes | Yes |  |  |
+| Pink collar |  |  |  | Yes | Yes |  |
+| Clubber |  |  |  | Yes |  |  |
+| Pensioner |  |  |  |  | Yes | Yes |
+| White collar |  |  |  |  | Yes | Yes |
 
 The Slums hold only homeless and blue collar people. Each later district brings new people and drops others.
 

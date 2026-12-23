@@ -34,6 +34,8 @@ A separate build on its own branch, beside the Alpha and never merged into it un
 - **An inspector looks around for 45 seconds**, and nobody joins you while he does. Throw him.
 - No saving, no miracles, no loan, no ending: F1 shows the minute each thing happened.
 - For the Balance Tester: `tests/pace_sim.tscn -- --way=free` or `--way=take`. In four runs the first block fell between 12:20 and 13:00 when freed, and between 12:10 and 14:15 when taken.
+## Design (2026-12-23): six districts
+- `docs/GDD.md`: the Gentrification district is gone (Eilam's decision) and its streets are part of the Students district. The first asks of the last three districts moved down to close the gap. The game has not changed.
 
 ## Design (2026-12-23): City Hall appeals
 - `docs/GDD.md`: from the third settled block on, City Hall sends a clerk to take something back (Eilam's decision). The special building's modules and the Workers' first ask have the simulation's numbers, and taken and freed blocks have their own tape. Nothing to try yet: it comes after the trial.
