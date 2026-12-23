@@ -17,6 +17,7 @@ const LINE_SIZE := 16
 @export var rooms: Rooms
 @export var forms: AuditForms
 @export var marks: WorldMarks
+@export var mission: MissionCard
 
 var _building: Node3D   # the one under the hand, in the block being won
 var _on_left := true
@@ -43,6 +44,7 @@ func _on_pointed(building: Node3D) -> void:
 		_on_left = marks.bounds_of(building).get_center().x > _screen().x / 2.0
 	_building = building if there else null
 	visible = there
+	mission.give_way(there)
 	set_process(there)
 	_timer = 0.0
 
@@ -70,7 +72,8 @@ func _place() -> Vector2:
 
 
 func _corner(left: bool) -> Vector2:
-	var top := minf(S.petition_top, _screen().y - S.petition_margin - size.y)
+	var under := mission.get_rect().end.y + S.petition_gap if left else 0.0
+	var top := minf(maxf(S.petition_top, under), _screen().y - S.petition_margin - size.y)
 	return Vector2(S.petition_margin if left
 			else forms.clear_to(top, top + size.y) - S.petition_margin - size.x, top)
 

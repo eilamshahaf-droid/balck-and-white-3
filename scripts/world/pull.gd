@@ -102,6 +102,12 @@ func whole_price() -> float:
 	return price() * _order.size()
 
 
+## The nearest price in the target the pull hasn't reached, 0 when it is enough for all.
+func next_price() -> float:
+	var next := price() * maxi(floori(economy.points / price()) + 1, districts.joined_in(target) + 1)
+	return next if next <= whole_price() else 0.0
+
+
 ## Points the next building of `block` asks.
 func needed_for(block: int) -> float:
 	return price() * (districts.joined_in(block) + 1)

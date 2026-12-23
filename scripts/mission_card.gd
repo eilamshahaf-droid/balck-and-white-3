@@ -28,6 +28,7 @@ var _title := Label.new()
 var _hint := Label.new()
 var _bar := ProgressBar.new()
 var _folded := false
+var _aside := false       # another paper needs the room under it
 var _fold_in := 0.0
 # Steps done, latched so a step never shows twice.
 var _fitted := false      # the headquarters has its first three rooms
@@ -77,7 +78,7 @@ func _draw() -> void:
 
 func _process(delta: float) -> void:
 	_fold_in -= delta
-	if not _folded and _fold_in <= 0.0 and not _rect_has_mouse() and (_item != WIN or _began):
+	if not _folded and not _aside and _fold_in <= 0.0 and not _rect_has_mouse() and (_item != WIN or _began):
 		_fold(true)
 	_timer -= delta
 	if _timer > 0.0 or districts.buildings.is_empty():
@@ -154,8 +155,7 @@ func _show(item: int, title: String, hint: String, value: float) -> void:
 		_unfold()
 	if _hint.text != hint:
 		_hint.text = hint
-		_hint.visible = hint != "" and not _folded
-		reset_size()
+		_lay_out()
 	_bar.value = clampf(value, 0.0, 1.0)
 
 
@@ -167,8 +167,20 @@ func _unfold() -> void:
 
 func _fold(on: bool) -> void:
 	_folded = on
-	_done.visible = not on and _done.text != ""
-	_hint.visible = not on and _hint.text != ""
+	_lay_out()
+
+
+## Down to its title while another paper lies under it; after that as it was.
+func give_way(on: bool) -> void:
+	if _aside != on:
+		_aside = on
+		_lay_out()
+
+
+func _lay_out() -> void:
+	var small := _folded or _aside
+	_done.visible = not small and _done.text != ""
+	_hint.visible = not small and _hint.text != ""
 	reset_size()
 
 

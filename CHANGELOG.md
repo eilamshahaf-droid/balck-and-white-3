@@ -3,10 +3,18 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.1.2 (2026-12-23): easier to read
+Looks and words only, from the UI designer's list; the rules are the same.
+- A price is red only when a room would take you below zero; when it would leave little, its note says how much, in ink.
+- The strip and the planner say what the next building asks for ("90 pull, next at 120") and how many have joined.
+- The petition opens under the minutes slip instead of over it. The next building to plan holds up PLAN US. A free block's tape is twice as wide.
+- Two Fixers at work: one card, and a label for the other. Money is written one way everywhere: +$3.3/s.
+- Try it: win a block over and look at its tape from high up.
+
 ## Trial 0.1.1 (2026-12-23): the petition, and a second Fixer
 - **The petition.** With the hand on the block you are winning over, its neighbours' letter to City Hall lies beside it: a line for every building with the pull it asks for, signed as they join, and what is missing for the next one.
 - **A second Fixer.** Every office building you take can have a Secret Office of its own, so two closed offices can be worked on at once.
-- **A red price** on a room that would leave less than $1 a second coming in, or less than no paperwork, with what would be left. It only warns.
+- **A red price** on a room that would leave less than $1 a second coming in, with what would be left. It only warns.
 - The shop that earns most for each worker is staffed first (a corner shop before a barber).
 - **The headquarters' stairs moved to its right wall**, so a Secret Office still fits after almost any opening.
 - One EMPTY sign at a time, on the next building to plan, and only while there is money for it. "Win your first block" stays open until you do something about it, and the minutes no longer count inspectors.

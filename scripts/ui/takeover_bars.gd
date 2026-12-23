@@ -6,7 +6,7 @@ extends Control
 ## still takes or what it waits for, and has a push pin for every Rep at the door. Under the
 ## god's hand, where that counts, it is edged in yellow. Where two would overlap the one
 ## farther from the hand has just its bar. A scrap at the office of the block being won
-## counts who has joined.
+## counts who has joined, and while nobody is joining says what the pull lacks.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -61,25 +61,32 @@ func _read() -> void:
 		if districts.is_key_open(index) and not districts.is_yours(index):
 			_add(index, S.strip_taking)
 	var next := pull.next_building()
-	if next >= 0:
+	if next < 0:
+		return
+	var office := districts.office_of(pull.target)
+	var counted: Array = [districts.joined_in(pull.target), districts.block_members(pull.target).size()]
+	if pull.is_pulling():
 		var strip := Strip.new()
 		strip.building = districts.buildings[next]
 		strip.share = pull.progress_of(next)
 		strip.coming = true
-		if inspectors.is_watching():
-			strip.line = S.strip_watched
-		elif pull.is_pulling():
-			strip.line = S.strip_joining % ceili((1.0 - strip.share) * pull.join_seconds())
-		else:
-			strip.line = S.strip_pull % [roundi(economy.points), roundi(pull.needed_for(pull.target))]
+		strip.line = S.strip_watched if inspectors.is_watching() \
+				else S.strip_joining % ceili((1.0 - strip.share) * pull.join_seconds())
 		_strips.append(strip)
-		var count := Strip.new()
-		count.building = districts.buildings[districts.office_of(pull.target)]
-		count.count_only = true
-		count.line = S.strip_joined % [districts.joined_in(pull.target),
-				districts.block_members(pull.target).size()]
-		if count.building != strip.building:
-			_strips.append(count)
+		if next != office:
+			_strips.append(_count_at(office, S.strip_joined % counted))
+	else:
+		counted.append_array([roundi(economy.points), roundi(pull.needed_for(pull.target))])
+		_strips.append(_count_at(office, S.strip_waiting % counted))
+
+
+## Just a scrap over building `index`, no bar.
+func _count_at(index: int, line: String) -> Strip:
+	var count := Strip.new()
+	count.building = districts.buildings[index]
+	count.count_only = true
+	count.line = line
+	return count
 
 
 ## The strip of a building signing over or being taken; `line` says how long it still takes.

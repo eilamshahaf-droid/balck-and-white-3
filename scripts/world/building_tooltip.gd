@@ -143,7 +143,7 @@ func _own_lines(i: int) -> PackedStringArray:
 	var money := sum.money - sum.upkeep
 	var paperwork := sum.paperwork - sum.upkeep_paperwork
 	if not is_zero_approx(money) or not is_zero_approx(paperwork):
-		lines.append("$%+.1f/s, %+.1f paperwork/s" % [money, paperwork])
+		lines.append("%s, %s" % [PayScrap.money_a_second(money), PayScrap.paperwork_a_second(paperwork)])
 	lines.append_array(economy.missing_in(i))
 	return lines
 

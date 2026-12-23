@@ -2,7 +2,7 @@
 
 Kept by the Programmer. Read this first when you pick the code up again; update it when a round ships or the queue changes. What shipped is in `CHANGELOG.md`.
 
-**This branch: Trial 0.1.1** (2026-12-23), the new economy, built from `design/trial/trial-brief.md` in the project folder. It waits for Eilam to play it. Not in yet: the Artist's furniture for the new rooms (drafts stand in for it), and everything above level 1. Everything below is about `main` and `alpha`.
+**This branch: Trial 0.1.2** (2026-12-23), the new economy, built from `design/trial/trial-brief.md` in the project folder. It waits for Eilam to play it. Not in yet: the Artist's furniture for the new rooms (drafts stand in for it), and everything above level 1. Everything below is about `main` and `alpha`.
 
 **Now: Pre-Alpha 0.42.5** (2026-12-23): bugs and performance on top of 0.42.0 (one automatic save with Continue on the title screen). `main` and `alpha` hold the same game.
 

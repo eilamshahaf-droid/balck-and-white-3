@@ -165,30 +165,51 @@ func _tape_block(block: int) -> void:
 	if districts.is_open(block):
 		for k in count:
 			var length := _dash_room[first + k] - (0.0 if share >= 1.0 else S.dash_gap)
-			_lay(first + k, length, 0.0, S.controlled_border_color, false)
+			_put(first + k, _dash_middle[first + k], length, S.border_width, 0.0,
+					S.controlled_border_color, false)
 		return
 	var coming := districts.joined_in(block) > 0
-	for k in count:
-		if coming and k < roundi(count * share):
-			var tilt := deg_to_rad(S.free_tilt) * (1.0 if k % 2 == 0 else -1.0) * (0.4 + 0.3 * (k % 3))
-			_lay(first + k, _dash_room[first + k], tilt, S.free_color(k), k % 2 == 1)
-		elif coming or pull.target == block:
-			_lay(first + k, _dash_room[first + k], 0.0, S.blank_tape, false)
-		else:
-			_lay(first + k, 0.0, 0.0, S.blank_tape, false)
+	var coloured := roundi(count * share) if coming else 0
+	var k := 0
+	var n := 0
+	while k < coloured:
+		k += _lay_free(first + k, n, k + 1 < coloured)
+		n += 1
+	for rest in range(coloured, count):
+		_lay_blank(first + rest, coming or pull.target == block)
 
 
-## Dash `k`: `length` metres of tape (0 takes it up), turned by `tilt`, with white stripes
-## across it when `striped`.
-func _lay(k: int, length: float, tilt: float, color: Color, striped: bool) -> void:
+## Coloured strip `n` of a free block from dash `k` on, over the next dash too where that one
+## goes on straight and `may_join`; returns how many dashes it covers.
+func _lay_free(k: int, n: int, may_join: bool) -> int:
+	var tilt := deg_to_rad(S.free_tilt) * (1.0 if n % 2 == 0 else -1.0) * (0.4 + 0.3 * (n % 3))
+	var twice := may_join and is_equal_approx(_dash_turn[k], _dash_turn[k + 1])
+	var length := _dash_room[k]
+	var middle := _dash_middle[k]
+	if twice:
+		length += _dash_room[k + 1]
+		middle = (middle + _dash_middle[k + 1]) / 2.0
+		_put(k + 1, middle, 0.0, 0.0, 0.0, S.blank_tape, false)
+	_put(k, middle, length, S.free_width, tilt, S.free_color(n), n % 2 == 1)
+	return 2 if twice else 1
+
+
+func _lay_blank(k: int, on: bool) -> void:
+	_put(k, _dash_middle[k], _dash_room[k] if on else 0.0, S.border_width, 0.0, S.blank_tape, false)
+
+
+## Dash `k`: `length` metres of tape (0 takes it up) round `middle`, `wide` across, turned by
+## `tilt`, with white stripes across it when `striped`.
+func _put(k: int, middle: Vector3, length: float, wide: float, tilt: float, color: Color,
+		striped: bool) -> void:
 	var turn := Basis(Vector3.UP, _dash_turn[k] + tilt)
 	_borders.set_instance_transform(k, _hidden if length <= 0.0 else Transform3D(
-			turn * Basis.from_scale(Vector3(length, 1.0, S.border_width)), _dash_middle[k]))
+			turn * Basis.from_scale(Vector3(length, 1.0, wide)), middle))
 	_borders.set_instance_color(k, color)
 	for n in STRIPES:
-		var at := _dash_middle[k] + turn * Vector3(length * ((n + 0.5) / STRIPES - 0.5), 0.02, 0.0)
+		var at := middle + turn * Vector3(length * ((n + 0.5) / STRIPES - 0.5), 0.02, 0.0)
 		_stripes.set_instance_transform(k * STRIPES + n, Transform3D(turn * Basis.from_scale(
-				Vector3(length / STRIPES * 0.4, 1.0, S.border_width)), at) if striped else _hidden)
+				Vector3(length / STRIPES * 0.4, 1.0, wide)), at) if striped else _hidden)
 
 
 func _add_instance(multimesh: MultiMesh) -> void:

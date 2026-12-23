@@ -72,7 +72,7 @@ func refresh(at: Vector2) -> void:
 		var after := economy.money_rate - Economy.S.holiday_pay - bills
 		_now.text = "%s  →" % money_a_second(economy.money_rate)
 		_after.text = money_a_second(after)
-		_after.self_modulate = S.red if after < 0.0 else Color.WHITE
+		_after.theme_type_variation = &"NumberDown" if after < 0.0 else &"Number"
 		_sum.text = S.pay_sum % [Economy.S.holiday_pay, bills]
 	reset_size()
 	global_position = at + Vector2(0.0, S.pay_string)
@@ -80,4 +80,8 @@ func refresh(at: Vector2) -> void:
 
 
 static func money_a_second(rate: float) -> String:
-	return "%s$%.1f/s" % ["+" if rate >= 0.0 else "−", absf(rate)]
+	return "$0/s" if is_zero_approx(snappedf(rate, 0.1)) else "%s$%.1f/s" % ["+" if rate > 0.0 else "−", absf(rate)]
+
+
+static func paperwork_a_second(rate: float) -> String:
+	return "0 paper/s" if is_zero_approx(snappedf(rate, 0.1)) else "%s%.1f paper/s" % ["+" if rate > 0.0 else "−", absf(rate)]

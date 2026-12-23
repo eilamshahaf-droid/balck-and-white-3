@@ -271,8 +271,9 @@ inspectors = NodePath("../../../Inspectors")
 districts = NodePath("../../../Districts")
 camera = NodePath("../../../CameraRig/Camera3D")
 
-[node name="Cases" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("breaches", "districts", "hand", "camera", "marks")]
+[node name="Cases" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("breaches", "districts", "hand", "camera", "marks", "hud")]
 script = ExtResource("94_cases")
+hud = NodePath("../Stats")
 breaches = NodePath("../../../Breaches")
 districts = NodePath("../../../Districts")
 hand = NodePath("../../../GodHand")
@@ -349,8 +350,9 @@ campaigns = NodePath("../../../Campaigns")
 office_cards = NodePath("../OfficeCards")
 breaches = NodePath("../../../Breaches")
 
-[node name="Petition" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("tooltip", "districts", "pull", "economy", "inspectors", "population", "rooms", "forms", "marks")]
+[node name="Petition" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("tooltip", "districts", "pull", "economy", "inspectors", "population", "rooms", "forms", "marks", "mission")]
 script = ExtResource("95_petition")
+mission = NodePath("../Mission")
 tooltip = NodePath("../Tooltip")
 districts = NodePath("../../../Districts")
 pull = NodePath("../../../Pull")

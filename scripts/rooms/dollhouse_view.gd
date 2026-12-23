@@ -396,7 +396,8 @@ func _draw_hover(layout: BuildingLayout) -> void:
 			lines.append(_work_of(piece))
 		var cost := economy.upkeep_of(index, piece.kind)
 		if cost > 0.0 or kind.upkeep_paperwork > 0.0:
-			lines.append("Costs $%.1f and %.1f paperwork a second" % [cost, kind.upkeep_paperwork])
+			lines.append("Costs %s, %s" % [PayScrap.money_a_second(-cost),
+					PayScrap.paperwork_a_second(-kind.upkeep_paperwork)])
 	_draw_note(_box(cells), lines)
 
 

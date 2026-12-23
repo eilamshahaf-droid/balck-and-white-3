@@ -100,11 +100,13 @@ extends Resource
 @export var pennant_flag := Vector2(5.5, 3.2)
 ## The gold ring over the office of every block that counts for you (metres).
 @export var halo_radius := 3.6
-@export var halo_thickness := 0.7
+@export var halo_thickness := 0.5
 @export var halo_lift := 9.0
 @export var halo_glow := 0.35
-@export var halo_color := Color("f2bf3f")
+@export var halo_color := Color("f2c14a")
 @export var border_width := 1.2
+## The strips round a free block are wider, and two dashes long.
+@export var free_width := 2.3
 @export var dash_length := 2.6
 @export var dash_gap := 1.5
 @export var unit_ring_margin := 1.5             # how far a unit's ring stands out from its walls

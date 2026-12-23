@@ -46,6 +46,13 @@ func _draw() -> void:
 	var whole := pull.whole_price()
 	var bar := Rect2(left, 76.0, size.x - left * 2.0, 20.0)
 	Ink.bar(self, bar, now / whole, (now + _more) / whole, U.freedom)
+	var joined := districts.joined_in(target)
+	draw_string(_body, Vector2(left, 60.0), settings.pull_joined % [joined, marks], HORIZONTAL_ALIGNMENT_RIGHT,
+			size.x - left * 2.0, 16, U.ink)
+	for k in joined:   # a tick in the part of every building that has come over
+		var mid := Vector2(bar.position.x + bar.size.x * (k + 0.5) / marks, bar.get_center().y)
+		draw_polyline(PackedVector2Array([mid + Vector2(-6.0, 0.0), mid + Vector2(-2.0, 5.0),
+				mid + Vector2(7.0, -6.0)]), U.ink, 2.5, true)
 	for k in range(1, marks):
 		var x := bar.position.x + bar.size.x * k / marks
 		draw_line(Vector2(x, bar.position.y), Vector2(x, bar.end.y), U.ink, 1.5)

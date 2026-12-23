@@ -40,6 +40,9 @@ extends Resource
 @export_group("Holiday pay")
 ## The scrap hanging under the money: while it runs, when City Hall notices, the clock
 ## with what comes in now and after, and when it is over.
+@export var pull_alone := "pull"
+@export var pull_next := "pull, next at %d"
+@export var pull_enough := "pull, enough for all"
 @export var pay_runs := "holiday pay +$%.2f/s"
 @export var pay_header := "CITY HALL · PINK SLIP"
 @export var pay_notice := "City Hall has noticed. The holiday pay ends in %s, and the headquarters pays its own bills."
@@ -207,13 +210,14 @@ extends Resource
 @export var strip_rep := "set a Rep down at its door"
 @export var strip_taking := "yours in %d s"
 @export var strip_joining := "joining, %d s"
-@export var strip_pull := "Pull %d of %d"
 @export var strip_watched := "waiting: inspector watching"
 @export var strip_joined := "%d of %d joined"
+@export var strip_waiting := "%d of %d joined, pull %d of %d"
 ## The petition of the block being won: the sheet, where its lines begin and their height,
 ## the prices, the column of pull, the words and the signatures (%s: a name).
 @export var petition_width := 480.0
-@export var petition_top := 190.0
+@export var petition_top := 176.0
+@export var petition_gap := 12.0
 @export var petition_margin := 16.0
 @export var petition_inset := 20.0
 @export var petition_words := 118.0
@@ -233,14 +237,14 @@ extends Resource
 @export var petition_more := "%d more pull: %d more home%s"
 ## The picket sign on a building with something missing (pixels): its card, how far that
 ## is tilted, and its stick.
-@export var picket_card := Vector2(70, 46)
+@export var picket_card := Vector2(82, 46)
 @export var picket_tilt := -4.0
 @export var picket_stick := 72.0
 @export var picket_wood := Color("c9a26b")
 @export var picket_paper := Color("fbf8f0")
 @export var picket_font := 16
 @export var picket_closed := "CLOSED"
-@export var picket_empty := "EMPTY"
+@export var picket_empty := "PLAN US"
 @export var ticket_size := Vector2(206, 82)
 @export var ticket_title := "Training a %s"
 @export var ticket_line := "%d%% · %d s left"
@@ -267,6 +271,7 @@ extends Resource
 ## How strong the line under the dashes is.
 @export_range(0.0, 1.0) var mark_under := 0.5
 @export var target_texture: Texture2D
+@export var target_note := "inspected next"
 @export var target_size := Vector2(30, 44)
 ## The red tag over an inspector, how far over his head it hangs, and how near the
 ## screen's edge it stops.

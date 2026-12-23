@@ -1,7 +1,7 @@
 class_name WorldMarks
 extends Control
 ## What a message on the desk points at in the city (the UI brief): the refused building
-## in a red dashed outline, and for every inspector out a red tag over his head and a brass tack on the roof
+## in a red dashed outline, and for every inspector out a red tag over his head and a named brass tack on the roof
 ## he is after (red push pins are Reps only; his way there is InspectorTrails).
 ## One Control draws them all over the city and under the paper, and draws again only
 ## while something moves.
@@ -103,6 +103,11 @@ func _draw_tack(building: Node3D) -> void:
 	var at := camera.unproject_position(roof)
 	draw_texture_rect(S.target_texture,
 			Rect2(at - Vector2(S.target_size.x / 2.0, S.target_size.y), S.target_size), false)
+	var body := get_theme_font(&"font", &"Label")
+	var wide := body.get_string_size(S.target_note, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 16.0
+	var scrap := Rect2(at + Vector2(S.target_size.x / 2.0, -S.target_size.y), Vector2(wide, S.scrap_height))
+	draw_rect(scrap, S.tape_color)
+	draw_string(body, scrap.position + Vector2(8.0, 17.0), S.target_note, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 
 
 ## The red tag on a string over the inspector; at the screen's edge when he is off it.

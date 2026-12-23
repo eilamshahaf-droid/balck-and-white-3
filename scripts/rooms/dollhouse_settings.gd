@@ -113,14 +113,14 @@ extends Resource
 @export var pull_size := Vector2(372, 148)
 @export var pull_title := "Pull on %s"
 @export var pull_none := "Choose a block to win over"
+@export var pull_joined := "%d of %d joined"
 @export var pull_joins := "The next building joins"
 @export var pull_more := "%d more for the next building"
 @export var pull_watched := "Nobody joins while an inspector is watching"
 
 @export_group("Palette")
-## On a room that would leave hardly any money coming in.
-@export var little_left := "leaves %s"
-@export var paperwork_left := "leaves −%.1f paper/s"
+## On a room that would leave hardly any money, or not enough paperwork, coming in.
+@export var left_over := "leaves %s"
 @export var paper := Color("eee0c1")
 @export var paper_edge := Color("8d7a58")
 @export var card_most := 60.0
@@ -128,7 +128,7 @@ extends Resource
 @export var full_line := 40.0
 ## The picked card slides this far to the side.
 @export var card_shift := 16.0
-@export var chip := 11.0
+@export var chip := 17.0
 @export var chips_width := 92.0
 @export var poor_alpha := 0.72
 

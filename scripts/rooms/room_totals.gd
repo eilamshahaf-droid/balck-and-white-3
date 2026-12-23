@@ -52,18 +52,18 @@ func refresh(index: int, change: Change) -> void:
 		_lines.append("Homes missing something  %s" % _to(now.homes_lacking, then.homes_lacking))
 	if now.jobs - now.working + then.jobs - then.working > 0:
 		_lines.append("Workers missing  %s" % _to(now.jobs - now.working, then.jobs - then.working))
-	_lines.append("%+.1f$ a second" % (sum.money - sum.upkeep))
-	_lines.append("%+.1f paperwork a second" % (sum.paperwork - sum.upkeep_paperwork))
+	_lines.append(PayScrap.money_a_second(sum.money - sum.upkeep))
+	_lines.append(PayScrap.paperwork_a_second(sum.paperwork - sum.upkeep_paperwork))
 	_lines.append("")
 	_title("The Committee")
 	var money := floori(treasury.money)
 	var sheets := floori(faith.belief_pool)
 	_lines.append("Money  %s of %d" % [_to(money, money + roundi(change.money) if change else money),
 			roundi(Economy.S.money_cap)])
-	_lines.append("  %+.1f$ a second" % economy.money_rate)
+	_lines.append("  " + PayScrap.money_a_second(economy.money_rate))
 	_lines.append("Paperwork  %s of %d" % [_to(sheets, sheets + roundi(change.paperwork) if change else sheets),
 			roundi(Economy.S.paperwork_cap)])
-	_lines.append("  %+.1f a second" % economy.paperwork_rate)
+	_lines.append("  " + PayScrap.paperwork_a_second(economy.paperwork_rate))
 	if _lines != before:
 		custom_minimum_size.y = settings.card_top + _lines.size() * settings.line_height + settings.card_foot
 		queue_redraw()

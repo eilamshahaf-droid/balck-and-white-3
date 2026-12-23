@@ -12,6 +12,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var hand: GodHand
 @export var camera: Camera3D
 @export var marks: WorldMarks
+@export var hud: Hud
 
 ## What the hand points at on the Fixer's cards, or null.
 var foreseen: FixerAction:
@@ -51,7 +52,15 @@ func card_of(building: Node3D) -> Rect2:
 	var at := Vector2(box.get_center().x - S.case_width / 2.0, box.position.y - S.case_gap - tall)
 	at.x = clampf(at.x, S.case_gap, size.x - S.case_width - S.case_gap)
 	at.y = maxf(at.y, S.case_top)
-	return Rect2(at, Vector2(S.case_width, tall))
+	return _clear_of_pay(Rect2(at, Vector2(S.case_width, tall)))
+
+
+## `r`, moved to the right of the holiday pay's slip where it would lie on it.
+func _clear_of_pay(r: Rect2) -> Rect2:
+	var pay := hud.pay_rect()
+	if pay.has_area() and r.intersects(pay):
+		r.position.x = pay.end.x + S.case_gap
+	return r
 
 
 func _look_at(building: Node3D) -> void:
@@ -71,12 +80,29 @@ func _draw() -> void:
 		if _on_screen(building) and not breaches.has_fixer(building):
 			_draw_label(building, f.open_note if districts.is_key_open(districts.index_of(building))
 					else f.left_note % roundi(breaches.bar_of(building) * 100.0))
-	# Last, over the labels: the cards with a Fixer, the one the player is using on top.
-	for building in _told:
-		if breaches.has_fixer(building) and building != in_use and _on_screen(building):
+	# Over the labels, the cards with a Fixer: first the one in use or under the hand; one
+	# that would lie on another is only a label.
+	var at_work := _told.filter(func(b: Node3D) -> bool: return breaches.has_fixer(b) and _on_screen(b))
+	at_work.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _rank(a) > _rank(b))
+	var taken: Array[Rect2] = []
+	for building: Node3D in at_work:
+		var r := card_of(building)
+		if taken.any(func(other: Rect2) -> bool: return other.intersects(r)):
+			_draw_label(building, _small_line(building))
+		else:
+			taken.append(r)
 			_draw_card(building)
-	if _told.has(in_use) and _on_screen(in_use):
-		_draw_card(in_use)
+
+
+func _rank(building: Node3D) -> int:
+	return 2 if building == in_use else int(building == hand.pointed_part)
+
+
+## How far the Fixer at `building` is, in a few words.
+func _small_line(building: Node3D) -> String:
+	var doing := breaches.doing_at(building)
+	return breaches.settings.case_doing % [doing.title, ceili(breaches.seconds_left(building))] if doing \
+			else breaches.settings.left_note % roundi(breaches.bar_of(building) * 100.0)
 
 
 func _on_screen(building: Node3D) -> bool:
@@ -138,6 +164,7 @@ func _draw_label(building: Node3D, line: String) -> void:
 	r.position.y = maxf(r.position.y, S.case_top)   # under the numbers strip
 	if r.end.y > roof.y:
 		return
+	r = _clear_of_pay(r)
 	Ink.tie(self, Vector2(roof.x, r.end.y), roof)
 	Ink.paper(self, r, S.pink, Color(S.red, 0.5))
 	_write(r.position + Vector2(12.0, 23.0), title, &"Heading", 18)

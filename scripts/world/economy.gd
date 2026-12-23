@@ -139,6 +139,12 @@ func leaves_little(index: int, kind: RoomKind) -> bool:
 	return after < money_rate and after < S.low_income
 
 
+## Would `kind` in building `index` cost more a second than there is.
+func runs_dry(index: int, kind: RoomKind) -> bool:
+	return money_after(index, kind) < minf(money_rate, 0.0) \
+			or kind.upkeep_paperwork > 0.0 and paperwork_after(index, kind) < 0.0
+
+
 ## Money a second there would be with `kind` in building `index` too.
 func money_after(index: int, kind: RoomKind) -> float:
 	var hands := float(hands_for(index, kind)) / maxi(kind.workers, 1)
