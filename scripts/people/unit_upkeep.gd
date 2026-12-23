@@ -71,7 +71,7 @@ func _revert_one() -> void:
 				break
 	if pick == null:
 		for r in population.residents:
-			if r.rank == Resident.Rank.AGENT and r.alive:
+			if r.rank == Resident.Rank.AGENT:
 				pick = r
 				break
 	if pick == null:

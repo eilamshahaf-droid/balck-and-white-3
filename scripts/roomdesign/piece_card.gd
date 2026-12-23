@@ -41,7 +41,7 @@ func show_piece(item: RoomDesign.Item) -> void:
 	if item == null:
 		return
 	var type := FurnitureSpots.type_of(item, catalog)
-	_line(FurnitureCatalog.name_of(item.model), &"Heading")
+	_line(catalog.name_of(item.model), &"Heading")
 	if type == FurnitureCatalog.Place.Type.FLOOR:
 		var n := FurnitureSpots.squares(item, catalog)
 		_line("Takes %d x %d floor squares" % [n.x, n.y], &"Label")

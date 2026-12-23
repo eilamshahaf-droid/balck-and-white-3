@@ -7,7 +7,7 @@ extends RigidBody3D
 
 var _settings: CityPropsSettings
 var _squash_index := -1
-var _mesh: MeshInstance3D
+var _mesh: BatchedMesh
 var _load := 0        # bodies resting on top
 var _impact := 0.0    # extra squash from the last hard landing, fading out
 var _shown := 0.0
@@ -26,12 +26,11 @@ func build(kind: PropKind, settings: CityPropsSettings, layer: int, mask: int) -
 	box.size = model.size
 	shape.shape = box
 	add_child(shape)
-	_mesh = MeshInstance3D.new()
+	_mesh = BatchedMesh.new()
 	_mesh.mesh = model.mesh
 	_mesh.material_override = model.material
 	# The body's origin is the middle of its box; the model stands on its base.
 	_mesh.transform = Transform3D(Basis.IDENTITY, Vector3.DOWN * model.size.y / 2.0) * model.offset
-	_mesh.visibility_range_end = settings.visible_distance
 	add_child(_mesh)
 	_squash_index = model.squash_shape
 	if _squash_index >= 0:
@@ -60,6 +59,7 @@ func _process(delta: float) -> void:
 	_impact = maxf(0.0, _impact - _settings.squash_recover * delta)
 	var target := clampf(_load * _settings.squash_per_load + _impact, 0.0, 1.0)
 	_shown = move_toward(_shown, target, _settings.squash_follow * delta)
+	_mesh.stand_out(_shown > 0.0, BatchedMesh.Why.SHAPE)   # the others of its kind keep their shape
 	_mesh.set_blend_shape_value(_squash_index, _shown)
 	if _impact == 0.0 and is_equal_approx(_shown, target):
 		set_process(false)

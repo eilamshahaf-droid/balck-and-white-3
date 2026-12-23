@@ -2,7 +2,7 @@
 
 Kept by the Programmer. Read this first when you pick the code up again; update it when a round ships or the queue changes. What shipped is in `CHANGELOG.md`.
 
-**Now: Pre-Alpha 0.42.0** (2026-12-23): one automatic save with Continue on the title screen, and the UI designer's notes on 0.41.0. `main` and `alpha` hold the same game.
+**Now: Pre-Alpha 0.42.1** (2026-12-23): bugs and performance on top of 0.42.0 (one automatic save with Continue on the title screen). `main` and `alpha` hold the same game.
 
 **Restore point: Pre-Alpha 0.34.0**, saved 2026-12-22 on Eilam's word before the night's work: commit `76172a8` on `main`. The branch `claude/project-thread-4zlb47-save` keeps the same game and is frozen: don't push to it or delete it. There is no tag, because this project's cloud sessions are refused when they push one.
 
@@ -24,6 +24,8 @@ All five interface steps have shipped, 0.32.0 to 0.38.0.
 - The hold music and the new effects (0.36.0). The way back is one line, see `data/sounds.tres`. The other songs (swing, bossa, lounge) and the telephone version are in `sound/final/music/` in the project folder.
 - Eilam's furniture in the room designer (0.36.0). The Artist's new Tall Family Flat (`art/furniture-set/room-drafts/`) is left out until Eilam has seen it.
 - The live city behind the title screen: a still picture stands in for it.
+
+- **Three pieces out of the furniture catalogue (0.42.1):** `armchair`, `sofa_two` and `chair_plain` are in `retired_models` (`RoomDesignerSettings`). Their files go for good once Eilam approves the furniture set and no kept room uses them.
 
 ## Briefs
 

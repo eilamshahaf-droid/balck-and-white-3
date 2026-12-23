@@ -16,7 +16,7 @@ func build(mat: Material) -> void:
 	box.size = Vector3(0.5, 0.03, 0.38)
 	shape.shape = box
 	add_child(shape)
-	var mesh := MeshInstance3D.new()
+	var mesh := BatchedMesh.new()
 	mesh.mesh = SharedMeshes.box(box.size)
 	mesh.material_override = mat
 	add_child(mesh)

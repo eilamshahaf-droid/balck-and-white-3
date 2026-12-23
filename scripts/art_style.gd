@@ -151,6 +151,9 @@ func _on_node_added(node: Node) -> void:
 func _on_node_removed(node: Node) -> void:
 	if node is GeometryInstance3D:
 		_meshes.erase(node)
+		if _meshes.is_empty():   # the scene is gone, and its materials with it
+			_toon.clear()
+			_colors.clear()
 
 
 func _belongs_to_world(m: Node) -> bool:

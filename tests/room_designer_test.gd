@@ -51,11 +51,14 @@ func _ready() -> void:
 			"small things snap to a %.2f m grid" % d.settings.snap)
 	_check_placement()
 	var missing := PackedStringArray()
-	for m in d.settings.artist_models:
+	for m in d.settings.artist_models + d.settings.retired_models:
 		if d.catalog.scene(m) == null or d.catalog.icon(m) == null:
 			missing.append(m)
 	_check(missing.is_empty() and d.catalog.models_in("all", "counter").size() == 5,
 			"the Artist's pieces are on offer beside Kenney's %s" % missing)
+	_check(d.catalog.models_in("all", "till").has(&"counter_register") \
+			and not d.catalog.models_in("all", "").has(&"sofa_two"),
+			"search finds a piece by its name on screen; a retired piece is not offered")
 	_check(d.catalog.is_surface(&"counter_register") and d.catalog.is_surface(&"display_case") \
 			and d.catalog.wall_height(&"picture_landscape") > 1.0 \
 			and d.catalog.wall_height(&"wall_clock") > 1.0,

@@ -54,10 +54,6 @@ extends Resource
 ## Seconds between refreshes of each building's cached believing presence.
 @export var presence_refresh := 0.5
 
-@export_group("Comfort and fear")
-## Fear a miracle that hurt someone adds, times its intensity and how bad it was.
-@export var fear_per_harm := 0.5
-
 @export_group("Preachers")
 ## Priests and the high priest are drawn this many times larger, so the crowd can pick them out.
 @export var priest_scale := 1.5

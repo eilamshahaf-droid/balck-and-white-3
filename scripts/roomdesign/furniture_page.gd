@@ -94,7 +94,7 @@ func _cell_of(model: StringName) -> Button:
 	cell.focus_mode = Control.FOCUS_NONE
 	cell.toggle_mode = true
 	cell.set_pressed_no_signal(model == _armed)
-	cell.tooltip_text = FurnitureCatalog.name_of(model)
+	cell.tooltip_text = catalog.name_of(model)
 	cell.pressed.connect(func() -> void: taken.emit(&"" if _armed == model else model))
 	cell.set_drag_forwarding(_drag.bind(model, cell), Callable(), Callable())
 	var picture := _picture(model)
