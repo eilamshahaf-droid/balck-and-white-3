@@ -1,0 +1,35 @@
+class_name EconomySettings
+extends Resource
+## Tunables for who lives and works in your buildings and what that brings in
+## (economy.gd, training.gd). Open data/economy.tres in Godot and change values in the
+## Inspector.
+
+@export var tick := 0.5   # seconds between rounds
+
+@export_group("Residents")
+## People in a plain place, with no room built: they can't do anything.
+@export var plain_per_place := 2
+## Seconds a new home takes to fill.
+@export var fill_seconds := 60.0
+## What a home whose needs are not met keeps of its people and points (never under one
+## resident).
+@export_range(0.0, 1.0) var lacking_share := 0.5
+
+@export_group("The holiday pay")
+## Money a second the headquarters pays at the start; its own rooms cost no money while
+## it does.
+@export var holiday_pay := 1.5
+## Seconds after the first block is settled that it stops (0: at once).
+@export var notice_seconds := 120.0
+
+@export_group("Stores")
+@export var money_cap := 1000.0
+@export var paperwork_cap := 200.0
+
+@export_group("Training")
+## Seconds a new training room takes to turn out its units.
+@export var course_seconds := 30.0
+
+@export_group("The god's attention")
+## Signing over, taking, training and the Fixer go this many times as fast under the hand.
+@export var attention := 2.0

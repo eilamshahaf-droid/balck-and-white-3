@@ -1,12 +1,10 @@
 class_name StageScreens
 extends CanvasLayer
-## The start of the Slums stage: the opening scene, a few panels of the story, the first
-## time the game opens (the world waits, dimmed, behind it). Next steps through it, Skip
-## ends it; then the mission card says what to do. Winning is DistrictWon's screen.
+## The opening scene, a few panels of the story (the world waits, dimmed, behind it). Next
+## steps through it, Skip ends it. It waits for Eilam's new opening, so for now it shows
+## only with --briefing.
 
 const S: DistrictSettings = preload("res://data/districts.tres")
-## Written once the opening has been seen or skipped, so it shows on the first run only.
-const SEEN := "user://opening_seen"
 ## Above the HUD and the building card, so nothing shows through.
 const OPENING_LAYER := 50
 
@@ -58,32 +56,10 @@ func _end() -> void:
 	_root.visible = false
 	get_tree().paused = false
 	Pointer.ask(self, false)
-	set_seen(true)
 
 
-## Whether this player has seen the opening scene already.
-static func is_seen() -> bool:
-	return FileAccess.file_exists(SEEN)
-
-
-## Remember (or forget) that the opening scene was shown.
-static func set_seen(seen: bool) -> void:
-	if not seen:
-		DirAccess.remove_absolute(SEEN)
-		return
-	var file := FileAccess.open(SEEN, FileAccess.WRITE)
-	if file:
-		file.store_string("1")
-
-
-## No opening after the first run, in headless runs (tests, checks) or with
-## --no-briefing; --briefing shows it again.
 func _wants_opening() -> bool:
-	var args := OS.get_cmdline_user_args()
-	if args.has("--briefing"):
-		return true
-	return DisplayServer.get_name() != "headless" and not args.has("--no-briefing") \
-			and not is_seen()
+	return OS.get_cmdline_user_args().has("--briefing")
 
 
 func _build() -> void:
@@ -108,7 +84,7 @@ func _build() -> void:
 	box.add_theme_constant_override(&"separation", 14)
 	panel.add_child(box)
 	_speaker = _label(box, 26)
-	_speaker.modulate = S.captured_color
+	_speaker.modulate = S.roof_color
 	_direction = _label(box, 16)
 	_direction.modulate = S.opening_direction_color
 	_line = _label(box, 22)

@@ -25,6 +25,10 @@ var building: Node3D
 var arrived := false
 ## Seconds since he left his office.
 var age := 0.0
+## He was at a door and asked for his paperwork: he asks only once.
+var asked := false
+## Seconds he still has to look around at the door.
+var inspecting_left := I.inspect_seconds
 ## Fell off the world.
 var lost := false
 
@@ -182,15 +186,3 @@ func _part(size: Vector3, at: Vector3, material: Material) -> void:
 	mesh.position = at
 	_body.add_child(mesh)
 
-
-## What a saved city keeps of him (Saving). One who is in the air or lies on the street is
-## on his feet again when it opens.
-func to_save() -> Dictionary:
-	return {"at": Vector2(global_position.x, global_position.z), "age": age, "throws": _throws}
-
-
-func from_save(saved: Dictionary) -> void:
-	global_position = Vector3(saved.at.x, 0.0, saved.at.y)
-	age = saved.age
-	_throws = saved.throws
-	head_for(_city, _goal)

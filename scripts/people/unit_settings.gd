@@ -1,10 +1,7 @@
 class_name UnitSettings
 extends Resource
-## Every tunable number for the player's units (GDD sections 4 to 6): ranks,
-## converting residents, what believers make, their needs, and training. Open
-## data/units.tres in Godot and change values in the Inspector.
-
-const FIXER := 4   # Resident.Rank.AGENT; naming Resident here would load it in a circle
+## What the ranks are called and how they look. Open data/units.tres in Godot and change
+## values in the Inspector.
 
 @export_group("Ranks")
 ## What each Resident.Rank is called in the game, in enum order: resident,
@@ -25,48 +22,9 @@ const FIXER := 4   # Resident.Rank.AGENT; naming Resident here would load it in 
 ## Charisma per rank (scales converting), same order.
 @export var rank_charisma := PackedFloat32Array([0.0, 0.0, 0.2, 0.2, 0.2, 0.8])
 
-@export_group("Converting")
-@export_range(0.0, 1.0) var anxiety_weight := 0.5
-@export var charisma_weight := 0.3
-## Seconds between the rounds of a street meeting.
-@export var attempt_interval := 20.0
-@export_group("Winning people over without being asked")
-@export var spread_low := 0.3
-@export var spread_high := 1.5
-@export_group("Seats: the soft limit on believers")
-## Believers need somewhere to be: seats_base (the Branch), plus seats_per_clerk for
-## every clerk (the Secretary included) and seats_per_space for every free space. There
-## is no hard cap: a believer past the seats makes money_over_seats of the money and
-## belief_over_seats of the belief, and the start district's awareness rises by
-## awareness_over_seats a minute times the share of believers without a seat, but never
-## past awareness_over_seats_max this way.
-@export var seats_base := 20
-@export var seats_per_clerk := 10
-@export var seats_per_space := 25
-@export_range(0.0, 1.0) var money_over_seats := 0.0
-@export_range(0.0, 1.0) var belief_over_seats := 0.5
-@export var awareness_over_seats := 0.04
-@export_range(0.0, 1.0) var awareness_over_seats_max := 0.5
-
-@export_group("Training")
-## Reps the Committee starts with, out and ready (the first one is free).
-@export var start_reps := 1
-## Seconds in a sermon house to train a believer into a missionary, and a
-## missionary into a priest (the priest only where the high priest serves).
-@export var missionary_time := 90.0
-@export var priest_cost_growth := 0.25
-## The special agent (in the Slums the Vandalist): trained from a believer at the
-## cult's base, this long, for this much money, so many at once.
-@export var agent_time := 120.0
-
 @export_group("Marks")
 ## Metres over the feet of a Rep, the Fixer and the Secretary where their mark hangs.
 @export var mark_lift := 2.3
-
-
-## Seconds it takes to train someone to `rank`.
-func time_of(rank: int) -> float:
-	return agent_time if rank == FIXER else missionary_time
 
 
 # Accessors rather than indexing the arrays from a const preload: in the editor the

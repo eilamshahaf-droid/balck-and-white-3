@@ -1,52 +1,55 @@
 class_name RoomKind
 extends Resource
 ## One kind of room the player can fit into a building: its shape on the building's
-## grid of bays and floors, what it costs, and what it gives. Rooms are never turned
-## (Eilam, 2026-11-16): each way round is a kind of its own, sharing a `group`.
+## grid of bays and floors, where it may go, what it costs, and what it gives. Rooms are
+## never turned (Eilam, 2026-11-16). All rates are per second.
+
+## What it is for. Rooms close in the order Economy gives (training, offices, utilities).
+enum Sort { HOME, UTILITY, SHOP, OFFICE, TRAINING }
+## Which buildings it may stand in.
+enum Where { ANY, ORDINARY, OFFICE }
+## Must it touch the ground, or keep off it.
+enum Ground { ANY, ON, OFF }
 
 @export var id := &""
 @export var title := ""
 ## What it does, in a few words, for the palette.
 @export var note := ""
 @export var color := Color.WHITE
+@export var sort := Sort.HOME
 ## The cells it covers, from its bottom-left corner (x across, y up).
 @export var cells: Array[Vector2i] = [Vector2i.ZERO]
 @export var money := 0.0
 @export var paperwork := 0.0
 
 @export_group("What it gives")
-## Followers it houses (a cell with no room in it is a plain flat).
-@export var followers := 0
-@export var clerks := 0
-@export var sellers := 0
-@export var paperwork_cap := 0.0
-@export var money_cap := 0.0
-## Reps more that may be out at once.
+## People it houses once it is full, and the points it adds to the pull.
+@export var residents := 0
+@export var points := 0.0
+## People it needs to work at full rate, and what it then brings in.
+@export var workers := 0
+@export var makes_money := 0.0
+@export var makes_paperwork := 0.0
+## Units it trains and keeps for as long as it is open.
 @export var reps := 0
-## Impression it makes on the buildings near its own (see Impression): a home, a shop,
-## the Laundry Room.
-@export var impression := 0.0
-@export var security := 0
-## How much more every seller in this building brings in (0.25: a quarter more).
-@export var shop_boost := 0.0
-## Money a minute it costs to run. With no money it closes and gives nothing.
+@export var fixers := 0
+
+@export_group("What it costs to run")
 @export var upkeep := 0.0
+@export var upkeep_paperwork := 0.0
 
 @export_group("Where it fits")
-## 0 basic, 1 advanced, 2 luxury: a stage offers homes up to its own tier
-## (RoomSettings.max_tier). Office rooms are always offered.
-@export var tier := 0
-## It must touch (side by side or one above the other) a room of this kind or group;
-## &"" for none.
-@export var needs_next := &""
-## The family it belongs to for other rooms' needs_next, the price exemptions and the
-## mission card (every shop is a &"shop"; the Desk Room either way round is &"desks").
-@export var group := &""
-## Only in an office (today: the main Office).
-@export var office_only := false
-## One of its cells must be on the ground floor.
-@export var ground_only := false
+@export var where := Where.ANY
+@export var ground := Ground.ANY
+## Only one in a building.
+@export var one_each := false
+## A room of this kind must be open in the same building, or this one gives half; &"" for
+## none.
+@export var needs := &""
+## Free of paperwork while you have none: without an office there is no paperwork at all.
+@export var first_free := false
 
 
-func is_a(what: StringName) -> bool:
-	return id == what or (group != &"" and group == what)
+## What it brings in at full rate, for who gets workers first.
+func earns() -> float:
+	return makes_money + makes_paperwork

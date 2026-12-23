@@ -11,9 +11,6 @@ enum Look { GAIN, PLAIN, BAD }
 
 const LOOKS: Dictionary = {Look.GAIN: &"NoteGain", Look.PLAIN: &"NoteScrap", Look.BAD: &"NoteBad"}
 
-## No note is floated while this is on (Saving puts an old city back).
-static var quiet := false
-
 var _spot := Vector3.ZERO
 var _age := 0.0
 var _life := 0.0
@@ -22,7 +19,7 @@ var _life := 0.0
 ## Float `line` over `spot` in the city; `from` is any node of the scene.
 static func pop(from: Node, spot: Vector3, line: String, look := Look.PLAIN) -> void:
 	var layer := from.get_tree().get_first_node_in_group(LAYER)
-	if layer == null or quiet:
+	if layer == null:
 		return
 	var note := FloatingNote.new()
 	note.text = line

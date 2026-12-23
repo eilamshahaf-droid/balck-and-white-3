@@ -19,7 +19,6 @@ class Token:
 @export var hud: Hud
 @export var camera: Camera3D
 @export var decrees: Decrees
-@export var menus: BuildingMenus
 @export var breaches: Breaches
 
 var _tokens: Array[Token] = []
@@ -29,7 +28,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	decrees.paid.connect(show_paid)
-	menus.paid.connect(show_paid)
 	breaches.paid.connect(show_paid)
 	set_process(false)
 

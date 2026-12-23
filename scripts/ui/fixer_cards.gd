@@ -89,7 +89,7 @@ func _foresee() -> void:
 		action = null
 	if cases.foreseen != action:
 		cases.foreseen = action
-	dial.foresee(faith.exposure + breaches.exposure_of(action) if action else -1.0)
+	dial.foresee(faith.exposure + breaches.settings.exposure(action) if action else -1.0)
 
 
 ## One column clear of the building and of the pink card, on the side with more room.
@@ -143,7 +143,7 @@ func _draw() -> void:
 		if why != "" and why != low:
 			_write(Vector2(x, y), why, &"Label", 17, S.red)
 		else:   # why he lies low is on the pink card, once for all three
-			_write(Vector2(x, y), f.card_exposure % roundi(breaches.exposure_of(action) * 100.0),
+			_write(Vector2(x, y), f.card_exposure % roundi(breaches.settings.exposure(action) * 100.0),
 					&"Number", 19, S.red if why == "" else ink)
 			_right(r, y, f.card_money % roundi(f.money(action)), ink)
 		if action.loud:

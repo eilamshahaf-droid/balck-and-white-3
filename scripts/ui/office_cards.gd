@@ -1,24 +1,20 @@
 class_name OfficeCards
 extends Control
-## The loan and burying the file are commitments, so the Office's tags for them open a
-## card first (LoanTicket, BuryFolder) and nothing is spent until it is agreed to. The
+## Burying the file is a commitment, so an office's tag for it opens a card first
+## (BuryFolder) and nothing is spent until it is agreed to. The
 ## game goes on behind it. "Not now", Esc or a click beside the card closes it. The
 ## numbers strip and the dial stay bright: they are what it will cost.
 
 const Sfx := preload("res://scripts/sfx.gd")
 const S: UiSettings = preload("res://data/ui.tres")
-const F: FollowersSettings = preload("res://data/followers.tres")
 const I: InspectorSettings = preload("res://data/inspectors.tres")
 
 @export var menus: BuildingMenus
-@export var districts: Districts
-@export var treasury: Treasury
 @export var faith: Faith
 @export var inspectors: Inspectors
 @export var dial: ExposureDial
 ## Out of sight while a card is up: they would lie over it.
 @export var forms: AuditForms
-@export var hud: Hud
 @export var camera: Camera3D
 
 var _card: OfficeCard
@@ -33,18 +29,13 @@ func _ready() -> void:
 	menus.card_requested.connect(open)
 
 
-## Open the card for `id`: &"loan" or &"bury".
-func open(id: StringName) -> void:
+## Open the card asked for at office `building`.
+func open(_id: StringName, building: Node3D) -> void:
 	_drop()
-	if id == &"loan":
-		var ticket := LoanTicket.new()
-		ticket.stub_to = hud.counter_of(UiIcon.Kind.MONEY)
-		_card = ticket
-	else:
-		_card = BuryFolder.new()
+	_card = BuryFolder.new()
 	add_child(_card)
-	# On the side away from the Office, which it is about.
-	var office := camera.unproject_position(districts.start_building().global_position)
+	# On the side away from the office it was asked for at.
+	var office := camera.unproject_position(building.global_position)
 	_card.position = Vector2(S.card_side if office.x > size.x / 2.0 else size.x - S.card_side - _card.size.x,
 			(size.y - _card.size.y) / 2.0 - S.card_lift)
 	_card.declined.connect(close)
@@ -101,10 +92,6 @@ func _draw() -> void:
 
 ## The card's numbers as they are now.
 func _tell() -> void:
-	if _card is LoanTicket:
-		_card.tell(S.loan_words % [roundi(F.loan_owed), roundi(F.loan_repay_share * 100.0),
-				roundi(F.loan_paperwork)], menus.why_not_loan())
-		return
 	var after := maxf(faith.exposure - I.bury_exposure, 0.0)
 	_card.tell(S.bury_words % [roundi(faith.exposure * 100.0), roundi(after * 100.0),
 			roundi(inspectors.bury_cost()), roundi(inspectors.bury_cost() * I.bury_growth)],
@@ -115,7 +102,7 @@ func _tell() -> void:
 func _agree() -> void:
 	if _done:
 		return
-	_done = treasury.borrow() if _card is LoanTicket else inspectors.bury()
+	_done = inspectors.bury()
 	if not _done:
 		_tell()
 		return

@@ -1,259 +1,118 @@
-[gd_resource type="Resource" script_class="RoomSettings" load_steps=23 format=3]
+[gd_resource type="Resource" script_class="RoomSettings" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/rooms/room_settings.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/rooms/room_kind.gd" id="2"]
 
-[sub_resource type="Resource" id="Kind_0"]
+[sub_resource type="Resource" id="small_apartment"]
 script = ExtResource("2")
-id = &"family"
-title = "Family Flat"
-note = "houses 5"
+id = &"small_apartment"
+title = "Small Apartment"
+note = "2 residents, 20 points"
 color = Color(0.737, 0.816, 0.941, 1)
 cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0)])
-money = 90.0
-followers = 5
-impression = 1.0
-group = &"family"
+money = 100.0
+residents = 2
+points = 20.0
+needs = &"mail"
 
-[sub_resource type="Resource" id="Kind_1"]
+[sub_resource type="Resource" id="row_apartment"]
 script = ExtResource("2")
-id = &"tenement"
-title = "Row Flat"
-note = "houses 9"
+id = &"row_apartment"
+title = "Row Apartment"
+note = "4 residents, 20 points"
 color = Color(0.561, 0.69, 0.91, 1)
 cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)])
-money = 165.0
-followers = 9
-impression = 1.0
-
-[sub_resource type="Resource" id="Kind_2"]
-script = ExtResource("2")
-id = &"duplex"
-title = "Duplex"
-note = "houses 1, +3 impression"
-color = Color(0.486, 0.624, 0.863, 1)
-cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1)])
-money = 225.0
-impression = 3.0
-followers = 1
-tier = 1
-
-[sub_resource type="Resource" id="Kind_3"]
-script = ExtResource("2")
-id = &"common"
-title = "Common Room"
-note = "+5 impression"
-color = Color(0.725, 0.863, 0.753, 1)
-cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(2, 1)])
-money = 300.0
-impression = 5.0
-tier = 1
-
-[sub_resource type="Resource" id="Kind_4"]
-script = ExtResource("2")
-id = &"guard"
-title = "Guard Room"
-note = "inspectors take less"
-color = Color(0.91, 0.663, 0.643, 1)
-cells = Array[Vector2i]([Vector2i(0, 0)])
 money = 180.0
-security = 1
-upkeep = 18.0
+residents = 4
+points = 20.0
+needs = &"mail"
 
-[sub_resource type="Resource" id="Kind_5"]
+[sub_resource type="Resource" id="mail"]
 script = ExtResource("2")
-id = &"shop"
-title = "Shop"
-note = "2 sellers"
-color = Color(0.961, 0.839, 0.478, 1)
-cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0)])
-money = 150.0
-paperwork = 20.0
-sellers = 2
-ground_only = true
-group = &"shop"
-impression = 2.0
+id = &"mail"
+title = "Mail Room"
+note = "every home here needs one"
+color = Color(0.722, 0.878, 0.863, 1)
+sort = 1
+cells = Array[Vector2i]([Vector2i(0, 0)])
+money = 70.0
+paperwork = 10.0
+upkeep = 0.2
 
-[sub_resource type="Resource" id="Kind_6"]
-script = ExtResource("2")
-id = &"desks"
-title = "Desk Room"
-note = "2 clerks"
-color = Color(0.839, 0.741, 0.918, 1)
-cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, 2), Vector2i(1, 0)])
-money = 270.0
-paperwork = 30.0
-clerks = 2
-office_only = true
-group = &"desks"
-
-[sub_resource type="Resource" id="Kind_7"]
-script = ExtResource("2")
-id = &"archive"
-title = "Archive"
-note = "by desks, keeps 150 more"
-color = Color(0.765, 0.643, 0.871, 1)
-cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, 2)])
-money = 225.0
-paperwork_cap = 150.0
-office_only = true
-needs_next = &"desks"
-group = &"archive"
-
-[sub_resource type="Resource" id="Kind_8"]
-script = ExtResource("2")
-id = &"vault"
-title = "Vault"
-note = "by a shop, keeps $1500 more"
-color = Color(0.69, 0.545, 0.824, 1)
-cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)])
-money = 375.0
-paperwork = 20.0
-money_cap = 1500.0
-office_only = true
-needs_next = &"shop"
-
-[sub_resource type="Resource" id="Kind_9"]
-script = ExtResource("2")
-id = &"training"
-title = "Training Room"
-note = "1 more Rep at a time"
-color = Color(0.796, 0.69, 0.933, 1)
-cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(1, 1)])
-money = 450.0
-paperwork = 40.0
-reps = 1
-office_only = true
-group = &"training"
-
-[sub_resource type="Resource" id="Kind_10"]
+[sub_resource type="Resource" id="corner"]
 script = ExtResource("2")
 id = &"corner"
 title = "Corner Shop"
-note = "1 seller"
+note = "$1/s with 2 workers"
 color = Color(0.973, 0.894, 0.627, 1)
+sort = 2
 cells = Array[Vector2i]([Vector2i(0, 0)])
-money = 120.0
-sellers = 1
-ground_only = true
-group = &"shop"
-impression = 2.0
+money = 150.0
+workers = 2
+makes_money = 1.0
+where = 1
+ground = 1
 
-[sub_resource type="Resource" id="Kind_11"]
+[sub_resource type="Resource" id="barber"]
 script = ExtResource("2")
-id = &"market"
-title = "Market"
-note = "4 sellers"
+id = &"barber"
+title = "Barber Shop"
+note = "$1.8/s with 4 workers"
 color = Color(0.918, 0.741, 0.298, 1)
-cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)])
-money = 390.0
-paperwork = 30.00
-sellers = 4
-ground_only = true
-group = &"shop"
-impression = 2.0
-
-[sub_resource type="Resource" id="Kind_12"]
-script = ExtResource("2")
-id = &"stock"
-title = "Stock Room"
-note = "by a shop, sellers +25%"
-color = Color(0.863, 0.765, 0.604, 1)
-cells = Array[Vector2i]([Vector2i(0, 0)])
-money = 135.0
-shop_boost = 0.25
-upkeep = 15.00
-needs_next = &"shop"
-
-[sub_resource type="Resource" id="Kind_13"]
-script = ExtResource("2")
-id = &"laundry"
-title = "Laundry Room"
-note = "+5 impression"
-color = Color(0.722, 0.878, 0.863, 1)
+sort = 2
 cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0)])
-money = 210.0
-impression = 5.0
-upkeep = 30.00
-group = &"laundry"
+money = 180.0
+workers = 4
+makes_money = 1.8
+where = 1
+ground = 1
 
-[sub_resource type="Resource" id="Kind_14"]
+[sub_resource type="Resource" id="office"]
 script = ExtResource("2")
-id = &"family_tall"
-title = "Tall Family Flat"
-note = "houses 5"
-color = Color(0.651, 0.753, 0.918, 1)
-cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1)])
-money = 90.0
-followers = 5
-impression = 1.0
-group = &"family"
-
-[sub_resource type="Resource" id="Kind_15"]
-script = ExtResource("2")
-id = &"laundry_tall"
-title = "Tall Laundry Room"
-note = "+5 impression"
-color = Color(0.639, 0.839, 0.816, 1)
-cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1)])
-money = 210.0
-impression = 5.0
-upkeep = 30.00
-group = &"laundry"
-
-[sub_resource type="Resource" id="Kind_16"]
-script = ExtResource("2")
-id = &"desks_mirrored"
-title = "Desk Room (mirrored)"
-note = "2 clerks"
+id = &"office"
+title = "Small Office"
+note = "2 paperwork/s with 2 workers"
 color = Color(0.839, 0.741, 0.918, 1)
-cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(1, 2)])
-money = 270.0
-paperwork = 30.0
-clerks = 2
-office_only = true
-group = &"desks"
-
-[sub_resource type="Resource" id="Kind_17"]
-script = ExtResource("2")
-id = &"archive_wide"
-title = "Wide Archive"
-note = "by desks, keeps 150 more"
-color = Color(0.765, 0.643, 0.871, 1)
-cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)])
-money = 225.0
-paperwork_cap = 150.0
-office_only = true
-needs_next = &"desks"
-group = &"archive"
-
-[sub_resource type="Resource" id="Kind_18"]
-script = ExtResource("2")
-id = &"training_down"
-title = "Training Room (flipped)"
-note = "1 more Rep at a time"
-color = Color(0.796, 0.69, 0.933, 1)
-cells = Array[Vector2i]([Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)])
-money = 450.0
-paperwork = 40.0
-reps = 1
-office_only = true
-group = &"training"
-
-[sub_resource type="Resource" id="Kind_19"]
-script = ExtResource("2")
-id = &"shop_tall"
-title = "Tall Shop"
-note = "2 sellers"
-color = Color(0.941, 0.796, 0.384, 1)
+sort = 3
 cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1)])
 money = 150.0
-paperwork = 20.0
-sellers = 2
-ground_only = true
-group = &"shop"
-impression = 2.0
+paperwork = 50.0
+upkeep = 0.5
+workers = 2
+makes_paperwork = 2.0
+where = 2
+ground = 2
+first_free = true
+
+[sub_resource type="Resource" id="rep_center"]
+script = ExtResource("2")
+id = &"rep_center"
+title = "Rep Center"
+note = "trains 2 Reps"
+color = Color(0.796, 0.69, 0.933, 1)
+sort = 4
+cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1)])
+money = 300.0
+upkeep = 0.4
+upkeep_paperwork = 0.5
+reps = 2
+where = 2
+
+[sub_resource type="Resource" id="secret"]
+script = ExtResource("2")
+id = &"secret"
+title = "Secret Office"
+note = "trains the Fixer"
+color = Color(0.69, 0.545, 0.824, 1)
+sort = 4
+cells = Array[Vector2i]([Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)])
+money = 800.0
+upkeep = 0.8
+upkeep_paperwork = 1.0
+fixers = 1
+where = 2
+one_each = true
 
 [resource]
 script = ExtResource("1")
-kinds = Array[ExtResource("2")]([SubResource("Kind_0"), SubResource("Kind_14"), SubResource("Kind_1"), SubResource("Kind_2"), SubResource("Kind_3"), SubResource("Kind_13"), SubResource("Kind_15"), SubResource("Kind_4"), SubResource("Kind_10"), SubResource("Kind_5"), SubResource("Kind_19"), SubResource("Kind_11"), SubResource("Kind_12"), SubResource("Kind_6"), SubResource("Kind_16"), SubResource("Kind_7"), SubResource("Kind_17"), SubResource("Kind_8"), SubResource("Kind_9"), SubResource("Kind_18")])
+kinds = Array[ExtResource("2")]([SubResource("small_apartment"), SubResource("row_apartment"), SubResource("mail"), SubResource("corner"), SubResource("barber"), SubResource("office"), SubResource("rep_center"), SubResource("secret")])

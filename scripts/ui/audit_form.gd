@@ -53,12 +53,18 @@ func update(cost: float, have: float) -> void:
 		var away := inspector.seconds_away()
 		var patience := inspector.patience_left()
 		line = I.form_arrives % _clock(away) if away < patience else I.form_gives_up % _clock(patience)
+	if inspector.arrived:
+		line = I.form_watching % _clock(inspector.inspecting_left)
 	if _arrives.text != line:
 		_arrives.text = line
-	line = I.form_wants % [roundi(cost), floori(have)]
+	line = I.form_paid if inspector.asked else I.form_wants % [roundi(cost), floori(have)]
 	if _wants.text != line:
 		_wants.text = line
-		_wants.theme_type_variation = &"PinkHeader" if have < cost else &"SlipText"
+		_wants.theme_type_variation = &"PinkHeader" if have < cost and not inspector.asked \
+				else &"SlipText"
+	line = I.form_lift if inspector.asked else I.form_advice
+	if _advice.text != line:
+		_advice.text = line
 
 
 func fold(on: bool) -> void:

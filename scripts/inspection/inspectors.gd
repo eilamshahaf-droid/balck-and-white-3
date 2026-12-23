@@ -1,14 +1,14 @@
 class_name Inspectors
 extends Node3D
-## The city's answer (the Designer's plan for 0.26.0). A clerk of City Hall on a timer:
-## the first walks out at first_seconds, then one every interval_seconds, more at once the
-## higher the exposure (Reps at work and buildings taken raise it). Each walks from the
-## nearest key building to a building of yours (not the Office; the least secure first)
-## and takes the paperwork he demands; with too little he takes what there is (and, with
-## return_seconds set, comes back to the same building that much later). The hand can lift him and throw him
-## far away, which buys time (he lies a shorter while each throw). Paperwork also buries
-## the file, which lowers the exposure. A loud action of the Fixer's sends one to his
-## door, and with no papers there the Fixer is sent back.
+## City Hall's answer: a clerk on a timer. The first walks out at first_seconds, then one
+## every interval_seconds, more at once the higher the exposure (the Fixer's actions and
+## an office taken raise it). Each walks from the nearest office of a closed block to a
+## building of yours and takes the paperwork he demands; with too little he takes what
+## there is, and either way looks around for inspect_seconds, during which nobody comes
+## over to you. The hand can lift him and throw him far away, which buys time (he lies a
+## shorter while each throw). Paperwork also buries the file, which lowers the exposure. A
+## loud action of the Fixer's sends one to his door, and with no papers there the Fixer is
+## sent back. With no closed block left nobody comes.
 
 ## An inspector left `from` (a key building).
 signal sent(inspector: Inspector, from: Node3D)
@@ -27,8 +27,6 @@ const I: InspectorSettings = preload("res://data/inspectors.tres")
 const SIDEWALK_GAP := 1.5
 
 @export var districts: Districts
-@export var campaigns: Campaigns
-@export var followers: Followers
 @export var faith: Faith
 @export var breaches: Breaches
 
@@ -36,11 +34,8 @@ const SIDEWALK_GAP := 1.5
 var out: Array[Inspector] = []
 ## Seconds until the next inspectors walk out.
 var next_in := I.first_seconds
-## Seconds until one who came up short is back; 0: he never is.
-var return_seconds := I.return_seconds
 
 var _buried := 0
-var _returns := {}     # building -> seconds until an inspector comes back to it
 var _timer := 0.0
 var _coat := StandardMaterial3D.new()
 var _skin := StandardMaterial3D.new()
@@ -60,7 +55,6 @@ func _physics_process(delta: float) -> void:
 	if _timer > 0.0 or districts.buildings.is_empty():
 		return
 	_timer = I.tick
-	faith.add_exposure(I.work_exposure_per_minute * _reps_at_work() * I.tick / 60.0)
 	next_in -= I.tick
 	if next_in <= 0.0:
 		next_in = I.interval_seconds
@@ -69,18 +63,12 @@ func _physics_process(delta: float) -> void:
 			if targets.is_empty():
 				break
 			send_to(targets[randi() % targets.size()])
-	for b: Node3D in _returns.keys():
-		_returns[b] -= I.tick
-		if _returns[b] <= 0.0:
-			_returns.erase(b)
-			if is_instance_valid(b) and districts.owns(b) and not _is_target(b):
-				send_to(b)
 	for inspector in out.duplicate():
-		if inspector.lost or inspector.age > I.patience_seconds:
+		if inspector.arrived:
+			_at_door(inspector)
+		elif inspector.lost or inspector.age > I.patience_seconds:
 			gave_up.emit(inspector.global_position)
 			_remove(inspector)
-		elif inspector.arrived:
-			_arrive(inspector)
 
 
 ## How many inspectors walk out together at the exposure there is now.
@@ -88,12 +76,9 @@ func at_once() -> int:
 	return 1 + floori(faith.exposure * I.per_exposure)
 
 
-## Paperwork an inspector takes at building `index` of yours (or from the Fixer at a key
-## building's door): by how many buildings you hold, less with Security.
-func demand_cost(index := -1) -> float:
-	var held := districts.converted_buildings().size()
-	var security := followers.security_of(index) if index >= 0 and districts.is_yours(index) else 0
-	return (I.demand_paperwork + I.demand_per_building * held) / (1.0 + I.security_step * security)
+## Paperwork an inspector asks for: more for every building you hold.
+func demand_cost() -> float:
+	return I.demand_paperwork + I.demand_per_building * districts.converted_buildings().size()
 
 
 ## Paperwork burying the file costs now (more each time).
@@ -117,6 +102,14 @@ func bury() -> bool:
 	return true
 
 
+## Is one of them looking around at a building of yours: nobody signs anything meanwhile.
+func is_watching() -> bool:
+	for inspector in out:
+		if inspector.arrived and districts.owns(inspector.building):
+			return true
+	return false
+
+
 ## Send one inspector to `building` now (a building of yours, or the Fixer at its door),
 ## from the key building nearest to it other than itself. Null when there is no key
 ## building left to send one.
@@ -136,46 +129,43 @@ func send_to(building: Node3D) -> Inspector:
 	return inspector
 
 
-## Buildings of yours an inspector may walk to: not the Office, not one another is after,
-## and of those the ones with the least Security.
+## Buildings of yours an inspector may walk to: not one another is after, and the
+## headquarters only while it is all you have.
 func _targets() -> Array[Node3D]:
-	var found: Array[Node3D] = []
-	var least := 1 << 30
-	for i in districts.buildings.size():
-		var b := districts.buildings[i]
-		if b == null or not districts.is_yours(i) or districts.is_base(b) or _is_target(b):
-			continue
-		var security := followers.security_of(i)
-		if security < least:
-			least = security
-			found.clear()
-		if security == least:
-			found.append(b)
-	return found
+	var found := districts.converted_buildings().filter(func(b: Node3D) -> bool:
+		return not districts.is_base(b) and not _is_target(b))
+	return found if not found.is_empty() or _is_target(districts.start_building()) \
+			else [districts.start_building()] as Array[Node3D]
 
 
-func _arrive(inspector: Inspector) -> void:
+## He asks for his paperwork once, and at a building of yours he then looks around for a
+## while; the hand can lift him off the door, and he comes back for the rest of it.
+func _at_door(inspector: Inspector) -> void:
 	var b := inspector.building
-	var i := districts.index_of(b)
-	if i >= 0 and districts.is_yours(i):
-		var cost := demand_cost(i)
-		if faith.spend(cost, &"demand"):
-			papers_shown.emit(b, cost)
-		else:
-			var taken := faith.belief_pool
-			faith.spend(taken, &"demand")
-			if return_seconds > 0.0:
-				_returns[b] = return_seconds
-			short_taken.emit(b, taken)
+	if districts.owns(b):
+		if not inspector.asked:
+			inspector.asked = true
+			_ask(b)
+		inspector.inspecting_left -= I.tick
+		if inspector.inspecting_left > 0.0:
+			return
 	elif breaches.target == b:
-		var cost := demand_cost()
-		if faith.spend(cost, &"demand"):
-			papers_shown.emit(b, cost)
-		else:
-			breaches.caught(b)
-			faith.add_exposure(-I.satisfied_exposure)
-			fixer_caught.emit(b)
+		_ask(b)
 	_remove(inspector)
+
+
+func _ask(b: Node3D) -> void:
+	var cost := demand_cost()
+	if faith.spend(cost, &"demand"):
+		papers_shown.emit(b, cost)
+	elif districts.owns(b):
+		var taken := faith.belief_pool
+		faith.spend(taken, &"demand")
+		short_taken.emit(b, taken)
+	else:
+		breaches.caught(b)
+		faith.add_exposure(-I.satisfied_exposure)
+		fixer_caught.emit(b)
 
 
 func _remove(inspector: Inspector) -> void:
@@ -184,15 +174,8 @@ func _remove(inspector: Inspector) -> void:
 
 
 func _on_building_changed(index: int, yours: bool) -> void:
-	if yours and index != districts.headquarters:
+	if yours and districts.is_key(index):
 		faith.add_exposure(I.take_exposure)
-
-
-func _reps_at_work() -> int:
-	var n := 0
-	for b in campaigns.marked():
-		n += campaigns.reps_at(b).size()
-	return n
 
 
 func _is_target(building: Node3D) -> bool:
@@ -202,14 +185,14 @@ func _is_target(building: Node3D) -> bool:
 	return false
 
 
-## The key building nearest to `to` that is not yours, and not `to` itself (the Fixer is
-## at a key building's door: someone has to walk over from another).
+## The office of a closed block nearest to `to`, and not `to` itself (the Fixer is at a key
+## building's door: someone has to walk over from another).
 func _nearest_key(to: Node3D) -> Node3D:
 	var best: Node3D = null
 	var best_d := INF
 	for k in districts.keys:
 		var b := districts.buildings[k]
-		if b == null or b == to or districts.is_yours(k):
+		if b == to or districts.state_of(districts.block_of(k)) != Districts.State.CLOSED:
 			continue
 		var d := b.global_position.distance_squared_to(to.global_position)
 		if d < best_d:
@@ -225,26 +208,3 @@ func _door_of(building: Node3D) -> Vector3:
 	spot.y = 0.0
 	return spot
 
-
-## What a saved city keeps of this (Saving): the timer, the file, and every inspector out
-## with the building he is after.
-func to_save() -> Dictionary:
-	var returns := {}
-	for b: Node3D in _returns:
-		returns[districts.index_of(b)] = _returns[b]
-	return {"next_in": next_in, "buried": _buried, "returns": returns,
-			"out": out.map(func(inspector: Inspector) -> Dictionary:
-				return {"building": districts.index_of(inspector.building),
-						"walk": inspector.to_save()})}
-
-
-## Back to a saved city: after Breaches, whose Fixer one of them may be after.
-func from_save(saved: Dictionary) -> void:
-	next_in = saved.next_in
-	_buried = saved.buried
-	for i: int in saved.returns:
-		_returns[districts.buildings[i]] = saved.returns[i]
-	for one: Dictionary in saved.out:
-		var inspector := send_to(districts.buildings[one.building])
-		if inspector:
-			inspector.from_save(one.walk)

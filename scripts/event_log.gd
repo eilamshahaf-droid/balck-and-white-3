@@ -1,0 +1,55 @@
+class_name EventLog
+extends Node
+## The minute each thing the trial asks about happened: the first shop, the first building
+## that signed over and that came over, the first inspector, every block won, every room
+## closed, every inspector paid. The debug panel shows it (F1), the balance bot prints it,
+## and it goes to the browser's console.
+
+## A line was added.
+signal logged
+
+@export var districts: Districts
+@export var rooms: Rooms
+@export var campaigns: Campaigns
+@export var inspectors: Inspectors
+
+var lines := PackedStringArray()
+var seconds := 0.0
+
+var _seen := {}   # what is told only the first time
+
+
+func _ready() -> void:
+	rooms.placed.connect(func(_i: int, piece: BuildingLayout.Piece) -> void:
+		if piece.kind.sort == RoomKind.Sort.SHOP:
+			_first("first shop")
+		_first("first %s" % piece.kind.title))
+	rooms.room_closed.connect(func(_i: int, piece: BuildingLayout.Piece, lack: StringName) -> void:
+		_log("%s closed: no %s" % [piece.kind.title, lack]))
+	campaigns.taken.connect(func(_b: Node3D) -> void: _first("first building signed over"))
+	districts.building_joined.connect(func(_i: int) -> void: _first("first building came over"))
+	districts.block_changed.connect(func(block: int, state: Districts.State) -> void:
+		_log("%s %s" % [districts.block_name(block),
+				"freed" if state == Districts.State.FREE else "taken"]))
+	inspectors.sent.connect(func(_i: Inspector, _from: Node3D) -> void: _first("first inspector"))
+	inspectors.short_taken.connect(func(_b: Node3D, _taken: float) -> void: _log("inspector: short of paperwork"))
+
+
+func _physics_process(delta: float) -> void:
+	seconds += delta
+
+
+func text() -> String:
+	return "\n".join(lines)
+
+
+func _first(what: String) -> void:
+	if not _seen.has(what):
+		_seen[what] = true
+		_log(what)
+
+
+func _log(what: String) -> void:
+	lines.append("%d:%02d  %s" % [floori(seconds / 60.0), floori(fmod(seconds, 60.0)), what])
+	print("TRIAL ", lines[-1])
+	logged.emit()

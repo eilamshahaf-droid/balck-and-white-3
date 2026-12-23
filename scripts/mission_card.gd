@@ -3,26 +3,22 @@ extends PanelContainer
 ## The one thing to do next, the "minutes": a lined paper slip held by a clothes peg
 ## (the UI brief), with the item number, the step just done struck through in red pen,
 ## the step now and a thin bar. After a while it folds back to the step alone; the mouse
-## over it opens it again. The first ten minutes teach one thing at a time (GDD "The first ten minutes"):
-## plan the empty Office (a Shop, a Desk Room, two homes for the people who work there),
-## send the free Rep, take the first building, fit a Training Room, throw the inspector,
-## fit a second Desk Room once an inspector has found too little paperwork, train the Fixer and open a key building; then the goal, the key buildings of the
-## district. Each step follows what really happened and, once done,
-## never comes back. Texts are in data/districts.tres ("Missions").
+## over it opens it again. One step at a time (the trial's brief): fit out the
+## headquarters, hurry a neighbour, fit out the new building, choose a block, throw the
+## inspector, win the block; then on to all of them. Each step follows what really happened
+## and, once done, never comes back. Texts are in data/districts.tres ("Missions").
 
 const S: DistrictSettings = preload("res://data/districts.tres")
-const U: UnitSettings = preload("res://data/units.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
 const ITEM := "MINUTES · ITEM %d"
 
 @export var districts: Districts
-@export var population: Population
 @export var campaigns: Campaigns
-@export var progress: DistrictProgress
+@export var pull: Pull
+@export var economy: Economy
 @export var inspectors: Inspectors
 @export var breaches: Breaches
 @export var rooms: Rooms
-@export var treasury: Treasury
 
 var _timer := 0.0
 var _item := 0
@@ -34,25 +30,16 @@ var _bar := ProgressBar.new()
 var _folded := false
 var _fold_in := 0.0
 # Steps done, latched so a step never shows twice.
-var _shop := false        # a Shop in the Office
-var _desks := false       # a Desk Room in the Office
-var _homes := false       # homes in the Office for the people who work there
-var _training := false    # a Training Room in the Office
-var _sent := false        # a Rep sent to a building
-var _first := false       # the first building taken
+var _fitted := false      # the headquarters has its first three rooms
+var _signed := false      # a neighbour signed over
+var _shops := false       # a building with its mail room, homes and shops
+var _chose := false       # a block to win over, one way or the other
 var _threw := false       # an inspector thrown
-var _short := false       # an inspector found too little paperwork
-var _more_desks := false  # a second Desk Room in the Office
-var _fixer := false       # a Fixer trained
-var _opened := false      # a key building opened
 
 
 func _ready() -> void:
-	campaigns.campaign_started.connect(func(_b: Node3D) -> void: _sent = true)
-	campaigns.taken.connect(func(_b: Node3D, _rep: Resident) -> void: _first = true)
+	campaigns.taken.connect(func(_b: Node3D) -> void: _signed = true)
 	inspectors.thrown.connect(func(_i: Inspector) -> void: _threw = true)
-	inspectors.short_taken.connect(func(_b: Node3D, _taken: float) -> void: _short = true)
-	breaches.opened.connect(func(_b: Node3D) -> void: _opened = true)
 	theme_type_variation = &"Slip"
 	custom_minimum_size.x = S.mission_width
 	mouse_entered.connect(_unfold)
@@ -91,75 +78,59 @@ func _process(delta: float) -> void:
 	if _timer > 0.0 or districts.buildings.is_empty():
 		return
 	_timer = UI.refresh
-	var d := districts.start_district()
-	var held := districts.converted_buildings().size() - 1   # the Office is not taken
-	_first = _first or held > 0
-	_fixer = _fixer or population.agent_count > 0
-	var working := _best_meter()
 	var office := districts.headquarters
-	_shop = _shop or rooms.count_in(office, &"shop") > 0
-	var desk_rooms := rooms.count_in(office, &"desks")
-	_desks = _desks or desk_rooms > 0
-	_more_desks = _more_desks or desk_rooms >= S.mission_second_desks_count
-	_homes = _homes or rooms.homes_in(office) >= S.mission_homes_count
-	_training = _training or rooms.count_in(office, &"training") > 0
-	if districts.is_controlled(d):
-		_show(S.mission_won, "", 1.0)
+	_fitted = _fitted or _share_of(office, [&"mail", &"small_apartment", &"office"]) >= 1.0
+	_chose = _chose or pull.target >= 0 or breaches.target != null
+	var best := _best_fitted()
+	_shops = _shops or best >= 1.0
+	var won := districts.settled_count()
+	var all := districts.keys.size()
+	if won == all:
+		_show(S.mission_done, S.mission_done_hint, 1.0)
 	elif not _threw and not inspectors.out.is_empty():
 		_show(S.mission_inspector, S.mission_inspector_hint, 0.0)
-	elif not _shop:
-		_show(S.mission_shop, S.mission_shop_hint, 0.0)
-	elif not _desks:
-		_show(S.mission_desks, S.mission_desks_hint, 0.0)
-	elif not _homes:
-		_show(S.mission_homes % S.mission_homes_count, S.mission_homes_hint,
-				float(rooms.homes_in(office)) / S.mission_homes_count)
-	elif _short and not _more_desks:
-		var kind := rooms.settings.kind(&"desks")
-		_show(S.mission_second_desks, S.mission_second_desks_hint,
-				treasury.money / maxf(rooms.money_of(office, kind), 1.0))
-	elif not _sent and not _first:
-		_show(S.mission_first, S.mission_first_hint, 0.0)
-	elif not _first:
-		_show(S.mission_first_take, S.mission_first_take_hint, maxf(working, 0.0))
-	elif not _training:
-		var price := rooms.money_of(office, rooms.settings.kind(&"training"))
-		_show(S.mission_training, S.mission_training_hint, treasury.money / maxf(price, 1.0))
-	elif not _fixer and held >= S.mission_fixer_from:
-		_show(S.mission_fixer, S.mission_fixer_hint,
-				population.training_progress(Resident.Rank.AGENT))
-	elif not _fixer:
-		_show_reps(working)
-	elif not _opened:
-		_show(S.mission_open, S.mission_open_hint,
-				breaches.bar_of(breaches.target) if breaches.target else 0.0)
+	elif not _fitted:
+		_show(S.mission_build, S.mission_build_hint, _share_of(office, [&"mail", &"small_apartment", &"office"]))
+	elif not _signed:
+		var next := campaigns.next_in(districts.block_of(office))
+		_show(S.mission_sign, S.mission_sign_hint, campaigns.progress_of(next))
+	elif not _shops:
+		_show(S.mission_shops, S.mission_shops_hint, best)
+	elif not _chose:
+		_show(S.mission_choose, S.mission_choose_hint, 0.0)
+	elif won == 0:
+		_show(S.mission_win, S.mission_win_hint, _winning())
 	else:
-		var all := 0
-		var mine := 0
-		for k in districts.keys:
-			if districts.district_of(k) == d:
-				all += 1
-				mine += 1 if districts.is_yours(k) else 0
-		_show(S.mission_keys % [mine, all], S.mission_district_hint, progress.value(d))
+		_show(S.mission_blocks % [won, all], S.mission_blocks_hint, _winning())
 
 
-## Take buildings with Reps: one at work, one free to send, or one to train.
-func _show_reps(working: float) -> void:
-	if working >= 0.0:
-		_show(S.mission_take, S.mission_take_hint, working)
-	elif population.free_rep_count > 0:
-		_show(S.mission_send, S.mission_send_hint, 0.0)
-	else:
-		_show(S.mission_train, S.mission_train_hint,
-				population.training_progress(Resident.Rank.MISSIONARY))
+## How much of `wanted` (room ids; one twice means two of them) stands in building `index`.
+func _share_of(index: int, wanted: Array[StringName]) -> float:
+	var left := wanted.duplicate()
+	for piece in rooms.layout_of(index).pieces:
+		left.erase(&"small_apartment" if piece.kind.sort == RoomKind.Sort.HOME else piece.kind.id)
+	return 1.0 - float(left.size()) / wanted.size()
 
 
-## The fullest meter among the buildings reps are working on; -1 when none is.
-func _best_meter() -> float:
-	var best := -1.0
-	for b in campaigns.marked():
-		best = maxf(best, districts.meter_of(districts.index_of(b)))
+## How far the best of your other buildings is with its mail room, home and two shops.
+func _best_fitted() -> float:
+	var best := 0.0
+	for building in districts.converted_buildings():
+		var index := districts.index_of(building)
+		var have := {}
+		for piece in rooms.layout_of(index).pieces:
+			have[piece.kind.sort] = have.get(piece.kind.sort, 0) + 1
+		if not districts.is_office(index):
+			best = maxf(best, (minf(have.get(RoomKind.Sort.UTILITY, 0), 1.0) + minf(have.get(RoomKind.Sort.HOME, 0), 1.0)
+					+ minf(have.get(RoomKind.Sort.SHOP, 0), 2.0)) / 4.0)
 	return best
+
+
+## How far the block being won is: buildings that came over, or how open its office is.
+func _winning() -> float:
+	if pull.target >= 0:
+		return float(districts.joined_in(pull.target)) / districts.block_members(pull.target).size()
+	return breaches.bar_of(breaches.target) if breaches.target else 0.0
 
 
 func _show(title: String, hint: String, value: float) -> void:
@@ -195,27 +166,3 @@ func _fold(on: bool) -> void:
 func _rect_has_mouse() -> bool:
 	return get_global_rect().has_point(get_global_mouse_position())
 
-
-## What a saved city keeps of this (Saving): the steps done, in the order they stand above.
-func to_save() -> Dictionary:
-	return {"item": _item, "title": _title.text, "done": [_shop, _desks, _homes, _training, _sent, _first, _threw,
-			_short, _more_desks, _fixer, _opened]}
-
-
-func from_save(saved: Dictionary) -> void:
-	_item = saved.item
-	_title.text = saved.title
-	_caption.text = ITEM % _item
-	_done.text = ""
-	var done: Array = saved.done
-	_shop = done[0]
-	_desks = done[1]
-	_homes = done[2]
-	_training = done[3]
-	_sent = done[4]
-	_first = done[5]
-	_threw = done[6]
-	_short = done[7]
-	_more_desks = done[8]
-	_fixer = done[9]
-	_opened = done[10]

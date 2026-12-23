@@ -1,17 +1,15 @@
 class_name RefusalNote
 extends Control
 ## The hand says no (the UI brief): the finger wags, and a torn paper note hangs from the
-## glove's cuff in place of the building's tag, saying why and what would help. A
-## building not impressed yet shows its impression as pips, and the building of yours
-## where a room would help is outlined (WorldMarks). It goes after a few seconds, when
+## glove's cuff in place of the building's tag, saying why and what would help. The
+## building is outlined (WorldMarks). It goes after a few seconds, when
 ## the hand moves away or when the next wheel opens.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
 @export var campaigns: Campaigns
 @export var tools: HandTools
-@export var districts: Districts
-@export var impression: Impression
+@export var breaches: Breaches
 @export var camera: Camera3D
 @export var hand: GodHand
 @export var marks: WorldMarks
@@ -19,10 +17,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 
 var _reason := ""
 var _remedy := ""
-var _filled := 0
-var _pips := 0         # 0: the reason has no pips
 var _building: Node3D  # the building refused, or null
-var _helper: Node3D    # the building that would help, or null
 var _left := 0.0       # seconds it still stays
 var _from := Vector2.ZERO
 var _cuff := Vector2.ZERO
@@ -34,6 +29,7 @@ func _ready() -> void:
 	visible = false
 	set_process(false)
 	campaigns.mark_refused.connect(refuse)
+	breaches.refused.connect(refuse)
 	tools.refused.connect(refuse)
 	tools.opened.connect(_leave)
 
@@ -41,24 +37,12 @@ func _ready() -> void:
 ## Say no at `building` (null: on the ground) because of `why`: "reason: what to do".
 func refuse(building: Node3D, why: String) -> void:
 	hand.refuse()
-	_pips = 0
 	var parts := why.split(": ", true, 1)
 	_reason = _sentence(parts[0])
 	_remedy = _sentence(parts[1]) if parts.size() > 1 else ""
-	_helper = null
 	_building = building
-	var lines := PackedStringArray()
-	var i := districts.index_of(building) if building else -1
-	if i >= 0 and not districts.is_yours(i) and impression.why_not(i) == why:
-		var advice := impression.advice(i)
-		_count_pips(i)
-		_remedy = S.note_no_place
-		if advice:
-			_remedy = (S.note_enough if advice.enough else S.note_helps) % advice.kind.title
-			_helper = districts.buildings[advice.helper]
-			lines = [S.note_helper % advice.kind.title, S.note_helper_gain % roundi(advice.gain)]
 	if building:
-		marks.show_refused(building, _helper, lines)
+		marks.show_refused(building)
 	_tear()
 	_left = S.note_seconds
 	_from = get_viewport().get_mouse_position()
@@ -67,16 +51,6 @@ func refuse(building: Node3D, why: String) -> void:
 	set_process(true)
 	_hang()
 	queue_redraw()
-
-
-func _count_pips(i: int) -> void:
-	var need := ceili(impression.required(districts.district_of(i)))
-	_filled = floori(impression.of(i))
-	_reason = S.note_impression
-	if need > S.note_most_pips:
-		_reason = "%s: %d of %d" % [S.note_impression, _filled, need]
-	else:
-		_pips = need
 
 
 func _process(delta: float) -> void:
@@ -96,8 +70,7 @@ func _leave() -> void:
 	marks.clear_refused()
 
 
-## Beside the refused building, clear of its outline, on a string from the cuff: on the
-## side away from the building that would help, if there is room.
+## Beside the refused building, clear of its outline, on a string from the cuff.
 func _hang() -> void:
 	var cuff := camera.unproject_position(hand.global_position + Vector3.UP * S.cuff_lift)
 	var clear := Rect2(cuff, Vector2.ZERO).grow_individual(S.cuff_string.x, 0.0, S.cuff_string.x, 0.0)
@@ -108,8 +81,6 @@ func _hang() -> void:
 	var top := clampf(cuff.y + S.cuff_string.y - size.y / 2.0, 0.0,
 			get_viewport_rect().size.y - size.y)
 	var right := clear.end.x + size.x < forms.clear_to(top, top + size.y)
-	if _helper and clear.position.x > size.x:
-		right = right and camera.unproject_position(_helper.global_position).x < cuff.x
 	var x := clear.end.x if right else maxf(clear.position.x - size.x, 0.0)
 	var at := Vector2(x, top)
 	if not at.is_equal_approx(position) or not (cuff - at).is_equal_approx(_cuff):
@@ -121,7 +92,7 @@ func _hang() -> void:
 ## Size the paper to its words and tear its lower edge.
 func _tear() -> void:
 	var width := maxf(_width(S.note_title, &"Heading", &"Heading"),
-			_width(_reason, &"Label", &"SlipText") + _pips_width())
+			_width(_reason, &"Label", &"SlipText"))
 	width = maxf(width, _width(_remedy, &"Label", &"SlipText"))
 	var rows := 2 + (1 if _remedy != "" else 0)
 	size = Vector2(width, rows * S.note_line) + S.note_padding * 2.0
@@ -144,13 +115,6 @@ func _draw() -> void:
 	_write(at, S.note_title, &"Heading", &"Heading", S.red)
 	at.y += S.note_line
 	_write(at, _reason, &"Label", &"SlipText", S.ink)
-	var x := at.x + _width(_reason, &"Label", &"SlipText") + S.note_pip * 3.0
-	for i in _pips:
-		var middle := Vector2(x + i * S.note_pip * 2.8, at.y - S.note_pip)
-		if i < _filled:
-			draw_circle(middle, S.note_pip, S.ink)
-		else:
-			draw_arc(middle, S.note_pip - 0.75, 0.0, TAU, 20, S.ink, 1.5, true)
 	at.y += S.note_line
 	_write(at, _remedy, &"Label", &"SlipText", S.ink)
 
@@ -163,10 +127,6 @@ func _write(at: Vector2, text: String, face: StringName, sized: StringName, colo
 func _width(text: String, face: StringName, sized: StringName) -> float:
 	return get_theme_font(&"font", face).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			get_theme_font_size(&"font_size", sized)).x
-
-
-func _pips_width() -> float:
-	return S.note_pip * (3.0 + 2.8 * _pips) if _pips > 0 else 0.0
 
 
 ## "needs $150" -> "Needs $150."

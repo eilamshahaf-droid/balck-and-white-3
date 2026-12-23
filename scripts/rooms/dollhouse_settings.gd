@@ -44,6 +44,9 @@ extends Resource
 ## A room closed for want of upkeep has its lights out.
 @export var closed_shade := Color(0.13, 0.11, 0.1, 0.62)
 
+## A place with no room of its own is this faint.
+@export_range(0.0, 1.0) var plain_alpha := 0.4
+
 @export_group("Labels")
 @export var label_paper := Color(0.965, 0.941, 0.886, 0.84)
 ## A floor lower than this has no names in its rooms (the note under the hand has them),
@@ -59,6 +62,9 @@ extends Resource
 @export var peg_head := Color("e8c48f")
 @export var peg_bodies: Array[Color] = [Color("8b5e3c"), Color("5b7f95"), Color("7d9455"),
 		Color("c58b3f")]
+
+## The dashes round somebody who is missing.
+@export var peg_dash := 3.5
 
 @export_group("Tracing paper")
 @export var tracing := Color(0.97, 0.96, 0.92, 0.78)
@@ -101,6 +107,15 @@ extends Resource
 @export var card_top := 10.0
 @export var card_foot := 14.0
 @export var card_left := 22.0
+
+@export_group("Pull card")
+@export var pull_paper := Color("ecdeb4")
+@export var pull_size := Vector2(372, 148)
+@export var pull_title := "Pull on %s"
+@export var pull_none := "Choose a block to win over"
+@export var pull_joins := "The next building joins"
+@export var pull_more := "%d more for the next building"
+@export var pull_watched := "Nobody joins while an inspector is watching"
 
 @export_group("Palette")
 @export var paper := Color("eee0c1")

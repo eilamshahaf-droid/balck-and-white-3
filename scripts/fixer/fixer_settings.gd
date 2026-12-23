@@ -29,21 +29,16 @@ extends Resource
 ## Share of a key building's bar lost a minute while the Fixer is not there.
 @export_range(0.0, 1.0) var left_fade_per_minute := 0.02
 ## Share of the bar lost when an inspector at the door finds no paperwork and the Fixer
-## is sent back to the Office.
+## is sent back.
 @export_range(0.0, 1.0) var caught_loss := 0.3
-
-@export_group("Guard Room")
-## With a Guard Room in any building of yours, his actions add this share of their exposure
-## and a loud one gone wrong loses `guarded_caught_loss` of the bar instead. More Guard
-## Rooms add nothing here (they still lower what an inspector takes).
-@export_range(0.0, 1.0) var guarded_exposure_share := 0.8
-@export_range(0.0, 1.0) var guarded_caught_loss := 0.15
 
 @export_group("Look")
 @export var line := "Nothing to see here."
 @export var line_color := Color(0.75, 0.6, 1.0)
 @export var open_note := "Open: send a Rep"
-@export var caught_note := "Fixer sent back to the Office"
+## A block that is coming over by itself.
+@export var not_wanted := "They are coming over by themselves."
+@export var caught_note := "Fixer sent back to the office"
 @export var left_note := "%d%% open, no Fixer"
 @export var case_header := "KEY BUILDING"
 @export var case_open := "%d%% open"

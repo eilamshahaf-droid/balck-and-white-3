@@ -10,8 +10,6 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var districts: Districts
 @export var faith: Faith
 @export var city: City
-## The forms stay above it: those with no room left wait off the screen.
-@export var file: DistrictFile
 
 var _forms: Array[AuditForm] = []
 var _timer := 0.0
@@ -42,7 +40,7 @@ func _process(delta: float) -> void:
 		_refresh()
 	var w := 1.0 - exp(-S.form_slide * delta)
 	var y := _top()
-	var lowest := file.global_position.y - global_position.y
+	var lowest := get_viewport_rect().size.y - S.dial_margin   # those with no room left wait
 	for n in range(_forms.size() - 1, -1, -1):
 		var form := _forms[n]
 		if form.leaving and form.position.x > -S.dial_margin:
@@ -73,8 +71,7 @@ func _refresh() -> void:
 	for form in _forms:
 		form.leaving = not is_instance_valid(form.inspector) or not inspectors.out.has(form.inspector)
 		if not form.leaving:
-			var i := districts.index_of(form.inspector.building)
-			form.update(inspectors.demand_cost(i), faith.belief_pool)
+			form.update(inspectors.demand_cost(), faith.belief_pool)
 	_forms.sort_custom(func(a: AuditForm, b: AuditForm) -> bool: return _order(a) < _order(b))
 	for n in _forms.size():
 		_forms[n].fold(n > 0)

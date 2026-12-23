@@ -2,8 +2,7 @@ class_name GameMenu
 extends CanvasLayer
 ## Esc with nothing else open: a sign over the dimmed city, OUT TO LUNCH, and three
 ## buttons: back to work, the settings (Form 1-B on its clipboard) and quitting to the
-## title. The city is filed when the sign goes up (Saving), so quitting asks nothing;
-## only when it could not be, the player is told and asked once. The city stands still
+## title, which ends the city (the trial keeps nothing), so it asks once. The city stands still
 ## while it is up. What closes on Esc by itself (the rooms, a column of tags, the help
 ## card) sits after this node in the scene, so it gets the key first.
 
@@ -13,7 +12,6 @@ const TITLE := "res://scenes/title.tscn"
 
 @export var pause: Pause
 @export var screens: StageScreens
-@export var saving: Saving
 ## What hangs in the city, out of sight while the menu is up.
 @export var labels: Array[CanvasItem] = []
 
@@ -60,7 +58,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func open() -> void:
 	visible = true
 	pause.hold(true)
-	_promise.text = S.menu_promise if saving.save() else S.menu_warning
+	_promise.text = S.menu_warning
 	_promise.reset_size()
 	_promise.position.x = -_promise.size.x / 2.0
 	_show_labels(false)
@@ -89,11 +87,7 @@ func _show_front() -> void:
 	_back.grab_focus()
 
 
-## Quit, or, where the city can't be saved, ask first.
 func _on_quit() -> void:
-	if saving.works:
-		_quit()
-		return
 	_front.hide()
 	_asking.show()
 	_stay.grab_focus()
@@ -104,7 +98,7 @@ func _open_settings() -> void:
 	_asking.hide()
 	_settings = Clipboard.new()
 	_desk.add_child(_settings)
-	var sheet := SettingsSheet.new(PlayerSettings.new(_settings.s.settings_path), false)
+	var sheet := SettingsSheet.new(PlayerSettings.new(_settings.s.settings_path))
 	sheet.closed.connect(_show_front)
 	_settings.hold(sheet)
 	sheet.focus()
@@ -146,7 +140,7 @@ func _build_front() -> void:
 	_back = _button(row, S.menu_back, close, true)
 	_button(row, S.menu_settings, _open_settings)
 	_button(row, S.menu_quit, _on_quit)
-	_promise = _scrap(_front, S.menu_promise)
+	_promise = _scrap(_front, S.menu_warning)
 
 
 func _build_asking() -> void:

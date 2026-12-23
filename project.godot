@@ -5,9 +5,9 @@ config_version=5
 
 [application]
 
-config/name="Godministration"
-config/version="0.42.5"
-config/release_stage="Pre-Alpha"
+config/name="Godministration Trial"
+config/version="0.1.0"
+config/release_stage="Trial"
 run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
 

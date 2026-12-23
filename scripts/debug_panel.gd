@@ -1,19 +1,17 @@
 extends CanvasLayer
-## Testing shortcuts, top right (hidden; F1 shows it): add paperwork and money, take the
-## buildings nearest the middle of the screen, raise exposure; and a log of money and
-## paperwork in and out each minute, for playtests. Not part of the game.
+## Testing shortcuts, top right (hidden; F1 shows it): add paperwork and money, raise
+## exposure; a log of money and paperwork in and out each minute, and of the minute each
+## thing the trial asks about happened (EventLog). Not part of the game.
 
 const BELIEF_GIFT := 100.0
 const EXPOSURE_GIFT := 0.2
-const TAKE_COUNT := 10
 const MONEY_GIFT := 200.0
 const LOG_SECONDS := 60.0
 const LOG_LINES := 12
 
 @onready var faith: Faith = get_node("../Faith")
-@onready var rig: Node3D = get_node("../CameraRig")
-@onready var districts: Districts = get_node("../Districts")
 @onready var treasury: Treasury = get_node("../Treasury")
+@onready var events: EventLog = get_node("../EventLog")
 
 var _panel: PanelContainer
 var _log: Label
@@ -43,7 +41,6 @@ func _ready() -> void:
 	box.add_child(title)
 	_button(box, "Paperwork +%d" % roundi(BELIEF_GIFT), func(): faith.belief_pool += BELIEF_GIFT)
 	_button(box, "Money +%d" % roundi(MONEY_GIFT), func(): treasury.add_money(MONEY_GIFT))
-	_button(box, "Take %d buildings here" % TAKE_COUNT, func(): districts.convert_near(rig.target_pivot, TAKE_COUNT))
 	_button(box, "Exposure +%d%%" % roundi(EXPOSURE_GIFT * 100.0), func(): faith.exposure = minf(faith.exposure + EXPOSURE_GIFT, 1.0))
 	var head := Label.new()
 	head.text = "Per minute: money in/out, paperwork in/out"
@@ -51,6 +48,10 @@ func _ready() -> void:
 	_log = Label.new()
 	_log.add_theme_font_size_override("font_size", 12)
 	box.add_child(_log)
+	var happened := Label.new()
+	happened.add_theme_font_size_override("font_size", 12)
+	box.add_child(happened)
+	events.logged.connect(func() -> void: happened.text = events.text())
 	_last_money = treasury.money
 	_last_paper = faith.belief_pool
 	treasury.money_changed.connect(_on_money_changed)

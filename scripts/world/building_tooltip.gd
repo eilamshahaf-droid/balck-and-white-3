@@ -2,24 +2,19 @@ class_name BuildingTooltip
 extends Label
 ## A kraft luggage tag on a short string from the glove's cuff (the UI brief), beside
 ## the hand so it never covers the building under it, and on the other side near the
-## screen's edge. It says what the building under the hand is: its kind, how many
-## people live there and how many of them believe ("X of Y", from Population), its staff,
-## what it yields and what it earns when it is yours. People work where they live, so
-## desks and shop places with nobody living there to fill them say so (the housing rule).
-## A building you could take shows the impression your buildings make on it.
-## A district's core building says so, and the last line is how much of its block is yours.
+## screen's edge. It says what the building under the hand is and how it stands: on one of
+## yours who lives and works there, what it brings in and what it is missing; on a
+## neighbour when it signs over; on a closed block what it takes to win the next building.
 
 const S: DistrictSettings = preload("res://data/districts.tres")
-const F: FollowersSettings = preload("res://data/followers.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
 const RAY_LENGTH := 2000.0
 
 @export var districts: Districts
-@export var followers: Followers
-@export var decrees: Decrees
-@export var population: Population
+@export var economy: Economy
+@export var pull: Pull
+@export var inspectors: Inspectors
 @export var camera: Camera3D
-@export var impression: Impression
 @export var hand: GodHand
 @export var note: RefusalNote
 @export var forms: AuditForms
@@ -104,58 +99,63 @@ func _describe(building: Node3D) -> String:
 	var i := districts.index_of(building)
 	if i < 0:
 		return ""
-	var use := decrees.use_of(building)
-	var kind := "The Office" if districts.is_base(building) else (use if use != "" else "Homes")
-	var d := districts.district_at(building.global_position)
-	var lines := PackedStringArray()
-	lines.append("%s, %s%s" % [kind, city.address_of(i),
-			"  (core of %s)" % districts.district_name(d) if districts.core_of(d) == i else ""])
-	if districts.is_yours(i):
-		var manager := population.manager_of(building)
-		if manager:
-			lines.append("Manager: " + manager.full_name())
-		lines.append("Followers %d of %d" % [followers.count_of(i), followers.room_of(i)])
-		var desks := followers.desks_in(i)
-		if desks > 0:
-			lines.append(_staffed("Clerks", followers.clerks_in(i), desks, followers.clerks_in(i)))
-		if followers.has_shop(i):
-			lines.append(_staffed("Sellers", followers.sellers_in(i), followers.shop_slots(i),
-					followers.sellers_possible(i)))
-	elif districts.is_key(i):
-		lines[0] = districts.key_name(i)
-		lines.append("Key building: inspectors come from here")
-		lines.append("Open: send a Rep to take it" if districts.is_key_open(i)
-				else "The Fixer must open it before a Rep can take it")
-	elif campaigns.is_sent(building):
-		var stuck := campaigns.stalled_on(building)
-		lines.append("Being taken over: %d%%%s" % [floori(districts.meter_of(i) * 100.0),
-				", " + stuck if stuck != "" else ""])
-	elif districts.wants_you(i) and districts.can_claim(i):
-		lines.append("Wants you: set a Rep down here to manage it")
-	elif not districts.can_claim(i):
-		var rings := followers.reach()
-		lines.append("Out of reach: Reps go %d building%s out, %d at %d followers" % [rings,
-				"" if rings == 1 else "s", rings + 1, ceili(F.reach_followers * rings * rings)])
-	else:
-		var have := impression.of(i)
-		var need := impression.required(districts.district_of(i))
-		lines.append("Impression %d of %d" % [floori(have), ceili(need)])
-		if have < need:
-			lines.append("Fit homes or shops in your buildings near it")
-		elif districts.meter_of(i) > 0.0:
-			lines.append("Takeover %d%%: keep a Rep at its door" % floori(districts.meter_of(i) * 100.0))
-		else:
-			lines.append("Set a Rep down at its door to take it")
 	var block := districts.block_of(i)
-	if districts.is_block_complete(block):
-		lines.append("Whole block yours: followers come faster")
-	elif districts.block_held(block) > 0:
-		lines.append("Block: %d of %d yours" % [districts.block_held(block), districts.block_size(block)])
+	var name_line := city.address_of(i)
+	if districts.is_key(i):
+		name_line = districts.key_name(i)
+	elif districts.is_base(building):
+		name_line = "Headquarters, %s" % name_line
+	var lines := PackedStringArray([name_line])
+	if districts.is_yours(i):
+		lines.append_array(_own_lines(i))
+		return "\n".join(lines)
+	match districts.state_of(block):
+		Districts.State.FREE:
+			lines.append("A free block: it runs itself")
+		Districts.State.CLOSED:
+			lines.append_array(_closed_lines(i, block))
+		_:
+			if campaigns.is_at_work(i):
+				lines.append("Signing over: %d s left" % ceili(campaigns.seconds_left(i)))
+				lines.append("Your hand here makes it twice as fast")
+			else:
+				lines.append("Signs over when its turn comes, in %d s" % ceili(campaigns.seconds_for(i)))
+				lines.append("Hold the button to put it first")
 	return "\n".join(lines)
 
 
-## "Clerks 2 of 4", and when fewer live here than there are places (`possible`), that
-## people work where they live.
-static func _staffed(what: String, working: int, places: int, possible: int) -> String:
-	var line := "%s %d of %d" % [what, working, places]
-	return line + ": needs homes here" if possible < places else line
+func _own_lines(i: int) -> PackedStringArray:
+	var sum := economy.sum_of(i)
+	var lines := PackedStringArray(["%d residents, %d at work" % [sum.residents, sum.working]])
+	var money := sum.money - sum.upkeep
+	var paperwork := sum.paperwork - sum.upkeep_paperwork
+	if not is_zero_approx(money) or not is_zero_approx(paperwork):
+		lines.append("$%+.1f/s, %+.1f paperwork/s" % [money, paperwork])
+	lines.append_array(economy.missing_in(i))
+	return lines
+
+
+func _closed_lines(i: int, block: int) -> PackedStringArray:
+	var lines := PackedStringArray()
+	if districts.is_joined(i):
+		lines.append("Came over to you")
+	elif districts.is_key(i):
+		lines.append("Office building of a closed block: inspectors come from here")
+	if pull.target == block:
+		lines.append("Pull %d of %d for the next building" % [roundi(economy.points),
+				roundi(pull.needed_for(block))])
+		if inspectors.is_watching():
+			lines.append("Nobody signs anything while an inspector is watching")
+	elif districts.is_key(i) and districts.is_key_open(i):
+		lines.append("Open: Reps can take it")
+	elif pull.why_not(block) != "":
+		lines.append(_sentence(pull.why_not(block)))
+	else:
+		lines.append("Pull %d of %d for the first building" % [roundi(economy.points),
+				roundi(pull.needed_for(block))])
+		lines.append("Hold the button to win this block over")
+	return lines
+
+
+static func _sentence(words: String) -> String:
+	return words.left(1).to_upper() + words.substr(1)

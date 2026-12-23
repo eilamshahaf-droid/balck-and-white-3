@@ -1,6 +1,11 @@
-[gd_scene load_steps=52 format=3]
+[gd_scene load_steps=55 format=3]
 
-[ext_resource type="Script" path="res://scripts/saving.gd" id="95_saving"]
+[ext_resource type="Script" path="res://scripts/world/block_marks.gd" id="98_block_marks"]
+[ext_resource type="Script" path="res://scripts/world/economy.gd" id="97_economy"]
+[ext_resource type="Script" path="res://scripts/world/pull.gd" id="97_pull"]
+[ext_resource type="Script" path="res://scripts/people/training.gd" id="97_training"]
+[ext_resource type="Script" path="res://scripts/ui/need_flags.gd" id="97_flags"]
+[ext_resource type="Script" path="res://scripts/event_log.gd" id="97_events"]
 [ext_resource type="Script" path="res://scripts/world/warm_up.gd" id="96_warm_up"]
 [ext_resource type="Script" path="res://scripts/city.gd" id="1_city"]
 [ext_resource type="Script" path="res://scripts/god_camera.gd" id="2_cam"]
@@ -13,38 +18,30 @@
 [ext_resource type="Script" path="res://scripts/ui/exposure_dial.gd" id="90_dial"]
 [ext_resource type="Script" path="res://scripts/help_label.gd" id="5_help"]
 [ext_resource type="Script" path="res://scripts/mission_card.gd" id="5_mission"]
-[ext_resource type="Script" path="res://scripts/miracles.gd" id="7_miracles"]
 [ext_resource type="Script" path="res://scripts/hand_tools.gd" id="8_tools"]
 [ext_resource type="Script" path="res://scripts/debug_panel.gd" id="10_debug"]
 [ext_resource type="Script" path="res://scripts/people/population.gd" id="11_population"]
 [ext_resource type="Script" path="res://scripts/people/resident_card.gd" id="12_card"]
 [ext_resource type="Script" path="res://scripts/world/districts.gd" id="13_districts"]
 [ext_resource type="Script" path="res://scripts/world/district_view.gd" id="14_district_view"]
-[ext_resource type="Script" path="res://scripts/ui/district_file.gd" id="16_district_file"]
 [ext_resource type="Script" path="res://scripts/world/surroundings.gd" id="17_surroundings"]
 [ext_resource type="Script" path="res://scripts/decrees.gd" id="13_decrees"]
 [ext_resource type="Script" path="res://scripts/props/city_props.gd" id="18_city_props"]
 [ext_resource type="Script" path="res://scripts/props/state_props.gd" id="21_state_props"]
 [ext_resource type="Script" path="res://scripts/props/type_markers.gd" id="22_type_markers"]
-[ext_resource type="Script" path="res://scripts/props/core_markers.gd" id="23_core_markers"]
 [ext_resource type="Script" path="res://scripts/world/treasury.gd" id="18_treasury"]
 [ext_resource type="Script" path="res://scripts/world/campaigns.gd" id="19_campaigns"]
 [ext_resource type="Script" path="res://scripts/world/building_tooltip.gd" id="22_tooltip"]
 [ext_resource type="Script" path="res://scripts/conversion_notes.gd" id="40_notes"]
 [ext_resource type="Script" path="res://scripts/priest_marker.gd" id="41_priest"]
 [ext_resource type="Script" path="res://scripts/building_menus.gd" id="50_menus"]
-[ext_resource type="Script" path="res://scripts/world/district_won.gd" id="60_won"]
-[ext_resource type="Script" path="res://scripts/world/district_progress.gd" id="63_progress"]
-[ext_resource type="Script" path="res://scripts/world/followers.gd" id="70_followers"]
 [ext_resource type="Script" path="res://scripts/inspection/inspectors.gd" id="71_inspectors"]
 [ext_resource type="Script" path="res://scripts/props/key_markers.gd" id="72_keys"]
 [ext_resource type="Script" path="res://scripts/rooms/rooms.gd" id="73_rooms"]
 [ext_resource type="Script" path="res://scripts/rooms/room_editor.gd" id="74_editor"]
 [ext_resource type="Script" path="res://scripts/pause.gd" id="75_pause"]
 [ext_resource type="Script" path="res://scripts/world/breaches.gd" id="76_breaches"]
-[ext_resource type="Script" path="res://scripts/world/impression.gd" id="80_impression"]
 [ext_resource type="Script" path="res://scripts/world/stage_screens.gd" id="66_stage"]
-[ext_resource type="Script" path="res://scripts/people/unit_upkeep.gd" id="82_unit_upkeep"]
 [ext_resource type="Script" path="res://scripts/sound_cues.gd" id="83_sound_cues"]
 [ext_resource type="Script" path="res://scripts/ui/refusal_note.gd" id="91_refusal"]
 [ext_resource type="Script" path="res://scripts/ui/audit_forms.gd" id="91_forms"]
@@ -67,13 +64,12 @@ script = ExtResource("2_cam")
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
 far = 3000.0
 
-[node name="GameMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("pause", "screens", "saving", "labels")]
+[node name="GameMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("pause", "screens", "labels")]
 layer = 20
 script = ExtResource("93_menu")
 pause = NodePath("../Pause")
 screens = NodePath("../StageScreens")
-saving = NodePath("../Saving")
-labels = [NodePath("../HUD/Desk/People"), NodePath("../HUD/Desk/Bars"), NodePath("../HUD/Desk/Ticket"), NodePath("../HUD/Desk/Notes"), NodePath("../HUD/Desk/Marks"), NodePath("../HUD/Desk/Cases"), NodePath("../HUD/Desk/Tooltip")]
+labels = [NodePath("../HUD/Desk/Flags"), NodePath("../HUD/Desk/People"), NodePath("../HUD/Desk/Bars"), NodePath("../HUD/Desk/Ticket"), NodePath("../HUD/Desk/Notes"), NodePath("../HUD/Desk/Marks"), NodePath("../HUD/Desk/Cases"), NodePath("../HUD/Desk/Tooltip")]
 
 [node name="CityProps" type="Node3D" parent="." node_paths=PackedStringArray("city", "decrees", "districts")]
 script = ExtResource("18_city_props")
@@ -87,10 +83,6 @@ city_props = NodePath("../CityProps")
 districts = NodePath("../Districts")
 decrees = NodePath("../Decrees")
 
-[node name="CoreMarkers" type="Node3D" parent="." node_paths=PackedStringArray("districts")]
-script = ExtResource("23_core_markers")
-districts = NodePath("../Districts")
-
 [node name="TypeMarkers" type="Node3D" parent="." node_paths=PackedStringArray("decrees")]
 script = ExtResource("22_type_markers")
 decrees = NodePath("../Decrees")
@@ -98,22 +90,15 @@ decrees = NodePath("../Decrees")
 [node name="Surroundings" type="Node3D" parent="."]
 script = ExtResource("17_surroundings")
 
-[node name="Population" type="Node" parent="." node_paths=PackedStringArray("districts", "hand")]
+[node name="Population" type="Node" parent="." node_paths=PackedStringArray("districts")]
 script = ExtResource("11_population")
 districts = NodePath("../Districts")
-hand = NodePath("../GodHand")
 
-[node name="Faith" type="Node" parent="." node_paths=PackedStringArray("followers")]
+[node name="Faith" type="Node" parent="."]
 script = ExtResource("4_faith")
-followers = NodePath("../Followers")
 
 [node name="GodHand" type="Node3D" parent="." node_paths=PackedStringArray("districts")]
 script = ExtResource("3_hand")
-districts = NodePath("../Districts")
-
-[node name="Miracles" type="Node" parent="." node_paths=PackedStringArray("treasury", "districts")]
-script = ExtResource("7_miracles")
-treasury = NodePath("../Treasury")
 districts = NodePath("../Districts")
 
 [node name="InspectorTrails" type="Node3D" parent="." node_paths=PackedStringArray("inspectors")]
@@ -125,11 +110,9 @@ script = ExtResource("72_keys")
 districts = NodePath("../Districts")
 decrees = NodePath("../Decrees")
 
-[node name="Inspectors" type="Node3D" parent="." node_paths=PackedStringArray("districts", "campaigns", "followers", "faith", "breaches")]
+[node name="Inspectors" type="Node3D" parent="." node_paths=PackedStringArray("districts", "faith", "breaches")]
 script = ExtResource("71_inspectors")
 districts = NodePath("../Districts")
-campaigns = NodePath("../Campaigns")
-followers = NodePath("../Followers")
 faith = NodePath("../Faith")
 breaches = NodePath("../Breaches")
 
@@ -137,13 +120,14 @@ breaches = NodePath("../Breaches")
 script = ExtResource("41_priest")
 population = NodePath("../Population")
 
-[node name="ConversionNotes" type="Node" parent="." node_paths=PackedStringArray("population", "inspectors", "rooms", "breaches", "districts")]
+[node name="ConversionNotes" type="Node" parent="." node_paths=PackedStringArray("population", "inspectors", "rooms", "breaches", "districts", "campaigns")]
 script = ExtResource("40_notes")
 population = NodePath("../Population")
 inspectors = NodePath("../Inspectors")
 rooms = NodePath("../Rooms")
 breaches = NodePath("../Breaches")
 districts = NodePath("../Districts")
+campaigns = NodePath("../Campaigns")
 
 [node name="Decrees" type="Node" parent="." node_paths=PackedStringArray("faith", "districts", "treasury")]
 script = ExtResource("13_decrees")
@@ -151,23 +135,22 @@ faith = NodePath("../Faith")
 districts = NodePath("../Districts")
 treasury = NodePath("../Treasury")
 
-[node name="BuildingMenus" type="Node" parent="." node_paths=PackedStringArray("districts", "followers", "treasury", "faith", "population", "decrees", "inspectors")]
+[node name="BuildingMenus" type="Node" parent="." node_paths=PackedStringArray("districts", "economy", "decrees", "inspectors", "campaigns", "pull", "breaches")]
 script = ExtResource("50_menus")
 districts = NodePath("../Districts")
-followers = NodePath("../Followers")
-treasury = NodePath("../Treasury")
-faith = NodePath("../Faith")
-population = NodePath("../Population")
+economy = NodePath("../Economy")
 decrees = NodePath("../Decrees")
 inspectors = NodePath("../Inspectors")
-
-[node name="HandTools" type="Node" parent="." node_paths=PackedStringArray("campaigns", "menus", "districts", "breaches", "cards")]
-script = ExtResource("8_tools")
-cards = NodePath("../HUD/Desk/FixerCards")
 campaigns = NodePath("../Campaigns")
+pull = NodePath("../Pull")
+breaches = NodePath("../Breaches")
+
+[node name="HandTools" type="Node" parent="." node_paths=PackedStringArray("menus", "districts", "breaches", "cards")]
+script = ExtResource("8_tools")
 menus = NodePath("../BuildingMenus")
 districts = NodePath("../Districts")
 breaches = NodePath("../Breaches")
+cards = NodePath("../HUD/Desk/FixerCards")
 
 [node name="ResidentCard" type="CanvasLayer" parent="."]
 script = ExtResource("12_card")
@@ -178,53 +161,58 @@ script = ExtResource("13_districts")
 [node name="DistrictView" type="Node3D" parent="."]
 script = ExtResource("14_district_view")
 
-[node name="Treasury" type="Node" parent="." node_paths=PackedStringArray("faith", "followers")]
-script = ExtResource("18_treasury")
-faith = NodePath("../Faith")
-followers = NodePath("../Followers")
+[node name="BlockMarks" type="Node3D" parent="." node_paths=PackedStringArray("districts", "decrees")]
+script = ExtResource("98_block_marks")
+districts = NodePath("../Districts")
+decrees = NodePath("../Decrees")
 
-[node name="Rooms" type="Node" parent="." node_paths=PackedStringArray("districts", "treasury", "faith", "decrees", "population", "followers")]
+[node name="Treasury" type="Node" parent="."]
+script = ExtResource("18_treasury")
+
+[node name="Rooms" type="Node" parent="." node_paths=PackedStringArray("districts", "treasury", "faith", "decrees")]
 script = ExtResource("73_rooms")
-followers = NodePath("../Followers")
 districts = NodePath("../Districts")
 treasury = NodePath("../Treasury")
 faith = NodePath("../Faith")
 decrees = NodePath("../Decrees")
-population = NodePath("../Population")
 
-[node name="Followers" type="Node" parent="." node_paths=PackedStringArray("districts", "decrees", "rooms")]
-script = ExtResource("70_followers")
+[node name="Economy" type="Node" parent="." node_paths=PackedStringArray("districts", "rooms", "treasury", "faith")]
+script = ExtResource("97_economy")
+districts = NodePath("../Districts")
+rooms = NodePath("../Rooms")
+treasury = NodePath("../Treasury")
+faith = NodePath("../Faith")
+
+[node name="Training" type="Node" parent="." node_paths=PackedStringArray("rooms", "districts", "population", "hand")]
+script = ExtResource("97_training")
 rooms = NodePath("../Rooms")
 districts = NodePath("../Districts")
-decrees = NodePath("../Decrees")
+population = NodePath("../Population")
+hand = NodePath("../GodHand")
 
-[node name="Campaigns" type="Node" parent="." node_paths=PackedStringArray("districts", "population", "followers", "hand", "impression")]
+[node name="Pull" type="Node" parent="." node_paths=PackedStringArray("districts", "economy", "inspectors", "breaches")]
+script = ExtResource("97_pull")
+districts = NodePath("../Districts")
+economy = NodePath("../Economy")
+inspectors = NodePath("../Inspectors")
+breaches = NodePath("../Breaches")
+
+[node name="EventLog" type="Node" parent="." node_paths=PackedStringArray("districts", "rooms", "campaigns", "inspectors")]
+script = ExtResource("97_events")
+districts = NodePath("../Districts")
+rooms = NodePath("../Rooms")
+campaigns = NodePath("../Campaigns")
+inspectors = NodePath("../Inspectors")
+
+[node name="Campaigns" type="Node" parent="." node_paths=PackedStringArray("districts", "population", "hand")]
 script = ExtResource("19_campaigns")
 districts = NodePath("../Districts")
 population = NodePath("../Population")
-followers = NodePath("../Followers")
 hand = NodePath("../GodHand")
-impression = NodePath("../Impression")
-
-[node name="UnitUpkeep" type="Node" parent="." node_paths=PackedStringArray("population", "followers", "faith")]
-script = ExtResource("82_unit_upkeep")
-population = NodePath("../Population")
-followers = NodePath("../Followers")
-faith = NodePath("../Faith")
-
-[node name="Impression" type="Node" parent="." node_paths=PackedStringArray("districts", "rooms")]
-script = ExtResource("80_impression")
-districts = NodePath("../Districts")
-rooms = NodePath("../Rooms")
 
 [node name="StageScreens" type="CanvasLayer" parent="."]
 layer = 6
 script = ExtResource("66_stage")
-
-[node name="DistrictProgress" type="Node" parent="." node_paths=PackedStringArray("districts", "followers")]
-script = ExtResource("63_progress")
-districts = NodePath("../Districts")
-followers = NodePath("../Followers")
 
 [node name="DebugPanel" type="CanvasLayer" parent="."]
 script = ExtResource("10_debug")
@@ -242,22 +230,30 @@ mouse_filter = 2
 theme = ExtResource("90_ui_theme")
 script = ExtResource("90_desk")
 
+[node name="Flags" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "economy", "camera")]
+script = ExtResource("97_flags")
+districts = NodePath("../../../Districts")
+economy = NodePath("../../../Economy")
+camera = NodePath("../../../CameraRig/Camera3D")
+
 [node name="People" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("population", "camera", "breaches")]
 script = ExtResource("92_people")
 breaches = NodePath("../../../Breaches")
 population = NodePath("../../../Population")
 camera = NodePath("../../../CameraRig/Camera3D")
 
-[node name="Bars" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "campaigns", "hand", "camera")]
+[node name="Bars" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "campaigns", "pull", "economy", "inspectors", "camera")]
 script = ExtResource("92_bars")
 districts = NodePath("../../../Districts")
 campaigns = NodePath("../../../Campaigns")
-hand = NodePath("../../../GodHand")
+pull = NodePath("../../../Pull")
+economy = NodePath("../../../Economy")
+inspectors = NodePath("../../../Inspectors")
 camera = NodePath("../../../CameraRig/Camera3D")
 
-[node name="Ticket" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("population", "districts", "camera")]
+[node name="Ticket" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("training", "districts", "camera")]
 script = ExtResource("92_ticket")
-population = NodePath("../../../Population")
+training = NodePath("../../../Training")
 districts = NodePath("../../../Districts")
 camera = NodePath("../../../CameraRig/Camera3D")
 
@@ -291,123 +287,108 @@ cases = NodePath("../Cases")
 marks = NodePath("../Marks")
 forms = NodePath("../AuditForms")
 
-[node name="OfficeCards" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("forms", "menus", "districts", "treasury", "faith", "inspectors", "dial", "hud", "camera")]
+[node name="OfficeCards" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("menus", "faith", "inspectors", "dial", "camera", "forms")]
 script = ExtResource("94_office")
 menus = NodePath("../../../BuildingMenus")
-districts = NodePath("../../../Districts")
-treasury = NodePath("../../../Treasury")
 faith = NodePath("../../../Faith")
 inspectors = NodePath("../../../Inspectors")
 dial = NodePath("../Dial")
-hud = NodePath("../Stats")
 camera = NodePath("../../../CameraRig/Camera3D")
 forms = NodePath("../AuditForms")
 
-[node name="Stats" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("faith", "tools", "followers", "treasury", "districts", "population", "upkeep")]
+[node name="Stats" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("faith", "economy", "pull", "treasury", "districts", "population")]
 offset_left = 14.0
 offset_top = 8.0
 script = ExtResource("5_hud")
 faith = NodePath("../../../Faith")
-tools = NodePath("../../../HandTools")
-followers = NodePath("../../../Followers")
+economy = NodePath("../../../Economy")
+pull = NodePath("../../../Pull")
 treasury = NodePath("../../../Treasury")
 districts = NodePath("../../../Districts")
 population = NodePath("../../../Population")
-upkeep = NodePath("../../../UnitUpkeep")
 
 [node name="Dial" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("faith", "inspectors")]
 script = ExtResource("90_dial")
 faith = NodePath("../../../Faith")
 inspectors = NodePath("../../../Inspectors")
 
-[node name="Mission" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("districts", "population", "campaigns", "progress", "inspectors", "breaches", "rooms", "treasury")]
+[node name="Mission" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("districts", "campaigns", "pull", "economy", "inspectors", "breaches", "rooms")]
 offset_left = 16.0
 offset_top = 86.0
 script = ExtResource("5_mission")
 districts = NodePath("../../../Districts")
-population = NodePath("../../../Population")
 campaigns = NodePath("../../../Campaigns")
-progress = NodePath("../../../DistrictProgress")
+pull = NodePath("../../../Pull")
+economy = NodePath("../../../Economy")
 inspectors = NodePath("../../../Inspectors")
 breaches = NodePath("../../../Breaches")
 rooms = NodePath("../../../Rooms")
-treasury = NodePath("../../../Treasury")
 
 [node name="Help" type="Label" parent="HUD/Desk"]
 script = ExtResource("5_help")
 text = "Left-drag the ground: move the city    Left-drag a person or taxi: pick up, flick to throw
-Click: tap / knock on a wall    Double-click: fly there    Middle-drag: orbit    Wheel: zoom    Keys: WASD, Q/E, R/F    B: who is this (debug)    F1: debug panel
-Hold LEFT still on the ground: miracle wheel (pick one, then click to cast it)    On a building of yours: rooms, floors, sellers, and at the Office training, loan, bury the file    On a building next to yours: Send a Rep
-Lift a Rep and set them down at a door to take that building; keep the hand over a building at work and it goes faster
-Inspectors (red !) walk from key buildings to your Reps and want paperwork: lift one and set him down far away to buy time
-Space: pause (the hand, the tags and the room editor still work) · Esc: menu
-Key buildings (red sign): train a Fixer at the Office and send him there; when he has opened one, send a Rep"
+Click: tap / knock on a wall    Double-click: fly there, or plan the rooms of a building of yours    Middle-drag: orbit    Wheel: zoom    Keys: WASD, Q/E, R/F
+Hold LEFT still on a building: what can be done there. On yours: rooms, a floor more; on a closed block: win it over, or send the Fixer to its office
+Keep the hand over a building that signs over, an office being taken or a training room: twice as fast
+Inspectors (red !) walk from closed blocks to your buildings and want paperwork: lift one and throw him far away to buy time
+A paper flag on a roof: something is missing there; the tag under the hand says what
+Space: pause (the hand, the tags and the room editor still work) · Esc: menu · F1: what happened when"
 
-[node name="District" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "followers", "progress", "rig")]
-script = ExtResource("16_district_file")
-districts = NodePath("../../../Districts")
-followers = NodePath("../../../Followers")
-progress = NodePath("../../../DistrictProgress")
-rig = NodePath("../../../CameraRig")
-
-[node name="Tooltip" type="Label" parent="HUD/Desk" node_paths=PackedStringArray("forms", "districts", "followers", "decrees", "population", "camera", "impression", "hand", "note", "city", "campaigns", "office_cards", "breaches")]
+[node name="Tooltip" type="Label" parent="HUD/Desk" node_paths=PackedStringArray("districts", "economy", "pull", "inspectors", "camera", "hand", "note", "forms", "city", "campaigns", "office_cards", "breaches")]
 script = ExtResource("22_tooltip")
-breaches = NodePath("../../../Breaches")
-office_cards = NodePath("../OfficeCards")
-campaigns = NodePath("../../../Campaigns")
 districts = NodePath("../../../Districts")
-followers = NodePath("../../../Followers")
-decrees = NodePath("../../../Decrees")
-population = NodePath("../../../Population")
+economy = NodePath("../../../Economy")
+pull = NodePath("../../../Pull")
+inspectors = NodePath("../../../Inspectors")
 camera = NodePath("../../../CameraRig/Camera3D")
-impression = NodePath("../../../Impression")
 hand = NodePath("../../../GodHand")
 note = NodePath("../Refusal")
-city = NodePath("../../..")
 forms = NodePath("../AuditForms")
+city = NodePath("../../..")
+campaigns = NodePath("../../../Campaigns")
+office_cards = NodePath("../OfficeCards")
+breaches = NodePath("../../../Breaches")
 
-[node name="Refusal" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("forms", "campaigns", "tools", "districts", "impression", "camera", "hand", "marks")]
+[node name="Refusal" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("campaigns", "tools", "breaches", "camera", "hand", "marks", "forms")]
 script = ExtResource("91_refusal")
 campaigns = NodePath("../../../Campaigns")
 tools = NodePath("../../../HandTools")
-districts = NodePath("../../../Districts")
-impression = NodePath("../../../Impression")
+breaches = NodePath("../../../Breaches")
 camera = NodePath("../../../CameraRig/Camera3D")
 hand = NodePath("../../../GodHand")
 marks = NodePath("../Marks")
 forms = NodePath("../AuditForms")
 
-[node name="AuditForms" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("file", "inspectors", "districts", "faith", "city")]
+[node name="AuditForms" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("inspectors", "districts", "faith", "city")]
 script = ExtResource("91_forms")
 inspectors = NodePath("../../../Inspectors")
 districts = NodePath("../../../Districts")
 faith = NodePath("../../../Faith")
 city = NodePath("../../..")
-file = NodePath("../District")
 
-[node name="Paid" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("hud", "camera", "decrees", "menus", "breaches")]
+[node name="Paid" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("hud", "camera", "decrees", "breaches")]
 script = ExtResource("90_paid")
 hud = NodePath("../Stats")
 camera = NodePath("../../../CameraRig/Camera3D")
 decrees = NodePath("../../../Decrees")
-menus = NodePath("../../../BuildingMenus")
 breaches = NodePath("../../../Breaches")
 
-[node name="Breaches" type="Node" parent="." node_paths=PackedStringArray("districts", "population", "faith", "hand", "treasury", "rooms")]
+[node name="Breaches" type="Node" parent="." node_paths=PackedStringArray("districts", "population", "faith", "hand", "treasury")]
 script = ExtResource("76_breaches")
 districts = NodePath("../Districts")
 population = NodePath("../Population")
 faith = NodePath("../Faith")
 hand = NodePath("../GodHand")
 treasury = NodePath("../Treasury")
-rooms = NodePath("../Rooms")
 
-[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("rooms", "menus", "districts", "followers", "treasury", "faith", "city")]
+[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("rooms", "menus", "districts", "economy", "treasury", "faith", "city", "pull", "inspectors")]
 script = ExtResource("74_editor")
+pull = NodePath("../Pull")
+inspectors = NodePath("../Inspectors")
 rooms = NodePath("../Rooms")
 menus = NodePath("../BuildingMenus")
 districts = NodePath("../Districts")
-followers = NodePath("../Followers")
+economy = NodePath("../Economy")
 treasury = NodePath("../Treasury")
 faith = NodePath("../Faith")
 city = NodePath("..")
@@ -418,29 +399,7 @@ script = ExtResource("75_pause")
 keep_awake = [NodePath("../CameraRig"), NodePath("../GodHand"), NodePath("../HandTools"), NodePath("../RoomEditor"), NodePath("../HUD")]
 screens = NodePath("../StageScreens")
 
-[node name="DistrictWon" type="CanvasLayer" parent="." node_paths=PackedStringArray("districts", "progress")]
-layer = 5
-script = ExtResource("60_won")
-districts = NodePath("../Districts")
-progress = NodePath("../DistrictProgress")
-
-[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("districts", "decrees", "rooms", "followers", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "camera", "screens")]
-script = ExtResource("95_saving")
-districts = NodePath("../Districts")
-decrees = NodePath("../Decrees")
-rooms = NodePath("../Rooms")
-followers = NodePath("../Followers")
-treasury = NodePath("../Treasury")
-faith = NodePath("../Faith")
-population = NodePath("../Population")
-campaigns = NodePath("../Campaigns")
-breaches = NodePath("../Breaches")
-inspectors = NodePath("../Inspectors")
-mission = NodePath("../HUD/Desk/Mission")
-camera = NodePath("../CameraRig")
-screens = NodePath("../StageScreens")
-
-[node name="SoundCues" type="Node" parent="." node_paths=PackedStringArray("districts", "rooms", "treasury", "faith", "campaigns", "inspectors", "population", "breaches", "unit_upkeep")]
+[node name="SoundCues" type="Node" parent="." node_paths=PackedStringArray("districts", "rooms", "treasury", "faith", "campaigns", "inspectors", "population", "breaches", "economy")]
 script = ExtResource("83_sound_cues")
 districts = NodePath("../Districts")
 rooms = NodePath("../Rooms")
@@ -450,7 +409,7 @@ campaigns = NodePath("../Campaigns")
 inspectors = NodePath("../Inspectors")
 population = NodePath("../Population")
 breaches = NodePath("../Breaches")
-unit_upkeep = NodePath("../UnitUpkeep")
+economy = NodePath("../Economy")
 
 [node name="WarmUp" type="Node3D" parent="." node_paths=PackedStringArray("rig", "editor")]
 script = ExtResource("96_warm_up")

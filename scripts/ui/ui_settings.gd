@@ -14,6 +14,8 @@ extends Resource
 @export var blue := Color("1f3f8a")
 @export var brass := Color("c79a34")
 @export var tape_color := Color("ecdeb4")
+## A block that comes over by itself: its bars and the pull.
+@export var freedom := Color("2fa39a")
 @export var string_color := Color("f6f0e2")
 @export var paper_shadow := Color(0.08, 0.05, 0.02, 0.35)
 
@@ -26,8 +28,6 @@ extends Resource
 
 @export_group("Tape strip")
 @export var strip_position := Vector2(14, 8)
-## How far under the strip's top the line about the miracle in the hand sits.
-@export var held_below := 70.0
 @export var icon_size := 22.0
 ## Pixels between one thing on the strip and the next.
 @export var strip_gap := 28
@@ -35,7 +35,20 @@ extends Resource
 @export var number_gap := 5.0
 @export var coin_texture: Texture2D
 @export var pin_texture: Texture2D
-@export var buildings_bar_width := 90.0
+@export var blocks_bar_width := 60.0
+
+@export_group("Holiday pay")
+## The scrap hanging under the money: while it runs, when City Hall notices, the clock
+## with what comes in now and after, and when it is over.
+@export var pay_runs := "holiday pay +$%.2f/s"
+@export var pay_header := "CITY HALL · PINK SLIP"
+@export var pay_notice := "City Hall has noticed. The holiday pay ends in %s, and the headquarters pays its own bills."
+@export var pay_ends := "Holiday pay ends in %s"
+@export var pay_sum := "pay −$%.2f, bills −$%.2f"
+@export var pay_over := "The holiday pay is over. The headquarters pays its own bills."
+@export var pay_notice_seconds := 8.0
+@export var pay_slip_width := 400.0
+@export var pay_string := 10.0
 
 @export_group("Paid actions")
 ## Buttons and pages fly from the strip to the building paid for: one for so much money
@@ -69,11 +82,9 @@ extends Resource
 ## Each action's place in the column (0 at the top), the same on every building, so the
 ## hand learns where it is. Actions not listed take the first free places.
 @export var tag_slots := {
-	&"rooms": 0, &"floors": 1, &"shop": 2, &"train_rep": 3, &"train_fixer": 4,
-	&"loan": 5, &"bury": 6,
-	&"send": 0, &"fixer": 1,
-	&"seller_more": 0, &"seller_less": 1,
-	&"water": 0, &"money": 1, &"party": 2, &"frogs": 3,
+	&"rooms": 0, &"floors": 1, &"bury": 2,
+	&"sign": 0, &"send": 1,
+	&"win": 0, &"fixer": 1,
 }
 
 @export_group("Cuff tag")
@@ -98,16 +109,7 @@ extends Resource
 ## Pixels between the note and the outline of the building it is about.
 @export var note_clear := 10.0
 @export var note_fade := 0.2
-## Impression is drawn as pips up to this many, then as numbers.
-@export var note_most_pips := 12
-@export var note_pip := 5.0
 @export var note_title := "Not yet."
-@export var note_impression := "Impression here"
-@export var note_enough := "A %s nearby would do it."
-@export var note_helps := "A %s nearby would help."
-@export var note_no_place := "It needs more of your buildings nearby."
-@export var note_helper := "a %s here"
-@export var note_helper_gain := "+%d impression"
 
 @export_group("Papers")
 @export var card := Color("f1dfb6")
@@ -138,57 +140,11 @@ extends Resource
 ## Seconds to sign (or to slide the report in), and for the paper to go.
 @export var card_sign_seconds := 0.3
 @export var card_go_seconds := 0.45
-@export var loan_size := Vector2(560, 430)
-@export var loan_header := "CITY PAWN & LOAN · I.O.U."
-@export var loan_title := "$%d now"
-@export var loan_words := "You owe [b]$%d[/b], paid back from [b]%d%% of your takings[/b].\nSigning costs [b]%d paperwork[/b]. One loan at a time."
-@export var loan_sign_here := "Sign here"
-@export var loan_signature := "G."
-@export var loan_stub := "No. 0001 · KEEP THIS"
-@export var loan_yes := "Sign for it"
-## What hangs under the money on the strip until it is paid.
-@export var loan_owed := "owe $%d"
 @export var bury_size := Vector2(580, 400)
 @export var bury_title := "Bury the File"
 @export var bury_report := "REPORT ON THE COMMITTEE"
 @export var bury_words := "It goes to the bottom of a very deep drawer.\n[b]Exposure %d%% → %d%%[/b] · costs [b]%d paperwork[/b]\nThe next time costs %d: deep drawers fill up."
 @export var bury_yes := "Bury it"
-
-@export_group("District file")
-@export var file_tab := Vector2(490, 46)
-@export var file_open_height := 344.0
-## From the right edge and from the bottom, clear of the hint tape.
-@export var file_margin := Vector2(40, 52)
-## Seconds the folder takes to come up.
-@export var file_seconds := 0.25
-@export var squared_paper := Color("f8f4e8")
-@export var squared_line := Color("cfe0cf")
-@export var seal_texture: Texture2D
-@export var file_keys := "Key buildings"
-@export var file_keys_held := "%d of %d yours"
-@export var file_people := "People with you"
-@export var file_control := "Control"
-@export var file_freedom := "Freedom"
-@export var file_needs := "%s: %s"
-@export var file_of_people := " of people"
-@export var file_won := "yours"
-@export var file_met := "done"
-
-@export_group("Certificate")
-## How far and how dark the city behind it goes.
-@export var won_blur := 5.0
-@export var won_dim := Color(0.06, 0.04, 0.02, 0.6)
-@export var won_edge := Color("8a6a2e")
-@export var won_paper := Color("fffaf0")
-@export var won_paper_edge := Color("efe4c9")
-## Seconds the certificate takes to land, and those until its seal, the minutes and the
-## button have followed it.
-@export var won_land_seconds := 0.45
-@export var won_step_seconds := 0.3
-## The paper dots out of the hole punch: how many, how big, and how long they fall.
-@export var won_dots := 60
-@export var won_dot_size := 6.0
-@export var won_dot_seconds := 2.2
 
 @export_group("Signs")
 @export var kraft_texture: Texture2D
@@ -221,8 +177,7 @@ extends Resource
 @export var menu_back := "Back to work"
 @export var menu_settings := "Settings"
 @export var menu_quit := "Quit to title"
-@export var menu_promise := "Quitting files the city as it stands"
-@export var menu_warning := "The city can't be saved here. Quitting ends it"
+@export var menu_warning := "The trial keeps no city: quitting ends it"
 @export var ask_title := "Withdraw the request?"
 @export var ask_stay := "Stay"
 @export var ask_quit := "Quit"
@@ -242,13 +197,27 @@ extends Resource
 @export var strip_tape := Vector2(178, 38)
 @export var strip_string := 58.0
 @export var strip_small := Vector2(64, 9)
-## A building nobody works on shows its bar from this share of its meter.
-@export var strip_least := 0.05
 @export var strip_pin := 17.0
 @export var strip_most_pins := 3
 @export var scrap_height := 24.0
 @export var strip_fast := "twice as fast"
-@export var strip_wants_you := "send a Rep"
+@export var strip_signing := "signs over in %d s"
+@export var strip_rep := "set a Rep down at its door"
+@export var strip_taking := "yours in %d s"
+@export var strip_joining := "joining, %d s"
+@export var strip_pull := "Pull %d of %d"
+@export var strip_watched := "waiting: inspector watching"
+@export var strip_joined := "%d of %d joined"
+## The picket sign on a building with something missing (pixels): its card, how far that
+## is tilted, and its stick.
+@export var picket_card := Vector2(70, 46)
+@export var picket_tilt := -4.0
+@export var picket_stick := 72.0
+@export var picket_wood := Color("c9a26b")
+@export var picket_paper := Color("fbf8f0")
+@export var picket_font := 16
+@export var picket_closed := "CLOSED"
+@export var picket_empty := "EMPTY"
 @export var ticket_size := Vector2(206, 82)
 @export var ticket_title := "Training a %s"
 @export var ticket_line := "%d%% · %d s left"
@@ -274,8 +243,6 @@ extends Resource
 @export var mark_margin := 7.0
 ## How strong the line under the dashes is.
 @export_range(0.0, 1.0) var mark_under := 0.5
-@export var mark_helper := Color("fffdf4")
-@export var mark_helper_dash := 4.0
 @export var target_texture: Texture2D
 @export var target_size := Vector2(30, 44)
 ## The red tag over an inspector, how far over his head it hangs, and how near the

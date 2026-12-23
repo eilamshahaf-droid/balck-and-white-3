@@ -15,7 +15,7 @@ const Sfx := preload("res://scripts/sfx.gd")
 @export var inspectors: Inspectors
 @export var population: Population
 @export var breaches: Breaches
-@export var unit_upkeep: UnitUpkeep
+@export var economy: Economy
 
 var _money := 0.0
 
@@ -25,13 +25,15 @@ var _money := 0.0
 func _ready() -> void:
 	Sfx.watch_buttons(get_tree())
 	_money = treasury.money
-	rooms.placed.connect(func(i: int, _k: RoomKind) -> void: _at(i, &"room_placed"))
-	rooms.room_closed.connect(func(i: int, _k: RoomKind) -> void: _at(i, &"room_closed"))
-	rooms.room_reopened.connect(func(i: int, _k: RoomKind) -> void: _at(i, &"room_reopened"))
+	rooms.placed.connect(func(i: int, _p: BuildingLayout.Piece) -> void: _at(i, &"room_placed"))
+	rooms.room_closed.connect(func(i: int, _p: BuildingLayout.Piece, _l: StringName) -> void:
+		_at(i, &"room_closed"))
+	rooms.room_reopened.connect(func(i: int, _p: BuildingLayout.Piece) -> void:
+		_at(i, &"room_reopened"))
 	treasury.money_changed.connect(_on_money_changed)
-	treasury.ran_dry.connect(_ui.bind(&"ran_dry"))
+	economy.pay_noticed.connect(func(_seconds: float) -> void: _ui(&"ran_dry"))
 	faith.spent.connect(_on_paperwork_spent)
-	campaigns.taken.connect(func(_b: Node3D, _r: Resident) -> void: _ui(&"taken"))
+	campaigns.taken.connect(func(_b: Node3D) -> void: _ui(&"taken"))
 	campaigns.mark_refused.connect(func(_b: Node3D, _why: String) -> void: _ui(&"error"))
 	inspectors.sent.connect(func(_i: Inspector, from: Node3D) -> void: _near(from, &"inspector_out"))
 	inspectors.papers_shown.connect(func(b: Node3D, _c: float) -> void: _near(b, &"stamp"))
@@ -43,11 +45,8 @@ func _ready() -> void:
 	population.canvasser_set_down.connect(func(_r: Resident, b: Node3D) -> void: _near(b, &"set_down"))
 	population.fixer_set_down.connect(func(_r: Resident, b: Node3D) -> void: _near(b, &"set_down"))
 	breaches.opened.connect(func(_b: Node3D) -> void: _ui(&"key_open"))
-	unit_upkeep.reverted.connect(func(_r: Resident) -> void: _ui(&"reverted"))
-	districts.block_changed.connect(func(_b: int, complete: bool) -> void:
-		if complete:
-			_ui(&"block"))
-	districts.district_controlled.connect(func(_d: int) -> void: _ui(&"district"))
+	districts.building_joined.connect(func(_i: int) -> void: _ui(&"taken"))
+	districts.block_changed.connect(func(_b: int, _state: Districts.State) -> void: _ui(&"block"))
 
 
 func _ui(event: StringName) -> void:
@@ -70,9 +69,9 @@ func _on_money_changed(money: float) -> void:
 	_money = money
 
 
-## Paperwork handed over at once rustles; the Reps' upkeep, a little a second, doesn't.
-func _on_paperwork_spent(amount: float, use: StringName) -> void:
-	if use != &"upkeep" and amount >= 1.0:
+## Paperwork handed over rustles.
+func _on_paperwork_spent(amount: float, _use: StringName) -> void:
+	if amount >= 1.0:
 		_ui(&"pages")
 
 

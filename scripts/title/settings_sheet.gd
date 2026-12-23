@@ -11,8 +11,7 @@ var player: PlayerSettings
 var _first: FormRow
 
 
-## `with_opening`: offer to show the opening scene again, which only the title can.
-func _init(settings: PlayerSettings, with_opening: bool) -> void:
+func _init(settings: PlayerSettings) -> void:
 	super()
 	player = settings
 	player.art_style = ArtStyle.enabled   # V may have changed it since
@@ -34,9 +33,6 @@ func _init(settings: PlayerSettings, with_opening: bool) -> void:
 	_toggle(&"art_style", player.art_style, func(on: bool) -> void:
 		player.art_style = on
 		_changed())
-	if with_opening:
-		_toggle(&"opening", not StageScreens.is_seen(), func(on: bool) -> void:
-			StageScreens.set_seen(not on))
 	var rest := Control.new()
 	rest.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(rest)

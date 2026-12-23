@@ -6,10 +6,6 @@ extends RefCounted
 
 const RATE := 22050
 
-## Nothing is played while this is on: a saved city is being put back (Saving), and what
-## happened in it is old news.
-static var muted := false
-
 static var _cache := {}
 static var _settings: SoundSettings
 static var _watching := false
@@ -17,7 +13,7 @@ static var _watching := false
 
 ## Play `event` at `where` in the world. loudness 0..1.
 static func play(tree: SceneTree, where: Vector3, event: StringName, loudness := 1.0) -> void:
-	if tree.current_scene == null or muted:
+	if tree.current_scene == null:
 		return
 	var s := settings()
 	var player := AudioStreamPlayer3D.new()
@@ -35,8 +31,6 @@ static func play(tree: SceneTree, where: Vector3, event: StringName, loudness :=
 
 ## Play `event` as part of the screen (a click, a confirmation), not from a place.
 static func ui(tree: SceneTree, event: StringName, loudness := 1.0) -> void:
-	if muted:
-		return
 	var s := settings()
 	var player := AudioStreamPlayer.new()
 	player.stream = _stream(event)

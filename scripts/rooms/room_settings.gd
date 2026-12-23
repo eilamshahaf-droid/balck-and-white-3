@@ -1,54 +1,23 @@
 class_name RoomSettings
 extends Resource
-## Every number of the rooms inside buildings: the grid, the kinds of room, the stores
-## with no room built. Load with load(): its array is typed.
+## Every number of the rooms inside buildings: the kinds of room and what taking one out
+## gives back. Load with load(): its array is typed. The grid of every building is in the
+## stage map (CityPlan).
 
 @export var kinds: Array[RoomKind] = []
 
-@export_group("The grid")
-## A building has one column for every this many metres of front, and one row a floor.
+@export_group("The grid, as it is drawn")
 @export var bay_width := 4.0
 @export var floor_height := 3.2
-@export var min_columns := 2
-@export var max_columns := 7
-@export var min_rows := 2
-@export var max_rows := 12
-## The highest tier of room this stage offers (the Slums teach with the basic ones).
-@export var max_tier := 0
-## Every building has a staircase, one place on every floor, that climbs this many
-## floors in one column before it changes column.
-@export var stairs_flight := 2
-## The main Office is raised to at least this many floors when the game starts, so the
-## heart of the Committee has room to plan in.
-@export var office_min_rows := 6
-## Followers a cell with no room in it houses (a plain flat).
-@export var followers_per_cell := 1
-## Each room already bought in a building makes the next one there this much dearer
-## (0.25: the second costs 1.25 times its price, the third 1.5 times).
-@export var price_step := 0.25
-## Rooms whose price never rises: the Office's key rooms, which could otherwise pass the
-## purse and never be bought.
-@export var price_step_exempt: Array[StringName] = [&"training", &"archive", &"vault"]
-## The Office's first this many rooms bought don't raise the price of the next: the
-## first lesson (a Shop, a Desk Room, two homes) costs what the purse holds.
-@export var office_steady_rooms := 4
 
-@export_group("Upkeep")
-## Seconds between rounds of reopening rooms that closed for want of upkeep.
-@export var upkeep_tick := 5.0
-## A closed room opens again once there is this much money.
-@export var reopen_money := 150.0
-
-@export_group("Stores")
-## What can be kept with no Archive and no Vault.
-@export var base_paperwork_cap := 150.0
-@export var base_money_cap := 600.0
-## The share of a room's money that comes back when it is taken out (all of it, with the
-## paperwork, in the Office until the first building is taken: Rooms.refunds_in_full).
+@export_group("Taking a room out")
+## All of the price within this many seconds of placing it, this share of the money later.
+@export var regret_seconds := 30.0
 @export_range(0.0, 1.0) var refund_share := 0.5
-## The rooms the main Office opens with, each fitted into the first place it goes. Empty:
-## the player plans the Office from the start (the first lesson).
-@export var office_start: Array[StringName] = []
+
+@export_group("Opening a closed room")
+## There must be enough for its upkeep for this many seconds.
+@export var reopen_seconds := 20.0
 
 
 func kind(id: StringName) -> RoomKind:
@@ -56,19 +25,3 @@ func kind(id: StringName) -> RoomKind:
 		if k.id == id:
 			return k
 	return null
-
-
-## `room` and the kinds that are the same room in another shape, in palette order: they
-## share a card there and the first one's name.
-func shapes_of(room: RoomKind) -> Array[RoomKind]:
-	var out: Array[RoomKind] = []
-	for k in kinds:
-		if k == room or (room.group != &"" and k.group == room.group and k.money == room.money
-				and k.sellers == room.sellers and k.cells.size() == room.cells.size()):
-			out.append(k)
-	return out
-
-
-## The name `room` goes by: that of its first shape.
-func name_of(room: RoomKind) -> String:
-	return shapes_of(room)[0].title

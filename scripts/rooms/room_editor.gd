@@ -1,9 +1,9 @@
 class_name RoomEditor
 extends CanvasLayer
 ## The room editor: a building of yours as a dollhouse on the cutting mat with its front
-## off (DollhouseView), the rooms on offer beside it (RoomPalette) and what they come to
-## (RoomTotals). Pick a room, click a free place (rooms are never turned: each way round
-## is a shape of its own). Opened from the building's tags ("Rooms") or by a double click;
+## off (DollhouseView), the rooms on offer beside it (RoomPalette), what they come to
+## (RoomTotals) and what the homes pull at (PullCard). Pick a room, click a free place (rooms are never turned); with nothing in the
+## hand, a click opens a closed room again. Opened from the building's tags ("Rooms") or by a double click;
 ## the game goes on behind it unless the player paused it.
 
 const Sfx := preload("res://scripts/sfx.gd")
@@ -17,10 +17,12 @@ const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 24), Vector2(6, 18), 
 @export var rooms: Rooms
 @export var menus: BuildingMenus
 @export var districts: Districts
-@export var followers: Followers
+@export var economy: Economy
 @export var treasury: Treasury
 @export var faith: Faith
 @export var city: City
+@export var pull: Pull
+@export var inspectors: Inspectors
 
 var _board := CuttingMat.new()
 var _title := Label.new()
@@ -30,6 +32,7 @@ var _pictures := RoomPictures.new(S)
 var _palette := RoomPalette.new()
 var _side := VBoxContainer.new()
 var _totals := RoomTotals.new()
+var _pull := PullCard.new()
 var _take_out := Button.new()
 var _back := Button.new()
 var _pointer := Control.new()
@@ -56,8 +59,7 @@ func _ready() -> void:
 	_board.add_child(_pointer)
 	menus.rooms_requested.connect(open)
 	rooms.changed.connect(_on_rooms_changed)
-	followers.changed.connect(_view.queue_redraw)
-	districts.building_changed.connect(_on_building_changed)
+	economy.changed.connect(_view.queue_redraw)
 	_lay_out()
 
 
@@ -67,7 +69,13 @@ func _process(delta: float) -> void:
 	if _timer <= 0.0:
 		_timer = S.refresh
 		_palette.refresh()
-		_totals.refresh(_index, _change())
+		var change := _change()
+		_totals.refresh(_index, change)
+		var more := 0.0
+		if change:
+			more = economy.plan(_index, change.kind if change.piece == null else null, change.piece).points \
+					- economy.plan(_index).points
+		_pull.refresh(more)
 
 
 func _input(event: InputEvent) -> void:
@@ -118,7 +126,7 @@ func _show(on: bool) -> void:
 
 func _name_of(index: int) -> String:
 	if index == districts.headquarters:
-		return "The Office, %s" % city.address_of(index)
+		return "Headquarters, %s" % city.address_of(index)
 	return districts.key_name(index) if districts.is_key(index) else city.address_of(index)
 
 
@@ -128,17 +136,17 @@ func _change() -> RoomTotals.Change:
 	var change := RoomTotals.Change.new()
 	if _view.ghost:
 		change.kind = _view.ghost
-		if rooms.why_not_pay(_index, change.kind) == "":
-			change.money = -rooms.money_of(_index, change.kind)
-			change.paperwork = -rooms.paperwork_of(_index, change.kind)
+		if rooms.why_not_have(_index, change.kind) == "":
+			change.money = -change.kind.money
+			change.paperwork = -rooms.paperwork_of(change.kind)
 		return change
 	var piece := rooms.layout_of(_index).piece_at(_view.hover) if _view.taking_out else null
-	if piece == null or rooms.why_not_remove(_index, _view.hover) != "":
+	if piece == null:
 		return null
 	change.kind = piece.kind
-	change.way = -1
-	change.money = rooms.money_back(_index, piece)
-	change.paperwork = rooms.paperwork_back(_index, piece)
+	change.piece = piece
+	change.money = rooms.money_back(piece)
+	change.paperwork = rooms.paperwork_back(piece)
 	return change
 
 
@@ -184,11 +192,6 @@ func _on_rooms_changed(index: int) -> void:
 		_refresh()
 
 
-func _on_building_changed(index: int, yours: bool) -> void:
-	if index == _index and not yours:
-		close()
-
-
 func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var cell := _view.cell_at((event as InputEventMouseMotion).position - _view.position)
@@ -209,8 +212,13 @@ func _click(cell: Vector2i) -> void:
 		return
 	if _view.taking_out:
 		Sfx.ui(get_tree(), &"room_removed" if rooms.remove(_index, cell) else &"error")
-	elif _view.ghost and not rooms.place(_index, _view.ghost, cell):
-		Sfx.ui(get_tree(), &"error")
+	elif _view.ghost:
+		if not rooms.place(_index, _view.ghost, _view.origin_at(cell)):
+			Sfx.ui(get_tree(), &"error")
+	else:
+		var piece := rooms.layout_of(_index).piece_at(cell)
+		if piece and not piece.open and not rooms.reopen(_index, piece):
+			Sfx.ui(get_tree(), &"error")
 
 
 # --- Building the screen ---
@@ -222,11 +230,12 @@ func _build_house() -> void:
 	_board.add_child(_title)
 	_view.settings = S
 	_view.rooms = rooms
-	_view.followers = followers
+	_view.economy = economy
 	_view.pictures = _pictures
 	_board.add_child(_view)
 	_palette.settings = S
 	_palette.rooms = rooms
+	_palette.economy = economy
 	_palette.picked.connect(_on_picked)
 	_board.add_child(_palette)
 	_hint.theme_type_variation = &"HintTape"
@@ -241,11 +250,16 @@ func _build_side() -> void:
 	_board.add_child(_side)
 	_totals.settings = S
 	_totals.rooms = rooms
-	_totals.followers = followers
+	_totals.economy = economy
 	_totals.treasury = treasury
 	_totals.faith = faith
-	_totals.population = rooms.population
 	_side.add_child(_totals)
+	_pull.settings = S
+	_pull.economy = economy
+	_pull.districts = districts
+	_pull.pull = pull
+	_pull.inspectors = inspectors
+	_side.add_child(_pull)
 	_take_out.theme_type_variation = &"TapeButton"
 	_take_out.text = "Take a room out"
 	_take_out.toggle_mode = true

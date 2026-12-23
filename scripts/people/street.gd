@@ -132,15 +132,12 @@ func _swap_someone() -> void:
 			return
 
 
-## Can `c`'s body go to someone else? Not a member's, and not someone's with a post
-## (a trainee walking to the Office still needs it).
+## Can `c`'s body go to someone else? Not a member's.
 func _spare(c: Citizen) -> bool:
-	return c.can_answer() and not c.resident.is_believer() \
-			and c.resident.job == Resident.Job.FREE
+	return c.can_answer() and not c.resident.is_believer()
 
 
-## A random resident of `home` who is indoors and could go out, or null. A Manager stays
-## in: on the street he would pass for a free Rep.
+## A random resident of `home` who is indoors, or null.
 func _indoors_at(home: Node3D) -> Resident:
 	var people: Array = _by_home.get(home, [])
 	if people.is_empty():
@@ -148,7 +145,7 @@ func _indoors_at(home: Node3D) -> Resident:
 	var start := _rng.randi() % people.size()
 	for k in people.size():
 		var r: Resident = people[(start + k) % people.size()]
-		if r.body == null and r.job != Resident.Job.MANAGER:
+		if r.body == null:
 			return r
 	return null
 

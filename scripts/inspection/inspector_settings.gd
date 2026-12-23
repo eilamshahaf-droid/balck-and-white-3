@@ -6,9 +6,7 @@ extends Resource
 @export var tick := 0.5
 
 @export_group("Exposure")
-## Exposure each Rep at work on a building adds, per minute.
-@export var work_exposure_per_minute := 0.03
-## Exposure a building taken adds, once.
+## Exposure an office building taken adds, once.
 @export var take_exposure := 0.03
 ## Exposure that goes away when an inspector catches the Fixer: City Hall is satisfied
 ## for a while.
@@ -17,12 +15,9 @@ extends Resource
 @export_group("Sending inspectors")
 ## A clerk of City Hall on a timer: the first comes this many seconds in, then one every
 ## interval_seconds; exposure sends more at once (1 + floor(exposure x per_exposure)).
-@export var first_seconds := 150.0
+@export var first_seconds := 300.0
 @export var interval_seconds := 120.0
 @export var per_exposure := 3.0
-## One who could not get all he asked for comes back to the same building this much later;
-## 0 = he takes what there is and never returns.
-@export var return_seconds := 0.0
 
 @export_group("The inspector")
 @export var speed := 2.4
@@ -50,10 +45,12 @@ extends Resource
 
 @export_group("What he demands")
 ## Paperwork he takes at a building of yours: this much, and this much more for every
-## building you hold; each Security level of the building divides it.
-@export var demand_paperwork := 15.0
-@export var demand_per_building := 1.0
-@export var security_step := 0.5
+## building you hold.
+@export var demand_paperwork := 45.0
+@export var demand_per_building := 3.0
+
+## Seconds he then looks around at the door, paid or not (0: he leaves at once).
+@export var inspect_seconds := 45.0
 
 @export_group("Burying the file")
 ## Paperwork the first time, how it grows each time, and the exposure it removes.
@@ -64,7 +61,6 @@ extends Resource
 @export_group("Texts")
 @export var papers_note := "Papers in order: -%d paperwork"
 @export var short_note := "Short of papers: -%d paperwork"
-@export var short_return_note := "Short of papers: -%d paperwork. He'll be back"
 @export var gave_up_note := "Inspector gave up"
 @export var form_title := "FORM 27-B · AUDIT NOTICE"
 @export var form_target := "Inspector on his way to"
@@ -73,5 +69,8 @@ extends Resource
 @export var form_delayed := "Delayed, off the street"
 @export var form_wants := "Wants %d paperwork · you have %d"
 @export var form_advice := "He takes it at the door. Or lift him off the street."
+@export var form_watching := "Looking around for %s more"
+@export var form_paid := "Nobody comes over while he watches"
+@export var form_lift := "Lift him off the door and throw him far away."
 @export var good_color := Color(0.75, 0.9, 1.0)
 @export var bad_color := Color(1.0, 0.4, 0.35)

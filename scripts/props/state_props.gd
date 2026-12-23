@@ -91,7 +91,7 @@ func _on_building_gone(building: Node3D) -> void:
 func _dress(building: Node3D, touched: Dictionary) -> void:
 	_undress(building, touched)
 	var size := BuildingBox.size_of(building)
-	var wealth := districts.wealth_of(districts.district_at(building.global_position))
+	var wealth := districts.wealth_at(building.global_position)
 	# The same building always draws the same windows.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = building.get_instance_id()

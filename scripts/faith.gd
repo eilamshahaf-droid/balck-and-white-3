@@ -1,7 +1,7 @@
 class_name Faith
 extends Node
 ## Paperwork (the pool that used to be belief; the code keeps the name), witnesses and
-## exposure for the whole city. Clerks fill the pool (Followers.paperwork_rate).
+## exposure for the whole city. The offices fill the pool (Economy, through `settle`).
 ##
 ## Miracles report what people could see (a cloud raining from a clear sky).
 ## A few times a second, everyone with a clear view of it reacts once per
@@ -16,18 +16,14 @@ signal spent(amount: float, use: StringName)
 const B = preload("res://data/balance.tres")
 const LAYER_WORLD := 1
 
-@export var followers: Followers
-
 ## 0..1, shown to the player.
 var exposure := 0.0
-var believers := 0
-## The paperwork pool: clerks fill it; training, decrees, a loan and miracles spend it.
+## The paperwork pool: the offices fill it; rooms, floors, exit forms and the Fixer spend it.
 var belief_pool := B.belief_start
 
 var _events := {}        # subject -> {kind, intensity, situation, time_left, id}
 var _next_id := 0
 var _timer := 0.0
-var _prayer := 0.0       # belief per second, from everyone praying right now
 
 
 ## Something visible is happening to `subject`. Call it again to keep the
@@ -67,15 +63,20 @@ func spend(amount: float, use := &"other") -> bool:
 	return true
 
 
-## Paperwork comes back (it may go over what the archives hold).
+## Paperwork comes back (it may go over what can be kept).
 func give(amount: float) -> void:
 	belief_pool += amount
 
 
+## The paperwork of a round, `change` (below 0: the rooms use more than the offices make):
+## never under nothing, and what comes in stops at `cap`.
+func settle(change: float, cap: float) -> void:
+	belief_pool = maxf(belief_pool + change, 0.0) if change < 0.0 \
+			else maxf(belief_pool, minf(belief_pool + change, cap))
+
+
 func _physics_process(delta: float) -> void:
 	exposure = maxf(exposure - B.exposure_decay * delta, 0.0)
-	# What the clerks make stops at what the archives hold; a gift may go over.
-	belief_pool = maxf(belief_pool, minf(belief_pool + _prayer * delta, followers.paperwork_cap()))
 	for subject in _events.keys():
 		_events[subject].time_left -= delta
 		if not is_instance_valid(subject) or _events[subject].time_left <= 0.0:
@@ -85,9 +86,6 @@ func _physics_process(delta: float) -> void:
 		return
 	_timer = B.witness_interval
 	var people := get_tree().get_nodes_in_group("citizens")
-	# Everyone counts and prays, indoors too; only those outside see miracles.
-	believers = followers.total
-	_prayer = followers.paperwork_rate
 	for subject in _events:
 		_witness(subject, _events[subject], people)
 
@@ -111,12 +109,3 @@ func _witness(subject: Node3D, e: Dictionary, people: Array) -> void:
 		if filmed:
 			exposure = minf(exposure + B.exposure_per_video * e.intensity, 1.0)
 
-
-## What a saved city keeps of this (Saving).
-func to_save() -> Dictionary:
-	return {"paperwork": belief_pool, "exposure": exposure}
-
-
-func from_save(saved: Dictionary) -> void:
-	belief_pool = saved.paperwork
-	exposure = saved.exposure

@@ -176,7 +176,7 @@ func _on_building_gone(building: Node3D) -> void:
 
 func _line_sidewalk(building: Node3D, size: Vector3) -> void:
 	var frame := building.global_transform.translated_local(Vector3.DOWN * size.y / 2.0)
-	var poor := districts and districts.wealth_of(districts.district_at(frame.origin)) < _s.poor_wealth
+	var poor := districts and districts.wealth_at(frame.origin) < _s.poor_wealth
 	var kinds := _s.poor_street_kinds if poor else _s.street_kinds
 	var spacing := _s.poor_street_spacing if poor else _s.street_spacing
 	if kinds.is_empty():

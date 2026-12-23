@@ -4,7 +4,8 @@ extends Node3D
 ## (PeopleMarks writes the name above). It follows their body, which comes and goes as the
 ## street swaps people in and out.
 
-const M: MiracleSettings = preload("res://data/miracles.tres")
+const RADIUS := 2.2   # metres
+const GOLD := Color(1.0, 0.85, 0.3)
 const LIFT := 0.12   # clear of the pavement
 
 @export var population: Population
@@ -14,12 +15,12 @@ var _ring: MeshInstance3D
 
 func _ready() -> void:
 	var disc := TorusMesh.new()
-	disc.inner_radius = M.priest_ring_radius - 0.15
-	disc.outer_radius = M.priest_ring_radius
+	disc.inner_radius = RADIUS - 0.15
+	disc.outer_radius = RADIUS
 	disc.rings = 24
 	disc.ring_segments = 6
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = M.priest_ring_color
+	mat.albedo_color = GOLD
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	disc.material = mat
 	_ring = MeshInstance3D.new()

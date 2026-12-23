@@ -130,7 +130,8 @@ const buildings = m.buildings.map(b => {
 const MAX = stage.unit_max || 12;
 const units = [], unitOf = new Int32Array(buildings.length).fill(-1);
 // Each district's core is its own unit: the public building nearest the district's middle.
-D.list.forEach((d, di) => {
+// (Not on a stage with "grids": there every block has an office building of its own.)
+if (!stage.grids) D.list.forEach((d, di) => {
   let best = -1, bd = Infinity;
   buildings.forEach((b, i) => { if (b.district !== di) return; const dist = Math.hypot(b._x - d.x, b._y - d.y) * (b.use === PUBLIC ? 1 : 3);
     if (dist < bd) { bd = dist; best = i; } });
@@ -195,6 +196,27 @@ units.length = 0; units.push(...kept);
 const finalNext = linkUnits();
 units.forEach((u, i) => { u.buildings.sort((a, b) => a - b); u.next = [...finalNext[i]].sort((a, b) => a - b); });
 
+// ---------- Grids: the inside of every building, set by the stage file ----------
+// The unit that touches the most others is the player's, and its office building (the largest)
+// the headquarters. A block's other buildings take the "ordinary" grids in turn, the nearest first.
+// "office" is the office building of every other block. A grid is
+// { columns, stairs: [column on every floor, from the ground] }: as many floors as stairs.
+if (stage.grids) {
+  const G = stage.grids;
+  const area = b => b.size[0] * b.size[1];
+  const start = units.reduce((a, u, i) => u.next.length > units[a].next.length ? i : a, 0);
+  units.forEach((u, ui) => {
+    u.start = ui === start;
+    u.office = u.buildings.reduce((a, i) => area(buildings[i]) > area(buildings[a]) ? i : a, u.buildings[0]);
+    const from = buildings[u.office];
+    const rest = u.buildings.filter(i => i !== u.office)
+      .sort((a, b) => Math.hypot(buildings[a]._x - from._x, buildings[a]._y - from._y) - Math.hypot(buildings[b]._x - from._x, buildings[b]._y - from._y));
+    const plan = (i, grid) => { buildings[i].columns = grid.columns; buildings[i].stairs = grid.stairs; buildings[i].floors = grid.stairs.length; };
+    plan(u.office, ui === start ? G.headquarters : G.office);
+    rest.forEach((i, k) => plan(i, G.ordinary[k % G.ordinary.length]));
+  });
+}
+
 // ---------- Trees ----------
 const trees = [];
 for (const t of m.trees) trees.push(r2(t[0]), r2(t[1]), r2(t[2]));
@@ -208,7 +230,7 @@ fs.writeFileSync(outPath, JSON.stringify(out));
 
 // ---------- The numbers to check ----------
 const start = D.start, mine = units.map((u, i) => i).filter(i => units[i].district === start);
-const core = mine.find(i => units[i].core);
+const core = stage.grids ? units.findIndex(u => u.start) : mine.find(i => units[i].core);
 const steps = new Map([[core, 0]]), queue = [core];
 while (queue.length) { const u = queue.shift(); for (const v of units[u].next) if (!steps.has(v) && units[v].district === start) { steps.set(v, steps.get(u) + 1); queue.push(v); } }
 const far = Math.max(...mine.map(i => steps.get(i) ?? -1));
@@ -217,3 +239,5 @@ for (const b of buildings) if (b.district === start) kinds[b.kind] = (kinds[b.ki
 console.log(`${outPath}: ${(fs.statSync(outPath).size / 1024).toFixed(0)} KB, ${buildings.length} buildings, ${units.length} units, ${roads.length} roads, ${nodes.length / 2} walk nodes`);
 console.log(`start district ${districts[start].kind || districts[start].archetype}: ${mine.length} units, ${mine.reduce((a, i) => a + units[i].buildings.length, 0)} buildings, farthest unit ${far} steps from the core, ${mine.filter(i => !steps.has(i)).length} units cut off`);
 console.log("buildings:", JSON.stringify(kinds));
+if (stage.grids) units.forEach((u, i) => console.log(`block ${i}${u.start ? " (yours)" : ""}: next ${u.next}; ` + u.buildings.map(b =>
+  `${b === u.office ? "*" : ""}${b} ${buildings[b].size.join("x")}m ${buildings[b].columns}x${buildings[b].stairs.length}`).join(", ")));

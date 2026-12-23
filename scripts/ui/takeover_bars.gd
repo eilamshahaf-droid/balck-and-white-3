@@ -1,10 +1,12 @@
 class_name TakeoverBars
 extends Control
-## A strip of tape over every building being taken, tied by a string to its own roof: how
-## far along it is and a push pin for every Rep at the door. Under the god's hand, while
-## that counts, it is edged in yellow; a scrap under it says what holds the work up.
-## A building that only fills from its neighbours has just the bar, and so has the one
-## farther from the hand where two would overlap.
+## A strip of tape over every building that is changing hands, tied by a string to its own
+## roof: the next one signing over in an open block, an office the Fixer opened, the next one
+## to come over in the block the homes pull at. It says how far along it is, how long it
+## still takes or what it waits for, and has a push pin for every Rep at the door. Under the
+## god's hand, where that counts, it is edged in yellow. Where two would overlap the one
+## farther from the hand has just its bar. A scrap at the office of the block being won
+## counts who has joined.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -15,7 +17,8 @@ class Strip:
 	var pins := 0
 	var line := ""
 	var fast := false
-	var small := false    # nobody works on it: the bar alone
+	var coming := false   # it comes over by itself: a free block
+	var count_only := false   # just the scrap, no bar
 	var roof := Vector2.ZERO
 	var folded := false   # drawn as the bar alone this time
 	var near := 0.0       # how far the hand is from it
@@ -23,7 +26,9 @@ class Strip:
 
 @export var districts: Districts
 @export var campaigns: Campaigns
-@export var hand: GodHand
+@export var pull: Pull
+@export var economy: Economy
+@export var inspectors: Inspectors
 @export var camera: Camera3D
 
 var _strips: Array[Strip] = []
@@ -49,25 +54,43 @@ func _process(delta: float) -> void:
 ## Which buildings have a strip and what it says.
 func _read() -> void:
 	_strips.clear()
-	for i in districts.buildings.size():
-		var building := districts.buildings[i]
-		if building == null or districts.is_yours(i):
-			continue
-		var sent := campaigns.is_sent(building)
-		var share := districts.meter_of(i)
-		if not sent and share < S.strip_least:
-			continue
+	for block in districts.block_count():
+		if campaigns.next_in(block) >= 0:
+			_add(campaigns.next_in(block), S.strip_signing)
+	for index in districts.keys:
+		if districts.is_key_open(index) and not districts.is_yours(index):
+			_add(index, S.strip_taking)
+	var next := pull.next_building()
+	if next >= 0:
 		var strip := Strip.new()
-		strip.building = building
-		strip.share = share
-		strip.small = not sent and not districts.wants_you(i)
-		if sent:
-			strip.pins = campaigns.crew_at(building)
-			strip.line = campaigns.stalled_on(building)
-			strip.fast = strip.pins > 0 and hand.pointed_part == building
-		elif districts.wants_you(i):
-			strip.line = S.strip_wants_you
+		strip.building = districts.buildings[next]
+		strip.share = pull.progress_of(next)
+		strip.coming = true
+		if inspectors.is_watching():
+			strip.line = S.strip_watched
+		elif pull.is_pulling():
+			strip.line = S.strip_joining % ceili((1.0 - strip.share) * pull.join_seconds())
+		else:
+			strip.line = S.strip_pull % [roundi(economy.points), roundi(pull.needed_for(pull.target))]
 		_strips.append(strip)
+		var count := Strip.new()
+		count.building = districts.buildings[districts.office_of(pull.target)]
+		count.count_only = true
+		count.line = S.strip_joined % [districts.joined_in(pull.target),
+				districts.block_members(pull.target).size()]
+		if count.building != strip.building:
+			_strips.append(count)
+
+
+## The strip of a building signing over or being taken; `line` says how long it still takes.
+func _add(index: int, line: String) -> void:
+	var strip := Strip.new()
+	strip.building = districts.buildings[index]
+	strip.share = campaigns.progress_of(index)
+	strip.pins = campaigns.crew_at(index)
+	strip.fast = campaigns.is_at_work(index) and campaigns.is_watched(index)
+	strip.line = line % ceili(campaigns.seconds_left(index)) if campaigns.is_at_work(index) else S.strip_rep
+	_strips.append(strip)
 
 
 func _draw() -> void:
@@ -90,18 +113,21 @@ func _draw() -> void:
 	var taken: Array[Rect2] = []
 	for strip in shown:
 		var whole := _whole_rect(strip)
-		strip.folded = strip.small or taken.any(func(r: Rect2) -> bool: return r.intersects(whole))
+		strip.folded = taken.any(func(r: Rect2) -> bool: return r.intersects(whole))
 		if not strip.folded:
 			taken.append(whole)
 	# The nearest last, so it lies on top.
 	for k in range(shown.size() - 1, -1, -1):
-		if shown[k].folded:
+		if shown[k].folded and not shown[k].count_only:
 			_draw_bar_alone(shown[k])
-		else:
+		elif not shown[k].folded:
 			_draw_strip(shown[k])
 
 
 func _whole_rect(strip: Strip) -> Rect2:
+	if strip.count_only:
+		return Rect2(strip.roof - Vector2(S.strip_tape.x / 2.0, S.strip_string + S.scrap_height),
+				Vector2(S.strip_tape.x, S.scrap_height))
 	var r := Rect2(strip.roof - Vector2(S.strip_tape.x / 2.0, S.strip_string + S.strip_tape.y), S.strip_tape)
 	if strip.fast or strip.line != "":
 		r.size.y += S.scrap_height
@@ -115,6 +141,21 @@ func _draw_strip(strip: Strip) -> void:
 	Ink.tie(self, Vector2(strip.roof.x, whole.end.y), strip.roof)
 	if strip.fast:
 		draw_rect(tape.grow(3.0), S.yellow)
+	if not strip.count_only:
+		_draw_tape(tape, strip)
+	var line := "%s, %s" % [strip.line, S.strip_fast] if strip.fast else strip.line
+	if line == "":
+		return
+	var body := get_theme_font(&"font", &"Label")
+	var wide := body.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 20.0
+	var top := whole.position.y if strip.count_only else tape.end.y + 1.0
+	var scrap := Rect2(strip.roof.x - wide / 2.0, top, wide, S.scrap_height)
+	draw_rect(Rect2(scrap.position + Vector2(1, 3), scrap.size), S.paper_shadow)
+	draw_rect(scrap, S.yellow if strip.fast else S.tape_color)
+	draw_string(body, scrap.position + Vector2(10.0, 17.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
+
+
+func _draw_tape(tape: Rect2, strip: Strip) -> void:
 	draw_rect(Rect2(tape.position + Vector2(1, 3), tape.size), S.paper_shadow)
 	draw_rect(tape, S.tape_color)
 	var font := get_theme_font(&"font", &"Number")
@@ -128,15 +169,7 @@ func _draw_strip(strip: Strip) -> void:
 		draw_texture_rect(S.pin_texture, Rect2(Vector2(right, middle - pin.y / 2.0), pin), false)
 		right -= 3.0
 	var from := tape.position.x + 58.0
-	_draw_bar(Rect2(from, middle - 6.0, right - 6.0 - from, 12.0), strip.share)
-	var line := S.strip_fast if strip.fast else strip.line
-	if line != "":
-		var body := get_theme_font(&"font", &"Label")
-		var wide := body.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 20.0
-		var scrap := Rect2(strip.roof.x - wide / 2.0, tape.end.y + 1.0, wide, S.scrap_height)
-		draw_rect(Rect2(scrap.position + Vector2(1, 3), scrap.size), S.paper_shadow)
-		draw_rect(scrap, S.yellow if strip.fast else S.tape_color)
-		draw_string(body, scrap.position + Vector2(10.0, 17.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
+	_draw_bar(Rect2(from, middle - 6.0, right - 6.0 - from, 12.0), strip)
 
 
 func _draw_bar_alone(strip: Strip) -> void:
@@ -144,10 +177,11 @@ func _draw_bar_alone(strip: Strip) -> void:
 			S.strip_small)
 	Ink.tie(self, Vector2(strip.roof.x, bar.end.y), strip.roof)
 	draw_rect(bar.grow(3.0), S.tape_color)
-	_draw_bar(bar, strip.share)
+	_draw_bar(bar, strip)
 
 
-func _draw_bar(r: Rect2, share: float) -> void:
+func _draw_bar(r: Rect2, strip: Strip) -> void:
 	draw_rect(r, S.note_paper.lightened(0.5))
-	draw_rect(Rect2(r.position, Vector2(r.size.x * share, r.size.y)), S.blue)
+	draw_rect(Rect2(r.position, Vector2(r.size.x * strip.share, r.size.y)),
+			S.freedom if strip.coming else S.blue)
 	draw_rect(r, S.ink, false, 1.5)

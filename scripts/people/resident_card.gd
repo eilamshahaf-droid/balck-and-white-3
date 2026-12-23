@@ -107,9 +107,6 @@ func _describe(r: Resident) -> String:
 		_pct(r.anxiety), _pct(r.sociability), _pct(r.curiosity), _pct(r.skepticism)]
 	text += "\nWealth %d  Connections %d  Faith %d" % [
 		_pct(r.wealth), _pct(r.connections), _pct(r.faith)]
-	if r.job == Resident.Job.TRAIN:
-		text += "\nTraining to be a %s: %d s left" % [
-			U.title(r.training_for).to_lower(), ceili(r.training_left)]
 	if r.occupying:
 		text += "\nSitting in near %s" % _corner(r.occupying)
 	return text

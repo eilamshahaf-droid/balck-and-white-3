@@ -7,11 +7,11 @@ extends Resource
 ## cheaper among believers (see "Miracle power" in data/miracles.tres); the
 ## money is the builders' bill and costs the same everywhere.
 
-@export_group("Add floors: the building grows overnight, with room for more followers")
-@export var floors_cost := 30.0              # paperwork
-@export var floors_money := 120.0
-@export var floors_money_growth := 1.8       # each further floor decree costs this many times more
-@export var floors_per_decree := 3
+@export_group("Add floors: the building grows overnight, with room for more rooms")
+@export var floors_cost := 20.0              # paperwork, more each time like the money
+@export var floors_money := 150.0
+@export var floors_money_growth := 1.5       # each further floor decree costs this many times more
+@export var floors_per_decree := 1
 @export var max_floor_decrees := 8            # the rising price is the real limit
 
 @export_group("Open a shop")

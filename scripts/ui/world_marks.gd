@@ -1,23 +1,19 @@
 class_name WorldMarks
 extends Control
 ## What a message on the desk points at in the city (the UI brief): the refused building
-## in a red dashed outline and the one that would help in a dotted white one with a short
-## slip, and for every inspector out a red tag over his head and a brass tack on the roof
+## in a red dashed outline, and for every inspector out a red tag over his head and a brass tack on the roof
 ## he is after (red push pins are Reps only; his way there is InspectorTrails).
 ## One Control draws them all over the city and under the paper, and draws again only
 ## while something moves.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const HEAD := Vector3(0.0, 2.2, 0.0)
-const SLIP_PADDING := Vector2(10, 7)
 
 @export var inspectors: Inspectors
 @export var districts: Districts
 @export var camera: Camera3D
 
 var _refused: Node3D
-var _helper: Node3D
-var _helper_lines := PackedStringArray()
 var _seen := Transform3D()   # the camera when this was last drawn
 var _blank := true
 
@@ -27,18 +23,14 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
-## Outline `building` as refused, and `helper` (or null) as what would help, `lines` on
-## its slip.
-func show_refused(building: Node3D, helper: Node3D, lines: PackedStringArray) -> void:
+## Outline `building` as refused.
+func show_refused(building: Node3D) -> void:
 	_refused = building
-	_helper = helper
-	_helper_lines = lines
 	queue_redraw()
 
 
 func clear_refused() -> void:
 	_refused = null
-	_helper = null
 	queue_redraw()
 
 
@@ -56,24 +48,19 @@ func _draw() -> void:
 		if is_instance_valid(inspector.building):
 			_draw_tack(inspector.building)
 	if is_instance_valid(_refused):
-		_outline(_refused, S.red, S.mark_dash)
-	if is_instance_valid(_helper):
-		_outline(_helper, S.mark_helper, S.mark_helper_dash)
-		_draw_slip(_helper)
+		_outline(_refused)
 	for inspector in inspectors.out:
 		_draw_alert(inspector)
 
 
 ## A dashed line round `building` as it is seen now.
-func _outline(building: Node3D, color: Color, dash: float) -> void:
+func _outline(building: Node3D) -> void:
 	var hull := _silhouette(building)
-	# Paper under the red, ink under the white, so both show on any wall.
-	var shade := S.note_paper if color == S.red else S.ink
-	shade.a = S.mark_under
+	var shade := Color(S.note_paper, S.mark_under)   # so it shows on a red wall too
 	for i in hull.size() - 1:
 		draw_line(hull[i], hull[i + 1], shade, S.mark_width + 2.0, true)
 	for i in hull.size() - 1:
-		draw_dashed_line(hull[i], hull[i + 1], color, S.mark_width, dash)
+		draw_dashed_line(hull[i], hull[i + 1], S.red, S.mark_width, S.mark_dash)
 
 
 ## Where the outline of `building` lies on screen; empty when it can't be seen.
@@ -144,26 +131,3 @@ func _draw_alert(inspector: Inspector) -> void:
 	var width := font.get_string_size("!", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
 	draw_string(font, kept + Vector2(-width / 2.0, 12.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 30,
 			S.note_paper)
-
-
-## What the helper would need, on a paper slip under it.
-func _draw_slip(building: Node3D) -> void:
-	var hull := _silhouette(building)
-	if hull.is_empty() or _helper_lines.is_empty():
-		return
-	var low := hull[0]
-	for p in hull:
-		low = p if p.y > low.y else low
-	var font := get_theme_font(&"font", &"Label")
-	var px := get_theme_font_size(&"font_size", &"SlipText")
-	var width := 0.0
-	for line in _helper_lines:
-		width = maxf(width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
-	var line_height := font.get_height(px)
-	var paper := Vector2(width, line_height * _helper_lines.size()) + SLIP_PADDING * 2.0
-	var at := (low + Vector2(-paper.x / 2.0, 6.0)).clamp(Vector2.ZERO, size - paper)
-	draw_rect(Rect2(at + Vector2(2, 3), paper), Color(0, 0, 0, 0.3))
-	draw_rect(Rect2(at, paper), S.note_paper)
-	for i in _helper_lines.size():
-		draw_string(font, at + SLIP_PADDING + Vector2(0.0, line_height * i + font.get_ascent(px)),
-				_helper_lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px, S.ink)

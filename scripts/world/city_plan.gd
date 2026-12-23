@@ -33,11 +33,17 @@ class Building:
 	var district := -1
 	var facade := &""
 	var unit := -1
+	## The inside: bays across, and the staircase's column on every floor from the ground.
+	var columns := 0
+	var stairs := PackedInt32Array()
 
 
 class Unit:
 	var district := -1
 	var core := false
+	## The player's own block, open from the start; and its office building.
+	var start := false
+	var office := -1
 	var buildings := PackedInt32Array()
 	var next := PackedInt32Array()
 
@@ -190,11 +196,15 @@ func _read(data: Dictionary) -> void:
 		building.district = int(b.district)
 		building.facade = StringName(b.facade)
 		building.unit = int(b.unit)
+		building.columns = int(b.columns)
+		building.stairs = PackedInt32Array(b.stairs)
 		buildings.append(building)
 	for u: Dictionary in data.units:
 		var unit := Unit.new()
 		unit.district = int(u.district)
 		unit.core = u.core
+		unit.start = u.start
+		unit.office = int(u.office)
 		unit.buildings = PackedInt32Array(u.buildings)
 		unit.next = PackedInt32Array(u.next)
 		units.append(unit)

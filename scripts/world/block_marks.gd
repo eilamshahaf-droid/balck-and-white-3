@@ -1,0 +1,94 @@
+class_name BlockMarks
+extends Node3D
+## Shows on the roofs how a block was won: a coloured paper pennant on every building that
+## came over by itself, and a gold ring floating over the office of every block that counts
+## for you, your own, taken or free. The tape and the gold leaf are DistrictView's.
+
+const S: DistrictSettings = preload("res://data/districts.tres")
+const POLE_WIDTH := 0.22
+
+@export var districts: Districts
+@export var decrees: Decrees
+
+var _flags := MultiMesh.new()
+var _poles := MultiMesh.new()
+var _halos := MultiMesh.new()
+var _hidden := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+
+
+func _ready() -> void:
+	districts.layout_ready.connect(_build)
+
+
+func _build() -> void:
+	var pole := BoxMesh.new()
+	pole.size = Vector3(POLE_WIDTH, S.pennant_pole, POLE_WIDTH)
+	_prepare(_poles, pole, districts.buildings.size(), Color("c9a26b"))
+	_prepare(_flags, _pennant(), districts.buildings.size(), Color.WHITE)
+	var ring := TorusMesh.new()
+	ring.inner_radius = S.halo_radius - S.halo_thickness
+	ring.outer_radius = S.halo_radius + S.halo_thickness
+	ring.rings = 32
+	ring.ring_segments = 8
+	_prepare(_halos, ring, districts.block_count(), S.halo_color)
+	districts.building_joined.connect(_raise_pennant)
+	districts.block_changed.connect(func(block: int, _state: Districts.State) -> void: _crown(block))
+	decrees.roof_moved.connect(_on_roof_moved)
+	for block in districts.block_count():
+		_crown(block)
+
+
+func _raise_pennant(index: int) -> void:
+	var foot := Transform3D(Basis.IDENTITY, _roof_of(index))
+	_poles.set_instance_transform(index, foot.translated(Vector3.UP * S.pennant_pole / 2.0))
+	_flags.set_instance_transform(index, foot.translated(Vector3.UP * S.pennant_pole))
+	_flags.set_instance_color(index, S.free_color(index))
+
+
+## The ring over the office of `block`, `drop` metres under where its roof will be.
+func _crown(block: int, drop := 0.0) -> void:
+	if districts.state_of(block) == Districts.State.CLOSED:
+		return
+	_halos.set_instance_transform(block, Transform3D(Basis.IDENTITY,
+			_roof_of(districts.office_of(block)) + Vector3.UP * (S.halo_lift - drop)))
+
+
+func _on_roof_moved(building: Node3D, drop: float) -> void:
+	var index := districts.index_of(building)
+	if index >= 0 and districts.is_office(index):
+		_crown(districts.block_of(index), drop)
+
+
+func _roof_of(index: int) -> Vector3:
+	var b := districts.buildings[index]
+	return b.global_position + Vector3.UP * BuildingBox.size_of(b).y / 2.0
+
+
+## A long triangle of paper, its hoist along the pole and its point away from it.
+func _pennant() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p: Vector3 in [Vector3.ZERO, Vector3(S.pennant_flag.x, -S.pennant_flag.y / 2.0, 0.0),
+			Vector3(0.0, -S.pennant_flag.y, 0.0)]:
+		tool.set_normal(Vector3.BACK)
+		tool.add_vertex(p)
+	return tool.commit()
+
+
+func _prepare(multimesh: MultiMesh, mesh: Mesh, count: int, color: Color) -> void:
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true
+	multimesh.mesh = mesh
+	multimesh.instance_count = count
+	for k in count:
+		multimesh.set_instance_transform(k, _hidden)
+		multimesh.set_instance_color(k, color)
+	var paper := StandardMaterial3D.new()
+	paper.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paper.vertex_color_use_as_albedo = true
+	paper.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(0, paper)
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = multimesh
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)

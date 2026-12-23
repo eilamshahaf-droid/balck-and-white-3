@@ -34,3 +34,17 @@ static func bar(on: CanvasItem, r: Rect2, done: float, would := 0.0, ink := S.in
 		on.draw_line(Vector2(x, r.end.y), Vector2(x + lean, r.end.y - lean / 0.6), ink, 2.0, true)
 		x += HATCH
 	on.draw_rect(r, S.ink, false, 2.0)
+
+
+## The dashed outline of a clothes-peg person who isn't there, standing at `foot`.
+static func missing_peg(on: CanvasItem, foot: Vector2, tall: float, color := S.ink, dash := 3.0) -> void:
+	var wide := tall * 0.36
+	var body := Rect2(foot - Vector2(wide / 2.0, tall * 0.62), Vector2(wide, tall * 0.62))
+	var corners := PackedVector2Array([body.position, Vector2(body.end.x, body.position.y),
+			body.end, Vector2(body.position.x, body.end.y)])
+	for k in 4:
+		on.draw_dashed_line(corners[k], corners[(k + 1) % 4], color, 1.5, dash)
+	var head := foot - Vector2(0.0, tall * 0.82)
+	for k in 6:
+		var from := TAU * k / 6.0
+		on.draw_arc(head, wide * 0.52, from, from + TAU / 10.0, 4, color, 1.5, true)

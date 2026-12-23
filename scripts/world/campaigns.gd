@@ -1,43 +1,31 @@
 class_name Campaigns
 extends Node
-## Taking a building (Eilam's model of 2026-11-13): Reps at a building's door fill its
-## takeover meter (Districts), slower the bigger the building, faster with more Reps and
-## while the god's hand is on it; when it is full one of them takes the building over and
-## stays as its Manager. A building that already wants you is taken the moment a Rep is
-## set down at it. The hand starts the work by setting a Rep down at a door; the wheel's
-## "Send a Rep" sends the nearest free one.
+## Buildings that become yours. In an open block (your own, or a taken one) the buildings
+## sign over one at a time, the nearest to its office first; the player can put another at
+## the front ("Sign it over"). A Rep at the door halves the time. A closed block's office
+## that the Fixer has opened is taken by the Reps at its door. The god's hand over a
+## building doubles either. The hand sets Reps down at doors; the tag "Send a Rep" sends
+## the nearest free one.
 
-## Reps were sent to `building`.
-signal campaign_started(building: Node3D)
-## The work on `building` ended; `won` when it was taken.
-signal campaign_ended(building: Node3D, won: bool)
-## A Rep the hand set down at `building` can't work on it, and `why`.
+## A Rep the hand set down at `building` has nothing to do there, and `why`.
 signal mark_refused(building: Node3D, why: String)
-## `rep` took `building` over and manages it.
-signal taken(building: Node3D, rep: Resident)
+## `building` signed over, or its office was taken.
+signal taken(building: Node3D)
+## `building` is next to sign over in its block.
+signal next_changed(building: Node3D)
 
 const S: CampaignSettings = preload("res://data/campaigns.tres")
-const F: FollowersSettings = preload("res://data/followers.tres")
+const E: EconomySettings = preload("res://data/economy.tres")
 const SIDEWALK_GAP := 1.5   # metres out from the wall
 
 @export var districts: Districts
 @export var population: Population
-@export var followers: Followers
 @export var hand: GodHand
-@export var impression: Impression
 
-var _campaigns: Array[Campaign] = []
+var _done: Dictionary[int, float] = {}    # building -> how much of its bar is full, 0..1
+var _next: Dictionary[int, int] = {}      # open block -> the building that signs now
+var _crews: Dictionary[int, Array] = {}   # building -> the Reps (Citizens) sent to its door
 var _timer := 0.0
-
-
-class Campaign:
-	var building: Node3D
-	var agents: Array[Citizen] = []
-	## What holds it up, for the HUD ("" while it runs).
-	var stalled := ""
-	## Sent from the wheel: the nearest free Rep goes. Work the hand started has only
-	## the Reps the hand set down.
-	var auto := false
 
 
 func _ready() -> void:
@@ -46,192 +34,195 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_timer -= delta
-	if _timer > 0.0:
+	if _timer > 0.0 or districts.headquarters < 0:
 		return
 	_timer = S.tick
-	for c in _campaigns.duplicate():
-		_step(c)
+	for index: int in _crews.keys():
+		_crews[index] = _crews[index].filter(
+				func(a: Variant) -> bool: return is_instance_valid(a) and (a as Citizen).on_errand)
+		if _crews[index].is_empty():
+			_crews.erase(index)
+	for block in districts.block_count():
+		if districts.is_open(block):
+			_sign(block)
+	for index in districts.keys:
+		if districts.is_key_open(index) and not districts.is_yours(index):
+			_work(index)
 
 
-## Send the nearest free Rep to `building`; the same again calls the work off. Returns
-## false when it can't be worked on (see why_not()).
-func send(building: Node3D) -> bool:
-	var c := _campaign_on(building)
-	if c:
-		_end(c, false)
-		return true
-	if why_not(building) != "":
+## The building that signs over now in open block `block`, or -1 when all are yours.
+func next_in(block: int) -> int:
+	return _next.get(block, -1)
+
+
+## Is building `index` signing over or being taken right now.
+func is_at_work(index: int) -> bool:
+	return speed_of(index) > 0.0
+
+
+## How far building `index` is, 0..1.
+func progress_of(index: int) -> float:
+	return _done.get(index, 0.0)
+
+
+## Seconds left at the speed there is now; INF while nothing happens.
+func seconds_left(index: int) -> float:
+	var speed := speed_of(index)
+	return (1.0 - progress_of(index)) * seconds_for(index) / speed if speed > 0.0 else INF
+
+
+## Seconds the whole of building `index` takes at speed 1.
+func seconds_for(index: int) -> float:
+	return S.office_seconds if districts.is_key(index) else S.seconds_per_place * districts.places_of(index)
+
+
+## How fast the bar of building `index` fills now, 0 when it doesn't.
+func speed_of(index: int) -> float:
+	var speed := 0.0
+	if districts.is_key(index):
+		speed = mini(crew_at(index), S.office_reps)
+	elif next_in(districts.block_of(index)) == index:
+		speed = S.rep_speed if crew_at(index) > 0 else 1.0
+	return speed * (E.attention if is_watched(index) else 1.0)
+
+
+## The god's hand is over building `index`.
+func is_watched(index: int) -> bool:
+	return hand.pointed_part == districts.buildings[index]
+
+
+## Building `index` is the next of its block to sign over.
+func put_first(index: int) -> bool:
+	var block := districts.block_of(index)
+	if why_not_sign(index) != "" or next_in(block) == index:
 		return false
-	_start(building).auto = true
+	_next[block] = index
+	next_changed.emit(districts.buildings[index])
 	return true
 
 
-func clear(building: Node3D) -> void:
-	var c := _campaign_on(building)
-	if c:
-		_end(c, false)
-
-
-func is_sent(building: Node3D) -> bool:
-	return _campaign_on(building) != null
-
-
-## Why `building` can't be worked on right now; "" when it can.
-func why_not(building: Node3D) -> String:
-	var i := districts.index_of(building)
-	if i < 0:
-		return "not a building"
-	if districts.is_yours(i):
+## Why building `index` can't sign over now; "" when it can.
+func why_not_sign(index: int) -> String:
+	if districts.is_yours(index):
 		return "already yours"
-	if districts.is_key(i) and not districts.is_key_open(i):
-		return "a key building: the Fixer must open it first"
-	if not districts.is_open(building):
-		return "opens in a later stage"
-	if districts.is_key(i) and not districts.borders_yours(i):
-		return "a key building: must border a building of yours"
-	if not districts.can_claim(i):
-		return "out of reach: more followers reach further"
-	return impression.why_not(i)
+	var block := districts.block_of(index)
+	if districts.is_open(block):
+		return ""
+	if districts.state_of(block) == Districts.State.FREE:
+		return "free: it needs nobody"
+	return "a closed block: hold the button on its office building"
 
 
-## Every building Reps are working on.
-func marked() -> Array[Node3D]:
-	var out: Array[Node3D] = []
-	for c in _campaigns:
-		out.append(c.building)
-	return out
+## Why a Rep has nothing to do at building `index`; "" when there is work.
+func why_not(index: int) -> String:
+	if districts.is_key(index) and not districts.is_yours(index) \
+			and districts.state_of(districts.block_of(index)) == Districts.State.CLOSED:
+		return "" if districts.is_key_open(index) else "locked: the Fixer opens it first"
+	return why_not_sign(index)
 
 
-## The Reps on the way to `building` or at its door.
-func reps_at(building: Node3D) -> Array[Resident]:
-	var found: Array[Resident] = []
-	var c := _campaign_on(building)
-	if c:
-		for a in c.agents:
-			if is_instance_valid(a) and a.on_errand:
-				found.append(a.resident)
-	return found
+## Send the nearest free Rep to building `index`. False when there is no work or no Rep.
+func send(index: int) -> bool:
+	if why_not(index) != "":
+		return false
+	var rep := _nearest_free(districts.buildings[index].global_position)
+	if rep == null:
+		return false
+	_put_to_work(rep, index)
+	return true
 
 
-## `rep` stops work and walks off (an inspector sent them home).
-func dismiss(rep: Resident) -> void:
-	if is_instance_valid(rep.body):
-		rep.body.end_errand()
+## Is there a Rep to send.
+func has_free_rep() -> bool:
+	return population.free_reps().any(func(r: Resident) -> bool: return r.body.can_answer())
 
 
-## How many Reps stand at `building` now.
-func crew_at(building: Node3D) -> int:
-	var c := _campaign_on(building)
-	if c == null:
-		return 0
-	return c.agents.filter(func(a: Citizen) -> bool: return is_instance_valid(a) and a.errand_arrived).size()
+## Reps sent to building `index`, on the way or there.
+func crew_sent(index: int) -> int:
+	return (_crews.get(index, []) as Array).size()
 
 
-## What holds the work on `building` up, or "" while it runs.
-func stalled_on(building: Node3D) -> String:
-	var c := _campaign_on(building)
-	return c.stalled if c else ""
+## Reps at the door of building `index`.
+func crew_at(index: int) -> int:
+	var n := 0
+	for a: Variant in _crews.get(index, []):
+		n += int(is_instance_valid(a) and (a as Citizen).on_errand and (a as Citizen).errand_arrived)
+	return n
 
 
-## Seconds one Rep takes to fill `building`'s meter: by its room against an ordinary
-## building's.
-func seconds_for(building: Node3D) -> float:
-	var room := followers.room_of(districts.index_of(building))
-	return S.rep_seconds * clampf(float(room) / S.ordinary_room, S.size_factor_min, S.size_factor_max)
-
-
-## The hand set a Rep down at `building`. One that already wants you
-## is taken on the spot; otherwise they start on its meter, joining whoever is at it.
-func _on_canvasser_set_down(r: Resident, building: Node3D) -> void:
-	var i := districts.index_of(building)
-	if i >= 0 and districts.wants_you(i) and r.rank == Resident.Rank.MISSIONARY \
-			and districts.can_claim(i):
-		clear(building)
-		_take(building, r)
-		return
-	var c := _campaign_on(building)
-	if c == null:
-		var why := why_not(building)
-		if why != "":
-			mark_refused.emit(building, why)
+## The next building of open block `block` signs over a little more.
+func _sign(block: int) -> void:
+	if not _next.has(block) or districts.is_yours(_next[block]):
+		var index := _nearest_unsigned(block)
+		if index < 0:
+			_next.erase(block)
 			return
-		c = _start(building)
-	if not is_instance_valid(r.body):
+		_next[block] = index
+		next_changed.emit(districts.buildings[index])
+	_work(_next[block])
+
+
+func _work(index: int) -> void:
+	var speed := speed_of(index)
+	if speed <= 0.0:
 		return
-	# Lifted from this very door and set down again: the errand ended in the hand.
-	if not r.body.on_errand:
-		r.body.send_on_errand(_spot_outside(building), building.global_position, INF,
-				S.missionary_line)
-	if not c.agents.has(r.body):
-		c.agents.append(r.body)
-
-
-func _start(building: Node3D) -> Campaign:
-	var c := Campaign.new()
-	c.building = building
-	_campaigns.append(c)
-	campaign_started.emit(building)
-	return c
-
-
-## `rep` takes `building` over and stays as its Manager.
-func _take(building: Node3D, rep: Resident) -> void:
-	if not districts.take(districts.index_of(building)):
+	_done[index] = progress_of(index) + speed * S.tick / seconds_for(index)
+	if _done[index] < 1.0:
 		return
-	if is_instance_valid(rep.body):
-		rep.body.end_errand()
-	population.make_manager(rep, building)
-	taken.emit(building, rep)
+	_done.erase(index)
+	for a: Citizen in _crews.get(index, []):
+		if is_instance_valid(a):
+			a.end_errand()
+	_crews.erase(index)
+	districts.take(index)
+	taken.emit(districts.buildings[index])
 
 
-func _step(c: Campaign) -> void:
-	if not is_instance_valid(c.building) or districts.owns(c.building):
-		_end(c, is_instance_valid(c.building))
-		return
-	var i := districts.index_of(c.building)
-	if not districts.can_claim(i):
-		c.stalled = "out of reach"
-		return
-	c.agents = c.agents.filter(func(a: Citizen) -> bool: return is_instance_valid(a) and a.on_errand)
-	if c.agents.is_empty():
-		# A door the hand set a Rep at is dropped once the Rep is gone; one marked from
-		# the wheel waits for the next free Rep.
-		if not c.auto:
-			_end(c, false)
-			return
-		_send_nearest(c)
-	var working := 0
-	var rep: Resident = null
-	for a in c.agents:
-		if a.errand_arrived:
-			working += 1
-			rep = a.resident
-	if working == 0:
-		c.stalled = "on the way" if not c.agents.is_empty() else "needs a Rep"
-		return
-	c.stalled = ""
-	var attention := F.attention if hand.pointed_part == c.building else 1.0
-	districts.add_meter(i, working * attention * S.tick / seconds_for(c.building))
-	if districts.wants_you(i):
-		_take(c.building, rep)
-
-
-## The nearest free Rep goes to the door; with none free the building waits for one.
-func _send_nearest(c: Campaign) -> void:
-	var best: Citizen = null
+## The building of `block` nearest its office that is not yours, or -1.
+func _nearest_unsigned(block: int) -> int:
+	var from := districts.buildings[districts.office_of(block)].global_position
+	var best := -1
 	var best_d := INF
-	var from := c.building.global_position
-	for r: Resident in population.residents:
-		if r.rank != Resident.Rank.MISSIONARY or r.job != Resident.Job.FREE \
-				or not is_instance_valid(r.body) or not r.body.can_answer():
-			continue
-		var d := r.body.global_position.distance_squared_to(from)
-		if d < best_d:
+	for i in districts.block_members(block):
+		var d := districts.buildings[i].global_position.distance_squared_to(from)
+		if not districts.is_yours(i) and d < best_d:
 			best_d = d
-			best = r.body
-	if best:
-		best.send_on_errand(_spot_outside(c.building), from, INF, S.missionary_line)
-		c.agents.append(best)
+			best = i
+	return best
+
+
+## The hand set a Rep down at `building`: he works at its door, and it signs over first.
+func _on_canvasser_set_down(r: Resident, building: Node3D) -> void:
+	var index := districts.index_of(building)
+	var why := why_not(index)
+	if why != "":
+		mark_refused.emit(building, why)
+	elif is_instance_valid(r.body):
+		_put_to_work(r, index)
+
+
+func _put_to_work(r: Resident, index: int) -> void:
+	var building := districts.buildings[index]
+	for other: int in _crews:
+		_crews[other].erase(r.body)
+	# Lifted from this very door and set down again: the errand ended in the hand.
+	r.body.send_on_errand(_spot_outside(building), building.global_position, INF, S.missionary_line)
+	if not _crews.has(index):
+		_crews[index] = []
+	_crews[index].append(r.body)
+	if not districts.is_key(index):
+		put_first(index)
+
+
+func _nearest_free(from: Vector3) -> Resident:
+	var best: Resident = null
+	var best_d := INF
+	for r in population.free_reps():
+		var d := r.body.global_position.distance_squared_to(from)
+		if r.body.can_answer() and d < best_d:
+			best_d = d
+			best = r
+	return best
 
 
 ## The pavement in front of `building`, on its street side (local -z, see PlanBuilder),
@@ -242,41 +233,3 @@ func _spot_outside(building: Node3D) -> Vector3:
 	var spot := building.global_transform * Vector3(along, -half.y, -half.z - SIDEWALK_GAP)
 	spot.y = 0.0
 	return spot
-
-
-func _campaign_on(building: Node3D) -> Campaign:
-	for c in _campaigns:
-		if c.building == building:
-			return c
-	return null
-
-
-func _end(c: Campaign, won: bool) -> void:
-	_campaigns.erase(c)
-	for a in c.agents:
-		if is_instance_valid(a):
-			a.end_errand()
-	campaign_ended.emit(c.building, won)
-
-
-## What a saved city keeps of this (Saving): the doors Reps work at, and which Reps.
-func to_save() -> Array[Dictionary]:
-	var saved: Array[Dictionary] = []
-	for c in _campaigns:
-		saved.append({"building": districts.index_of(c.building), "auto": c.auto,
-				"reps": reps_at(c.building).map(func(r: Resident) -> int: return r.id)})
-	return saved
-
-
-## Back to a saved city: after Population, whose Reps stand where they stood.
-func from_save(saved: Array) -> void:
-	for work: Dictionary in saved:
-		var building := districts.buildings[work.building]
-		var c := _start(building)
-		c.auto = work.auto
-		for id: int in work.reps:
-			var body := population.residents[id].body
-			if is_instance_valid(body):
-				body.send_on_errand(_spot_outside(building), building.global_position, INF,
-						S.missionary_line)
-				c.agents.append(body)
