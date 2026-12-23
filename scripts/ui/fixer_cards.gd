@@ -37,7 +37,7 @@ func _ready() -> void:
 func open(building: Node3D) -> void:
 	_building = building
 	_actions = breaches.actions_at(building)
-	cases.cards_open = true
+	cases.in_use = building
 	_lay_out()
 	highlighted = -1
 	visible = true
@@ -49,7 +49,7 @@ func close() -> void:
 	visible = false
 	set_process(false)
 	highlighted = -1
-	cases.cards_open = false
+	cases.in_use = null
 	cases.foreseen = null
 	dial.foresee(-1.0)
 
@@ -71,7 +71,7 @@ func point_at(at: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
-	if breaches.target != _building:
+	if not breaches.has_fixer(_building):
 		gone.emit()
 		return
 	point_at(get_local_mouse_position())

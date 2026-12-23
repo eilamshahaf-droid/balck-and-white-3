@@ -3,6 +3,14 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.1.1 (2026-12-23): the petition, and a second Fixer
+- **The petition.** With the hand on the block you are winning over, its neighbours' letter to City Hall lies beside it: a line for every building with the pull it asks for, signed as they join, and what is missing for the next one.
+- **A second Fixer.** Every office building you take can have a Secret Office of its own, so two closed offices can be worked on at once.
+- **A red price** on a room that would leave less than $1 a second coming in, with what would be left. It only warns.
+- The shop that earns most for each worker is staffed first (a corner shop before a barber).
+- The thirteen new sounds were made again, and the tunes start in time with the music.
+- Try it: win a block over with your homes and rest the hand on it; or take one, and fit a Secret Office into it.
+
 ## Trial 0.1.0 (2026-12-23): the first ten minutes of the new economy
 A separate build on its own branch, beside the Alpha and never merged into it until Eilam has played it. Play it: https://eilamshahaf-droid.github.io/balck-and-white-3/trial/
 - **Your block and three closed ones.** The headquarters pays a little holiday pay, your neighbours sign over one by one, and every closed block can be won in two ways: freed, by homes so good that its buildings come over by themselves, or taken, by the Fixer and Reps from rooms you build.

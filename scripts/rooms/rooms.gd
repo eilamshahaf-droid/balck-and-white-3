@@ -86,8 +86,6 @@ func why_not_have(index: int, kind: RoomKind) -> String:
 	if kind.one_each and layout_of(index).pieces.any(
 			func(p: BuildingLayout.Piece) -> bool: return p.kind == kind):
 		return "one in each building"
-	if kind.fixers > 0 and count(kind) > 0:
-		return "you have a Fixer"   # Breaches runs one at a time
 	if not treasury.can_afford(kind.money):
 		return "needs $%d" % roundi(kind.money)
 	if faith.belief_pool < paperwork_of(kind):

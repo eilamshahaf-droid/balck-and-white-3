@@ -50,6 +50,6 @@ enum Ground { ANY, ON, OFF }
 @export var first_free := false
 
 
-## What it brings in at full rate, for who gets workers first.
+## What it brings in for each worker, for who gets workers first.
 func earns() -> float:
-	return makes_money + makes_paperwork
+	return (makes_money + makes_paperwork) / maxi(workers, 1)

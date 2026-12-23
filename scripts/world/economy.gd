@@ -3,7 +3,7 @@ extends Node
 ## Who lives and works in every building of yours, and what it all comes to a second.
 ## A plain place holds a few people who are only a number. A home fills in a minute, and
 ## holds half when its building lacks what it needs. People work in the building they
-## live in: the room that earns the most is staffed first, and one short of people gives
+## live in: the room that earns the most for each worker is staffed first, and one short of people gives
 ## less in proportion. Rooms cost upkeep; when the money or the paperwork runs out, rooms
 ## that cost it close one by one, training first, then offices, then utilities, and stay
 ## closed until the player opens them. At the start the headquarters pays a little by
@@ -133,6 +133,18 @@ func plan(index: int, adding: RoomKind = null, leaving: BuildingLayout.Piece = n
 	return sum
 
 
+## Would `kind` in building `index` leave hardly any money coming in.
+func leaves_little(index: int, kind: RoomKind) -> bool:
+	var after := money_after(index, kind)
+	return after < money_rate and after < S.low_income
+
+
+## Money a second there would be with `kind` in building `index` too.
+func money_after(index: int, kind: RoomKind) -> float:
+	var hands := float(hands_for(index, kind)) / maxi(kind.workers, 1)
+	return money_rate - upkeep_of(index, kind) + kind.makes_money * hands
+
+
 ## Homes in building `index` that wait for a room of kind `id`.
 func homes_asking_for(index: int, id: StringName) -> int:
 	return rooms.layout_of(index).pieces.filter(func(p: BuildingLayout.Piece) -> bool:
@@ -258,7 +270,7 @@ func _count(index: int) -> Sum:
 				sum.points += piece.kind.points * (S.lacking_share if piece.lacking else 1.0)
 		if piece.kind.workers > 0:
 			jobs.append(piece)
-		sum.upkeep += upkeep_of(index, piece)
+		sum.upkeep += upkeep_of(index, piece.kind)
 		sum.upkeep_paperwork += piece.kind.upkeep_paperwork
 	jobs.sort_custom(func(a: BuildingLayout.Piece, b: BuildingLayout.Piece) -> bool:
 		return _first(a.kind) > _first(b.kind))
@@ -273,15 +285,15 @@ func _count(index: int) -> Sum:
 	return sum
 
 
-## Who gets workers first: utilities, then whatever earns the most.
+## Who gets workers first: utilities, then whatever earns the most for each worker.
 func _first(kind: RoomKind) -> float:
 	return INF if kind.sort == RoomKind.Sort.UTILITY else kind.earns()
 
 
-## Money a second `piece` of building `index` costs: nothing in the headquarters while the
+## Money a second a room of `kind` in building `index` costs: nothing in the headquarters while the
 ## holiday pay runs.
-func upkeep_of(index: int, piece: BuildingLayout.Piece) -> float:
-	return 0.0 if is_paying() and index == districts.headquarters else piece.kind.upkeep
+func upkeep_of(index: int, kind: RoomKind) -> float:
+	return 0.0 if is_paying() and index == districts.headquarters else kind.upkeep
 
 
 ## The takings of a round go into the pool of `what`; when it is empty and still owes, one
@@ -302,7 +314,7 @@ func _close_one(what: StringName) -> void:
 	var where := -1
 	for index in rooms.layouts():
 		for piece in rooms.layout_of(index).pieces:
-			var cost := upkeep_of(index, piece) if what == MONEY else piece.kind.upkeep_paperwork
+			var cost := upkeep_of(index, piece.kind) if what == MONEY else piece.kind.upkeep_paperwork
 			if not piece.open or cost <= 0.0:
 				continue
 			if worst == null or _closes_before(piece.kind, worst.kind, what):

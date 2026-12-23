@@ -171,7 +171,10 @@ func _test_workers() -> void:
 	_check(is_equal_approx(_economy.sum_of(i).money, 0.9), "with two of its four workers it brings half")
 	_rooms.place_anywhere(i, _kind(&"corner"))
 	_run(_economy, 1.0)
-	_check(is_equal_approx(_economy.sum_of(i).money, 0.9), "the shop that earns the most is staffed first")
+	_check(is_equal_approx(_economy.sum_of(i).money, 1.0), "the shop that earns the most a worker is staffed first")
+	_economy.money_rate = 1.1
+	_check(_economy.leaves_little(i, _kind(&"mail")), "a room that would leave under a dollar a second is marked")
+	_check(not _economy.leaves_little(i, _kind(&"small_apartment")), "a home costs nothing to run and isn't")
 	_check(_economy.plan(i, _kind(&"row_apartment")).working == 6, "the plan says what one home more would do")
 
 
@@ -268,10 +271,10 @@ func _test_taking() -> void:
 	_run(_training, 1.5)
 	await _frames(2)
 	_check(_population.agent_count == 1 and _population.missionary_count == 2, "one Fixer and two Reps")
-	_check(_rooms.why_not_have(_hq, _kind(&"secret")) != "", "a second Secret Office is refused")
+	_check(_rooms.why_not_have(_hq, _kind(&"secret")) != "", "one Secret Office in a building")
 	_check(_campaigns.why_not(key).begins_with("locked"), "Reps can't take a closed office")
 	_check(_breaches.send(office), "the Fixer goes there")
-	await _walk_to(_breaches.fixer.body, _breaches._door_of(office))
+	await _walk_to(_breaches.fixer_at(office).body, _breaches._door_of(office))
 	var exposure := _faith.exposure
 	var loud: FixerAction = null
 	for action in _breaches.actions_at(office):
@@ -283,7 +286,7 @@ func _test_taking() -> void:
 		_rich()
 		_faith.exposure = 0.0
 		_run(_breaches, 5.0)
-		if _breaches.target == office and _breaches.doing == null:
+		if _breaches.has_fixer(office) and _breaches.doing_at(office) == null:
 			_breaches.act(office, loud)
 	_check(_districts.is_key_open(key), "a full bar opens it")
 	exposure = _faith.exposure
@@ -315,6 +318,16 @@ func _test_taking() -> void:
 	_run(_campaigns, STEP)
 	_check(_campaigns.next_in(block) >= 0, "its neighbours begin to sign over")
 	_check(is_equal_approx(_pull.price(), 40.0), "taking a block doesn't raise the price of freeing one")
+	_rich()
+	_check(_rooms.place_anywhere(key, _kind(&"secret")), "a taken office may have a Secret Office of its own")
+	_run(_training, 30.5)
+	await _frames(2)
+	_check(_population.agent_count == 2, "and so there is a second Fixer")
+	for k in _districts.keys:
+		if _districts.is_yours(k):
+			continue
+		_check(_breaches.send(_districts.buildings[k]), "a Fixer to each closed office")
+	_check(_breaches.targets().size() == 2, "both at once")
 
 
 # --- What pushes back ---

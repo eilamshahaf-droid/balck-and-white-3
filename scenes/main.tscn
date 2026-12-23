@@ -48,6 +48,7 @@
 [ext_resource type="Script" path="res://scripts/ui/world_marks.gd" id="91_marks"]
 [ext_resource type="Script" path="res://scripts/inspection/inspector_trails.gd" id="91_trails"]
 [ext_resource type="Script" path="res://scripts/ui/takeover_bars.gd" id="92_bars"]
+[ext_resource type="Script" path="res://scripts/ui/petition.gd" id="95_petition"]
 [ext_resource type="Script" path="res://scripts/ui/training_ticket.gd" id="92_ticket"]
 [ext_resource type="Script" path="res://scripts/ui/people_marks.gd" id="92_people"]
 [ext_resource type="Script" path="res://scripts/ui/game_menu.gd" id="93_menu"]
@@ -69,7 +70,7 @@ layer = 20
 script = ExtResource("93_menu")
 pause = NodePath("../Pause")
 screens = NodePath("../StageScreens")
-labels = [NodePath("../HUD/Desk/Flags"), NodePath("../HUD/Desk/People"), NodePath("../HUD/Desk/Bars"), NodePath("../HUD/Desk/Ticket"), NodePath("../HUD/Desk/Notes"), NodePath("../HUD/Desk/Marks"), NodePath("../HUD/Desk/Cases"), NodePath("../HUD/Desk/Tooltip")]
+labels = [NodePath("../HUD/Desk/Flags"), NodePath("../HUD/Desk/People"), NodePath("../HUD/Desk/Bars"), NodePath("../HUD/Desk/Ticket"), NodePath("../HUD/Desk/Notes"), NodePath("../HUD/Desk/Marks"), NodePath("../HUD/Desk/Cases"), NodePath("../HUD/Desk/Tooltip"), NodePath("../HUD/Desk/Petition")]
 
 [node name="CityProps" type="Node3D" parent="." node_paths=PackedStringArray("city", "decrees", "districts")]
 script = ExtResource("18_city_props")
@@ -334,12 +335,11 @@ Inspectors (red !) walk from closed blocks to your buildings and want paperwork:
 A paper flag on a roof: something is missing there; the tag under the hand says what
 Space: pause (the hand, the tags and the room editor still work) · Esc: menu · F1: what happened when"
 
-[node name="Tooltip" type="Label" parent="HUD/Desk" node_paths=PackedStringArray("districts", "economy", "pull", "inspectors", "camera", "hand", "note", "forms", "city", "campaigns", "office_cards", "breaches")]
+[node name="Tooltip" type="Label" parent="HUD/Desk" node_paths=PackedStringArray("districts", "economy", "pull", "camera", "hand", "note", "forms", "city", "campaigns", "office_cards", "breaches")]
 script = ExtResource("22_tooltip")
 districts = NodePath("../../../Districts")
 economy = NodePath("../../../Economy")
 pull = NodePath("../../../Pull")
-inspectors = NodePath("../../../Inspectors")
 camera = NodePath("../../../CameraRig/Camera3D")
 hand = NodePath("../../../GodHand")
 note = NodePath("../Refusal")
@@ -348,6 +348,18 @@ city = NodePath("../../..")
 campaigns = NodePath("../../../Campaigns")
 office_cards = NodePath("../OfficeCards")
 breaches = NodePath("../../../Breaches")
+
+[node name="Petition" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("tooltip", "districts", "pull", "economy", "inspectors", "population", "rooms", "forms", "marks")]
+script = ExtResource("95_petition")
+tooltip = NodePath("../Tooltip")
+districts = NodePath("../../../Districts")
+pull = NodePath("../../../Pull")
+economy = NodePath("../../../Economy")
+inspectors = NodePath("../../../Inspectors")
+population = NodePath("../../../Population")
+rooms = NodePath("../../../Rooms")
+forms = NodePath("../AuditForms")
+marks = NodePath("../Marks")
 
 [node name="Refusal" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("campaigns", "tools", "breaches", "camera", "hand", "marks", "forms")]
 script = ExtResource("91_refusal")

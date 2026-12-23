@@ -210,6 +210,27 @@ extends Resource
 @export var strip_pull := "Pull %d of %d"
 @export var strip_watched := "waiting: inspector watching"
 @export var strip_joined := "%d of %d joined"
+## The petition of the block being won: the sheet, where its lines begin and their height,
+## the prices, the column of pull, the words and the signatures (%s: a name).
+@export var petition_width := 480.0
+@export var petition_top := 190.0
+@export var petition_margin := 16.0
+@export var petition_inset := 20.0
+@export var petition_words := 118.0
+@export var petition_line := 38.0
+@export var petition_foot := 42.0
+@export var petition_prices := 40.0
+@export var petition_column := 18.0
+@export var petition_hand := 24
+@export var petition_inks: Array[Color] = [Color("1f3f8a"), Color("6a4a9c"), Color("1d7a72")]
+@export var petition_header := "PETITION · %d SIGNATURES NEEDED"
+@export var petition_title := "Dear City Hall, leave us alone"
+@export var petition_text := "We, the undersigned, have seen the flats across the street."
+@export var petition_names: Array[String] = ["%s", "%s (all of us)", "%s", "%s and the cat", "%s", "%s, top floor"]
+@export var petition_nobody := "A neighbour"
+@export var petition_office := "The office (we quit)"
+@export var petition_pull := "your pull: %d"
+@export var petition_more := "%d more pull: %d more home%s"
 ## The picket sign on a building with something missing (pixels): its card, how far that
 ## is tilted, and its stick.
 @export var picket_card := Vector2(70, 46)

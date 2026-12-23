@@ -154,7 +154,7 @@ func _at_door(inspector: Inspector) -> void:
 		if inspector.inspecting_left > 0.0:
 			return
 		look_ended.emit(b)
-	elif breaches.target == b:
+	elif breaches.has_fixer(b):
 		_ask(b)
 	_remove(inspector)
 

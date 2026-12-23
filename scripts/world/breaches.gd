@@ -1,7 +1,7 @@
 class_name Breaches
 extends Node
-## The Fixer at the office building of a closed block. A Rep can't take it until the Fixer
-## has filled its bar. The hand sets him down at its door (or the tag sends him), and there
+## The Fixers at the office buildings of closed blocks, one at each. A Rep can't take an
+## office until a Fixer has filled its bar. The hand sets him down at its door (or the tag sends him), and there
 ## holding on the building opens its own actions (FixerCards; data/fixer.tres): each costs
 ## paperwork, money and exposure, takes a while, and fills part of the bar. Quiet ones are
 ## small; loud ones are big and send an inspector to his door. Past a certain exposure he
@@ -23,6 +23,13 @@ signal refused(building: Node3D, why: String)
 const E: EconomySettings = preload("res://data/economy.tres")
 const SIDEWALK_GAP := 1.5
 
+## A Fixer at a key building, or on his way to it.
+class Job:
+	var fixer: Resident
+	var doing: FixerAction   # null while he waits for the next order
+	var left := 0.0          # seconds left of it
+
+
 @export var districts: Districts
 @export var population: Population
 @export var faith: Faith
@@ -30,14 +37,9 @@ const SIDEWALK_GAP := 1.5
 @export var treasury: Treasury
 
 var settings: FixerSettings = load("res://data/fixer.tres")
-## The key building the Fixer is at or on his way to, and the Fixer; null when idle.
-var target: Node3D
-var fixer: Resident
-## The action in hand; null when he waits for the next order.
-var doing: FixerAction
 
+var _jobs: Dictionary[Node3D, Job] = {}   # key building -> who is at it
 var _bar := {}         # building -> share of its bar filled, 0..1
-var _left := 0.0       # seconds left of the action in hand
 var _timer := 0.0
 
 
@@ -51,25 +53,47 @@ func _physics_process(delta: float) -> void:
 		return
 	_timer = settings.tick
 	_fade()
-	if target == null:
+	for building: Node3D in _jobs.keys():
+		_work(building, _jobs[building])
+
+
+func _work(building: Node3D, job: Job) -> void:
+	if not is_instance_valid(job.fixer.body) or not job.fixer.body.on_errand:
+		_leave(building)   # the hand lifted him away
 		return
-	if not is_instance_valid(fixer.body) or not fixer.body.on_errand:
-		_leave()   # the hand lifted him away
+	if job.doing == null:
 		return
-	if doing == null:
+	job.left -= settings.tick * (E.attention if hand.pointed_part == building else 1.0)
+	if job.left > 0.0:
 		return
-	_left -= settings.tick * (E.attention if hand.pointed_part == target else 1.0)
-	if _left > 0.0:
-		return
-	_bar[target] = minf(bar_of(target) + settings.progress(doing), 1.0)
-	doing = null
-	changed.emit(target)
-	if bar_of(target) >= 1.0:
-		var building := target
+	_bar[building] = minf(bar_of(building) + settings.progress(job.doing), 1.0)
+	job.doing = null
+	changed.emit(building)
+	if bar_of(building) >= 1.0:
 		districts.open_key(districts.index_of(building))
-		fixer.body.end_errand()
-		_leave()
+		job.fixer.body.end_errand()
+		_leave(building)
 		opened.emit(building)
+
+
+## The key buildings with a Fixer at them or on his way.
+func targets() -> Array[Node3D]:
+	return _jobs.keys()
+
+
+## Is a Fixer at `building`, or on his way there.
+func has_fixer(building: Node3D) -> bool:
+	return _jobs.has(building)
+
+
+## The Fixer at `building`, or null.
+func fixer_at(building: Node3D) -> Resident:
+	return _jobs[building].fixer if has_fixer(building) else null
+
+
+## What the Fixer at `building` is doing; null when nothing, or when there is none.
+func doing_at(building: Node3D) -> FixerAction:
+	return _jobs[building].doing if has_fixer(building) else null
 
 
 ## How much of key building `building`'s bar the Fixer has filled, 0..1.
@@ -77,19 +101,27 @@ func bar_of(building: Node3D) -> float:
 	return _bar.get(building, 0.0)
 
 
-## How far the action in hand is, 0..1.
-func action_progress() -> float:
-	return 1.0 - _left / settings.seconds(doing) if doing else 0.0
+## How far the action in hand at `building` is, 0..1.
+func action_progress(building: Node3D) -> float:
+	var doing := doing_at(building)
+	return 1.0 - _jobs[building].left / settings.seconds(doing) if doing else 0.0
 
 
-## Seconds left of the action in hand, with nobody's hand on it.
-func seconds_left() -> float:
-	return maxf(_left, 0.0) if doing else 0.0
+## Seconds left of the action in hand at `building`, with nobody's hand on it.
+func seconds_left(building: Node3D) -> float:
+	return maxf(_jobs[building].left, 0.0) if doing_at(building) else 0.0
 
 
-## The Fixer stands at `building`'s door, ready for orders.
+## A Fixer stands at `building`'s door, ready for orders.
 func is_at(building: Node3D) -> bool:
-	return target != null and target == building and is_instance_valid(fixer.body) and fixer.body.errand_arrived
+	var who := fixer_at(building)
+	return who != null and is_instance_valid(who.body) and who.body.errand_arrived
+
+
+## `who` stands at the door of the key building he was sent to.
+func is_at_work(who: Resident) -> bool:
+	var building := _post_of(who)
+	return building != null and is_at(building)
 
 
 ## The Fixer's actions at key building `building`.
@@ -111,7 +143,7 @@ func why_not(building: Node3D) -> String:
 		return "too far: win a block next to it first"
 	if districts.joined_in(block) > 0:
 		return settings.not_wanted
-	return "" if population.fixer() else "needs the Fixer: fit a Secret Office"
+	return "" if population.agent_count > 0 else "needs the Fixer: fit a Secret Office"
 
 
 ## Past the exposure where he starts nothing, the words for it; "" below it.
@@ -122,12 +154,12 @@ func lying_low() -> String:
 
 ## Why the Fixer can't do `action` at `building` now; "" when he can.
 func why_not_act(building: Node3D, action: FixerAction) -> String:
-	if target != building:
+	if not has_fixer(building):
 		return "the Fixer isn't here"
 	if not is_at(building):
 		return "on the way"
-	if doing:
-		return "busy: %s" % doing.title
+	if doing_at(building):
+		return "busy: %s" % doing_at(building).title
 	if lying_low() != "":
 		return lying_low()
 	if faith.belief_pool < settings.paperwork(action):
@@ -144,8 +176,8 @@ func act(building: Node3D, action: FixerAction) -> bool:
 		return false
 	treasury.spend_money(settings.money(action))
 	faith.add_exposure(settings.exposure(action))
-	doing = action
-	_left = settings.seconds(action)
+	_jobs[building].doing = action
+	_jobs[building].left = settings.seconds(action)
 	action_started.emit(building, action)
 	paid.emit(building, settings.paperwork(action), settings.money(action))
 	changed.emit(building)
@@ -154,14 +186,15 @@ func act(building: Node3D, action: FixerAction) -> bool:
 	return true
 
 
-## Send the Fixer to `building`; the same again calls him back.
+## Send a Fixer to `building`, one with nothing to do if there is one; the same again calls
+## him back.
 func send(building: Node3D) -> bool:
-	if target == building:
-		call_back()
+	if has_fixer(building):
+		call_back(building)
 		return true
 	if why_not(building) != "":
 		return false
-	var who := population.fixer()
+	var who := _who_goes()
 	population.bring_out(who)
 	if not is_instance_valid(who.body):
 		return false
@@ -169,22 +202,21 @@ func send(building: Node3D) -> bool:
 	return true
 
 
-## The Fixer leaves his key building and goes home.
-func call_back() -> void:
-	if target == null:
-		return
-	if is_instance_valid(fixer.body):
-		fixer.body.end_errand()
-	_leave()
+## The Fixer leaves key building `building` and goes home.
+func call_back(building: Node3D) -> void:
+	var who := fixer_at(building)
+	if who and is_instance_valid(who.body):
+		who.body.end_errand()
+	_leave(building)
 
 
 ## An inspector at the door found no paperwork: the Fixer is sent back and part of the
 ## bar is lost.
 func caught(building: Node3D) -> void:
-	if target != building:
+	if not has_fixer(building):
 		return
 	_bar[building] = maxf(bar_of(building) - settings.caught_loss, 0.0)
-	call_back()
+	call_back(building)
 
 
 ## The hand set the Fixer down at `building`: he goes to work on it, or says why not.
@@ -197,30 +229,52 @@ func _on_fixer_set_down(r: Resident, building: Node3D) -> void:
 
 
 func _assign(who: Resident, building: Node3D) -> void:
-	if target and target != building:
-		_leave()
-	fixer = who
-	target = building
-	doing = null
+	if _post_of(who):
+		_leave(_post_of(who))
+	if has_fixer(building):
+		call_back(building)   # the hand brought another one
+	var job := Job.new()
+	job.fixer = who
+	_jobs[building] = job
 	who.body.send_on_errand(_door_of(building), building.global_position, INF, settings.line)
 	changed.emit(building)
 
 
-func _leave() -> void:
-	var building := target
-	target = null
-	fixer = null
-	doing = null   # an action he walked away from is lost, and so is what it cost
+## A Fixer with nothing to do, or else one who waits for orders somewhere, or any.
+func _who_goes() -> Resident:
+	var best: Resident = null
+	var least := INF
+	for who in population.fixers():
+		var at := _post_of(who)
+		var busy := 0.0 if at == null else 1.0 if doing_at(at) == null else 2.0
+		if busy < least:
+			least = busy
+			best = who
+	return best
+
+
+## The key building Fixer `who` is at, or null.
+func _post_of(who: Resident) -> Node3D:
+	for building in _jobs:
+		if _jobs[building].fixer == who:
+			return building
+	return null
+
+
+## Nobody is at `building` any more. An action he walked away from is lost, and so is what
+## it cost.
+func _leave(building: Node3D) -> void:
+	_jobs.erase(building)
 	changed.emit(building)
 
 
-## The bars of key buildings the Fixer has left fall back slowly, so parking him far away
+## The bars of key buildings with no Fixer fall back slowly, so parking him far away
 ## for a while pays nothing.
 func _fade() -> void:
 	var step := settings.left_fade_per_minute * settings.tick / 60.0
 	for building: Node3D in _bar:
 		var before: float = _bar[building]
-		if building == target or before <= 0.0 or before >= 1.0:
+		if has_fixer(building) or before <= 0.0 or before >= 1.0:
 			continue
 		_bar[building] = maxf(before - step, 0.0)
 		if roundi(before * 100.0) != roundi(_bar[building] * 100.0):

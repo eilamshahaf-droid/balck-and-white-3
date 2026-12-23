@@ -19,6 +19,7 @@ const S: PullSettings = preload("res://data/pull.tres")
 ## The closed block the homes pull at, or -1.
 var target := -1
 
+var _order: Array[int] = []   # the target's buildings, the next one to join first
 var _done: Dictionary[int, float] = {}   # building -> how far it has come over, 0..1
 var _timer := 0.0
 
@@ -51,7 +52,7 @@ func why_not(block: int) -> String:
 	if not districts.borders_open(block):
 		return "too far: win a block next to it first"
 	var office := districts.office_of(block)
-	if breaches.target == districts.buildings[office]:
+	if breaches.has_fixer(districts.buildings[office]):
 		return "the Fixer is at work here"
 	if districts.is_key_open(office):
 		return "its office is open: take it"
@@ -73,18 +74,22 @@ func aim(block: int) -> bool:
 func next_building() -> int:
 	if target < 0:
 		return -1
+	for i in _order:
+		if not districts.is_joined(i):
+			return i
+	return -1
+
+
+## The buildings of `block` in the order they come over.
+func order_of(block: int) -> Array[int]:
 	var from := districts.start_building().global_position
-	var office := districts.office_of(target)
-	var best := -1
-	var best_d := INF
-	for i in districts.block_members(target):
-		if districts.is_joined(i) or i == office:
-			continue
-		var d := districts.buildings[i].global_position.distance_squared_to(from)
-		if d < best_d:
-			best_d = d
-			best = i
-	return best if best >= 0 else office
+	var office := districts.office_of(block)
+	var far := func(i: int) -> float:
+		return INF if i == office else districts.buildings[i].global_position.distance_squared_to(from)
+	var out: Array[int] = []
+	out.assign(districts.block_members(block))
+	out.sort_custom(func(a: int, b: int) -> bool: return far.call(a) < far.call(b))
+	return out
 
 
 ## Points one building more asks in any block now.
@@ -115,6 +120,9 @@ func join_seconds() -> float:
 
 func _set_target(block: int) -> void:
 	target = block
+	_order.clear()
+	if block >= 0:
+		_order = order_of(block)
 	target_changed.emit(target)
 
 
@@ -125,6 +133,6 @@ func _on_block_changed(block: int, _state: Districts.State) -> void:
 
 ## The Fixer went to work on the block the homes pull at: the player chose the other way.
 func _on_fixer_moved(building: Node3D) -> void:
-	if target >= 0 and breaches.target == building \
+	if target >= 0 and breaches.has_fixer(building) \
 			and districts.block_of(districts.index_of(building)) == target:
 		_set_target(-1)

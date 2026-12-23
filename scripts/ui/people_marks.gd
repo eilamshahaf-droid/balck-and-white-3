@@ -31,14 +31,14 @@ func _process(delta: float) -> void:
 
 
 ## Who has a mark: nobody behind a building, as a pin on a roof would say that a Rep is
-## at work on it. Only the Fixer keeps his while he is out, so he can be found.
+## at work on it. Only a Fixer keeps his while he is out, so he can be found.
 func _look() -> void:
 	_marked.clear()
 	var space := camera.get_world_3d().direct_space_state
 	for r in population.residents:
 		if r.rank <= Resident.Rank.BELIEVER or not is_instance_valid(r.body):
 			continue
-		if r.rank != Resident.Rank.AGENT or breaches.is_at(breaches.target):
+		if r.rank != Resident.Rank.AGENT or breaches.is_at_work(r):
 			# To the chest: a pin held high clears a roof that hides the one it is about.
 			var chest := r.body.global_position + Vector3.UP * CHEST
 			var sight := PhysicsRayQueryParameters3D.create(camera.global_position, chest, 1)

@@ -90,7 +90,7 @@ func _open(hit: Dictionary, at: Vector2) -> void:
 	opened.emit()
 	hand.start_pointing(at)
 	_set_outline(building, true)
-	if breaches.target == building:
+	if breaches.has_fixer(building):
 		_mode = Mode.FIXER
 		_let_go = false
 		cards.open(building)
@@ -108,7 +108,7 @@ func _choose_card() -> void:
 			_close()
 		_let_go = true
 		return
-	var building := breaches.target
+	var building := BuildingBox.building_of(_target.collider)
 	var why := breaches.why_not_act(building, action)
 	var done := breaches.act(building, action)
 	Sfx.ui(get_tree(), &"choose" if done else &"error")

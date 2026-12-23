@@ -82,7 +82,7 @@ func _process(delta: float) -> void:
 	_timer = UI.refresh
 	var office := districts.headquarters
 	_fitted = _fitted or _share_of(office, [&"mail", &"small_apartment", &"office"]) >= 1.0
-	_chose = _chose or pull.target >= 0 or breaches.target != null
+	_chose = _chose or pull.target >= 0 or not breaches.targets().is_empty()
 	var best := _best_fitted()
 	_shops = _shops or best >= 1.0
 	var won := districts.settled_count()
@@ -132,7 +132,10 @@ func _best_fitted() -> float:
 func _winning() -> float:
 	if pull.target >= 0:
 		return float(districts.joined_in(pull.target)) / districts.block_members(pull.target).size()
-	return breaches.bar_of(breaches.target) if breaches.target else 0.0
+	var best := 0.0
+	for building in breaches.targets():
+		best = maxf(best, breaches.bar_of(building))
+	return best
 
 
 func _show(title: String, hint: String, value: float) -> void:

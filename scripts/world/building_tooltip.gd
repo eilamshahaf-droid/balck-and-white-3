@@ -6,6 +6,9 @@ extends Label
 ## yours who lives and works there, what it brings in and what it is missing; on a
 ## neighbour when it signs over; on a closed block what it takes to win the next building.
 
+## The hand is over another building now; null: none, or something else has the word.
+signal pointed(building: Node3D)
+
 const S: DistrictSettings = preload("res://data/districts.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
 const RAY_LENGTH := 2000.0
@@ -13,7 +16,6 @@ const RAY_LENGTH := 2000.0
 @export var districts: Districts
 @export var economy: Economy
 @export var pull: Pull
-@export var inspectors: Inspectors
 @export var camera: Camera3D
 @export var hand: GodHand
 @export var note: RefusalNote
@@ -23,6 +25,7 @@ const RAY_LENGTH := 2000.0
 @export var office_cards: OfficeCards
 @export var breaches: Breaches
 
+var _over: Node3D
 var _timer := 0.0
 var _cuff := Vector2.ZERO   # the cuff on screen, from this label's corner
 
@@ -45,7 +48,12 @@ func _process(delta: float) -> void:
 	_timer = S.tooltip_interval
 	var building := _building_under(mouse)
 	if building == null or hand.is_pointing() or note.visible or office_cards.visible \
-			or breaches.target == building:   # City Hall's pink card says it all
+			or breaches.has_fixer(building):   # City Hall's pink card says it all
+		building = null
+	if building != _over:
+		_over = building
+		pointed.emit(building)
+	if building == null or _signs_petition(building):
 		visible = false
 		return
 	var line := _describe(building)
@@ -54,6 +62,11 @@ func _process(delta: float) -> void:
 		reset_size()
 	visible = true
 	_hang()
+
+
+## The petition says it all about the block being won.
+func _signs_petition(building: Node3D) -> bool:
+	return pull.target >= 0 and districts.block_of(districts.index_of(building)) == pull.target
 
 
 func _draw() -> void:
@@ -141,12 +154,7 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 		lines.append("Came over to you")
 	elif districts.is_key(i):
 		lines.append("Office building of a closed block: inspectors come from here")
-	if pull.target == block:
-		lines.append("Pull %d of %d for the next building" % [roundi(economy.points),
-				roundi(pull.needed_for(block))])
-		if inspectors.is_watching():
-			lines.append("Nobody signs anything while an inspector is watching")
-	elif districts.is_key(i) and districts.is_key_open(i):
+	if districts.is_key(i) and districts.is_key_open(i):
 		lines.append("Open: Reps can take it")
 	elif pull.why_not(block) != "":
 		lines.append(_sentence(pull.why_not(block)))

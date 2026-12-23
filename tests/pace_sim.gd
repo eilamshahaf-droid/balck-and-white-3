@@ -156,6 +156,10 @@ func _take_step() -> bool:
 	if _count_in(hq, &"rep_center") == 0:
 		return _rooms.place(hq, _rooms.settings.kind(&"rep_center"), HQ_REP)
 	_attack()
+	for building in _districts.converted_buildings():
+		var i := _districts.index_of(building)
+		if _districts.is_office(i) and _count_in(i, &"secret") == 0:
+			return _place(i, &"secret")
 	return _earn_step()
 
 
@@ -212,22 +216,28 @@ func _attack() -> void:
 			_campaigns.send(key)
 			_campaigns.send(key)
 			return
-	if _breaches.target == null:
+	if _breaches.targets().size() < _population.agent_count:
 		for key in _districts.keys:
-			if _breaches.send(_districts.buildings[key]):
+			var office := _districts.buildings[key]
+			if not _breaches.has_fixer(office) and _breaches.send(office):
 				return
-		return
+	for office in _breaches.targets():
+		_fix(office)
+
+
+## The biggest thing the Fixer at `office` can do and still have papers for the inspector.
+func _fix(office: Node3D) -> void:
 	var fs := _breaches.settings
 	var best: FixerAction = null
-	for action in _breaches.actions_at(_breaches.target):
-		if _breaches.why_not_act(_breaches.target, action) != "":
+	for action in _breaches.actions_at(office):
+		if _breaches.why_not_act(office, action) != "":
 			continue
 		if action.loud and _faith.belief_pool < fs.paperwork(action) + _inspectors.demand_cost():
 			continue
 		if best == null or fs.progress(action) > fs.progress(best):
 			best = action
 	if best:
-		_breaches.act(_breaches.target, best)
+		_breaches.act(office, best)
 
 
 ## Homes and mail rooms go in at the top, so the ground is left for shops. What can't be

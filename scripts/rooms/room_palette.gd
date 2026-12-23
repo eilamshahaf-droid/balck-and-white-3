@@ -150,11 +150,14 @@ func _draw_card(card: int) -> void:
 	var hands := economy.hands_for(_index, kind)
 	if hands < kind.workers:
 		note = "%d of %d workers here" % [hands, kind.workers]
+	var poor := can and economy.leaves_little(_index, kind)
+	if poor:
+		note = settings.little_left % PayScrap.money_a_second(economy.money_after(_index, kind))
 	var clear := _draw_upkeep(kind, Vector2(r.end.x - 10.0, top + 21.0)) if can else r.end.x
 	draw_string(_body, Vector2(x, top + 21.0), note if can else _why[card],
 			HORIZONTAL_ALIGNMENT_LEFT, clear - x - 6.0, TEXT_SIZE,
-			U.ink if can else (U.muted.darkened(0.25) if _no_place[card] != "" else U.red))
-	_draw_price(kind, Vector2(r.end.x - 10.0, top))
+			U.red if poor else U.ink if can else (U.muted.darkened(0.25) if _no_place[card] != "" else U.red))
+	_draw_price(kind, Vector2(r.end.x - 10.0, top), U.red if poor else U.ink)
 
 
 ## What it costs a second, written from the right end `at` back; returns where it starts.
@@ -167,20 +170,20 @@ func _draw_upkeep(kind: RoomKind, at: Vector2) -> float:
 	return _number_left("-$%.1f" % kind.upkeep, at, TEXT_SIZE) if kind.upkeep > 0.0 else at.x
 
 
-## The price, written from the right end `at` back: money, then sheets of paperwork.
-func _draw_price(kind: RoomKind, at: Vector2) -> void:
+## The price in `ink`, written from the right end `at` back: money, then sheets of paperwork.
+func _draw_price(kind: RoomKind, at: Vector2, ink: Color) -> void:
 	var paperwork := rooms.paperwork_of(kind)
 	if paperwork > 0.0:
 		at.x -= NAME_SIZE - 4.0
 		UiIcon.draw_on(self, UiIcon.Kind.PAPERWORK,
 				Rect2(at + Vector2(0.0, -NAME_SIZE * 0.8), Vector2.ONE * NAME_SIZE))
 		at.x = _number_left("+%d" % roundi(paperwork), at) - 6.0
-	_number_left("$%d" % roundi(kind.money), at)
+	_number_left("$%d" % roundi(kind.money), at, NAME_SIZE, ink)
 
 
-func _number_left(text: String, at: Vector2, tall := NAME_SIZE) -> float:
+func _number_left(text: String, at: Vector2, tall := NAME_SIZE, ink := U.ink) -> float:
 	var x := at.x - _number.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall).x
-	draw_string(_number, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall, U.ink)
+	draw_string(_number, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall, ink)
 	return x
 
 

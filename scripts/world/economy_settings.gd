@@ -22,6 +22,9 @@ extends Resource
 ## Seconds after the first block is settled that it stops (0: at once).
 @export var notice_seconds := 120.0
 
+## The planner warns when a room would leave less than this coming in a second.
+@export var low_income := 1.0
+
 @export_group("Stores")
 @export var money_cap := 1000.0
 @export var paperwork_cap := 200.0

@@ -20,6 +20,15 @@ extends Resource
 @export var reopen_seconds := 20.0
 
 
+## The least points a home adds to the pull.
+func home_points() -> float:
+	var least := INF
+	for k in kinds:
+		if k.sort == RoomKind.Sort.HOME:
+			least = minf(least, k.points)
+	return least
+
+
 func kind(id: StringName) -> RoomKind:
 	for k in kinds:
 		if k.id == id:

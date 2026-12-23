@@ -118,6 +118,8 @@ extends Resource
 @export var pull_watched := "Nobody joins while an inspector is watching"
 
 @export_group("Palette")
+## On a room that would leave hardly any money coming in.
+@export var little_left := "leaves %s"
 @export var paper := Color("eee0c1")
 @export var paper_edge := Color("8d7a58")
 @export var card_most := 60.0

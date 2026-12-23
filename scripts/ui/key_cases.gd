@@ -19,7 +19,7 @@ var foreseen: FixerAction:
 		foreseen = value
 		queue_redraw()
 ## His cards are open beside the building.
-var cards_open := false
+var in_use: Node3D
 
 var _told: Array[Node3D] = []   # key buildings with something to say
 var _timer := 0.0
@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 ## The room the card over `building` takes on screen (FixerCards keeps clear of it).
 func card_of(building: Node3D) -> Rect2:
 	var box := marks.bounds_of(building)
-	var tall := S.case_height + (S.case_joke if cards_open else 0.0)
+	var tall := S.case_height + (S.case_joke if in_use == building else 0.0)
 	var at := Vector2(box.get_center().x - S.case_width / 2.0, box.position.y - S.case_gap - tall)
 	at.x = clampf(at.x, S.case_gap, size.x - S.case_width - S.case_gap)
 	at.y = maxf(at.y, S.case_top)
@@ -58,7 +58,7 @@ func _look_at(building: Node3D) -> void:
 	_told.erase(building)
 	if building:
 		var i := districts.index_of(building)
-		if i >= 0 and districts.is_key(i) and not districts.is_yours(i) and (breaches.target == building
+		if i >= 0 and districts.is_key(i) and not districts.is_yours(i) and (breaches.has_fixer(building)
 				or districts.is_key_open(i) or breaches.bar_of(building) > 0.0):
 			_told.append(building)
 	queue_redraw()
@@ -68,12 +68,15 @@ func _draw() -> void:
 	_seen = camera.global_transform
 	var f := breaches.settings
 	for building in _told:
-		if _on_screen(building) and breaches.target != building:
+		if _on_screen(building) and not breaches.has_fixer(building):
 			_draw_label(building, f.open_note if districts.is_key_open(districts.index_of(building))
 					else f.left_note % roundi(breaches.bar_of(building) * 100.0))
-	# Last, over the labels: the card the player is using.
-	if _told.has(breaches.target) and _on_screen(breaches.target):
-		_draw_card(breaches.target)
+	# Last, over the labels: the cards with a Fixer, the one the player is using on top.
+	for building in _told:
+		if breaches.has_fixer(building) and building != in_use and _on_screen(building):
+			_draw_card(building)
+	if _told.has(in_use) and _on_screen(in_use):
+		_draw_card(in_use)
 
 
 func _on_screen(building: Node3D) -> bool:
@@ -83,7 +86,7 @@ func _on_screen(building: Node3D) -> bool:
 func _draw_card(building: Node3D) -> void:
 	var f := breaches.settings
 	var r := card_of(building)
-	var fast := breaches.doing != null and hand.pointed_part == building
+	var fast := breaches.doing_at(building) != null and hand.pointed_part == building
 	if fast:
 		draw_rect(r.grow(3.0), S.yellow)
 	Ink.paper(self, r, S.pink, Color(S.red, 0.5))
@@ -95,23 +98,23 @@ func _draw_card(building: Node3D) -> void:
 	var now := roundi(bar * 100.0)
 	var line := f.case_open % now
 	var would := 0.0
-	if foreseen:
+	if foreseen and in_use == building:
 		would = minf(bar + f.progress(foreseen), 1.0)
 		line = f.case_foreseen % [now, roundi(would * 100.0), roundi(f.seconds(foreseen))]
-	elif breaches.doing:
+	elif breaches.doing_at(building):
 		# The bar moves on while he works; what is not yet done stays hatched.
-		would = minf(bar + f.progress(breaches.doing), 1.0)
-		bar = lerpf(bar, would, breaches.action_progress())
-		line = f.case_doing % [breaches.doing.title, ceili(breaches.seconds_left())]
+		would = minf(bar + f.progress(breaches.doing_at(building)), 1.0)
+		bar = lerpf(bar, would, breaches.action_progress(building))
+		line = f.case_doing % [breaches.doing_at(building).title, ceili(breaches.seconds_left(building))]
 		if fast:
 			line += " · " + S.strip_fast
 	elif not breaches.is_at(building):
 		line = f.case_coming % now
-	elif not cards_open:
+	elif in_use != building:
 		line = f.case_waiting % now
 	Ink.bar(self, Rect2(x, r.position.y + 63.0, wide, 16.0), bar, would)
 	_write(Vector2(x, r.position.y + 101.0), line, &"Label", 17)
-	if not cards_open:
+	if in_use != building:
 		return
 	var low := breaches.lying_low()
 	var words := "\"%s\"" % foreseen.joke if foreseen else low

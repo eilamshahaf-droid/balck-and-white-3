@@ -91,6 +91,12 @@ func residents_in(building: Node3D) -> int:
 	return (_by_home.get(building, []) as Array).size()
 
 
+## Who speaks for the people in `building`; null when nobody lives there.
+func head_of(building: Node3D) -> Resident:
+	var people: Array = _by_home.get(building, [])
+	return people[0] if not people.is_empty() else null
+
+
 ## The resident whose body stands nearest `p` on the ground, within `radius`; null if none.
 func resident_near(p: Vector3, radius: float) -> Resident:
 	return _street.resident_near(p, radius)
@@ -132,12 +138,9 @@ func free_reps() -> Array[Resident]:
 		return r.rank == Resident.Rank.MISSIONARY and _has_body(r))
 
 
-## The Fixer, or null.
-func fixer() -> Resident:
-	for r in residents:
-		if r.rank == Resident.Rank.AGENT:
-			return r
-	return null
+## The Fixers: one for every open Secret Office.
+func fixers() -> Array[Resident]:
+	return residents.filter(func(r: Resident) -> bool: return r.rank == Resident.Rank.AGENT)
 
 
 ## The game starts here: one of the headquarters' residents is the Secretary.
