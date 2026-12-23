@@ -69,26 +69,6 @@ func bring_out(r: Resident) -> void:
 	_spawn(r)
 
 
-## Take `r` off the street: their body goes to someone of the same home who is
-## indoors, or to anyone indoors. With nobody left indoors the body goes too: a Manager
-## left on the street passes for a free Rep.
-func put_away(r: Resident) -> void:
-	var c := r.body
-	var other := _indoors_at(r.home)
-	var homes := _by_home.keys()
-	var start := _rng.randi() % homes.size()
-	for k in homes.size():
-		if other:
-			break
-		other = _indoors_at(homes[(start + k) % homes.size()])
-	if other:
-		_give_body(other, c)
-		return
-	r.body = null
-	bodies.erase(c)
-	c.queue_free()
-
-
 ## The resident whose body stands nearest `p` on the ground, within `radius`; null if none.
 func resident_near(p: Vector3, radius: float) -> Resident:
 	var best: Resident = null

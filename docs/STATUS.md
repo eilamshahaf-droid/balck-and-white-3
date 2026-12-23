@@ -2,6 +2,8 @@
 
 Kept by the Programmer. Read this first when you pick the code up again; update it when a round ships or the queue changes. What shipped is in `CHANGELOG.md`.
 
+**This branch: Trial 0.1.0** (2026-12-23), the new economy, built from `design/trial/trial-brief.md` in the project folder. It waits for Eilam to play it. Not in yet: the petition paper (`ui/economy/ECONOMY-BRIEF.md`, part 2), the Artist's furniture for the new rooms (drafts stand in for it), and everything above level 1. Everything below is about `main` and `alpha`.
+
 **Now: Pre-Alpha 0.42.5** (2026-12-23): bugs and performance on top of 0.42.0 (one automatic save with Continue on the title screen). `main` and `alpha` hold the same game.
 
 **Restore point: Pre-Alpha 0.34.0**, saved 2026-12-22 on Eilam's word before the night's work: commit `76172a8` on `main`. The branch `claude/project-thread-4zlb47-save` keeps the same game and is frozen: don't push to it or delete it. There is no tag, because this project's cloud sessions are refused when they push one.

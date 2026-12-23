@@ -3,6 +3,15 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.1.0 (2026-12-23): the first ten minutes of the new economy
+A separate build on its own branch, beside the Alpha and never merged into it until Eilam has played it. Play it: https://eilamshahaf-droid.github.io/balck-and-white-3/trial/
+- **Your block and three closed ones.** The headquarters pays a little holiday pay, your neighbours sign over one by one, and every closed block can be won in two ways: freed, by homes so good that its buildings come over by themselves, or taken, by the Fixer and Reps from rooms you build.
+- **Eight rooms**, each with a need, workers or a price a second. The planner shows what a room would change before you buy it, down to the block across the street: "Pull 40 → 60, the next building joins".
+- **Seen in the city:** gold tape round yours, strips of many colours round a free block, a gold halo over every block that counts, and a picket sign on the roof of a building that is missing something.
+- **An inspector looks around for 45 seconds**, and nobody joins you while he does. Throw him.
+- No saving, no miracles, no loan, no ending: F1 shows the minute each thing happened.
+- For the Balance Tester: `tests/pace_sim.tscn -- --way=free` or `--way=take`. The first block falls at 13:00 freed and 12:10 taken, all three at about 24 minutes freed.
+
 ## Design (2026-12-23): the new economy in the GDD
 - `docs/GDD.md` now describes the economy of Eilam's own document: blocks that are taken or freed, rooms with levels and needs, and a small income from the headquarters at the start. The game has not changed: it is first built as a separate trial, and section 14 still says what the live build does.
 
