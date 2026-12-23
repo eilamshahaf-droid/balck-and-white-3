@@ -25,6 +25,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/lock.svg" id="i_lock"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/key.svg" id="i_key"]
 [ext_resource type="Texture2D" path="res://assets/ui/lift_sign.svg" id="10"]
+[ext_resource type="Texture2D" path="res://assets/ui/clerk_sign.svg" id="10_clerk"]
 [ext_resource type="Texture2D" path="res://assets/ui/glove.svg" id="11"]
 
 [resource]
@@ -36,4 +37,5 @@ target_texture = ExtResource("7")
 kraft_texture = ExtResource("8")
 icon_pictures = Array[Texture2D]([ExtResource("i_sheet"), ExtResource("2"), ExtResource("3"), ExtResource("i_pull"), ExtResource("i_person"), ExtResource("i_person_skilled"), ExtResource("i_missing"), ExtResource("i_missing_skilled"), ExtResource("i_post"), ExtResource("i_laundry"), ExtResource("i_arrow"), ExtResource("i_house"), ExtResource("i_fixer"), ExtResource("i_ground"), ExtResource("i_tick"), ExtResource("i_hand"), ExtResource("i_eye"), ExtResource("i_lock"), ExtResource("i_key")])
 alert_texture = ExtResource("10")
+clerk_texture = ExtResource("10_clerk")
 glove_texture = ExtResource("11")

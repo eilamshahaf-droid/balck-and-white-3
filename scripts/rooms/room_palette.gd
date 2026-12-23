@@ -3,7 +3,8 @@ extends Control
 ## The rooms on offer in the room editor, a paper card each: its shape, name, price and, in
 ## little pictures (RoomSigns), what it gives and who it needs; the words are on a yellow note
 ## under the hand. A card that is only too dear still says all that: its price is red, and a
-## coin beside it fills up while the money comes in. One that can't be had for another reason
+## coin beside it fills up while the money comes in, or, with rooms in the line for theirs
+## already (Pencil), it says which place it would get. One that can't be had for another reason
 ## is paler and says why; when nothing fits any more, one line over the cards says so for all.
 ## The rooms that can't be had yet are low cards with a lock under these (ClosedRooms); the
 ## first time they can be had they slide in, and each has a scrap "new" on it until the hand
@@ -21,6 +22,7 @@ const TEXT_SIZE := 16
 var settings: DollhouseSettings
 var rooms: Rooms
 var economy: Economy
+var pencil: Pencil
 
 ## The room in the hand, if any.
 var in_hand: RoomKind
@@ -189,11 +191,12 @@ func _draw_card(card: int) -> void:
 	var held := in_hand != null and kind == in_hand
 	var goes := _why[card] == ""
 	var can := goes and not _dear[card]
+	var waits := goes and _dear[card]
 	var fresh := rooms.unseen.has(kind)
 	var paper := U.yellow if card == _hover else (settings.paper_new if fresh else settings.paper)
-	if can or held:
+	if can or waits or held:
 		draw_rect(Rect2(r.position + Vector2(3, 4), r.size), settings.shadow)
-	draw_rect(r, paper if can or card == _hover else settings.paper_pale)
+	draw_rect(r, paper if can or waits or card == _hover else settings.paper_pale)
 	draw_rect(r, U.ink if held else settings.paper_edge, false, 2.5 if held else 1.0)
 	RoomSigns.draw_shape(self, kind, Rect2(r.position + Vector2(8.0, 0.0), Vector2(settings.chips_width, r.size.y)),
 			settings.chip)
@@ -240,6 +243,10 @@ func _draw_card(card: int) -> void:
 ## how long the rest still takes at what comes in now; without words when nothing does.
 ## Returns where it begins.
 func _draw_wait(kind: RoomKind, at: Vector2) -> float:
+	if not pencil.line.is_empty():
+		var full := pencil.why_not_wait() != ""
+		return IconText.draw_back(self, at, settings.line_full if full else Pencil.ordinal(pencil.line.size()), _number,
+				TEXT_SIZE, U.muted.darkened(0.25))
 	var wait := rooms.wait_for(kind, economy.money_rate, economy.paperwork_rate)
 	if wait.seconds < INF:
 		at.x = IconText.draw_back(self, at, settings.wait_text(wait.seconds), _number, TEXT_SIZE, U.muted.darkened(0.25)) - 5.0

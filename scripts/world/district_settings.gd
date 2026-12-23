@@ -86,7 +86,8 @@ extends Resource
 @export var mission_furnish_hint := "Its office is yours already. The rest sign over."
 @export var mission_blocks := "Win six blocks"
 ## While only one of the two ways is going on.
-@export var mission_appeal := "City Hall appeals. Answer the clerk"
+@export var mission_appeal := "City Hall appeals. Answer the clerk."
+@export var mission_appeal_hint := "Click the red ribbon."
 @export var mission_also_fixer := "Your Fixer can work on another block meanwhile."
 @export var mission_also_secret := "A Fixer from a Secret Office can open another block meanwhile."
 @export var mission_also_homes := "Your homes can win another block over meanwhile."

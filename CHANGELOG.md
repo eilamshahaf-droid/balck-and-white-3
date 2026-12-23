@@ -3,6 +3,16 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.12.0 (2026-12-24): plan now, pay when it comes
+- **A room you can't pay yet is pencilled in.** The same click: it stands there as a drawing on tracing paper with a ticket, 1st, 2nd, 3rd, and is built by itself, first to last, as soon as there is money and paper. The colour rises from the floor.
+- One line for all your houses, twelve rooms at most. A click on a drawing erases it, for nothing. A click on its ticket moves it to the front, so an $800 office never blocks the small rooms. Buying by hand always works.
+- **The money shows what it is for**: the first in line, a bar and how long, in the planner and under the money in the city. A click opens that house.
+- With too little money the hand holds a pencil, and the cards say which place in the line the room would get. A locked room, a swap and a new floor can't wait in the line.
+- **City Hall's ribbon** looks like string round a file now, not like a present, and the house's number is gone while it is on.
+- **The clerk has a sign over his head**, grey, that lifts him like an inspector's, and "carry him off" on the tag flies to him. Answers that can't be used are grey, the slip says to click the ribbon, and no neighbour's label lies on that building.
+- Three new sounds by the Sound Designer: the pencil, the eraser, the ticket.
+- Try it: at the start put down the three rooms the slip asks for, one after another, and go and look at the city.
+
 ## Trial 0.11.0 (2026-12-23): City Hall appeals
 - **City Hall wants one back.** After the third, fourth and fifth block you win, a clerk with a suitcase steps out of an office that is still closed and walks to a block of yours. A red ribbon with a bow goes round the building he is after, white footprints show his way, and a pink label counts the time until he has it.
 - **Four answers**, on the tag over that building: carry him off (his office closes four minutes after he left), a Rep who talks to him at the door, a hundred papers at the door, or, in a block that came over by itself, homes enough: then the neighbours stand there with a petition and he turns round.

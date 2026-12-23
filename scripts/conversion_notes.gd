@@ -17,6 +17,7 @@ const PER_SECOND := 6.0   # notes over people
 @export var districts: Districts
 @export var campaigns: Campaigns
 @export var appeals: Appeals
+@export var pencil: Pencil
 
 var _budget := 0.0
 
@@ -31,6 +32,8 @@ func _ready() -> void:
 		_over(districts.buildings[i], "%s closed: no %s" % [piece.kind.title, lack], FloatingNote.Look.BAD))
 	rooms.room_reopened.connect(func(i: int, piece: BuildingLayout.Piece) -> void:
 		_over(districts.buildings[i], "%s open again" % piece.kind.title))
+	pencil.built.connect(func(i: int, piece: BuildingLayout.Piece, _drawing: BuildingLayout.Piece) -> void:
+		_over(districts.buildings[i], "+ %s" % piece.kind.title, FloatingNote.Look.GAIN))
 	campaigns.taken.connect(func(b: Node3D) -> void: _over(b, "Joined you!", FloatingNote.Look.GAIN))
 	districts.building_joined.connect(func(i: int) -> void:
 		_over(districts.buildings[i], "They came over!", FloatingNote.Look.GAIN))

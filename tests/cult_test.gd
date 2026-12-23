@@ -43,6 +43,7 @@ func _ready() -> void:
 	_test_floors()
 	await _open()
 	_test_swap()
+	_test_pencil()
 	_test_tenants()
 	await _open()
 	_test_signing()
@@ -250,6 +251,46 @@ func _test_swap() -> void:
 	_check(_population.missionary_count == 0, "taken out, its Reps go")
 	_rooms.undo(_hq)
 	_check(_population.missionary_count == center.kind.reps, "undone, they are back")
+
+
+## A room there is no money for is pencilled in and built by itself when there is.
+func _test_pencil() -> void:
+	var pencil: Pencil = _main.get_node("Pencil")
+	pencil.set_physics_process(false)
+	var i := _plain_building()
+	_districts.take(i)
+	_rich()
+	_treasury.money = 60.0
+	var flat := _kind(&"small_apartment")
+	var mail := _kind(&"mail")
+	var spot := _rooms.first_place(i, flat)
+	_check(not _rooms.place(i, flat, spot), "sixty dollars don't pay a flat")
+	var first := pencil.draw(i, flat, spot)
+	_check(first != null and _treasury.money == 60.0, "it is pencilled in for nothing")
+	_check(not _rooms.layout_of(i).is_free(spot) and _rooms.first_place(i, flat) != spot, "and takes its places")
+	_check(pencil.draw(i, flat, spot) == null, "nothing goes over a drawing")
+	var second := pencil.draw(i, mail, _rooms.first_place(i, mail))
+	pencil._physics_process(5.0)
+	_check(pencil.line.size() == 2 and _rooms.layout_of(i).piece_at(spot) == null, "nothing is built before it is paid")
+	_check(not pencil.put_first(first), "the first is first already")
+	_check(pencil.put_first(second) and pencil.place_of(second) == 0, "a ticket moves its room to the front")
+	_treasury.money = 105.0
+	pencil._physics_process(5.0)
+	_check(_rooms.layout_of(i).has_open(&"mail") and is_equal_approx(_treasury.money, 105.0 - mail.money),
+			"the first is built when the money is there")
+	pencil._physics_process(5.0)
+	_check(pencil.line.size() == 1, "the next waits for its own")
+	_treasury.money = flat.money + mail.money
+	_check(_rooms.place_anywhere(i, _kind(&"mail")), "buying by hand goes on")
+	pencil.rub_out(first)
+	_check(pencil.line.is_empty() and _rooms.layout_of(i).is_free(spot), "a drawing is taken away for nothing")
+	_check(pencil.why_not(i, _kind(&"secret"), Vector2i.ZERO) != "", "a locked room can't be drawn")
+	_treasury.money = 0.0
+	var asked: int = range(_districts.buildings.size()).filter(_districts.asks)[0]
+	_check(pencil.draw(asked, flat, _rooms.first_place(asked, flat)) != null, "a house that asks can be planned in pencil")
+	_districts.lose(asked)
+	_check(pencil.line.is_empty() and _rooms.layout_of(asked).drawings.is_empty(), "taken back it loses its drawings")
+	_check(Pencil.ordinal(0) == "1st" and Pencil.ordinal(2) == "3rd" and Pencil.ordinal(10) == "11th", "ordinals")
 
 
 func _test_tenants() -> void:

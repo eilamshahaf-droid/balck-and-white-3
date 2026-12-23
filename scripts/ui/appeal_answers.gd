@@ -1,9 +1,9 @@
 class_name AppealAnswers
 extends Control
 ## The kraft tag that opens under the hand on the building City Hall wants back, or on its clerk:
-## a picture and a verb for each answer (Appeals). White ones can be done now, dark ones say what
-## they wait for. A click sends a Rep or pays him at the door; the hand that carries him off and
-## the homes that pull need none. It waits a moment for the hand on its way to it.
+## a picture and a verb for each answer (Appeals). White ones can be done now, grey ones say what
+## they wait for. A click sends a Rep, pays him at the door or shows him to the hand that is to
+## carry him off; the homes that pull need none. It waits a moment for the hand on its way to it.
 
 const Sfx := preload("res://scripts/sfx.gd")
 const S: UiSettings = preload("res://data/ui.tres")
@@ -82,6 +82,11 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	accept_event()
 	match _cell_at((event as InputEventMouseButton).position):
+		Answer.CARRY:
+			Sfx.ui(get_tree(), &"choose")
+			hand.rig.fly_to(appeals.clerk.global_position, true)
+			_stays = 0.0
+			_show(false)
 		Answer.REP: Sfx.ui(get_tree(), &"choose" if _can(Answer.REP) and campaigns.send(_index()) else &"error")
 		Answer.PAY: Sfx.ui(get_tree(), &"choose" if appeals.pay() else &"error")
 
@@ -166,10 +171,9 @@ func _draw() -> void:
 func _draw_cell(k: Answer) -> void:
 	var r := _cell(k)
 	var can := _can(k)
-	var ink := S.ink if can else Color(S.ink, 0.72)
-	if can and k == _hot and k in [Answer.REP, Answer.PAY]:
+	if can and k == _hot and k != Answer.HOMES:
 		draw_rect(r.grow(4.0), S.yellow)
-	draw_rect(r, A.cream if can else A.cell_off)
+	draw_rect(r, A.cream if can else S.button_off)
 	draw_rect(r, S.ink if can else S.kraft_edge, false, 1.5)
 	var icon := Rect2(r.get_center().x - A.cell_icon / 2.0, r.position.y + 8.0, A.cell_icon, A.cell_icon)
 	UiIcon.draw_on(self, ICONS[k], icon)
@@ -180,4 +184,4 @@ func _draw_cell(k: Answer) -> void:
 	for n in words.size():
 		var wide := _body.get_string_size(words[n], HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT).x
 		draw_string(_body, Vector2(r.get_center().x - wide / 2.0, r.position.y + A.cell_icon + 27.0 + 19.0 * n), words[n],
-				HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, ink)
+				HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, S.ink)

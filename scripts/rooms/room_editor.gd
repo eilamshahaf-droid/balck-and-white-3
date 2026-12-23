@@ -14,8 +14,6 @@ const HINT := "LEFT CLICK place   ·   RIGHT CLICK put it down   ·   ESC back"
 const HINT_TOUCH := "TAP a card, then a place"
 const HINT_OUT_TOUCH := "TAP the room to take out"
 const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK stop   ·   ESC back"
-const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 24), Vector2(6, 18), Vector2(11, 28),
-		Vector2(15, 26), Vector2(10, 16), Vector2(18, 16)]
 
 @export var rooms: Rooms
 @export var menus: BuildingMenus
@@ -26,6 +24,7 @@ const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 24), Vector2(6, 18), 
 @export var pull: Pull
 @export var inspectors: Inspectors
 @export var mission: MissionCard
+@export var pencil: Pencil
 @export var rig: GodCamera
 
 var _board := CuttingMat.new()
@@ -44,10 +43,9 @@ var _pull := PullCard.new()
 var _take_out := Button.new()
 var _photos := TablePhotos.new()
 var _back := Button.new()
-var _pointer := Control.new()
+var _pointer := MatPointer.new(S)
 var _index := -1
 var _longest := 0.0                # the longest name in the city, in pixels
-var _wagging := 0.0                # runs down while the glove says no
 var _arrows: Array[Button] = []    # to the house of yours before and after this one
 var _shown: Array[RoomKind] = []   # the kinds on offer for this building, in palette order
 var _timer := 0.0
@@ -67,8 +65,6 @@ func _ready() -> void:
 	add_child(_pictures)
 	_build_house()
 	_build_side()
-	_pointer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pointer.draw.connect(_draw_pointer)
 	_board.add_child(_pointer)
 	menus.rooms_requested.connect(open)
 	districts.building_lost.connect(func(index: int) -> void:
@@ -76,6 +72,7 @@ func _ready() -> void:
 			close())
 	rooms.changed.connect(_on_rooms_changed)
 	rooms.placed.connect(func(_i: int, _p: BuildingLayout.Piece) -> void: _placed += 1)
+	pencil.built.connect(_on_drawing_built)
 	rooms.kinds_opened.connect(func() -> void:
 		if visible:
 			_offer())
@@ -91,6 +88,7 @@ func _process(delta: float) -> void:
 	_timer -= delta
 	if _timer <= 0.0:
 		_timer = S.refresh
+		_pointer.is_pencil = _view.would_draw()
 		_palette.refresh()
 		_view.next_floor.refresh(_index)
 		var change := _change()
@@ -219,7 +217,7 @@ func picture_of(kind: RoomKind) -> Texture2D:
 
 ## Take the first room's picture before anybody asks (WarmUp).
 func warm_up() -> void:
-	_pictures.picture(rooms.settings.kinds[0])
+	_view.warm_up(rooms.settings.kinds[0])
 
 
 ## The mat hides the whole city, so nothing of it is drawn while the editor is up.
@@ -235,8 +233,8 @@ func _show(on: bool) -> void:
 ## What a click would change now, or null: the room in the hand if it can be paid for, or
 ## the room the hand would take out.
 func _change() -> RoomTotals.Change:
-	if _view.is_resting() or _view.hover.x < 0:
-		return null   # the room just placed is counted already
+	if _view.is_resting() or _view.hover.x < 0 or _view.draft_under():
+		return null   # the room just placed is counted already, a drawing changes nothing
 	var change := RoomTotals.Change.new()
 	if _view.ghost:
 		if not _view.leaving.is_empty() and not rooms.swaps(_index, _view.ghost).has(_view.aim):
@@ -325,9 +323,15 @@ func _on_gui_input(event: InputEvent) -> void:
 
 
 func _click(cell: Vector2i) -> void:
-	if cell.x < 0 or _view.is_resting():
+	if _view.is_resting() or cell.x < 0 and _view.ticket_under() == null:
 		return
-	if _view.taking_out:
+	if _view.ticket_under():
+		if pencil.put_first(_view.ticket_under()):
+			Sfx.ui(get_tree(), &"ticket")
+	elif _view.draft_under():
+		pencil.rub_out(_view.draft_under())
+		Sfx.ui(get_tree(), &"pencil_rub")
+	elif _view.taking_out:
 		var gone := rooms.remove(_index, cell)
 		Sfx.ui(get_tree(), &"room_removed" if gone else &"error")
 		if not gone:
@@ -337,15 +341,21 @@ func _click(cell: Vector2i) -> void:
 		var swaps := not _view.leaving.is_empty()
 		if rooms.swap(_index, _view.ghost, _view.aim) if swaps else rooms.place(_index, _view.ghost, _view.aim):
 			_view.tick(rooms.layout_of(_index).piece_at(at))
-			if swaps or _view.ghost.one_each or not rooms.has_place(_index, _view.ghost):
+			if swaps:
 				_hold(null)
+			else:
+				_put_down_unless_more()
+		elif _view.would_draw():
+			_view.rest_on(pencil.draw(_index, _view.ghost, _view.aim))
+			Sfx.ui(get_tree(), &"pencil")
+			_put_down_unless_more()
 		else:
 			_view.shake()
 			if _view.leaving.any(func(p: BuildingLayout.Piece) -> bool: return p.tenant):
 				_view.wave()
 			if rooms.is_too_dear(_view.ghost):
 				_palette.jump_price()
-				_wag()
+				_pointer.wag()
 			Sfx.ui(get_tree(), &"error")
 	else:
 		var piece := rooms.layout_of(_index).piece_at(cell)
@@ -353,11 +363,22 @@ func _click(cell: Vector2i) -> void:
 			Sfx.ui(get_tree(), &"error")
 
 
-## No: a glove stands in for the pointer and wags its finger.
-func _wag() -> void:
-	create_tween().tween_method(func(left: float) -> void:
-		_wagging = left
-		_pointer.queue_redraw(), 1.0, 0.0, S.price_jump_seconds)
+## The hand keeps the room while another of its kind could go into the house.
+func _put_down_unless_more() -> void:
+	if _view.ghost.one_each or not rooms.has_place(_index, _view.ghost):
+		_hold(null)
+
+
+## A drawing was paid for: its colour comes, if this is its house.
+func _on_drawing_built(index: int, piece: BuildingLayout.Piece, drawing: BuildingLayout.Piece) -> void:
+	if visible and index == _index:
+		_view.rise(piece, drawing)
+
+
+## The house of the first in line.
+func _on_asked(index: int) -> void:
+	if index != _index:
+		open(districts.buildings[index])
 
 
 ## One floor more, on the roof.
@@ -365,7 +386,7 @@ func _on_floor_pressed() -> void:
 	if menus.choose(&"floors", districts.buildings[_index]):
 		_view.give_way()
 	else:
-		_wag()
+		_pointer.wag()
 		Sfx.ui(get_tree(), &"error")
 
 
@@ -386,6 +407,7 @@ func _build_house() -> void:
 	_view.rooms = rooms
 	_view.economy = economy
 	_view.pictures = _pictures
+	_view.pencil = pencil
 	_view.next_floor.pressed.connect(_on_floor_pressed)
 	_board.add_child(_view)
 	for step: int in [-1, 1]:
@@ -401,6 +423,7 @@ func _build_house() -> void:
 	_palette.settings = S
 	_palette.rooms = rooms
 	_palette.economy = economy
+	_palette.pencil = pencil
 	_palette.picked.connect(_on_picked)
 	_palette.asked_where.connect(func(office: int) -> void:
 		close()
@@ -421,6 +444,8 @@ func _build_side() -> void:
 	_totals.economy = economy
 	_totals.treasury = treasury
 	_totals.faith = faith
+	_totals.pencil = pencil
+	_totals.asked.connect(_on_asked)
 	_side.add_child(_totals)
 	_pull.settings = S
 	_pull.economy = economy
@@ -474,19 +499,3 @@ func _lay_out() -> void:
 	_photos.table = Rect2(_side.position.x, foot, S.card_width, _back.position.y - foot - 18.0)
 	_set_hint(_hint.text)
 	_board.queue_redraw()
-
-
-# --- Drawing ---
-
-## The game hides the system pointer (the hand stands in for it, and here the hand is
-## behind this screen), so the editor draws its own, last, over everything.
-func _draw_pointer() -> void:
-	if _wagging > 0.0:
-		var glove := UI.teach_size
-		_pointer.draw_set_transform(Vector2(0.0, glove.y), sin(_wagging * TAU * S.wag_swings) * S.wag_angle)
-		_pointer.draw_texture_rect(UI.glove_texture, Rect2(Vector2(-glove.x * 0.45, -glove.y), glove), false)
-		return
-	var arrow := PackedVector2Array(POINTER)
-	_pointer.draw_colored_polygon(arrow, Color.WHITE)
-	arrow.append(arrow[0])
-	_pointer.draw_polyline(arrow, Color.BLACK, 2.0)

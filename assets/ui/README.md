@@ -9,6 +9,6 @@ sheet, 9-slice), `tack.png` (a brass drawing pin) and `tape-button*.png` (button
 tape: beige, yellow for the main one, grey when it can't be had) are rendered from the UI
 designer's pages. `kraft-tag-cuff*.png` is the tag without its eyelet (the game draws it, since the tag
 stretches), for the hand's cuff on either side. `gold-seal.png` is drawn for the certificate.
-`kraft-tile.jpg` is the card of the signs (pause and menu). `bare_*.svg` (a place with no room yet), `glove.svg`, `lift_sign.svg`,
+`kraft-tile.jpg` is the card of the signs (pause and menu). `bare_*.svg` (a place with no room yet), `glove.svg`, `lift_sign.svg`, `clerk_sign.svg` (the same in grey),
 `placed.svg` and `undo.svg` are drawn after
 the UI designer's pages. `title/` holds the title screen's pictures.

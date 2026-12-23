@@ -1,15 +1,16 @@
 class_name AppealRibbon
 extends Node3D
 ## City Hall's red ribbon round the building a clerk is after (Appeals), tied both ways like a
-## file, with a bow on the roof. It is thin while your homes would answer him anyway, and goes
+## file: it crosses at a corner of the roof, in a flat knot, and the house's number is gone
+## meanwhile. It is thin while your homes would answer him anyway, and goes
 ## with him.
 
 const S: AppealSettings = preload("res://data/appeals.tres")
 const THICK := 0.3
-const BOW := Vector3(2.6, 0.5, 1.1)
 
 @export var appeals: Appeals
 @export var decrees: Decrees
+@export var numbers: HouseNumbers
 
 var _paint := StandardMaterial3D.new()
 var _strips: Array[MeshInstance3D] = []
@@ -41,6 +42,11 @@ func _process(delta: float) -> void:
 	var thin := building != null and appeals.homes_answer()
 	if building == _on and thin == _is_thin:
 		return
+	if building != _on:
+		if _on:
+			numbers.cover(appeals.districts.index_of(_on), false)
+		if building:
+			numbers.cover(appeals.districts.index_of(building), true)
 	_on = building
 	_is_thin = thin
 	visible = building != null
@@ -48,9 +54,10 @@ func _process(delta: float) -> void:
 		_tie()
 
 
-## Where the string of its label begins: at the bow.
-func bow() -> Vector3:
-	return _on.global_transform * Vector3(0.0, BuildingBox.size_of(_on).y / 2.0 + S.ribbon_lift, 0.0)
+## Where the string of its label begins: at the knot.
+func knot() -> Vector3:
+	var half := BuildingBox.size_of(_on) / 2.0
+	return _on.global_transform * Vector3(half.x * S.ribbon_aside, half.y + S.ribbon_lift, half.z * S.ribbon_aside)
 
 
 ## Lay the strips along the walls and over the roof, `drop` metres under where that will be.
@@ -62,21 +69,24 @@ func _tie(drop := 0.0) -> void:
 	var top := half.y + S.ribbon_lift - drop
 	var tall := top + half.y
 	var middle := top - tall / 2.0
+	var cross := Vector2(half.x, half.z) * S.ribbon_aside
 	var k := 0
 	for side: float in [-1.0, 1.0]:
-		_lay(k, Vector3(0.0, middle, side * out.y), Vector3(wide, tall, THICK))
-		_lay(k + 1, Vector3(side * out.x, middle, 0.0), Vector3(THICK, tall, wide))
+		_lay(k, Vector3(cross.x, middle, side * out.y), Vector3(wide, tall, THICK))
+		_lay(k + 1, Vector3(side * out.x, middle, cross.y), Vector3(THICK, tall, wide))
 		_lay(k + 2, Vector3(0.0, middle, side * out.y), Vector3(out.x * 2.0 + THICK, wide, THICK * 1.4))
 		_lay(k + 3, Vector3(side * out.x, middle, 0.0), Vector3(THICK * 1.4, wide, out.y * 2.0 + THICK))
 		k += 4
-	_lay(k, Vector3(0.0, top, 0.0), Vector3(wide, THICK, out.y * 2.0 + THICK))
-	_lay(k + 1, Vector3(0.0, top, 0.0), Vector3(out.x * 2.0 + THICK, THICK * 1.2, wide))
-	var bow_size := BOW * (0.5 if _is_thin else 1.0)
-	_lay(k + 2, Vector3(0.0, top + BOW.y / 2.0, 0.0), Vector3.ONE * bow_size.z)
-	for side: float in [-1.0, 1.0]:
-		var loop := k + (3 if side < 0.0 else 4)
-		_lay(loop, Vector3(side * bow_size.x * 0.55, top + BOW.y, side * bow_size.x * 0.25), bow_size)
-		_strips[loop].rotation = Vector3(0.0, 0.5, side * 0.35)
+	_lay(k, Vector3(cross.x, top, 0.0), Vector3(wide, THICK, out.y * 2.0 + THICK))
+	_lay(k + 1, Vector3(0.0, top, cross.y), Vector3(out.x * 2.0 + THICK, THICK * 1.2, wide))
+	var small := 0.5 if _is_thin else 1.0
+	_lay(k + 2, Vector3(cross.x, top + S.ribbon_knot.y * small / 2.0, cross.y), S.ribbon_knot * small)
+	for side: float in [-1.0, 1.0]:   # its ends lie on the roof
+		var end := k + (3 if side < 0.0 else 4)
+		var turn := PI + side * 0.45
+		var along := Vector3(sin(turn), 0.0, cos(turn)) * S.ribbon_end.z * small / 2.0
+		_lay(end, Vector3(cross.x, top + THICK, cross.y) + along, S.ribbon_end * small)
+		_strips[end].rotation.y = turn
 
 
 func _lay(k: int, at: Vector3, size: Vector3) -> void:

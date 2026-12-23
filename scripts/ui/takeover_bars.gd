@@ -7,7 +7,8 @@ extends Control
 ## god's hand, where that counts, it is edged in yellow. Where two would overlap the one
 ## farther from the hand has just its bar. A scrap at the office of the block being won
 ## counts who has joined, and while nobody is joining says what the pull lacks; the office of
-## the closed block under the hand says its name.
+## the closed block under the hand says its name. On a building with City Hall's ribbon (Appeals)
+## no other one's words lie.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -35,6 +36,8 @@ class Strip:
 @export var hand: GodHand
 @export var camera: Camera3D
 @export var frame: DeskFrame
+@export var appeals: Appeals
+@export var marks: WorldMarks
 
 var _strips: Array[Strip] = []
 var _timer := 0.0
@@ -154,9 +157,12 @@ func _draw() -> void:
 		shown.append(strip)
 	shown.sort_custom(func(a: Strip, b: Strip) -> bool: return a.near < b.near)
 	var taken: Array[Rect2] = []
+	var ribboned := appeals.building()
+	var keep_off := marks.bounds_of(ribboned) if ribboned else Rect2()
 	for strip in shown:
 		var whole := _whole_rect(strip)
-		strip.folded = taken.any(func(r: Rect2) -> bool: return r.intersects(whole))
+		strip.folded = taken.any(func(r: Rect2) -> bool: return r.intersects(whole)) \
+				or strip.building != ribboned and keep_off.intersects(whole)
 		if not strip.folded:
 			taken.append(whole)
 	# The nearest last, so it lies on top.

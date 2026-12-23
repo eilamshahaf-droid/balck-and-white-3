@@ -4,8 +4,9 @@ extends Control
 ## every opening (RoomPictures), the staircase climbing through it and its people as
 ## clothes pegs. Under every floor runs its edge, a strip of pale wood with the names of the
 ## rooms and what they give; under the hand it is yellow and says more. A place with no room
-## of its own is bare walls and a floor, never a hole. A picked room hangs over it as tracing paper, at the nearest place it fits; one just placed
-## has a tick, and the next waits until the hand has left it. Draws and says what is where; RoomEditor does the rest.
+## of its own is bare walls and a floor, never a hole. A picked room hangs over it, at the nearest place it fits; one just placed
+## has a tick, and the next waits until the hand has left it. Rooms in the line for their money are drawn in pencil
+## (DraftPainter). Draws and says what is where; RoomEditor does the rest.
 
 const U: UiSettings = preload("res://data/ui.tres")
 const TEXT := 16
@@ -15,6 +16,7 @@ var settings: DollhouseSettings
 var rooms: Rooms
 var economy: Economy
 var pictures: RoomPictures
+var pencil: Pencil
 ## The floor it could still have, on its roof.
 var next_floor := NextFloor.new()
 
@@ -38,6 +40,7 @@ var away: Array[BuildingLayout.Piece] = []:
 			away = now
 			queue_redraw()
 
+var _drafts: DraftPainter
 var _spot := Vector2.ZERO   # the hand, in places from the house's bottom left corner
 var _origins: Array[Vector2i] = []   # where the corner of the room in the hand could go
 var _fresh: BuildingLayout.Piece   # the room just placed, while the hand is still on it
@@ -61,6 +64,12 @@ func _ready() -> void:
 	_note_box.shadow_offset = Vector2(2, 3)
 	pictures.taken.connect(func(_id: StringName) -> void: queue_redraw())
 	resized.connect(queue_redraw)
+	_drafts = DraftPainter.new(self, _rect, _slot, _number)
+	_drafts.settings = settings
+	_drafts.pencil = pencil
+	_drafts.drawings = PencilPictures.new(settings, pictures)
+	_drafts.drawings.drawn.connect(queue_redraw)
+	add_child(_drafts.drawings)
 	next_floor.settings = settings
 	next_floor.rooms = rooms
 	next_floor.economy = economy
@@ -83,6 +92,40 @@ func tick(piece: BuildingLayout.Piece) -> void:
 	_tick_left = settings.placed_seconds
 	set_process(true)
 	queue_redraw()
+
+
+## `drawing` was pencilled in under the hand, which has to leave it before it can do more there.
+func rest_on(drawing: BuildingLayout.Piece) -> void:
+	_fresh = drawing
+	queue_redraw()
+
+
+## `drawing` was paid for and is `piece` now.
+func rise(piece: BuildingLayout.Piece, drawing: BuildingLayout.Piece) -> void:
+	_drafts.rise(piece, drawing)
+	if _fresh == drawing:
+		_fresh = piece
+
+
+## The pencilled room under the hand, or null.
+func draft_under() -> BuildingLayout.Piece:
+	return null if _fresh or hover.x < 0 else rooms.layout_of(index).drawing_at(hover)
+
+
+## The pencilled room whose ticket is under the hand, or null.
+func ticket_under() -> BuildingLayout.Piece:
+	return _drafts.hot
+
+
+## Take the drawing of the first room before anybody asks (WarmUp).
+func warm_up(kind: RoomKind) -> void:
+	_drafts.drawings.picture(kind)
+
+
+## Would a click pencil the room in the hand in, for want of money.
+func would_draw() -> bool:
+	return ghost != null and leaving.is_empty() and rooms.is_too_dear(ghost) and hover.x >= 0 \
+			and draft_under() == null and pencil.why_not(index, ghost, aim) == ""
 
 
 ## A click was refused: shake the note that says why.
@@ -111,22 +154,24 @@ func wave() -> void:
 func point_to(at: Vector2) -> bool:
 	var before := hover
 	var aimed := aim
+	var ticket := _drafts.hot
 	hover = cell_at(at)
 	if hover.x >= 0:
 		var house := _house()
 		_spot = Vector2(at.x - house.position.x, house.end.y - at.y) / _pitch()
 		_take_aim()
-	if hover == before and aim == aimed:
-		return false
 	if _fresh and not _fresh.cells().has(hover):
 		_fresh = null
+	_drafts.hot = null if _fresh or index < 0 else _drafts.ticket_at(rooms.layout_of(index), at)
+	if hover == before and aim == aimed and _drafts.hot == ticket:
+		return false
 	queue_redraw()
 	return true
 
 
 ## The rooms that a click would take the place of now; none when it can't.
 func going() -> Array[BuildingLayout.Piece]:
-	if ghost == null or hover.x < 0 or _fresh or leaving.is_empty() \
+	if ghost == null or hover.x < 0 or _fresh or leaving.is_empty() or draft_under() \
 			or rooms.why_not_swap(index, ghost, aim) != "":
 		return []
 	return leaving
@@ -157,6 +202,8 @@ func find_open() -> void:
 	_swaps.clear()
 	_origins.clear()
 	leaving = []
+	if _drafts.hot and not rooms.layout_of(index).drawings.has(_drafts.hot):
+		_drafts.hot = null   # it was built meanwhile
 	queue_redraw()
 	if ghost == null:
 		return
@@ -285,11 +332,15 @@ func _draw() -> void:
 	for piece in layout.pieces:
 		if not away.has(piece):
 			_draw_room(piece)
-	if ghost and _fresh == null:
+	_drafts.draw_pictures(layout)
+	if ghost and _fresh == null and draft_under() == null:
 		_dim_closed(layout)
 	_draw_people(layout)
 	_draw_strips(layout)
-	if _fresh == null and ghost:
+	_drafts.draw_tickets(layout)
+	if draft_under():
+		_draw_draft_hover(layout.drawing_at(hover))
+	elif _fresh == null and ghost:
 		_draw_ghost(layout)
 	elif _fresh == null and hover.x >= 0:
 		_draw_hover(layout)
@@ -401,7 +452,7 @@ func _outline(cell: Vector2i, cells: Array[Vector2i], inside := 0.0, width := se
 ## still missing.
 func _draw_people(layout: BuildingLayout) -> void:
 	for piece in layout.pieces:
-		if not away.has(piece):
+		if not away.has(piece) and not _drafts.is_rising(piece):
 			PegPeople.draw_room(self, piece, _rect, settings, pictures.people_of(piece.kind), 1.0 - _waving)
 	_draw_first_people(layout)
 
@@ -441,17 +492,36 @@ func _draw_strips(layout: BuildingLayout) -> void:
 			var piece := layout.piece_at(Vector2i(x, y))
 			if piece and away.has(piece):
 				piece = null
+			var draft := layout.drawing_at(Vector2i(x, y))
 			var bays := 1
-			while piece and x + bays < layout.columns and layout.piece_at(Vector2i(x + bays, y)) == piece:
+			while (piece or draft) and x + bays < layout.columns and (draft or layout.piece_at(Vector2i(x + bays, y)) == piece) \
+					and layout.drawing_at(Vector2i(x + bays, y)) == draft:
 				bays += 1
 			var r := _strip_rect(Vector2i(x, y), bays)
-			draw_rect(r, settings.strip_wood)
+			draw_rect(r, settings.pencil_wood if draft else settings.strip_wood)
 			draw_line(Vector2(r.position.x, r.end.y - 1.0), r.end - Vector2(0.0, 1.0), settings.strip_edge, 2.0)
 			draw_line(Vector2(r.end.x, r.position.y), r.end, settings.strip_edge, 1.5)
 			if piece and _name_row(piece.kind).y == y - piece.origin.y:
 				_write_strip(r, _name_of(piece), _brief_of(piece, layout), not piece.open or piece.lacking,
 						U.good if _helps(piece) else U.ink)
+			elif draft:
+				_write_draft_strip(r, draft, y - draft.origin.y)
 			x += bays
+
+
+## The strip `r` under floor `row` of a pencilled room: its name in grey and its price, which
+## goes under another floor of the room where the two have no place side by side.
+func _write_draft_strip(r: Rect2, draft: BuildingLayout.Piece, row: int) -> void:
+	var kind := draft.kind
+	var price := "$%d" % roundi(kind.money)
+	var name_row := _name_row(kind)
+	var room := _strip_rect(draft.origin + Vector2i(name_row.x, name_row.y), name_row.z).size.x - PAD * 3.0
+	var price_row := name_row.y
+	if _wide(_head, kind.title) + IconText.width(price, _number, settings.strip_font) > room \
+			and RoomPictures.box_of(kind).y > 1:
+		price_row = RoomPictures.box_of(kind).y - 1 if name_row.y == 0 else 0
+	_write_strip(r, kind.title if row == name_row.y else "", price if row == price_row else "", true, U.ink,
+			settings.pencil_name)
 
 
 ## The edge of the floor under `bays` places from `cell` on.
@@ -477,7 +547,7 @@ static func _name_row(kind: RoomKind) -> Vector3i:
 
 ## `title` at the left of the strip `r` and `brief` at its right; where both don't fit the
 ## brief goes, or with `matters` the last words of the title.
-func _write_strip(r: Rect2, title: String, brief: String, matters: bool, ink := U.ink) -> void:
+func _write_strip(r: Rect2, title: String, brief: String, matters: bool, ink := U.ink, title_ink := U.ink) -> void:
 	if r.size.y < settings.strip_height:
 		return
 	var y := r.get_center().y + TEXT * 0.36
@@ -488,7 +558,7 @@ func _write_strip(r: Rect2, title: String, brief: String, matters: bool, ink := 
 		room -= wide + PAD
 	while title.contains(" ") and _wide(_head, title) > room:
 		title = title.left(title.rfind(" "))
-	draw_string(_head, Vector2(r.position.x + PAD, y), title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, U.ink)
+	draw_string(_head, Vector2(r.position.x + PAD, y), title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, title_ink)
 
 
 ## The strip under the room at `origin`, yellow, as long as `title` and `more` need.
@@ -584,6 +654,11 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		return
 	var why := rooms.why_not(index, ghost, aim) if leaving.is_empty() \
 			else rooms.why_not_swap(index, ghost, aim)
+	var in_pencil := would_draw()
+	if in_pencil:
+		why = ""
+	elif why != "" and leaving.is_empty() and rooms.why_not_stand(index, ghost, aim) == "":
+		why = pencil.why_not_wait()   # not for want of money, but the line is full
 	var cells: Array[Vector2i] = []
 	for c in ghost.cells:
 		var cell := aim + c
@@ -610,8 +685,21 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		var stays := leaving.any(func(p: BuildingLayout.Piece) -> bool: return p.tenant)
 		_draw_note(about, [why if stays else "%s: %s" % [ghost.title, why]])
 		return
+	if in_pencil:
+		var there := BuildingLayout.Piece.new()
+		there.kind = ghost
+		there.origin = aim
+		_drafts.draw_ghost_ticket(there)
 	var warning := economy.warning_for(index, ghost, leaving)
 	_draw_hot_strip(ghost, aim, ghost.title, warning if warning != "" else economy.makes_line(index, ghost, leaving))
+
+
+## The hand is on a pencilled room; on its ticket that says it all.
+func _draw_draft_hover(draft: BuildingLayout.Piece) -> void:
+	if _drafts.hot:
+		return
+	_trace(draft.cells(), U.yellow)
+	_draw_hot_strip(draft.kind, draft.origin, draft.kind.title, settings.pencil_hint)
 
 
 ## What the hand is on: the room's name and work, or what taking it out gives back.

@@ -47,13 +47,19 @@ extends Resource
 @export var cell_homes_short: Array[String] = ["%d of %d", "%d more home%s"]
 
 @export_group("The ribbon")
-@export var ribbon_color := Color("c8202c")
+## The red of City Hall's tape once the sun is on it.
+@export var ribbon_color := Color("981f18")
 @export var ribbon_width := 1.3
 ## When your homes will answer it is thinner.
 @export var ribbon_thin := 0.45
 ## How far it stands off the walls, and off the roof with what stands there.
 @export var ribbon_off := 0.5
 @export var ribbon_lift := 1.6
+## It crosses at one corner of the roof, so far from its middle to its edge.
+@export_range(0.0, 1.0) var ribbon_aside := 0.5
+## The knot, flat, and its two ends.
+@export var ribbon_knot := Vector3(1.9, 0.7, 1.9)
+@export var ribbon_end := Vector3(0.7, 0.2, 3.4)
 
 @export_group("The clerk's way")
 @export var step_color := Color("f6f0e0")
@@ -63,6 +69,9 @@ extends Resource
 @export var arrow_size := 2.4
 @export var paper_size := Vector3(0.5, 0.36, 0.04)
 
+## The posts of the signs the neighbours hold.
+@export var post_color := Color("d9bd8c")
+
 @export_group("On the desk")
 @export var label_size := Vector2(236.0, 58.0)
 @export var label_string := 46.0
@@ -70,7 +79,6 @@ extends Resource
 @export var cell := Vector2(118.0, 96.0)
 @export var cell_gap := 6.0
 @export var cell_icon := 34.0
-@export var cell_off := Color("d9bd8c")
 @export var tag_inset := Vector2(48.0, 14.0)
 @export var tag_head := 34.0
 @export var tag_beside := 18.0

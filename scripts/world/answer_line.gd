@@ -20,7 +20,7 @@ func _ready() -> void:
 		part.scale = size
 		part.position.y = BODY_HEIGHT + size.y / 2.0 + (STICK.y * 0.7 if size == BOARD else 0.0)
 		var paint := StandardMaterial3D.new()
-		paint.albedo_color = A.cream if size == BOARD else A.cell_off
+		paint.albedo_color = A.cream if size == BOARD else A.post_color
 		part.material_override = paint
 		_sign.add_child(part)
 	add_child(_sign)

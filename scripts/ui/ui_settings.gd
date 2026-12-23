@@ -174,6 +174,18 @@ extends Resource
 ## Pixels right of the money, so it hangs clear of the minutes slip.
 @export var pay_shift := 36.0
 
+@export_group("What the money is saved up for")
+## The first room in the line (SavingBar): how high the scrap is, the room for its shape and for
+## the picture of a sheet, the bar, and the words for money that isn't coming in.
+@export var saving_height := 48.0
+@export var saving_shape := 46.0
+@export var saving_paper := 26.0
+@export var saving_bar := Vector2(92, 15)
+## Between it and City Hall's mistake beside it.
+@export var saving_gap := 14.0
+@export var saving_fill := Color("dba23a")
+@export var saving_of := "%s%d of %s%d"
+
 @export_group("Paid actions")
 ## Buttons and pages fly from the strip to the building paid for: one for so much money
 ## or paperwork, up to `paid_most` of each.
@@ -534,6 +546,8 @@ extends Resource
 ## drawn, stick and all, how much of it the hand can grab, how far over his head it stands
 ## and how near the screen's edge it stops.
 @export var alert_texture: Texture2D
+## The same over the clerk who appeals.
+@export var clerk_texture: Texture2D
 @export var alert_size := Vector2(66, 100)
 @export var alert_grab := Vector2(66, 66)
 @export var alert_above := 4.0

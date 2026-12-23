@@ -4,7 +4,8 @@ extends Control
 ## the hand in a yellow line, or the one the Rep or Fixer in the hand would go to, the refused building
 ## in a red dashed outline, and for every inspector out a sign over his head, a white ring on
 ## the ground round him and a named brass tack on the roof he is after (red push pins are Reps
-## only; his way there is InspectorTrails). The sign is a handle: the hand on it lifts him.
+## only; his way there is InspectorTrails). The sign is a handle: the hand on it lifts him. The
+## clerk who appeals has one too, in grey.
 ## One Control draws them all over the city and under the paper, and draws again only
 ## while something moves.
 
@@ -17,6 +18,7 @@ const HEAD := Vector3(0.0, 2.2, 0.0)
 @export var hand: GodHand
 @export var population: Population
 @export var frame: DeskFrame
+@export var appeals: Appeals
 
 var _refused: Node3D
 var _under: Node3D           # the house of yours under the hand, or where who is in it would go
@@ -55,7 +57,7 @@ func _process(delta: float) -> void:
 	if under != _under:
 		_under = under
 		queue_redraw()
-	var busy := not inspectors.out.is_empty()
+	var busy := not inspectors.out.is_empty() or appeals.clerk != null
 	if busy or not _blank and camera.global_transform != _seen or not busy and _refused == null \
 			and _under == null and not _blank:
 		queue_redraw()
@@ -63,7 +65,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	_seen = camera.global_transform
-	_blank = inspectors.out.is_empty() and _refused == null and _under == null
+	_blank = inspectors.out.is_empty() and appeals.clerk == null and _refused == null and _under == null
 	if is_instance_valid(_under) and _under != _refused:
 		var hull := _silhouette(_under)
 		if not hull.is_empty():
@@ -76,6 +78,8 @@ func _draw() -> void:
 		_outline(_refused)
 	for inspector in inspectors.out:
 		_draw_alert(inspector)
+	if appeals.clerk and _sign_of(appeals.clerk).has_area():   # out of sight the label on the ribbon says where
+		_draw_alert(appeals.clerk)
 
 
 ## A dashed line round `building` as it is seen now.
@@ -147,10 +151,14 @@ func _draw_tack(building: Node3D) -> void:
 ## The inspector whose sign is at `at` on screen, or null.
 func _inspector_at(at: Vector2) -> Node3D:
 	for inspector in inspectors.out:
-		var r := _sign_of(inspector)
-		if r.has_area() and Rect2(r.position, S.alert_grab).has_point(at):
+		if _has_sign_at(inspector, at):
 			return inspector
-	return null
+	return appeals.clerk if appeals.clerk and _has_sign_at(appeals.clerk, at) else null
+
+
+func _has_sign_at(inspector: Inspector, at: Vector2) -> bool:
+	var r := _sign_of(inspector)
+	return r.has_area() and Rect2(r.position, S.alert_grab).has_point(at)
 
 
 ## The inspector out of sight whose sign at the edge of the screen is at `at`, or null.
@@ -197,4 +205,4 @@ func _draw_alert(inspector: Inspector) -> void:
 		r = _edge_sign_of(inspector)
 	if hand.hovered == inspector or _far_inspector_at(get_local_mouse_position()) == inspector:
 		draw_rect(Rect2(r.position, S.alert_grab).grow(4.0), S.yellow)
-	draw_texture_rect(S.alert_texture, r, false)
+	draw_texture_rect(S.clerk_texture if inspector == appeals.clerk else S.alert_texture, r, false)

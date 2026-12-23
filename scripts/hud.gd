@@ -5,8 +5,9 @@ extends PanelContainer
 ## all upkeep, and what can be kept once it is nearly full; the pull of the homes; the Reps;
 ## the row of blocks (BlockRow). The last three drop onto it (StripSlot) once the player has
 ## to do with them. Each says what it is on a yellow note under the hand. The
-## exposure has its own dial (ExposureDial). What is paid shows in red over the rate for a
-## moment, "-$120". The holiday pay hangs under the money (PayScrap).
+## exposure has its own dial (ExposureDial). What the money is saved up for (SavingBar) and the holiday pay
+## (PayScrap) hang under the money. What is paid shows in red over the rate for a
+## moment, "-$120".
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -21,6 +22,8 @@ enum Item { PAPERWORK, MONEY, PULL, REPS, BLOCKS }
 @export var breaches: Breaches
 @export var training: Training
 @export var inspectors: Inspectors
+@export var pencil: Pencil
+@export var menus: BuildingMenus
 
 var _timer := 0.0
 var _numbers: Array[Label] = []
@@ -33,6 +36,7 @@ var _items: Array[StripSlot] = []
 var _red := 0.0                         # seconds the paperwork is still red
 var _words := Label.new()               # what the thing under the hand is
 var _pay := PayScrap.new()              # the holiday pay, hanging under the money
+var _saving := SavingBar.new()          # what the money is for, in the same place
 var _spent: Array[Label] = []           # paperwork and money: the amount just paid
 var _spent_sum := PackedFloat32Array([0.0, 0.0])
 var _spent_left := PackedFloat32Array([0.0, 0.0])
@@ -90,6 +94,12 @@ func _ready() -> void:
 	add_child(_words)
 	_pay.economy = economy
 	add_child(_pay)
+	_saving.top_level = true
+	_saving.pencil = pencil
+	_saving.treasury = treasury
+	_saving.faith = faith
+	_saving.asked.connect(func(index: int) -> void: menus.rooms_requested.emit(districts.buildings[index]))
+	add_child(_saving)
 	faith.spent.connect(func(amount: float, _use: StringName) -> void:
 		_show_spent(amount, Item.PAPERWORK))
 	treasury.spent.connect(_show_spent.bind(Item.MONEY))
@@ -151,7 +161,10 @@ func _process(delta: float) -> void:
 	_to_go.text = S.strip_to_go % [won, needed] if won < needed else ""
 	_put_out(true)
 	_explain()
-	_pay.refresh(Vector2(_rates[Item.MONEY].global_position.x + S.pay_shift, S.strip_position.y + size.y))
+	_saving.refresh()
+	var under := Vector2(_rates[Item.MONEY].global_position.x + S.pay_shift, S.strip_position.y + size.y)
+	_saving.global_position = under + Vector2(0.0, S.pay_string)
+	_pay.refresh(under + (Vector2(_saving.size.x + S.saving_gap, 0.0) if _saving.visible else Vector2.ZERO))
 
 
 ## What the player has to do with by now comes onto the strip, and stays.

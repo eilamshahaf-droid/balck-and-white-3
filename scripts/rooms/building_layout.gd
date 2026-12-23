@@ -46,11 +46,21 @@ var rows := 0
 ## The staircase: its column on every floor. Nothing fits over it.
 var stairs := PackedInt32Array()
 var pieces: Array[Piece] = []
+## Rooms that are only pencilled in (Pencil): they take their places and do nothing yet.
+var drawings: Array[Piece] = []
 
 
 ## The piece covering `cell`, or null.
 func piece_at(cell: Vector2i) -> Piece:
 	for p in pieces:
+		if p.cells().has(cell):
+			return p
+	return null
+
+
+## The pencilled room covering `cell`, or null.
+func drawing_at(cell: Vector2i) -> Piece:
+	for p in drawings:
 		if p.cells().has(cell):
 			return p
 	return null
@@ -71,9 +81,9 @@ func touched(kind: RoomKind, origin: Vector2i) -> Array[Piece]:
 	return out
 
 
-## Would `kind` go at `origin` if every room there were gone.
+## Would `kind` go at `origin` if every room there were gone. A pencilled one stays.
 func could_stand(kind: RoomKind, origin: Vector2i) -> bool:
-	return kind.cells.all(func(c: Vector2i) -> bool: return is_place(origin + c)) \
+	return kind.cells.all(func(c: Vector2i) -> bool: return is_place(origin + c) and drawing_at(origin + c) == null) \
 			and stands_right(kind, origin)
 
 
@@ -97,9 +107,9 @@ func fits(kind: RoomKind, origin: Vector2i) -> bool:
 	return has_space(kind, origin) and stands_right(kind, origin)
 
 
-## `cell` is inside the grid, off the stairs and has no room in it.
+## `cell` is inside the grid, off the stairs and has no room in it, nor one in pencil.
 func is_free(cell: Vector2i) -> bool:
-	return is_place(cell) and piece_at(cell) == null
+	return is_place(cell) and piece_at(cell) == null and drawing_at(cell) == null
 
 
 ## Is any place empty.
@@ -127,10 +137,22 @@ func add_floor() -> void:
 
 
 func add(kind: RoomKind, origin: Vector2i) -> Piece:
+	var p := _piece(kind, origin)
+	pieces.append(p)
+	return p
+
+
+## Pencil `kind` in with its corner at `origin`.
+func draw_in(kind: RoomKind, origin: Vector2i) -> Piece:
+	var p := _piece(kind, origin)
+	drawings.append(p)
+	return p
+
+
+func _piece(kind: RoomKind, origin: Vector2i) -> Piece:
 	var p := Piece.new()
 	p.kind = kind
 	p.origin = origin
-	pieces.append(p)
 	return p
 
 

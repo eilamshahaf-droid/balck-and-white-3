@@ -66,6 +66,33 @@ extends Resource
 @export var first_people_tall := 0.5
 @export var first_people_pale := Color(0.87, 0.847, 0.792, 0.45)
 
+@export_group("In pencil")
+## The paper a room in the line is drawn on, how hard the pencil is pressed (a power), the line
+## round it and the name on the wood under it.
+@export var tracing_paper := Color("eef1ee")
+@export var pencil_press := 4.0
+@export var pencil_line := Color("5d6361")
+@export var pencil_edge := 3.0
+@export var pencil_wood := Color("dfe4df")
+@export var pencil_name := Color("8c9290")
+## On a card when no more rooms can wait.
+@export var line_full := "line full"
+@export var pencil_hint := "Click to erase it"
+## The pointer, when a click would pencil a room in.
+@export var pencil_degrees := 48.0
+@export var draft_tape := Vector2(42, 17)
+@export var draft_tape_color := Color(0.925, 0.89, 0.71, 0.8)
+@export var draft_tape_degrees := 38.0
+## The ticket with its place in the line: where in the room, its size, how large at least the
+## place a click finds it.
+@export var ticket_at := Vector2(34, 8)
+@export var ticket_size := Vector2(50, 26)
+@export var ticket_degrees := -3.0
+@export var ticket_reach := 44.0
+## Paid: the seconds the colour takes from the floor to the ceiling, and how far the ticket falls.
+@export var rise_seconds := 0.8
+@export var rise_drop := 60.0
+
 @export_group("The next floor")
 ## A pale one on the roof, so high however high the house is, and the room it needs over it.
 @export var next_floor := 46.0

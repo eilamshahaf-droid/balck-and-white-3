@@ -123,6 +123,10 @@ func _play() -> void:
 	(_main.get_node("Appeals") as Appeals)._let_out(districts.keys[3], _taken)
 	(_main.get_node("Treasury") as Treasury).money = 432.0
 	(_main.get_node("Faith") as Faith).belief_pool = 87.0
+	for id: StringName in [&"secret", &"mail"]:   # the first is too dear, so both wait
+		var kind := rooms.settings.kind(id)
+		_check((_main.get_node("Pencil") as Pencil).draw(_taken, kind, rooms.first_place(_taken, kind)) != null,
+				"%s is pencilled in" % id)
 	await _frames(120)
 	_check(inspectors.out.size() >= 1, "an inspector is out")
 	_check((_main.get_node("Appeals") as Appeals).clerk != null, "a clerk is after the office you took")

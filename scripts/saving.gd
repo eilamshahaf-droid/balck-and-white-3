@@ -25,6 +25,7 @@ static var wanted := false
 @export var districts: Districts
 @export var decrees: Decrees
 @export var rooms: Rooms
+@export var pencil: Pencil
 @export var economy: Economy
 @export var training: Training
 @export var pull: Pull
@@ -108,7 +109,7 @@ func write(path: String) -> bool:
 ## Everything that makes this city this city, as plain values.
 func state() -> Dictionary:
 	return {
-		"districts": districts.to_save(), "decrees": decrees.to_save(), "rooms": rooms.to_save(),
+		"districts": districts.to_save(), "decrees": decrees.to_save(), "rooms": rooms.to_save(), "pencil": pencil.to_save(),
 		"economy": economy.to_save(), "training": training.to_save(),
 		"pull": pull.to_save(), "events": events.to_save(), "treasury": treasury.to_save(), "faith": faith.to_save(),
 		"population": population.to_save(), "campaigns": campaigns.to_save(),
@@ -125,6 +126,7 @@ func restore(saved: Dictionary) -> void:
 	districts.from_save(saved.districts)
 	decrees.from_save(saved.decrees)
 	rooms.from_save(saved.rooms)
+	pencil.from_save(saved.get("pencil", []))
 	economy.from_save(saved.economy)
 	population.from_save(saved.population)
 	training.from_save(saved.training)

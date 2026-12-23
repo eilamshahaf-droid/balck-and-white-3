@@ -23,6 +23,7 @@ class Token:
 @export var breaches: Breaches
 @export var inspectors: Inspectors
 @export var graves: Graves
+@export var pencil: Pencil
 
 var _tokens: Array[Token] = []
 
@@ -32,6 +33,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	decrees.paid.connect(show_paid)
 	breaches.paid.connect(show_paid)
+	pencil.built.connect(func(i: int, room: BuildingLayout.Piece, _d: BuildingLayout.Piece) -> void:
+		show_paid(pencil.districts.buildings[i], room.paid_paperwork, room.paid))
 	inspectors.file_buried.connect(func() -> void:
 		_send(UiIcon.Kind.PAPERWORK, graves.newest(), S.paid_most))
 	set_process(false)

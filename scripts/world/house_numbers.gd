@@ -47,6 +47,12 @@ func _on_building_changed(index: int, yours: bool) -> void:
 		_lay(index)
 
 
+## Leave the number of house `index` out while something else lies on its roof.
+func cover(index: int, on: bool) -> void:
+	if _labels.has(index):
+		_labels[index].visible = not on
+
+
 ## A number that rides up with its roof while new floors push it.
 func _on_roof_moved(building: Node3D, drop: float) -> void:
 	var index := districts.index_of(building)

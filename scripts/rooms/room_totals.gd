@@ -2,7 +2,11 @@ class_name RoomTotals
 extends Control
 ## The index card in the room editor: who lives and works in this building and what it brings
 ## a second; under the line what the Committee has. With a room in the hand, or one about to
-## be taken out, each number shows what it would become.
+## be taken out, each number shows what it would become. At its foot, what is being saved up
+## for (SavingBar).
+
+## Show the house `index`, where the first room in the line is.
+signal asked(index: int)
 
 const U: UiSettings = preload("res://data/ui.tres")
 
@@ -20,9 +24,11 @@ var rooms: Rooms
 var economy: Economy
 var treasury: Treasury
 var faith: Faith
+var pencil: Pencil
 
 var _lines: Array[String] = []
 var _paper := ""       # the sheets there are, at the end of the last line
+var _saving := SavingBar.new()
 var _is_red := false   # City Hall has just taken some
 
 @onready var _number: Font = get_theme_font(&"font", &"Number")
@@ -30,11 +36,24 @@ var _is_red := false   # City Hall has just taken some
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size.y = settings.card_top + settings.card_lines * settings.line_height + settings.card_foot
+	_saving.on_tape = false
+	_saving.pencil = pencil
+	_saving.treasury = treasury
+	_saving.faith = faith
+	_saving.asked.connect(asked.emit)
+	_saving.position = Vector2(settings.card_left - SavingBar.PAD, _own_height() - 10.0)
+	add_child(_saving)
+	custom_minimum_size.y = _own_height()
+
+
+func _own_height() -> float:
+	return settings.card_top + settings.card_lines * settings.line_height + settings.card_foot
 
 
 ## Write the card for building `index`, with `change` (or null) under the hand.
 func refresh(index: int, change: Change) -> void:
+	_saving.refresh()
+	custom_minimum_size.y = _own_height() + (_saving.size.y - 6.0 if _saving.visible else 0.0)
 	var sum := economy.sum_of(index)
 	var now := economy.plan(index)
 	var then := now

@@ -42,16 +42,16 @@ func _process(delta: float) -> void:
 
 ## Is the building he is after out of sight.
 func is_far() -> bool:
-	return appeals.clerk != null and ribbon.visible and EdgeLabel.is_out(camera, ribbon.bow())
+	return appeals.clerk != null and ribbon.visible and EdgeLabel.is_out(camera, ribbon.knot())
 
 
-## Where it hangs: up beside the bow, or at the edge.
+## Where it hangs: up beside the knot, or at the edge.
 func _rect() -> Rect2:
 	if is_far():
-		return EdgeLabel.place(camera, frame, A.label_size + Vector2(S.edge_arrow * 3.0, 0.0), ribbon.bow())
-	var bow := camera.unproject_position(ribbon.bow())
-	var r := Rect2(bow - Vector2(A.label_size.x * 0.75, A.label_string + A.label_size.y), A.label_size)
-	return frame.inside(r, bow)
+		return EdgeLabel.place(camera, frame, A.label_size + Vector2(S.edge_arrow * 3.0, 0.0), ribbon.knot())
+	var knot := camera.unproject_position(ribbon.knot())
+	var r := Rect2(knot - Vector2(A.label_size.x * 0.75, A.label_string + A.label_size.y), A.label_size)
+	return frame.inside(r, knot)
 
 
 func _draw() -> void:
@@ -64,7 +64,7 @@ func _draw() -> void:
 	if not far and (frame.is_covered(r, appeals.building()) or answers.visible and answers.get_rect().intersects(r)):
 		return
 	if not far:
-		draw_line(r.get_center() + Vector2(r.size.x * 0.3, 0.0), camera.unproject_position(ribbon.bow()), S.string_color, 2.0, true)
+		draw_line(r.get_center() + Vector2(r.size.x * 0.3, 0.0), camera.unproject_position(ribbon.knot()), S.string_color, 2.0, true)
 	var well: Array[String] = A.label_homes if appeals.homes_answer() else A.label_rep if appeals.has_rep() else ([] as Array[String])
 	var middle := r.get_center().y
 	var shape := PackedVector2Array([Vector2(r.position.x, middle), Vector2(r.position.x + POINT, r.position.y),
@@ -76,7 +76,7 @@ func _draw() -> void:
 	shape.append(shape[0])
 	draw_polyline(shape, Color(S.red, 0.5) if well.is_empty() else S.muted, 1.5, true)
 	if far:
-		EdgeLabel.draw_arrow(self, camera, Vector2(r.end.x - S.edge_arrow * 1.7, middle), ribbon.bow(), S.ink)
+		EdgeLabel.draw_arrow(self, camera, Vector2(r.end.x - S.edge_arrow * 1.7, middle), ribbon.knot(), S.ink)
 		r.size.x -= S.edge_arrow * 3.0
 	var x := r.position.x + POINT + 12.0
 	var y := middle - 4.0

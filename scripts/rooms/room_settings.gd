@@ -18,6 +18,12 @@ extends Resource
 ## The swap or the taking out just done can be undone for so long.
 @export var undo_seconds := 30.0
 
+@export_group("In pencil")
+## Rooms that can wait for their money at once, and the seconds between two that are built.
+@export var pencil_most := 12
+@export var pencil_gap := 1.0
+@export var pencil_full := "%d rooms are waiting already"
+
 @export_group("Tenants")
 ## Homes that stand on the ground floor of a building from the moment it signs over, and stay:
 ## the building's index in the stage map, and the kind.

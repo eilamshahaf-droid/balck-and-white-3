@@ -131,6 +131,12 @@ func _houses() -> int:
 
 ## Why `kind` can't go at `origin` in building `index`; "" when it can.
 func why_not(index: int, kind: RoomKind, origin: Vector2i) -> String:
+	var why := why_not_stand(index, kind, origin)
+	return why if why != "" else _short_of(kind)
+
+
+## The same, whatever it costs: may it be pencilled in there.
+func why_not_stand(index: int, kind: RoomKind, origin: Vector2i) -> String:
 	if not districts.plans(index):
 		return "not your building"
 	if not offers(index, kind):
@@ -142,7 +148,7 @@ func why_not(index: int, kind: RoomKind, origin: Vector2i) -> String:
 	if not layout.stands_right(kind, origin):
 		return "must be on the ground floor" if kind.ground == RoomKind.Ground.ON \
 				else "not on the ground floor"
-	return why_not_have(index, kind)
+	return _why_not_another(index, kind)
 
 
 ## Why `kind` can't take the place of the rooms at `origin` in building `index`; "" when it can.
@@ -171,11 +177,22 @@ func why_not_leave(piece: BuildingLayout.Piece) -> String:
 ## Why building `index` can't have another `kind` anywhere; "" when it can. The rooms
 ## `leaving` would make place for it and pay their share.
 func why_not_have(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> String:
+	var why := _why_not_another(index, kind, leaving)
+	return why if why != "" else _short_of(kind, leaving)
+
+
+func _why_not_another(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> String:
 	if is_locked(kind):
 		return kind.locked_words
-	if kind.one_each and layout_of(index).pieces.any(
+	var layout := layout_of(index)
+	if kind.one_each and (layout.pieces + layout.drawings).any(
 			func(p: BuildingLayout.Piece) -> bool: return p.kind == kind and not leaving.has(p)):
 		return "one in each building"
+	return ""
+
+
+## What is missing to pay for `kind`, with what the rooms `leaving` pay back; "" when nothing is.
+func _short_of(kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> String:
 	var money := kind.money - backs(leaving).x
 	var paperwork := paperwork_of(kind) - backs(leaving).y
 	if not treasury.can_afford(money):
@@ -371,7 +388,7 @@ func undo_left(index: int) -> float:
 	for piece in _last.taken:
 		for cell in piece.cells():
 			var there := layout.piece_at(cell)
-			if there and there != _last.added:
+			if there and there != _last.added or layout.drawing_at(cell):
 				return 0.0
 		if piece.kind.one_each and layout.pieces.any(
 				func(p: BuildingLayout.Piece) -> bool: return p.kind == piece.kind):
