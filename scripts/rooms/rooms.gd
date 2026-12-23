@@ -63,6 +63,7 @@ var unseen: Array[RoomKind] = []
 var _last: Edit
 var _homes_asked := true   # `_home_fits` is out of date
 var _home_fits := true
+var _let_go := {}  # ids of the kinds an office held and holds no more (used as a set)
 var _built := {}   # ids of the kinds that were ever fitted in (used as a set)
 var _layouts: Dictionary[int, BuildingLayout] = {}   # building index -> its rooms
 
@@ -70,7 +71,7 @@ var _layouts: Dictionary[int, BuildingLayout] = {}   # building index -> its roo
 func _ready() -> void:
 	districts.building_changed.connect(_on_building_changed)
 	districts.house_asked.connect(func(index: int) -> void: changed.emit(index))
-	districts.block_changed.connect(func(_b: int, _s: Districts.State) -> void: _open_kinds())
+	districts.block_changed.connect(_on_block_changed)
 	decrees.decree_issued.connect(_on_decree_issued)
 	changed.connect(func(_i: int) -> void: _homes_asked = true)
 	kinds_opened.connect(func() -> void: _homes_asked = true)
@@ -110,10 +111,16 @@ func offers(index: int, kind: RoomKind) -> bool:
 	return true
 
 
-## Is `kind` still to be opened, by settling blocks, by the first houses or by building another kind.
+## Is `kind` still to be opened, by settling blocks, by the first houses, by building another kind
+## or by winning the office that holds it.
 func is_locked(kind: RoomKind) -> bool:
-	return kind.after_blocks > reached or _houses() < kind.after_houses \
+	return holder_of(kind) >= 0 or kind.after_blocks > reached or _houses() < kind.after_houses \
 			or kind.after_room != &"" and not _built.has(kind.after_room)
+
+
+## The office of City Hall's that holds `kind`, or -1; what was let go of once stays yours.
+func holder_of(kind: RoomKind) -> int:
+	return -1 if _let_go.has(kind.id) else districts.holder_of(kind.id)
 
 
 ## Houses of yours but for the headquarters.
@@ -428,13 +435,17 @@ func reopen(index: int, piece: BuildingLayout.Piece) -> bool:
 	return true
 
 
-func _open_kinds() -> void:
-	var settled := districts.settled_count()
-	if settled <= reached:
+## A block won brings what its office held, and what waited for so many blocks.
+func _on_block_changed(block: int, state: Districts.State) -> void:
+	if state == Districts.State.CLOSED:
 		return
+	var settled := districts.settled_count()
+	var held := Districts.S.held_by(districts.keys.find(districts.office_of(block)))
 	var fresh := settings.kinds.filter(func(k: RoomKind) -> bool:
-		return k.after_blocks > reached and k.after_blocks <= settled)
-	reached = settled
+		return k.id == held and not _let_go.has(held) or k.after_blocks > reached and k.after_blocks <= settled)
+	if held != &"":
+		_let_go[held] = true
+	reached = maxi(reached, settled)
 	_announce(fresh)
 
 
@@ -479,7 +490,7 @@ func to_save() -> Dictionary:
 	var saved := {}
 	for index in _layouts:
 		saved[index] = _layouts[index].to_save()
-	return {"layouts": saved, "reached": reached, "built": _built.keys(),
+	return {"layouts": saved, "reached": reached, "built": _built.keys(), "let_go": _let_go.keys(),
 			"unseen": unseen.map(func(k: RoomKind) -> StringName: return k.id)}
 
 
@@ -490,6 +501,9 @@ func from_save(saved: Dictionary) -> void:
 	for id: StringName in saved.get("unseen", []):
 		unseen.append(settings.kind(id))
 	_last = null
+	_let_go.clear()
+	for id: StringName in saved.get("let_go", []):
+		_let_go[id] = true
 	_built.clear()
 	for id: StringName in saved.get("built", []):
 		_built[id] = true

@@ -85,6 +85,7 @@ func why_not(block: int) -> String:
 	match districts.state_of(block):
 		Districts.State.FREE: return "free already"
 		Districts.State.OPEN, Districts.State.TAKEN: return "already yours"
+		Districts.State.LEFT: return "nobody runs it any more"
 	if not districts.borders_open(block):
 		return "too far: win a block beside it first"
 	return ""

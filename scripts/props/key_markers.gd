@@ -46,6 +46,12 @@ func _on_layout_ready() -> void:
 			label.rotation.y = 0.0 if side > 0.0 else PI
 
 
+## Only the board of `building` for now; null: all of them again (the end of the district).
+func show_alone(building: Node3D) -> void:
+	for b: Node3D in _boards:
+		(_boards[b] as Node3D).visible = building == null or b == building
+
+
 ## A key building of yours that gets more floors keeps its board on the roof.
 func _on_roof_moved(building: Node3D, drop: float) -> void:
 	if _boards.has(building):

@@ -29,6 +29,7 @@ var _next: Dictionary[int, int] = {}      # open block -> the building that sign
 var _crews: Dictionary[int, Array] = {}   # building -> the Reps (Citizens) sent to its door
 var _going_home := {}   # Reps (Citizens) with nothing to do where they were set down (a set)
 var _timer := 0.0
+var _told_stairs := false
 
 
 func _ready() -> void:
@@ -77,7 +78,8 @@ func seconds_left(index: int) -> float:
 
 ## Seconds the whole of building `index` takes at speed 1.
 func seconds_for(index: int) -> float:
-	return S.office_seconds if districts.is_key(index) else S.seconds_per_place * districts.places_of(index)
+	return S.seconds_for_office(districts.settled_count() - districts.freed_count()) if districts.is_key(index) \
+			else S.seconds_per_place * districts.places_of(index)
 
 
 ## How fast the bar of building `index` fills now, 0 when it doesn't.
@@ -180,6 +182,9 @@ func _work(index: int) -> void:
 	if _done[index] < 1.0:
 		return
 	_done.erase(index)
+	if districts.is_key(index) and not _told_stairs:
+		_told_stairs = true
+		SpeechScrap.say(_crews[index][0], S.stairs_line, S.stairs_seconds)
 	_send_home(index)
 	districts.take(index)
 	taken.emit(districts.buildings[index])
@@ -198,9 +203,9 @@ func _nearest_unsigned(block: int) -> int:
 	return best
 
 
-## The whole block came over by itself: the Reps at its office go home.
+## The whole block came over by itself, or gave up: the Reps at its office go home.
 func _on_block_changed(block: int, state: Districts.State) -> void:
-	if state == Districts.State.FREE:
+	if state == Districts.State.FREE or state == Districts.State.LEFT:
 		_send_home(districts.office_of(block))
 		_done.erase(districts.office_of(block))
 
@@ -274,12 +279,13 @@ func to_save() -> Dictionary:
 	for index in _crews:
 		crews[index] = _crews[index].filter(func(a: Variant) -> bool: return is_instance_valid(a)) \
 				.map(func(a: Citizen) -> int: return a.resident.id)
-	return {"done": _done, "next": _next, "crews": crews}
+	return {"done": _done, "next": _next, "crews": crews, "told_stairs": _told_stairs}
 
 
 ## Back to a saved city: after Population, whose Reps stand where they stood.
 func from_save(saved: Dictionary) -> void:
 	_done.assign(saved.done)
+	_told_stairs = saved.get("told_stairs", false)
 	_next.assign(saved.next)
 	for index: int in saved.crews:
 		for id: int in saved.crews[index]:

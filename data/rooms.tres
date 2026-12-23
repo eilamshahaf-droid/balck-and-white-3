@@ -146,7 +146,6 @@ level = 2
 points = 70.0
 upkeep = 0.3
 needs = Array[StringName]([&"mail", &"laundry"])
-after_blocks = 1
 
 [sub_resource type="Resource" id="laundry"]
 script = ExtResource("2")
@@ -176,7 +175,6 @@ skilled_workers = 2
 makes_money = 3.5
 where = 1
 ground = 1
-after_blocks = 1
 
 [sub_resource type="Resource" id="clothing"]
 script = ExtResource("2")
@@ -192,7 +190,6 @@ skilled_workers = 3
 makes_money = 4.2
 where = 1
 ground = 1
-after_blocks = 1
 
 [sub_resource type="Resource" id="medium_office"]
 script = ExtResource("2")
@@ -210,12 +207,11 @@ skilled_workers = 2
 makes_paperwork = 4.0
 where = 2
 ground = 2
-after_blocks = 1
 
 [resource]
 script = ExtResource("1")
 kinds = Array[ExtResource("2")]([SubResource("small_apartment"), SubResource("row_apartment"), SubResource("normal_apartment"), SubResource("cozy_apartment"), SubResource("mail"), SubResource("laundry"), SubResource("corner"), SubResource("barber"), SubResource("stationery"), SubResource("clothing"), SubResource("office"), SubResource("medium_office"), SubResource("rep_center"), SubResource("secret")])
 tenants = Dictionary[int, StringName]({
-27: &"row_apartment",
-3: &"small_apartment"
+1: &"row_apartment",
+6: &"small_apartment"
 })

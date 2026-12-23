@@ -45,6 +45,7 @@ var _fly_to_distance := 0.0
 # Buildings between the camera and what it looks at fade out, like the Sims' cutaway walls.
 var _fade := {}                 # building body -> current fade (0 solid .. 1 fully faded)
 var _in_the_way := {}           # building bodies to fade, as a set
+var _shown: Node3D = null       # nothing may hide this building
 var _look_in := 0.0             # seconds until the next look for them
 var _probe := CapsuleShape3D.new()
 
@@ -141,6 +142,12 @@ func fly_to(point: Vector3, close: bool, to_distance := -1.0) -> void:
 	_fly_to_distance = S.fly_distance_object if close else minf(target_distance, S.fly_distance_ground)
 	if to_distance > 0.0:
 		_fly_to_distance = to_distance
+
+
+## Whatever hides `building` goes nearly away, however far it is, until this is called with
+## null (the end of the district).
+func look_through_to(building: Node3D) -> void:
+	_shown = building
 
 
 ## Start the game looking at `building` (the cult's first one), with no flight: from
@@ -256,6 +263,16 @@ func _find_blockers() -> void:
 	# foot): that is what the player is looking at, not something in the way.
 	var wanted := _in_the_way
 	wanted.clear()
+	if _shown:
+		for way: float in [-0.4, 0.0, 0.4]:
+			var size := BuildingBox.size_of(_shown)
+			for body in _bodies_between(camera.global_position,
+					_shown.to_global(Vector3(size.x * way, -size.y * 0.3, -size.z / 2.0)), S.fade_radius):
+				if BuildingBox.building_of(body) != _shown:
+					wanted[body] = true
+					if not _fade.has(body):
+						_fade[body] = 0.0
+		return
 	var cam := camera.global_position
 	var to_pivot := pivot - cam
 	var end := cam + to_pivot * maxf(0.0, 1.0 - 3.0 / maxf(to_pivot.length(), 0.01))
@@ -294,7 +311,7 @@ func _update_fade(delta: float) -> void:
 		_fade[body] = lerpf(_fade[body], goal, w)
 		var done: bool = goal == 0.0 and _fade[body] < 0.01
 		for mesh in body.find_children("*", "MeshInstance3D", false, false):
-			_set_ghost(mesh, 0.0 if done else _fade[body] * S.fade_amount)
+			_set_ghost(mesh, 0.0 if done else _fade[body] * (S.fade_shown if _shown else S.fade_amount))
 		if done:
 			_fade.erase(body)
 

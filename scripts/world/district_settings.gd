@@ -21,6 +21,11 @@ extends Resource
 @export var key_names := PackedStringArray(["Bureau of Forms", "Permit Office",
 		"Licence Desk", "Zoning Board", "Records Annex", "Noise Bureau", "Stamp Office",
 		"Queue Management", "Parking Authority", "Department of Departments"])
+## What each of them holds until its block is won, in the same order: the id of a kind of room,
+## or nothing. (The empty ones: the two big blocks' plots, and the Fixer's envelope.)
+@export var holds := PackedStringArray(["cozy_apartment", "stationery", "medium_office", "", "",
+		"clothing", ""])
+@export var held_line := "Held here: %s"
 @export var key_board_color := Color(0.45, 0.12, 0.12)
 @export var key_board_width := 14.0
 @export var key_board_height := 2.6
@@ -79,7 +84,7 @@ extends Resource
 @export var mission_asked_hint := "Click WOULD YOU DO OURS?"
 @export var mission_furnish := "%s new houses. Furnish one."
 @export var mission_furnish_hint := "Its office is yours already. The rest sign over."
-@export var mission_blocks := "Win all three blocks"
+@export var mission_blocks := "Win six blocks"
 ## While only one of the two ways is going on.
 @export var mission_also_fixer := "Your Fixer can work on another block meanwhile."
 @export var mission_also_homes := "Your homes can win another block over meanwhile."
@@ -88,15 +93,19 @@ extends Resource
 @export var mission_full_better := "No room left. A laundry, then a better flat. Or add a floor."
 ## Seconds the Secretary says what is on the slip, when touched.
 @export var mission_spoken := 5.0
-@export var mission_done := "All three won."
-@export var mission_done_hint := "More of the city is on its way."
+## The first time a taken office stands open with nothing in it for a second Fixer, and there is
+## money for him (dollars); it goes when he is trained, or after a while (seconds).
+@export var mission_second := "A second Fixer fits in here."
+@export var mission_second_hint := "Click the office. Give it a Secret Office."
+@export var mission_second_from := 800.0
+@export var mission_second_seconds := 120.0
 
 @export_group("The end")
-## Blocks that must be won, and how many free or taken ones make the ending certain (0: this
-## trial has no ending yet, and so no seal).
-@export var blocks_to_win := 3
-@export var free_to_win := 0
-@export var taken_to_win := 0
+## Blocks that must be won before the last one gives up, and how many free or taken ones make
+## the ending certain (Freedom or Control).
+@export var blocks_to_win := 6
+@export var free_to_win := 4
+@export var taken_to_win := 3
 
 @export_group("Look")
 @export var tooltip_interval := 0.1                        # seconds between looks under the cursor
@@ -159,6 +168,11 @@ func wealth_of_kind(kind: String) -> float:
 
 func key_name(k: int) -> String:
 	return key_names[k % key_names.size()] if k >= 0 else ""
+
+
+## The id of the kind of room office `k` holds; empty for none.
+func held_by(k: int) -> StringName:
+	return StringName(holds[k]) if k >= 0 and k < holds.size() else &""
 
 
 func free_color(k: int) -> Color:

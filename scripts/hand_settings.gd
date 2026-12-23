@@ -29,6 +29,7 @@ extends Resource
 @export var bounds_margin := 60.0           # how far past the city edge the camera may go
 @export var fade_radius := 1.4              # how wide a tube between camera and hand clears buildings
 @export_range(0.0, 1.0) var fade_amount := 0.6   # how see-through a faded building gets
+@export_range(0.0, 1.0) var fade_shown := 0.9    # and one that hides the last office as it gives up
 @export var fade_speed := 8.0
 @export var fade_look_every := 0.08         # seconds between looks for what is in the way
 @export var fade_near_camera := 6.0         # buildings this close to the camera fade too

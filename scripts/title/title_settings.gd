@@ -40,7 +40,7 @@ extends Resource
 @export var settings_header := "CITY HALL · FORM 1-B · ADJUSTMENT OF COMPLAINT"
 @export var settings_title := "Settings"
 @export var settings_line := "the page under Form 1-A"
-@export var settings_keys := "W A S D move · Q E turn · R F tilt\nV this look · F1 what happened when"
+@export var settings_keys := "W A S D move · Q E turn · R F tilt\nV this look"
 @export var back := "← Back"
 
 @export_group("Credits")

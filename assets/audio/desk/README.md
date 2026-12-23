@@ -7,6 +7,8 @@ and CC0 samples (VSCO 2 Community Edition, a Freesound typewriter pack, Kenney).
 not be pitched up or down in play, or they fall out of tune with the music.
 
 `../music/hold_organ.ogg`: the hold music, a 68.57 second seamless loop made with ElevenLabs
-Music. Check the plan's commercial terms before any paid release.
+Music. `../music/hold_organ2.ogg`: its second song, 54.86 seconds, same tempo and key; they
+take turns. `last_block`, `district_free` and `district_control` are the end of the district.
+Check the plan's commercial terms before any paid release.
 
 Which set plays is one line in `data/sounds.tres`: `use_desk_set`.

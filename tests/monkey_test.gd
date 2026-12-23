@@ -6,7 +6,7 @@ extends Node
 ## Run headless:
 ##   godot --headless --debug --fixed-fps 60 --resolution 1280x720 --path . \
 ##       res://tests/monkey_test.tscn -- --seed=1 --steps=3000
-## Add --taken=3 for a city with every block won (one without it).
+## Add --taken=6 for a city with every block won (one without it).
 
 const SCREEN := Vector2(1280.0, 720.0)
 const PLENTY := 5000.0

@@ -5,12 +5,13 @@ extends PanelContainer
 ## the step now and a thin bar. After a while it folds back to the step and its hint; the mouse
 ## over it opens it again. One step at a time (the trial's brief): fit out the
 ## headquarters, hurry a neighbour, fit out the new building, choose a block, throw the
-## inspector, win the block, plan a first house there; then on to all of them. Each step follows what really happened
+## inspector, win the block, plan a first house there; then on to the end, and with that it is gone. Each step follows what really happened
 ## and, once done, never comes back. Texts are in data/districts.tres ("Missions").
 
 const FIRST_FIT := 3   # what a new building has first: a mail room, a home, a shop
 const WIN := 5   # the step that stays open until the player acts on it
-const BLOCKS := 7   # the way to the end: it shows the row of blocks
+const SECOND := 7   # room for a second Fixer: said once
+const BLOCKS := 8   # the way to the end: it shows the row of blocks
 const S: DistrictSettings = preload("res://data/districts.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
 
@@ -22,6 +23,7 @@ const UI: UiSettings = preload("res://data/ui.tres")
 @export var breaches: Breaches
 @export var rooms: Rooms
 @export var population: Population
+@export var treasury: Treasury
 
 var _timer := 0.0
 var _item := 0
@@ -45,6 +47,7 @@ var _shops := false       # and one more of each
 var _chose := false       # a block to win over, one way or the other
 var _threw := false       # an inspector thrown
 var _furnished := false   # a room in a house of a block that was won
+var _second := S.mission_second_seconds   # seconds the hint about a second Fixer still has
 var _began := false       # a home or a Secret Office since a block was chosen
 
 
@@ -120,10 +123,10 @@ func _process(delta: float) -> void:
 	_shop = _shop or not best.slice(0, FIRST_FIT).has(false)
 	_shops = _shops or not best.has(false)
 	var won := districts.settled_count()
-	var all := districts.keys.size()
-	if won == all:
-		_show(8, S.mission_done, S.mission_done_hint, 1.0)
-	elif not _threw and not inspectors.out.is_empty():
+	visible = not districts.is_won()
+	if not visible:
+		return
+	if not _threw and not inspectors.out.is_empty():
 		_show(0, S.mission_inspector, S.mission_inspector_hint, 0.0)
 	elif not economy.fitted:
 		_show(1, S.mission_build, S.mission_build_hint, _share(first), first)
@@ -144,6 +147,9 @@ func _process(delta: float) -> void:
 			_show(6, S.mission_asked, S.mission_asked_hint, 0.0)
 		else:
 			_show(6, S.mission_furnish % UI.number_word(_taken_size()), S.mission_furnish_hint, 0.0)
+	elif _is_room_for_second():
+		_second -= UI.refresh
+		_show(SECOND, S.mission_second, S.mission_second_hint, 0.0)
 	else:
 		_show(BLOCKS, S.mission_blocks, _full_line() if _full_line() != "" else _other_way(), 0.0)
 	_row.show_blocks(districts.freed_count(), won - districts.freed_count())
@@ -152,7 +158,29 @@ func _process(delta: float) -> void:
 	_row.visible = _item == BLOCKS
 	_ways.visible = _item == WIN
 	custom_minimum_size.x = UI.ways_width if _item == WIN else S.mission_width
-	_bar.visible = _item != BLOCKS and _item != WIN
+	_bar.visible = not _item in [BLOCKS, WIN, SECOND]
+
+
+## A taken office stands open, there is money, and one Secret Office at most: worth saying for
+## a while, and then never again.
+func _is_room_for_second() -> bool:
+	if _second <= 0.0 or _second == S.mission_second_seconds and treasury.money < S.mission_second_from:
+		return false
+	var secret := int(_has_secret(districts.headquarters))
+	var place := false
+	for index in districts.keys:
+		var there := _has_secret(index)
+		place = place or districts.is_yours(index) and not there
+		secret += int(there)
+	if secret < 2 and place:
+		return true
+	if _second < S.mission_second_seconds:   # it was on the slip, and is done
+		_second = 0.0
+	return false
+
+
+func _has_secret(index: int) -> bool:
+	return economy.has_kinds(index, [&"secret"])[0]
 
 
 ## Said when the pull is too short for the next building and no small home fits anywhere any more.
@@ -300,7 +328,7 @@ func to_save() -> Dictionary:
 	return {"item": _item, "title": _task,
 			"signed": _signed,
 			"shop": _shop, "shops": _shops, "chose": _chose, "threw": _threw, "began": _began,
-			"furnished": _furnished}
+			"furnished": _furnished, "second": _second}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -315,3 +343,4 @@ func from_save(saved: Dictionary) -> void:
 	_threw = saved.threw
 	_began = saved.began
 	_furnished = saved.get("furnished", false)
+	_second = saved.get("second", _second)

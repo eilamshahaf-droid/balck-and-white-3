@@ -238,6 +238,8 @@ extends Resource
 @export var closed_lock_at := 150.0
 @export var closed_lock := 26.0
 @export var locked_prefix := "Opens "
+## The tape on the card of a room that an office of City Hall's holds (pixels).
+@export var held_tape := Vector2(76, 24)
 @export var lock_seconds := 0.6
 @export var lock_falls := 90.0
 ## How the cards of new rooms slide in.

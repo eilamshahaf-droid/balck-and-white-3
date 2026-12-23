@@ -71,7 +71,7 @@ extends Resource
 @export var taken_edge := Color("7a5210")
 ## Between two slots, for a slot's height.
 @export var row_gap := 0.5
-@export var row_words := "%d free, %d taken, %d to go. Your own block doesn't count."
+@export var row_words := "%d free, %d taken, %d to go."
 @export var row_goal := " Four free: Freedom."
 @export var row_taken_near := "2 taken. One more and it is Control."
 @export var row_free_sure := "Four free: it is Freedom."
@@ -94,7 +94,7 @@ extends Resource
 @export var party_free := "%s is free!"
 @export var party_taken := "%s is yours!"
 @export var party_line := "City Hall lost a block. %s to go."
-@export var party_numbers: Array[String] = ["None", "One", "Two", "Three", "Four", "Five"]
+@export var party_numbers: Array[String] = ["None", "One", "Two", "Three", "Four", "Five", "Six"]
 ## Scraps of confetti for the first block and for a later one: how big, how fast they fall.
 @export var party_scraps := 110
 @export var party_scraps_later := 36
@@ -254,8 +254,40 @@ extends Resource
 @export var note_clear := 10.0
 @export var note_fade := 0.2
 @export var note_title := "Not yet."
+
+@export_group("What City Hall holds: the card under the name of a closed office")
+## As wide as this share of the wall it hangs on, at least and at most (pixels); from
+## `held_words_from` on it has words, narrower only the picture and the tape.
+@export var held_share := 0.7
+@export var held_least := 64.0
+@export var held_most := 190.0
+@export var held_words_from := 110.0
+@export var held_edge := 6.0
+## How far under the roof it hangs, and how high a line of words is.
+@export var held_string := 26.0
+@export var held_line_tall := 26.0
+@export var held_name_font := 24
+@export var held_how := "Win this block"
+## The red tape: its height with and without words, how far it sticks out, what is printed on it.
+@export var held_tape := 24.0
+@export var held_tape_small := 17.0
+@export var held_over := 6.0
+@export var held_tape_words := "HELD BY CITY HALL"
+@export var held_tape_word := "HELD"
+@export var held_tape_font := 15
+@export var held_tape_font_small := 13
+## The block is won: seconds the card falls, how far (pixels), how far it turns (degrees), and
+## how far the torn halves of the tape fly.
+@export var held_falls := 0.6
+@export var held_drop := 160.0
+@export var held_turn := 24.0
+@export var held_tear := 46.0
+
+@export_group("The building under the hand")
 ## The hand is on a building that asks nothing of you.
 @export var free_line := "Free. They run it themselves."
+## A building of the block that gave up.
+@export var left_line := "Closed for good. Nobody misses it."
 @export var asks_line := "Still theirs"
 ## On the tag that turns the homes to another block: what the one they leave does, and how
 ## many of it stay with you.

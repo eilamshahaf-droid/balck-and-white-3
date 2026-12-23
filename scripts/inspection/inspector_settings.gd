@@ -104,7 +104,7 @@ extends Resource
 ## The number of the house stands where the # is, and the clock at the end.
 @export var form_arrives := "at # in"
 @export var form_gives_up := "after # gives up in"
-@export var form_delayed := "after # delayed"
+@export var form_delayed := "at #, delayed"
 @export var form_wants := "{paper} takes %d of your %d"
 @export var form_took := "{paper} took %d"
 @export var form_advice := "He takes it at the door. Or lift him off the street."

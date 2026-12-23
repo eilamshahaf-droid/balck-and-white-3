@@ -97,25 +97,25 @@ const raster = (cell, value) => {
   return { cell: r2(cell), w: W, h: H, data: bytes.toString("base64") };
 };
 const districtCells = raster(stage.district_cell || 8, (x, y) => { const d = D.at(x, y); return d >= 0 ? d : 255; });
-// Ground: 0 street or verge, 1 + land use for a block, 250 water.
 const g = m.grid;
-const ground = raster(stage.ground_cell || 4, (x, y) => {
-  const cx = Math.min(g.W - 1, Math.max(0, Math.floor((x - g.ox) / g.cell))), cy = Math.min(g.H - 1, Math.max(0, Math.floor((y - g.oy) / g.cell)));
-  const label = g.labels[cy * g.W + cx];
-  if (label >= 0) return m.uses[label] >= 0 ? m.uses[label] + 1 : 0;
-  return label === -4 ? 250 : 0;
-});
 
 // ---------- Buildings ----------
 const blockOf = (x, y) => { const cx = Math.floor((x - g.ox) / g.cell), cy = Math.floor((y - g.oy) / g.cell);
   return cx >= 0 && cy >= 0 && cx < g.W && cy < g.H ? g.labels[cy * g.W + cx] : -1; };
 const PUBLIC = 3;
+// "blocks" picks the blocks by hand, by the generator's own building numbers (--pick draws them):
+// buildings in none of them are left out, and are lawn.
+const picked = stage.blocks && !process.argv.includes("--pick") ? stage.blocks : null;
 // A building on a district's bounding road can fall just outside every district: the nearest one takes it.
 const districtNear = (x, y) => { const d = D.at(x, y); if (d >= 0) return d;
   let best = 0, bd = Infinity; D.list.forEach((o, i) => { const e = Math.hypot(o.x - x, o.y - y); if (e < bd) { bd = e; best = i; } }); return best; };
-const buildings = m.buildings.map(b => {
+const chosen = picked ? picked.flatMap(b => b.buildings) : m.buildings.map((b, i) => i);
+const buildings = chosen.map(n => {
+  const b = m.buildings[n];
   const q = b.poly, k = gen.KINDS[b.kind], cx = (q[0][0] + q[2][0]) / 2, cy = (q[0][1] + q[2][1]) / 2;
-  const w = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), d = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]);
+  let w = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), d = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]);
+  // "building_max": no building wider or deeper than this, in game metres.
+  if (stage.building_max) { w = Math.min(w, stage.building_max[0] / S); d = Math.min(d, stage.building_max[1] / S); }
   const district = districtNear(cx, cy), archetype = district >= 0 ? D.list[district].archetype.id : "";
   // The game turns a building so its local -z faces the street: the angle is that of the street
   // side, turned half round when the lot's corners run the other way.
@@ -123,7 +123,7 @@ const buildings = m.buildings.map(b => {
   const angle = Math.atan2(ex[1], ex[0]) + (ex[0] * ey[1] - ex[1] * ey[0] < 0 ? Math.PI : 0);
   return { c: xz([cx, cy]), size: [r2(w), r2(d)], angle: Math.round(angle * 1e4) / 1e4,
     floors: gen.floorsOf(b, m, params), storey: k.storey || 3.2, kind: b.kind, use: b.use, district, wall: !!b.wall,
-    facade: (facades[archetype] || {})[b.kind] || "", block: blockOf(cx, cy), _x: cx, _y: cy, _poly: q };
+    facade: (facades[archetype] || {})[b.kind] || "", block: blockOf(cx, cy), _n: n, _x: cx, _y: cy, _poly: q };
 });
 
 // ---------- Units: what the player takes, a block or a run of it (the Designer's rule) ----------
@@ -131,13 +131,20 @@ const MAX = stage.unit_max || 12;
 const units = [], unitOf = new Int32Array(buildings.length).fill(-1);
 // Each district's core is its own unit: the public building nearest the district's middle.
 // (Not on a stage with "grids": there every block has an office building of its own.)
-if (!stage.grids) D.list.forEach((d, di) => {
+if (!stage.grids && !picked) D.list.forEach((d, di) => {
   let best = -1, bd = Infinity;
   buildings.forEach((b, i) => { if (b.district !== di) return; const dist = Math.hypot(b._x - d.x, b._y - d.y) * (b.use === PUBLIC ? 1 : 3);
     if (dist < bd) { bd = dist; best = i; } });
   if (best >= 0) { unitOf[best] = units.length; units.push({ district: di, core: true, buildings: [best] }); }
 });
 const byBlock = new Map();
+let first = 0;
+if (picked) picked.forEach(b => {
+  const part = b.buildings.map((n, k) => first + k);
+  first += part.length;
+  part.forEach(i => { unitOf[i] = units.length; });
+  units.push({ district: buildings[part[0]].district, core: false, buildings: part, plot: b.plot });
+});
 buildings.forEach((b, i) => { if (unitOf[i] >= 0) return; const key = b.district + ":" + b.block; if (!byBlock.has(key)) byBlock.set(key, []); byBlock.get(key).push(i); });
 for (const list of byBlock.values()) {
   const di = buildings[list[0]].district;
@@ -165,7 +172,7 @@ const linkUnits = () => {
 };
 // A unit of only a few buildings joins its smallest neighbour in the district, if they fit together.
 const middle = u => { const l = u.buildings; return [l.reduce((a, i) => a + buildings[i]._x, 0) / l.length, l.reduce((a, i) => a + buildings[i]._y, 0) / l.length]; };
-for (let merged = true; merged;) {
+for (let merged = !picked; merged;) {
   merged = false;
   const next = linkUnits();
   for (let i = 0; i < units.length; i++) {
@@ -197,14 +204,14 @@ const finalNext = linkUnits();
 units.forEach((u, i) => { u.buildings.sort((a, b) => a - b); u.next = [...finalNext[i]].sort((a, b) => a - b); });
 
 // ---------- Grids: the inside of every building, set by the stage file ----------
-// The unit that touches the most others is the player's, and its office building (the largest)
-// the headquarters. A block's other buildings take the "ordinary" grids in turn, the nearest first.
+// The first of the picked blocks is the player's, else the one that touches the most others, and
+// its office building (the largest) the headquarters. A block's other buildings take the "ordinary" grids in turn, the nearest first.
 // "office" is the office building of every other block. A grid is
 // { columns, stairs: [column on every floor, from the ground] }: as many floors as stairs.
 if (stage.grids) {
   const G = stage.grids;
   const area = b => b.size[0] * b.size[1];
-  const start = units.reduce((a, u, i) => u.next.length > units[a].next.length ? i : a, 0);
+  const start = picked ? 0 : units.reduce((a, u, i) => u.next.length > units[a].next.length ? i : a, 0);
   units.forEach((u, ui) => {
     u.start = ui === start;
     u.office = u.buildings.reduce((a, i) => area(buildings[i]) > area(buildings[a]) ? i : a, u.buildings[0]);
@@ -218,11 +225,29 @@ if (stage.grids) {
 }
 
 // ---------- Trees ----------
+// A block's "plot" (middle and size in game metres, and the angle of its street side) is a lawn
+// kept free for later: no tree on it, no building in it.
+const onPlot = (x, y, spare) => units.some(u => { if (!u.plot) return false;
+  const [px, py] = u.plot.c, a = u.plot.angle, dx = x - px, dy = y - py;
+  return Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) < u.plot.size[0] / 2 + spare
+    && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) < u.plot.size[1] / 2 + spare; });
+const LAWN = 5;   // 1 + the generator's PARK
+// Ground: 0 street or verge, 1 + land use for a block, 250 water. A plot is a park's lawn.
+const ground = raster(stage.ground_cell || 4, (x, y) => {
+  if (onPlot(x * S, y * S, 0)) return LAWN;
+  const cx = Math.min(g.W - 1, Math.max(0, Math.floor((x - g.ox) / g.cell))), cy = Math.min(g.H - 1, Math.max(0, Math.floor((y - g.oy) / g.cell)));
+  const label = g.labels[cy * g.W + cx];
+  if (label >= 0) return m.uses[label] >= 0 ? m.uses[label] + 1 : 0;
+  return label === -4 ? 250 : 0;
+});
+for (const b of buildings) for (let k = 0; k <= 10; k++) for (let j = 0; j <= 10; j++) {
+  const at = c => (b._poly[0][c] + (b._poly[1][c] - b._poly[0][c]) * k / 10 + (b._poly[3][c] - b._poly[0][c]) * j / 10) * S;
+  if (onPlot(at(0), at(1), 0)) { console.error(`building ${b._n} stands on a plot`); process.exit(1); }
+}
 const trees = [];
-for (const t of m.trees) trees.push(r2(t[0]), r2(t[1]), r2(t[2]));
-for (const t of m.kerbTrees) trees.push(r2(t[0]), r2(t[1]), r2(t[2]));
+for (const t of [...m.trees, ...m.kerbTrees]) if (!onPlot(t[0] * S, t[1] * S, 1)) trees.push(r2(t[0]), r2(t[1]), r2(t[2]));
 
-for (const b of buildings) { b.unit = unitOf[buildings.indexOf(b)]; delete b._x; delete b._y; delete b._poly; delete b.block; }
+for (const b of buildings) { b.unit = unitOf[buildings.indexOf(b)]; delete b._n; delete b._x; delete b._y; delete b._poly; delete b.block; }
 const out = { version: 1, made_from: params, scale: S, size: [r2(gen.FIELD.w), r2(gen.FIELD.h)], roads, nodes, edges,
   districts, district_cells: districtCells, ground, buildings, units, trees };
 const outPath = path.join(path.dirname(stagePath), "map.json");

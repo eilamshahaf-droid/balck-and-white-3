@@ -36,7 +36,7 @@ func items(building: Node3D) -> Array[Dictionary]:
 		return _own_items(building, i)
 	match districts.state_of(districts.block_of(i)):
 		Districts.State.CLOSED: return _closed_items(building, i)
-		Districts.State.FREE: return []
+		Districts.State.FREE, Districts.State.LEFT: return []
 	return [
 		_tag(&"sign", "This One Next", FREEDOM, _why_not_next(i),
 				"in %d s" % ceili(campaigns.seconds_for(i))),

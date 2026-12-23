@@ -76,6 +76,11 @@ func build(coat: Material, skin: Material) -> void:
 	_legs = _part(Vector3(BODY.x * 0.8, 0.5, BODY.z), LEGS_AT, coat)
 
 
+## Larger than life by `factor`, to be seen from far away (his physics stay as they are).
+func scale_by(factor: float) -> void:
+	_body.scale = Vector3.ONE * factor
+
+
 ## The hand is over him: he rises a little off the street, to say he can be lifted.
 func show_liftable(on: bool) -> void:
 	if _goes_home:
@@ -121,13 +126,17 @@ func head_for(city: City, goal: Vector3) -> void:
 	set_out.emit()
 
 
-## Back to his office at `door`, where he is seen no more; first he sits for a moment.
-func go_home(city: City, door: Vector3) -> void:
+## Back to his office at `door`, where he is seen no more; first he sits for so many seconds.
+func go_home(city: City, door: Vector3, sits: float) -> void:
 	_goes_home = true
 	_city = city
 	_goal = door
+	if sits <= 0.0:
+		if _state == State.WALKING:   # else he goes once he is on his feet
+			head_for(city, door)
+		return
 	_state = State.SITTING
-	_rest = I.home_sits
+	_rest = sits
 	_sit(true)
 
 

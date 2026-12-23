@@ -57,9 +57,11 @@ func _ready() -> void:
 	breaches.opened.connect(func(_b: Node3D) -> void: _ui(&"key_open"))
 	districts.building_joined.connect(_on_joined)
 	districts.block_changed.connect(func(_b: int, state: Districts.State) -> void:
-		if state == Districts.State.TAKEN:
+		if districts.settled_count() >= Districts.S.blocks_to_win:
+			pass   # the last office gives up: Farewell has the tune for it
+		elif state == Districts.State.TAKEN:
 			_on_beat(&"block_taken")
-		else:
+		elif state == Districts.State.FREE:
 			_later(_s.freed_after, &"block_freed"))
 
 

@@ -63,6 +63,8 @@ func _ready() -> void:
 	_test_level_two()
 	_test_tags()
 	await _test_screens()
+	await _open()
+	await _test_end()
 	print("CULT TEST: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -96,19 +98,23 @@ func _open() -> void:
 
 func _test_map() -> void:
 	print("The map")
-	_check(_districts.block_count() == 4 and _districts.keys.size() == 3,
-			"your block and three closed ones")
-	var same := true
+	_check(_districts.block_count() == 8 and _districts.keys.size() == 7,
+			"your block and seven closed ones")
+	var fits := true
 	for block in _districts.block_count():
-		same = same and _districts.block_members(block).size() == 7
-	_check(same, "seven buildings in each block")
+		fits = fits and _districts.block_members(block).size() in range(5, 9)
+	_check(fits, "five to eight buildings in each block")
 	var hq := _rooms.layout_of(_hq)
 	_check(hq.columns == 5 and hq.rows == 5 and hq.stairs == PackedInt32Array([4, 4, 4, 4, 4]),
 			"the headquarters is 5 by 5 with its stairs where the brief says")
 	var reachable := 0
 	for key in _districts.keys:
 		reachable += int(_districts.borders_open(_districts.block_of(key)))
-	_check(reachable == 3, "all three closed blocks can be chosen from the start")
+	_check(reachable == 3, "three closed blocks can be chosen from the start")
+	var held := {}
+	for key in _districts.keys:
+		held[_districts.held_at(key)] = true
+	_check(held.size() == 5 and held.has(&""), "four offices hold a kind of room each")
 
 
 func _test_start() -> void:
@@ -206,7 +212,7 @@ func _test_swap() -> void:
 	var i := _plain_building()
 	_districts.take(i)
 	_rich()
-	_rooms.reached = 1
+	_free(0)
 	var flat := _kind(&"small_apartment")
 	var better := _kind(&"normal_apartment")
 	var spot := _upstairs(i, better)
@@ -310,12 +316,13 @@ func _test_pull() -> void:
 			"the Fixer may go there too, once there is one")
 	_economy.points = 560.0
 	_check(is_equal_approx(_pull.join_seconds(), 25.0), "with twice the pull it takes 25 seconds")
-	_run(_pull, 25.0 * 5.0 + 2.0)
-	_check(_districts.joined_in(block) == 6 and not _districts.is_joined(_districts.keys[0]), "the office comes last")
+	var others := _districts.block_members(block).size() - 1
+	_run(_pull, 25.0 * (others - 1) + 2.0)
+	_check(_districts.joined_in(block) == others and not _districts.is_joined(_districts.keys[0]), "the office comes last")
 	_check(_ids(_districts.buildings[_districts.keys[0]]) == [&"form", &"win", &"fixer_here"],
 			"over half of them: the Fixer isn't what they wait for")
 	_run(_pull, 26.0)
-	_check(_districts.state_of(block) == Districts.State.FREE and _pull.target < 0, "all seven: the block is free")
+	_check(_districts.state_of(block) == Districts.State.FREE and _pull.target < 0, "all of them: the block is free")
 	var asking: Array = _asking(block)
 	_check(asking.size() == 1 and not _districts.is_yours(asking[0]) and not _districts.is_key(asking[0]),
 			"one house of it asks the player to do its rooms")
@@ -429,9 +436,11 @@ func _test_taking() -> void:
 	_run(_training, 30.5)
 	await _frames(2)
 	_check(_population.agent_count == 2, "and so there is a second Fixer")
+	var sent := 0
 	for k in _districts.keys:
-		if _districts.is_yours(k):
+		if _districts.is_yours(k) or sent == 2 or not _districts.borders_open(_districts.block_of(k)):
 			continue
+		sent += 1
 		_check(_breaches.send(_districts.buildings[k]), "a Fixer to each closed office")
 	_check(_breaches.targets().size() == 2, "both at once")
 
@@ -578,7 +587,13 @@ func _test_level_two() -> void:
 	_check(_why(i, &"cozy_apartment", places[&"cozy_apartment"]) == "Opens with your first block", "they wait for the first block")
 	for index in _districts.block_members(_districts.block_of(_districts.keys[0])):
 		_districts.join(index)
-	_check(_rooms.unseen.size() == 7, "which opens six more")
+	_check(_rooms.unseen.has(_kind(&"laundry")) and _rooms.unseen.has(_kind(&"normal_apartment")),
+			"which opens two")
+	_check(_rooms.unseen.has(_kind(&"cozy_apartment")), "and the one its office held")
+	_check(_rooms.holder_of(_kind(&"clothing")) == _districts.keys[5] and _why(i, &"clothing", Vector2i(0, 0)) != "",
+			"what another office holds stays closed")
+	_free(5)
+	_check(_rooms.holder_of(_kind(&"clothing")) < 0, "until that one is won")
 	for id: StringName in places:
 		_check(_rooms.place(i, _kind(id), places[id]), "%s fits" % id)
 	_run(_economy, 61.0)
@@ -629,6 +644,36 @@ func _test_screens() -> void:
 	_check(not get_viewport().disable_3d, "and gives the city back")
 
 
+func _test_end() -> void:
+	print("The end of the district")
+	_rich()
+	for k in 5:
+		if k == 2:
+			_districts.take(_districts.keys[k])
+		else:
+			_free(k)
+	_check(not _districts.is_won() and _districts.has_closed(), "five blocks are not enough")
+	var last := _districts.keys[6]
+	var inspector := _inspectors.send_to(_districts.start_building())
+	_free(5)
+	_check(_districts.is_won() and _districts.left_office() == last and not _districts.has_closed(),
+			"with the sixth the last office gives up")
+	_check(_districts.settled_count() == 6, "which counts for nobody")
+	_check(inspector._goes_home and _inspectors.send_to(_districts.start_building()) == null, "no inspector is left")
+	_check(_menus.items(_districts.buildings[last]).is_empty(), "and nothing to do there")
+	var farewell: Farewell = _main.get_node("Farewell")
+	farewell.begin()
+	await _frames(3)
+	farewell.skip()
+	await _frames(3)
+	var sheet: Certificate = farewell._papers.get_child(1)
+	_check(farewell.is_on() and sheet.is_freedom(), "five free of six: the certificate says Freedom")
+	farewell.keep_playing()
+	_check(not farewell.is_on() and (_main.get_node("HUD") as CanvasLayer).visible and farewell.to_save(),
+			"the city goes on, and it is not shown again")
+	_check(FarewellSettings.new().line_for(2) == FarewellSettings.new().line_for(1), "the Secretary has a line for each end")
+
+
 # --- Helpers ---
 
 func _kind(id: StringName) -> RoomKind:
@@ -654,10 +699,16 @@ func _rich() -> void:
 	_faith.belief_pool = PLENTY
 
 
-## An ordinary building of your block that isn't yours yet.
+## Everybody in the block of office `k` comes over.
+func _free(k: int) -> void:
+	for i in _districts.block_members(_districts.block_of(_districts.keys[k])):
+		_districts.join(i)
+
+
+## An ordinary building of your block that isn't yours yet, and has no tenants.
 func _plain_building() -> int:
 	for i in _districts.block_members(_districts.block_of(_hq)):
-		if not _districts.is_yours(i):
+		if not _districts.is_yours(i) and not _rooms.settings.tenants.has(i):
 			return i
 	return -1
 

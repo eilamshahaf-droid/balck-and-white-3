@@ -11,6 +11,8 @@ extends Control
 
 ## The player took the room `kind`.
 signal picked(kind: RoomKind)
+## A click on a room that `office` (a building index) holds: where is that?
+signal asked_where(office: int)
 
 const U: UiSettings = preload("res://data/ui.tres")
 const NAME_SIZE := 18
@@ -48,7 +50,9 @@ func _ready() -> void:
 	_words.visible = false
 	add_child(_words)
 	_closed.settings = settings
+	_closed.rooms = rooms
 	_closed.said.connect(_put_words)
+	_closed.asked_where.connect(asked_where.emit)
 	add_child(_closed)
 	resized.connect(_lay_out)
 

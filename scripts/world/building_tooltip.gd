@@ -136,6 +136,8 @@ func _describe(building: Node3D) -> String:
 	match districts.state_of(block):
 		Districts.State.FREE:
 			lines.append(UI.free_line)
+		Districts.State.LEFT:
+			lines.append(UI.left_line)
 		Districts.State.CLOSED:
 			lines.append_array(_closed_lines(i, block))
 		_:
@@ -174,6 +176,8 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 		lines.append("Came over to you")
 	elif districts.is_key(i):
 		lines.append("Inspectors come from here")
+		if districts.held_at(i) != &"":
+			lines.append(S.held_line % rooms.settings.kind(districts.held_at(i)).title)
 	if districts.is_key(i) and districts.is_key_open(i):
 		lines.append("Open: Reps can take it")
 	elif pull.why_not(block) != "":

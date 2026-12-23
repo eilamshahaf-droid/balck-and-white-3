@@ -39,6 +39,7 @@ static var wanted := false
 @export var hud: Hud
 @export var camera: GodCamera
 @export var screens: StageScreens
+@export var farewell: Farewell
 
 ## The last save worked (or none was tried yet).
 var works := true
@@ -84,6 +85,11 @@ func save() -> bool:
 	return works
 
 
+## Never write this city again: another one takes its place.
+func close() -> void:
+	_ready_to_save = false
+
+
 ## Write the city to `path`: to a file beside it first, so a save cut short never costs the
 ## one before it.
 func write(path: String) -> bool:
@@ -106,7 +112,7 @@ func state() -> Dictionary:
 		"pull": pull.to_save(), "events": events.to_save(), "treasury": treasury.to_save(), "faith": faith.to_save(),
 		"population": population.to_save(), "campaigns": campaigns.to_save(),
 		"breaches": breaches.to_save(), "inspectors": inspectors.to_save(),
-		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "played": played,
+		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "farewell": farewell.to_save(), "played": played,
 	}
 
 
@@ -132,6 +138,7 @@ func restore(saved: Dictionary) -> void:
 	treasury.from_save(saved.treasury)
 	faith.from_save(saved.faith)
 	events.from_save(saved.events)
+	farewell.from_save(saved.get("farewell", false))
 	played = saved.played
 	Sfx.muted = false
 	FloatingNote.quiet = false

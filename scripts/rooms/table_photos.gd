@@ -131,8 +131,9 @@ func _photo(piece: BuildingLayout.Piece, k: int, count: int, lift: float, far: f
 	var small := minf(1.0, minf(most.x / from.size.x, most.y / from.size.y))
 	var share := Vector2(0.5, 0.5) if count == 1 else Vector2(0.34, 0.3).lerp(Vector2(0.66, 0.7), k / (count - 1.0))
 	var at := from.get_center().lerp(table.position + table.size * share, far) + Vector2(aside, 0.0)
-	draw_set_transform(at, deg_to_rad((-4.0 if k % 2 == 0 else 3.0) * far),
-			Vector2.ONE * lerpf(1.0 + settings.photo_grow * lift, small, far))
+	var lies := Transform2D(deg_to_rad((-4.0 if k % 2 == 0 else 3.0) * far),
+			Vector2.ONE * lerpf(1.0 + settings.photo_grow * lift, small, far), 0.0, at)
+	draw_set_transform_matrix(lies)
 	var r := Rect2(-from.size / 2.0, from.size)
 	var sheet := r.grow(settings.photo_edge * far)
 	draw_rect(Rect2(sheet.position + Vector2(5, 8) * lift, sheet.size), settings.shadow)
@@ -149,7 +150,7 @@ func _photo(piece: BuildingLayout.Piece, k: int, count: int, lift: float, far: f
 	if picture == null:
 		for cell in piece.cells():
 			draw_rect(place.call(cell), piece.kind.color)
-	PegPeople.draw_room(self, piece, place, settings, pictures.people_of(piece.kind))
+	PegPeople.draw_room(self, piece, place, settings, pictures.people_of(piece.kind), 0.0, lies)
 	draw_set_transform(Vector2.ZERO)
 
 

@@ -3,6 +3,19 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.10.0 (2026-12-23): eight blocks, and an end
+The whole first district. A new map means that a city saved in an older trial can't be continued.
+- **Eight blocks instead of four**, 51 buildings, five to eight in a block, along one bent avenue. Three can be won from the start; the others open as you get to them.
+- **Win six blocks and the last office gives up by itself**: the lights go out floor by floor, the clerk drops his keys, and the sign in the window is turned over. A click skips it.
+- **City Hall's certificate** then says how you won: four free blocks make it Freedom, three taken ones Control. The Secretary has a line for each. "Keep playing" goes on with a city nobody inspects any more, "New game" starts over.
+- **Offices hold rooms.** The Cozy Apartment, the Stationery Shop, the Medium Office and the Clothing Shop each hang on one office, behind City Hall's red tape. Win that block, either way, and the tape tears. In the planner their cards say which office has them, and a click flies there.
+- **Reps get quicker with the stairs**: 75 seconds for two of them at the first office, then 60, 45 and 30.
+- A second song for the hold music, by turns with the first, and a tune of its own for each ending.
+- After your first taken office the slip says once that a second Fixer fits in it.
+- Found by the new players and the UI designer: a click on an inspector's card in the planner no longer opens the dial behind it; the house that asked you in has no "0" before its name; the people on a removed room's photograph are in the photograph; the wheel in the planner no longer moves the city; a card just picked no longer complains about the last place the mouse was in; tags open to the right when there is room.
+- The bot plays the whole district now (seed 1): six free blocks in 34 minutes, six taken ones in 40.
+- Try it: win one block, then look what hangs on the next office.
+
 ## Trial 0.9.0 (2026-12-23): thrown people shout, and one click opens a house
 The UI designer's answers to the players of 0.6.0, and what the first minute of 0.8.0 got wrong.
 - **One click opens a house of yours.** On any other building a click opens its tags, and they stay. Holding the button does the same as before, and on your own house it still offers a floor.

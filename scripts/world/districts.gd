@@ -6,7 +6,8 @@ extends Node
 ## and send inspectors. A closed block ends up taken (your Fixer opens its office and Reps
 ## take it: a second office, and its buildings sign over one by one) or free (its buildings
 ## come over by themselves to the pull of your homes: an ally, nothing to run). Campaigns
-## and Pull do that work and tell it here.
+## and Pull do that work and tell it here. When enough of them are won the last one gives up by
+## itself: nobody runs it any more, and the district is won.
 
 signal layout_ready
 ## Building `index` is yours now.
@@ -18,7 +19,7 @@ signal house_asked(index: int)
 ## Block `block` has another state now.
 signal block_changed(block: int, state: State)
 
-enum State { CLOSED, OPEN, TAKEN, FREE }
+enum State { CLOSED, OPEN, TAKEN, FREE, LEFT }
 
 const S: DistrictSettings = preload("res://data/districts.tres")
 
@@ -177,9 +178,20 @@ func settled_count() -> int:
 	return n
 
 
-## No block is left to win.
-func is_all_won() -> bool:
-	return not _state.has(State.CLOSED)
+## Enough blocks are won, and the last one has given up.
+func is_won() -> bool:
+	return _state.has(State.LEFT)
+
+
+## The office that gave up, or -1.
+func left_office() -> int:
+	var block := _state.find(State.LEFT)
+	return office_of(block) if block >= 0 else -1
+
+
+## Is somebody still sitting in an office of City Hall's.
+func has_closed() -> bool:
+	return _state.has(State.CLOSED)
 
 
 func freed_count() -> int:
@@ -282,6 +294,19 @@ func key_name(index: int) -> String:
 	return S.key_name(keys.find(index))
 
 
+## The office that holds the kind of room `id` until its block is won, or -1.
+func holder_of(id: StringName) -> int:
+	for k in keys.size():
+		if S.held_by(k) == id and _state[block_of(keys[k])] == State.CLOSED:
+			return keys[k]
+	return -1
+
+
+## The kind of room the office `index` still holds; empty for none.
+func held_at(index: int) -> StringName:
+	return S.held_by(keys.find(index)) if _state[block_of(index)] == State.CLOSED else &""
+
+
 ## What `block` is called: its office's name, or "Your block".
 func block_name(block: int) -> String:
 	return S.own_block if _state[block] == State.OPEN else key_name(office_of(block))
@@ -290,6 +315,10 @@ func block_name(block: int) -> String:
 func _set_state(block: int, state: State) -> void:
 	_state[block] = state
 	block_changed.emit(block, state)
+	if state != State.LEFT and settled_count() >= S.blocks_to_win:
+		for other in _state.size():
+			if _state[other] == State.CLOSED:
+				_set_state(other, State.LEFT)
 
 
 func _district_at(p: Vector3) -> int:
@@ -343,7 +372,7 @@ func from_save(saved: Dictionary) -> void:
 		if _asks[i] == 1:
 			house_asked.emit(i)
 	for block in _state.size():
-		if _state[block] == State.TAKEN or _state[block] == State.FREE:
+		if _state[block] in [State.TAKEN, State.FREE, State.LEFT]:
 			block_changed.emit(block, _state[block])
 		if _state[block] == State.FREE:   # in a city filed before they asked they do now
 			_let_ask(block)

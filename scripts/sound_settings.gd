@@ -34,15 +34,17 @@ extends Resource
 @export_range(0.0, 0.999) var ambience_smoothing := 0.985
 
 @export_group("Hold music")
-## None: no music.
-@export var song: AudioStream
+## They take turns; none: no music.
+@export var songs: Array[AudioStream] = []
 @export var song_db := -12.0
-## The song plays this many times, fades out over some seconds, and the city hums alone
-## for a while (at least, at most) before it starts again.
-@export var song_plays := 3
+## A song plays this many times, fades out over some seconds, and the city hums alone
+## for a while (at least, at most) before the next one.
+@export var song_plays := 2
 ## Seconds of half a beat (70 a minute): what is a tune itself waits for the next one.
 @export var song_step := 60.0 / 70.0 / 2.0
 @export var song_fade := 4.0
+## Seconds it takes to make room for an ending (`BackgroundSound.make_room`).
+@export var song_makes_room := 0.8
 @export var song_rest := Vector2(60.0, 90.0)
 
 @export_group("The trial's events")

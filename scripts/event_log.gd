@@ -30,7 +30,7 @@ func _ready() -> void:
 	districts.building_joined.connect(func(_i: int) -> void: _first("first building came over"))
 	districts.block_changed.connect(func(block: int, state: Districts.State) -> void:
 		_log("%s %s" % [districts.block_name(block),
-				"freed" if state == Districts.State.FREE else "taken"]))
+				"freed" if state == Districts.State.FREE else "taken" if state == Districts.State.TAKEN else "gave up"]))
 	inspectors.sent.connect(func(_i: Inspector, _from: Node3D) -> void: _first("first inspector"))
 	inspectors.short_taken.connect(func(_b: Node3D, _taken: float) -> void: _log("inspector: short of paperwork"))
 

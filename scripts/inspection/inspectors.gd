@@ -8,7 +8,7 @@ extends Node3D
 ## over to you. The hand can lift him and throw him far away, which buys time (he lies a
 ## shorter while each throw); the third throw sends him home. Paperwork also buries the file, which lowers the exposure. A
 ## loud action of the Fixer's sends one to his door, and with no papers there the Fixer is
-## sent back. With no closed block left nobody comes.
+## sent back. When the last office gives up everybody out turns round, and nobody comes any more.
 
 ## An inspector left `from` (a key building).
 signal sent(inspector: Inspector, from: Node3D)
@@ -59,6 +59,9 @@ func _ready() -> void:
 	_skin.albedo_color = I.skin_color
 	districts.building_changed.connect(_on_building_changed)
 	breaches.loud.connect(func(b: Node3D) -> void: send_to(b))
+	districts.block_changed.connect(func(_b: int, state: Districts.State) -> void:
+		if state == Districts.State.LEFT:
+			_call_off())
 
 
 func _physics_process(delta: float) -> void:
@@ -66,7 +69,7 @@ func _physics_process(delta: float) -> void:
 	if _timer > 0.0 or districts.buildings.is_empty():
 		return
 	_timer = I.tick
-	if not districts.is_all_won():
+	if districts.has_closed():
 		next_in -= I.tick
 	if next_in <= 0.0:
 		next_in = I.interval_seconds
@@ -182,13 +185,24 @@ func _ask(inspector: Inspector) -> void:
 		fixer_caught.emit(b)
 
 
-## He is nobody's business any more, and walks back.
+## He is nobody's business any more: he sits for a moment, and walks back.
 func _send_home(inspector: Inspector) -> void:
+	_let_go(inspector, _nearest_key(inspector), I.home_sits)
+	sent_home.emit(inspector)
+
+
+## Everybody out turns round and goes to the office that gave up, to hear why.
+func _call_off() -> void:
+	for inspector in out.duplicate():
+		if inspector.arrived and districts.owns(inspector.building):
+			look_ended.emit(inspector.building)
+		_let_go(inspector, districts.buildings[districts.left_office()], 0.0)
+
+
+func _let_go(inspector: Inspector, office: Node3D, sits: float) -> void:
 	out.erase(inspector)
 	inspector.remove_from_group("god_grabbable")
-	var office := _nearest_key(inspector)
-	inspector.go_home(city, _door_of(office) if office else inspector.global_position)
-	sent_home.emit(inspector)
+	inspector.go_home(city, _door_of(office) if office else inspector.global_position, sits)
 
 
 func _remove(inspector: Inspector) -> void:

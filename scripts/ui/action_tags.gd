@@ -120,10 +120,10 @@ func covers(r: Rect2) -> bool:
 	return _spots.any(func(spot: Vector2) -> bool: return Rect2(spot - S.tag_size / 2.0, S.tag_size).intersects(r))
 
 
-## Each item's tag: its slot in the column, from the top down, on the arc on the side
-## with more screen, the column moved up or down to stay on screen.
+## Each item's tag: its slot in the column, from the top down, on the arc to the right, or to
+## the left where they wouldn't fit there whole, the column moved up or down to stay on screen.
 func _lay_out() -> void:
-	_left = center.x > size.x / 2.0
+	_left = center.x + S.tag_arc_radius + S.tag_size.x * (0.35 + 0.5 * S.tag_grow) > size.x - S.frame_edge
 	var used := {}
 	for item in items:
 		if S.tag_slots.has(item.id):

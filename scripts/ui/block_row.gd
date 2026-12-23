@@ -19,6 +19,8 @@ var arrival := 1.0:
 	set(v):
 		arrival = v
 		queue_redraw()
+## At its end hangs the key of the office that gave up, where the seal was (the certificate).
+var shows_key := false
 ## That block came over by itself; else it was taken.
 var newest_free := true
 
@@ -84,7 +86,9 @@ func _draw() -> void:
 			var mid := r.get_center()
 			draw_line(Vector2(mid.x, r.position.y - 4.0), Vector2(mid.x, r.end.y + 4.0), S.red, tall * 0.3)
 			draw_line(Vector2(r.position.x - 3.0, mid.y), Vector2(r.end.x + 3.0, mid.y), S.red, tall * 0.3)
-	if D.free_to_win > 0:
+	if shows_key:
+		UiIcon.draw_on(self, UiIcon.Kind.KEY, Rect2(slots * step, 0.0, size.x - slots * step, size.y))
+	elif D.free_to_win > 0:
 		_draw_seal(Vector2(slots * step + tall * 0.95, size.y / 2.0))
 
 

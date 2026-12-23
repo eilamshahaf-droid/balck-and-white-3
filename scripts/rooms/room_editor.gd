@@ -163,8 +163,9 @@ func _write_title() -> void:
 	if _index >= 0:
 		_title.text = districts.name_of(_index).to_upper()
 		_number.text = str(districts.number_of(_index))
+		_number.visible = districts.number_of(_index) > 0   # a house that only asked has none
 		_number.reset_size()
-		number_wide = _number.size.x + S.title_gap
+		number_wide = _number.size.x + S.title_gap if _number.visible else 0.0
 	_title.reset_size()
 	if _longest == 0.0:
 		for i in districts.buildings.size():
@@ -206,6 +207,11 @@ func close() -> void:
 	_view.index = -1
 
 
+## The picture of `kind`, or null while it is being taken (HeldCards).
+func picture_of(kind: RoomKind) -> Texture2D:
+	return _pictures.picture(kind)
+
+
 ## Take the first room's picture before anybody asks (WarmUp).
 func warm_up() -> void:
 	_pictures.picture(rooms.settings.kinds[0])
@@ -217,6 +223,8 @@ func _show(on: bool) -> void:
 	set_process(on)
 	economy.in_city = not on
 	get_viewport().disable_3d = on
+	rig.set_process(not on)   # nor do the wheel and the keys move a city nobody sees
+	rig.set_process_unhandled_input(not on)
 
 
 ## What a click would change now, or null: the room in the hand if it can be paid for, or
@@ -268,6 +276,7 @@ func _on_picked(kind: RoomKind) -> void:
 		Sfx.ui(get_tree(), &"error")
 		return
 	Sfx.ui(get_tree(), &"click")
+	_view.point_to(_view.get_local_mouse_position())   # the hand is on the card, not where it left the house
 	_hold(kind)
 
 
@@ -388,6 +397,9 @@ func _build_house() -> void:
 	_palette.rooms = rooms
 	_palette.economy = economy
 	_palette.picked.connect(_on_picked)
+	_palette.asked_where.connect(func(office: int) -> void:
+		close()
+		rig.fly_to(districts.buildings[office].global_position, false))
 	_board.add_child(_palette)
 	_hint.theme_type_variation = &"HintTape"
 	_hint.text = HINT

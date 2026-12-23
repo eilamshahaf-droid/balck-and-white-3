@@ -12,9 +12,18 @@ extends Resource
 @export var rep_speed := 2.0
 
 @export_group("Taking an office the Fixer opened")
-## Seconds one Rep takes; more Reps, up to this many, share the work.
-@export var office_seconds := 150.0
+## Seconds one Rep takes for the first office, for the second, and so on; the last number holds
+## from there on. Reps know the stairs by then. More Reps, up to this many, share the work.
+@export var office_seconds := PackedFloat32Array([150.0, 120.0, 90.0, 60.0])
 @export var office_reps := 2
 ## A Rep set down where there is no work, and why.
 @export var nothing_for_reps := "nothing for a Rep here yet: %s"
+## Said once by a Rep when an office is taken, and seconds it stays.
+@export var stairs_line := "We know the stairs by now."
+@export var stairs_seconds := 4.0
 @export var missionary_line := "Have you got a minute for the Committee?"
+
+
+## Seconds one Rep takes for an office when `held` were taken before.
+func seconds_for_office(held: int) -> float:
+	return office_seconds[mini(held, office_seconds.size() - 1)]

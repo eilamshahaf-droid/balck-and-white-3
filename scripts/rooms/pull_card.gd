@@ -36,7 +36,7 @@ func _draw() -> void:
 	var left := settings.card_left
 	var target := pull.target
 	var title := settings.pull_title % districts.block_name(target) if target >= 0 \
-			else (settings.pull_all if districts.is_all_won() else settings.pull_none)
+			else (settings.pull_none if districts.has_closed() else settings.pull_all)
 	draw_string(_head, Vector2(left, 32.0), title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT,
 			size.x - left * 2.0, 16, U.ink)
 	var now := economy.points

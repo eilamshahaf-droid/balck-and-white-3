@@ -14,6 +14,7 @@ const TAG_GAP := 34.0   # from the tag to the ring, clear of a hat
 
 @export var faith: Faith
 @export var inspectors: Inspectors
+@export var economy: Economy
 
 var _timer := 0.0
 var _share := 0.0
@@ -52,7 +53,8 @@ func _ready() -> void:
 
 ## A click on the ring offers to bury the file; one anywhere else puts that away again.
 func _input(event: InputEvent) -> void:
-	if not (event is InputEventMouseButton and event.pressed) or not is_visible_in_tree():
+	if not (event is InputEventMouseButton and event.pressed) or not is_visible_in_tree() \
+			or not economy.in_city:   # the planner lies over it
 		return
 	var at := (event as InputEventMouseButton).position
 	if _is_on_ring(at) and event.button_index == MOUSE_BUTTON_LEFT and faith.exposure > 0.01:
@@ -107,7 +109,7 @@ func _process(delta: float) -> void:
 	var share := move_toward(_share, now, S.dial_turn * delta) if turning else now
 	var clock := "%d:%02d" % [floori(inspectors.next_in / 60.0), ceili(inspectors.next_in) % 60]
 	var line := S.dial_out if not inspectors.out.is_empty() else S.dial_clock % clock
-	if inspectors.districts.is_all_won():   # said once, and gone
+	if not inspectors.districts.has_closed():   # said once, and gone
 		_farewell -= S.refresh
 		line = S.dial_nobody if _farewell > 0.0 else ""
 	if not is_equal_approx(share, _share) or line != _line or _clock_only == faith.ever_exposed:

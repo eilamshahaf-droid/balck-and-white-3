@@ -49,6 +49,7 @@ func _ready() -> void:
 	_check(_same(roofs, _roofs()), "the raised buildings stand as high as they did")
 	_check(_same(rates, _rates()), "the takings are the same (%s)" % [rates])
 	await _go_on(before)
+	await _win()
 
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	header.format = Saving.FORMAT + 1
@@ -142,6 +143,26 @@ func _go_on(before: Dictionary) -> void:
 			break
 	_check(population.missionary_count == 2, "a Rep Center taken out still takes its own Reps")
 	_check((_main.get_node("EventLog") as EventLog).seconds > before.events.seconds + 50.0, "the minutes go on")
+
+
+## Filed when the last office had given up, and the certificate had not been read.
+func _win() -> void:
+	var districts: Districts = _main.get_node("Districts")
+	for key in districts.keys:
+		for i in districts.block_members(districts.block_of(key)):
+			if not districts.is_won():
+				districts.join(i)
+	var left := districts.left_office()
+	_check(left >= 0 and (_main.get_node("Saving") as Saving).write(PATH), "a won district is written")
+	_main.free()
+	await _open()
+	(_main.get_node("Saving") as Saving).restore(Saving.read(PATH))
+	await _frames(3)
+	_check((_main.get_node("Districts") as Districts).left_office() == left, "the same office is still empty")
+	var farewell: Farewell = _main.get_node("Farewell")
+	_check(farewell.is_on(), "and the certificate is on the desk")
+	farewell.keep_playing()
+	_check(farewell.to_save(), "until it is read")
 
 
 func _give() -> void:

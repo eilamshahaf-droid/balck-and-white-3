@@ -1,8 +1,8 @@
 extends Node
 ## What is heard behind everything (autoload `BackgroundSound`): the city's low hum, and
-## the hold music, which plays a few times, fades out, leaves the hum alone for a while and
-## starts again. It runs on from the title screen into the game and while the game is
-## paused. Numbers and the song in data/sounds.tres; the player's volume is the Music bus.
+## the hold music: a song plays a few times, fades out, leaves the hum alone for a while, and
+## then it is the next one's turn. It runs on from the title screen into the game and while the game is
+## paused. Numbers and the songs in data/sounds.tres; the player's volume is the Music bus.
 
 const Sfx := preload("res://scripts/sfx.gd")
 const HUM_SECONDS := 6.0
@@ -11,6 +11,8 @@ var _s: SoundSettings
 var _hum := AudioStreamPlayer.new()
 var _music := AudioStreamPlayer.new()
 var _clock := 0.0
+var _song := -1
+var _turn: Tween
 
 
 func _ready() -> void:
@@ -24,11 +26,11 @@ func _ready() -> void:
 	_s = Sfx.settings()
 	_hum.stream = Sfx.ambience(HUM_SECONDS)
 	_hum.play()
-	if _s.song:
-		if _s.song is AudioStreamOggVorbis:
-			(_s.song as AudioStreamOggVorbis).loop = true   # here, as .import files aren't kept in git
-		_music.stream = _s.song
-		_music.bus = &"Music"
+	for song in _s.songs:
+		if song is AudioStreamOggVorbis:
+			(song as AudioStreamOggVorbis).loop = true   # here, as .import files aren't kept in git
+	_music.bus = &"Music"
+	if not _s.songs.is_empty():
 		_start_song()
 
 
@@ -53,13 +55,28 @@ func until_beat() -> float:
 	return _s.song_step - fposmod(now, _s.song_step)
 
 
-## Play the song from the top; one tween carries it through its plays, its fade and its rest.
+## A tune is about to close on a chord of its own: the song makes room, and the next one
+## comes after the usual rest.
+func make_room() -> void:
+	if _music.playing:
+		_fade_out(_s.song_makes_room)
+
+
+## Play the next song from the top; one tween carries it through its plays, its fade and its rest.
 func _start_song() -> void:
+	_song = (_song + 1) % _s.songs.size()
+	_music.stream = _s.songs[_song]
 	_music.volume_db = _s.song_db
 	_music.play()
-	var turn := create_tween()
-	turn.tween_interval(_s.song.get_length() * _s.song_plays - _s.song_fade)
-	turn.tween_property(_music, ^"volume_db", _s.song_db - 40.0, _s.song_fade)
-	turn.tween_callback(_music.stop)
-	turn.tween_interval(randf_range(_s.song_rest.x, _s.song_rest.y))
-	turn.tween_callback(_start_song)
+	_fade_out(_s.song_fade, _music.stream.get_length() * _s.song_plays - _s.song_fade)
+
+
+func _fade_out(seconds: float, after := 0.0) -> void:
+	if _turn:
+		_turn.kill()
+	_turn = create_tween()
+	_turn.tween_interval(after)
+	_turn.tween_property(_music, ^"volume_db", _s.song_db - 40.0, seconds)
+	_turn.tween_callback(_music.stop)
+	_turn.tween_interval(randf_range(_s.song_rest.x, _s.song_rest.y))
+	_turn.tween_callback(_start_song)

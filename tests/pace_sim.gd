@@ -15,6 +15,7 @@ const MAIN := preload("res://scenes/main.tscn")
 const SPEED := 8.0
 const REPORT_EVERY := 120.0   # game seconds
 const ENOUGH := 3.0           # money a second before it turns to winning blocks
+const ENOUGH_MORE := 1.2      # and so much more for each one won
 ## Where the conqueror puts things in the headquarters, so everything fits (grid 5 x 5).
 const HQ_TAKE: Array[Array] = [[&"mail", Vector2i(2, 0)], [&"small_apartment", Vector2i(0, 0)],
 		[&"office", Vector2i(3, 3)]]
@@ -101,10 +102,10 @@ func _physics_process(delta: float) -> void:
 			_economy.paperwork_rate, roundi(_economy.points), _districts.converted_buildings().size(),
 			_districts.joined_in(_pull.target) if _pull.target >= 0 else 0, _districts.settled_count(),
 			_population.missionary_count, _population.agent_count, roundi(_faith.exposure * 100.0)])
-	if _clock >= _minutes * 60.0 or _districts.settled_count() == _districts.keys.size():
+	if _clock >= _minutes * 60.0 or _districts.is_won():
 		_moved()
 		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried" % [
-				_districts.settled_count(), _districts.keys.size(), _clock / 60.0, roundi(_longest),
+				_districts.settled_count(), Districts.S.blocks_to_win, _clock / 60.0, roundi(_longest),
 				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0)), _forms, _inspectors.buried])
 		get_tree().quit()
 
@@ -140,17 +141,26 @@ func _paper_step() -> void:
 		_inspectors.bury()
 
 
+## What comes in before it turns to winning the next block.
+func _enough() -> float:
+	return ENOUGH + ENOUGH_MORE * _districts.settled_count()
+
+
 func _free_step() -> bool:
 	if _pull.target < 0:
+		var smallest := -1
 		for key in _districts.keys:
-			if _pull.why_not(_districts.block_of(key)) == "":
-				_pull.aim(_districts.block_of(key))
-				break
+			var block := _districts.block_of(key)
+			if _pull.why_not(block) == "" and (smallest < 0
+					or _districts.block_members(block).size() < _districts.block_members(smallest).size()):
+				smallest = block
+		if smallest >= 0:
+			_pull.aim(smallest)
 	var hq := _districts.headquarters
 	for id: StringName in [&"mail", &"small_apartment", &"office"]:
 		if _count_in(hq, id) == 0:
 			return _place(hq, id)
-	if _economy.money_rate < ENOUGH:
+	if _economy.money_rate < _enough():
 		return _earn_step()
 	if _pull.target >= 0 and _economy.points_to_be < _whole_price():
 		return _home_step()
@@ -164,7 +174,7 @@ func _take_step() -> bool:
 			if _rooms.place(hq, _rooms.settings.kind(wanted[0]), wanted[1]):
 				return true
 			return false
-	if _economy.money_rate < ENOUGH:
+	if _economy.money_rate < _enough():
 		return _earn_step()
 	if _count_in(hq, &"secret") == 0:
 		return _rooms.place(hq, _rooms.settings.kind(&"secret"), HQ_SECRET)

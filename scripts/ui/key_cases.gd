@@ -120,7 +120,7 @@ func _clear_of_pay(r: Rect2) -> Rect2:
 
 ## Room under the bar for a joke: his cards are open, or he has just begun something.
 func _is_tall(building: Node3D) -> bool:
-	return in_use == building or breaches.doing_at(building) != null and _joking.get(building, 0.0) > 0.0
+	return in_use == building and breaches.is_at(building) or breaches.doing_at(building) != null and _joking.get(building, 0.0) > 0.0
 
 
 func _on_action_started(building: Node3D, _action: FixerAction) -> void:

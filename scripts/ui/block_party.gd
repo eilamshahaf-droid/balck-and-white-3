@@ -72,6 +72,22 @@ func _on_block_changed(block: int, state: Districts.State) -> void:
 	set_process(true)
 
 
+## Put it all away: something greater happens (Farewell).
+func clear() -> void:
+	_row_left = 0.0
+	_tape.visible = false
+	_banner_block = -1
+	_waiting = 0
+	_scraps.clear()
+
+
+## The district is won (Farewell).
+func throw_confetti(count: int, free: bool) -> void:
+	_was_free = free
+	_waiting = count
+	set_process(true)
+
+
 func _process(delta: float) -> void:
 	_row_left -= delta
 	_tape.visible = _row_left > 0.0

@@ -1,9 +1,9 @@
 {
-  "about": "The trial of the new economy: the player's block and three closed ones round it. params are Map Lab settings; grids set the inside of every building (see tools/maplab/export_map.js). Run: node tools/maplab/export_map.js data/maps/trial/stage.json",
+  "about": "The first district of the new economy: the player's block (the first of the blocks) and seven closed ones, picked by hand by the generator's building numbers. params are Map Lab settings; grids set the inside of every building (see tools/maplab/export_map.js). Run: node tools/maplab/export_map.js data/maps/trial/stage.json",
   "root": "../..",
   "params": {
-    "seed": 23,
-    "size": 0.2,
+    "seed": 476,
+    "size": 0.3,
     "context": "city",
     "river": 0,
     "expressType": "none"
@@ -13,9 +13,72 @@
     "Carbon Copy Flats"
   ],
   "ground_cell": 1.5,
-  "unit_max": 8,
-  "unit_min": 5,
-  "unit_gap": 60,
+  "unit_gap": 50,
+  "building_max": [28, 17],
+  "blocks": [
+    {
+      "buildings": [0, 2, 10, 11, 18, 19, 20]
+    },
+    {
+      "buildings": [5, 12, 13, 14, 15]
+    },
+    {
+      "buildings": [1, 7, 23, 24, 25, 42]
+    },
+    {
+      "buildings": [9, 26, 27, 28, 29, 43]
+    },
+    {
+      "buildings": [4, 6, 30, 31, 32, 33, 48, 49],
+      "plot": { "c": [47, 21], "size": [13, 11], "angle": 2.45 }
+    },
+    {
+      "buildings": [3, 35, 50, 51, 52, 53, 54, 55],
+      "plot": { "c": [9.6, 67.7], "size": [13, 11], "angle": 2.6 }
+    },
+    {
+      "buildings": [8, 36, 37, 38, 39, 40]
+    },
+    {
+      "buildings": [41, 45, 46, 47, 56]
+    }
+  ],
+  "grids": {
+    "headquarters": {
+      "columns": 5,
+      "stairs": [4, 4, 4, 4, 4]
+    },
+    "ordinary": [
+      {
+        "columns": 4,
+        "stairs": [3, 3, 3, 3]
+      },
+      {
+        "columns": 5,
+        "stairs": [3, 3, 2, 2]
+      },
+      {
+        "columns": 4,
+        "stairs": [0, 0, 0, 1, 1]
+      },
+      {
+        "columns": 4,
+        "stairs": [2, 2, 3, 3]
+      },
+      {
+        "columns": 5,
+        "stairs": [1, 1, 1, 1]
+      },
+      {
+        "columns": 5,
+        "stairs": [2, 2, 1, 1, 1]
+      }
+    ],
+    "office": {
+      "columns": 5,
+      "stairs": [3, 3, 3, 3, 3]
+    }
+  },
   "kinds": {
     "forgotten": "Slums",
     "public_housing": "Slums",
@@ -28,17 +91,5 @@
     "financial": "Financial",
     "luxury": "Financial",
     "civic": "Old civic"
-  },
-  "grids": {
-    "headquarters": { "columns": 5, "stairs": [4, 4, 4, 4, 4] },
-    "ordinary": [
-      { "columns": 4, "stairs": [3, 3, 3, 3] },
-      { "columns": 5, "stairs": [3, 3, 2, 2] },
-      { "columns": 4, "stairs": [0, 0, 0, 1, 1] },
-      { "columns": 4, "stairs": [2, 2, 3, 3] },
-      { "columns": 5, "stairs": [1, 1, 1, 1] },
-      { "columns": 5, "stairs": [2, 2, 1, 1, 1] }
-    ],
-    "office": { "columns": 5, "stairs": [3, 3, 3, 3, 3] }
   }
 }

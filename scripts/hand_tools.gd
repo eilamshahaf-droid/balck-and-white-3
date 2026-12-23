@@ -50,7 +50,7 @@ func _ready() -> void:
 	_outline.grow = true
 	_outline.grow_amount = 0.3
 
-	hand.long_pressed.connect(_open)
+	hand.long_pressed.connect(_on_long_pressed)
 	hand.paper_clicked.connect(_on_paper_clicked)
 	cards.gone.connect(_close)
 	set_process(false)
@@ -112,6 +112,16 @@ func _on_button(click: InputEventMouseButton) -> void:
 func _stay() -> void:
 	_wheel.stay()
 	Pointer.ask(self, true)   # the glove stays where it is, so something must show the mouse
+
+
+## Holding opens the tags, unless none of them could be chosen and the hand hurries that house
+## just by being there: then TakeoverBars says that it need not be pressed.
+func _on_long_pressed(hit: Dictionary, at: Vector2) -> void:
+	var building := BuildingBox.building_of(hit.collider)
+	if building and menus.campaigns.is_at_work(districts.index_of(building)) and menus.items(building).all(
+			func(tag: Dictionary) -> bool: return not tag.get("enabled", true)):
+		return
+	_open(hit, at)
 
 
 ## A click opens what holding the button does, and it stays.

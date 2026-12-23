@@ -67,7 +67,7 @@ func _raise_pennant(index: int, drop := 0.0) -> void:
 
 ## The ring over the office of `block`, `drop` metres under where its roof will be.
 func _crown(block: int, drop := 0.0) -> void:
-	if districts.state_of(block) == Districts.State.CLOSED:
+	if districts.state_of(block) in [Districts.State.CLOSED, Districts.State.LEFT]:
 		return
 	_halos.set_instance_transform(block, Transform3D(Basis.IDENTITY,
 			_roof_of(districts.office_of(block)) + Vector3.UP * (S.halo_lift - drop)))
