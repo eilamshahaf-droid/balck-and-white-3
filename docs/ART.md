@@ -402,7 +402,8 @@ approved the set for the game on 2026-12-23.
 - **Files are at true size; the room draws them at 1.5** (`scale` in each `.place.json`). The room designer's
   world is a doll's house about one and a half times true size: a Kenney fridge stands 2.76 m there and a
   chair 1.41 m. At 1.0 these pieces looked like children's furniture beside them. This replaces the
-  "real-size models use 1" note of the placement plan; it is one number per file if the rooms change.
+  "real-size models use 1" note of the placement plan. In the trial's rooms the numbers are smaller, see
+  "Proportions, wallpapers and floors".
 - **Footprints** are whole 0.5 m squares; up to 15 cm may hang over the edge. A plant takes the squares of
   its pot, its leaves may hang over a neighbour.
 - **Textures** are 1024 px for large pieces and 512 for small ones, colour (with crevice darkening painted in)
@@ -442,6 +443,24 @@ code: `mail_cabinet`, `desk_oak`, `counter_shop`, `bed_metal`, `chair_barber`, `
   turned a little to the front they read as coats.
 - The `mojulo` 3D tool was tried first on the mail cabinet: exact shapes, but one flat colour a part and no surface.
 
+### Sculpted pieces (2026-12-23, in the trial build only, waiting for Eilam's eye)
+
+Eilam did not like the built pieces above ("the objects don't look good, build them with mesh modelling"): boards and
+tubes read as plastic beside the TRELLIS set. The bed, the desk and the barber's chair were made again, and nine new
+pieces the same way: `stove_iron`, `shelf_kitchen`, `clock_wall`, `tea_set`, `radio_old`, `suitcases`, `lamp_table`,
+`rug_rag`, `stairs_flight`. The rest of the thirteen and twelve wait for a yes on these three.
+
+- **How:** `tools/blender/sculpt_pieces.py <piece> <outdir>`, with `sculpt_kit.py`. A heavy model of curved parts (turned
+  legs, bent bars, mouldings, scrolls, buttoned cushions); all parts of one material melt into one skin; blankets and
+  pillows are simulated cloth; then a light mesh of 3,000 to 8,000 triangles with colour and normals baked onto it.
+  `finish_furniture.py` does the rest (`"scale"` and `"grid": 0.25` in its settings for these rooms). No AI in the models.
+- **What makes them belong beside Eilam's:** an old-fashioned, curved outline; posts clearly thicker than bars; joints
+  nearly black, edges rubbed pale; a few separate dents, never an even wobble (that reads as melted); grain along each
+  part; one deep fold in cloth instead of many small ones.
+- **Still better from TRELLIS:** soft upholstery and rich carving.
+- **The people of the planner** are painted clothes pegs, `tools/blender/peg_people.py`: one sheet of pictures, eight people
+  plain, with the hat of level 2, and as the old tenants, and a dashed one for somebody missing.
+
 ### Rooms that say what they are (2026-12-23, in the trial build only, waiting for Eilam's eye)
 
 Sixteen finished rooms for the trial of the new economy, with Eilam's set, the thirteen pieces above and twelve
@@ -467,8 +486,15 @@ Eilam: the room builder looked badly out of proportion, and they want wallpapers
 
 - **What was off:** furniture stands at 1.5 times life size, so a floor of 3.2 m was a ceiling of 2.13 m; a person was
   73 cm tall beside it; the stairs had seven giant steps; a bare room had nothing that tells the size.
-- **The sizes now:** furniture stays at 1.5, a floor is 4.0 m (2.67 m true), a room 4.5 m deep, a person a little under
-  half a floor, 14 steps. The skirting board is 20 cm (13 true) and tells the size even in an empty room.
+- **The sizes now (scale D, picked by Eilam 2026-12-23, who asked to cheat it further so more fits in):** a floor is
+  3.2 m high, a room 3.5 m deep, the grid 0.25 m, a person 0.62 of the floor. Every piece has its own scale, 1.15 to 1.4:
+  beds, tables and desks shrink more than chairs, shelves and small things. The camera is a long lens almost from the
+  front (fov 16, turned 0.30, down 0.20 radians). The skirting board stays on the floor and the paper is cut at the top.
+- **What did not work:** raising the floor to 4.0 m around the same furniture. It made a bare hall; low rooms with tall
+  people right beside the furniture read as a doll's house.
+- **A full room:** pieces stand against a wall or touch each other, something hangs on the wall, something stands on
+  every table, and the front 0.7 m stays free for the people. The layouts are in the project files,
+  `art/scale-2026-12-23/handover/` (`README.md` there has every number).
 - **The set:** eight papers and six floors, drawn by `tools/room_finishes.py` as printed craft paper, painted card and
   veneer, in the project files at `art/room-finishes/`. A paper is a picture of one whole bay (4 x 4 m), a floor 2 x 2 m.
 - **Pattern sizes that work** (room metres): stripes 25 cm with little between the two colours, checks 33 cm, big flowers

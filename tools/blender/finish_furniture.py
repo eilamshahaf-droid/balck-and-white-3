@@ -27,8 +27,9 @@ for m in o.data.materials:
 bpy.context.view_layer.update()
 bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=f'{out}/{name}.glb', use_selection=True, export_apply=True, export_image_format='WEBP', export_image_quality=85)
-def squares(v): return max(1, math.ceil(v / 0.5 - 0.3)) * 0.5     # whole 0.5 m squares; up to 15 cm may hang over
-S = 1.5                                                  # the catalogue's doll's-house scale (Kenney pieces stand 1.5 times true size)
+G, OVER = (spec['grid'], .10) if 'grid' in spec else (.5, .15)      # the floor's squares, and how much may hang over them
+def squares(v): return max(1, math.ceil((v - OVER) / G - .001)) * G
+S = spec.get('scale', 1.5)                               # how much larger the room shows it than life
 place = {'type': spec['type'], 'scale': S, 'footprint': spec.get('footprint') or [squares(d.x * S), squares(d.y * S)], 'front': 0, 'surface': spec.get('surface', False)}
 json.dump(place, open(f'{out}/{name}.place.json', 'w'), indent='\t'); open(f'{out}/{name}.place.json', 'a').write('\n')
 # the side-view icon, as the other pieces have
