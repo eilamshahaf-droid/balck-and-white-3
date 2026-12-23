@@ -3,6 +3,9 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Design (2026-12-23): City Hall appeals
+- `docs/GDD.md`: from the third settled block on, City Hall sends a clerk to take something back (Eilam's decision). The special building's modules and the Workers' first ask have the simulation's numbers, and taken and freed blocks have their own tape. Nothing to try yet: it comes after the trial.
+
 ## Design (2026-12-23): the new economy in the GDD
 - `docs/GDD.md` now describes the economy of Eilam's own document: blocks that are taken or freed, rooms with levels and needs, and a small income from the headquarters at the start. The game has not changed: it is first built as a separate trial, and section 14 still says what the live build does.
 
