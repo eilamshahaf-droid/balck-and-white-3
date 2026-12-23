@@ -104,6 +104,11 @@ func close() -> void:
 	_view.index = -1
 
 
+## Take the first room's picture before anybody asks (WarmUp).
+func warm_up() -> void:
+	_pictures.plain()
+
+
 ## The mat hides the whole city, so nothing of it is drawn while the editor is up.
 func _show(on: bool) -> void:
 	visible = on

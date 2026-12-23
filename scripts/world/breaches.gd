@@ -241,7 +241,7 @@ func _fade() -> void:
 
 func _free_fixer() -> Resident:
 	for r in population.residents:
-		if r.rank == Resident.Rank.AGENT and r.alive and r.job == Resident.Job.FREE:
+		if r.rank == Resident.Rank.AGENT and r.job == Resident.Job.FREE:
 			return r
 	return null
 

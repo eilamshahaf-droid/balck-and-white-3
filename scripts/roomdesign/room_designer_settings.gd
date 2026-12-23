@@ -74,8 +74,8 @@ extends Resource
 @export var artist_models: Array[StringName] = [
 		&"counter_straight", &"counter_end_l", &"counter_end_r", &"counter_corner",
 		&"counter_register", &"display_case", &"safe", &"shelf_goods", &"file_cabinet",
-		&"desk_lamp", &"wastebin", &"plant_fern", &"plant_ficus", &"plant_bigleaf", &"armchair",
-		&"sofa_two", &"coffee_table_round", &"chair_plain", &"stool_round", &"floor_lamp",
+		&"desk_lamp", &"wastebin", &"plant_fern", &"plant_ficus", &"plant_bigleaf",
+		&"coffee_table_round", &"stool_round", &"floor_lamp",
 		&"bookcase_tall", &"rug_round", &"picture_landscape", &"picture_portrait",
 		&"picture_stripes", &"wall_clock",
 		&"bed_boucle", &"bed_carved", &"sofa_mustard", &"sofa_navy", &"armchair_red",
@@ -83,9 +83,29 @@ extends Resource
 		&"dresser_rustic", &"fridge", &"lamp_thimble", &"plant_monstera", &"plant_thimble",
 		&"vase_blue",
 ]
-## Each group is a regular expression on the model's name.
+## The Artist's pieces no longer on offer; a room that has one still shows it.
+@export var retired_models: Array[StringName] = [&"armchair", &"sofa_two", &"chair_plain"]
+## What a piece is called on screen, where its file's name doesn't read well.
+@export var shown_names := {
+	&"counter_straight": "Counter", &"counter_end_l": "Counter, left end",
+	&"counter_end_r": "Counter, right end", &"counter_corner": "Counter, corner",
+	&"counter_register": "Counter with till", &"shelf_goods": "Shop shelf",
+	&"bed_boucle": "Cream bed", &"bed_carved": "Carved bed",
+	&"sofa_mustard": "Mustard sofa", &"sofa_navy": "Navy sofa",
+	&"armchair_red": "Red armchair", &"armchair_cream": "Cream armchair",
+	&"chair_oak": "Oak chair", &"table_marble": "Marble table",
+	&"dresser_carved": "Carved dresser", &"dresser_rustic": "Rustic dresser",
+	&"lamp_thimble": "Thimble lamp", &"plant_monstera": "Monstera",
+	&"plant_thimble": "Thimble plant", &"plant_bigleaf": "Big-leaf plant",
+	&"plant_fern": "Fern", &"plant_ficus": "Ficus", &"vase_blue": "Blue vase",
+	&"bookcase_tall": "Tall bookcase", &"coffee_table_round": "Round coffee table",
+	&"rug_round": "Round rug", &"stool_round": "Round stool",
+	&"picture_landscape": "Picture, wide", &"picture_portrait": "Picture, tall",
+	&"picture_stripes": "Picture, stripes",
+}
 ## The group that comes first on every page.
 @export var first_group := "handmade"
+## Each group is a regular expression on the model's name.
 @export var groups := {
 	"all": ".",
 	"handmade": "^(bed_|sofa_(mustard|navy)|armchair_(red|cream)|chair_oak|table_marble|nightstand|dresser_" \
