@@ -40,6 +40,7 @@ func _ready() -> void:
 	_bury.faith = faith
 	_bury.dial = dial
 	add_child(_bury)
+	z_index = 1   # what the player opened himself lies on top
 
 
 func open(building: Node3D) -> void:
@@ -78,6 +79,11 @@ func press_bury() -> bool:
 		return false
 	_bury.press()
 	return true
+
+
+## Is one of them over `r`.
+func covers(r: Rect2) -> bool:
+	return _rects.any(func(card: Rect2) -> bool: return card.intersects(r))
 
 
 func point_at(at: Vector2) -> void:
@@ -119,7 +125,8 @@ func _foresee() -> void:
 	dial.foresee(faith.exposure + breaches.settings.exposure(action) if action else -1.0)
 
 
-## One column clear of the building and of the pink card, on the side with more room.
+## One column clear of the building and of the pink card: on the right if there is room, as the
+## left is where the minutes and the petition are.
 func _lay_out() -> void:
 	var box := marks.bounds_of(_building)
 	var card := cases.card_of(_building)
@@ -132,8 +139,7 @@ func _lay_out() -> void:
 	var right := maxf(box.end.x + S.fixer_clear, card.end.x + S.fixer_gap)
 	var y := clampf(box.get_center().y - tall / 2.0, S.case_top, size.y - tall - S.fixer_gap)
 	var furthest := forms.clear_to(y, y + tall) - S.fixer_width - S.fixer_gap
-	var x := left if box.get_center().x > size.x / 2.0 or (right > furthest and left > S.fixer_gap) \
-			else right
+	var x := left if right > furthest and left > S.fixer_gap else right
 	x = clampf(x, S.fixer_gap, furthest)
 	_rects.clear()
 	for action in _actions:
@@ -143,7 +149,7 @@ func _lay_out() -> void:
 
 
 func _height(action: FixerAction) -> float:
-	return S.fixer_low if _low else S.fixer_height + (26.0 if action.loud else 0.0)
+	return S.fixer_low if _low else S.fixer_height + (S.fixer_loud if action.loud else 0.0)
 
 
 func _draw() -> void:
@@ -161,10 +167,12 @@ func _draw() -> void:
 		var x := r.position.x + 18.0
 		var y := r.position.y + 38.0
 		_write(Vector2(x, y), action.title, &"Heading", 25, ink)
-		if action.loud:
-			var flag := Rect2(r.end.x - 80.0, y - 21.0, 62.0, 26.0)
+		if action.loud and not _low:
+			y += S.fixer_loud
+			var flag := Rect2(x, y - 19.0, 62.0, 25.0)
 			draw_rect(flag, S.red)
-			_write(flag.position + Vector2(8.0, 19.0), f.loud_flag, &"Label", 17, Color.WHITE)
+			_write(flag.position + Vector2(8.0, 18.0), f.loud_flag, &"Label", 17, Color.WHITE)
+			_write(Vector2(flag.end.x + 10.0, y), f.card_inspector, &"Label", 17, ink)
 		y += 28.0
 		if _low:
 			IconText.draw(self, Vector2(x, y), S.fixer_eyes, get_theme_font(&"font", &"Label"), 17, ink)
@@ -178,8 +186,6 @@ func _draw() -> void:
 			_write(Vector2(x, y), f.card_exposure % roundi(breaches.settings.exposure(action) * 100.0),
 					&"Number", 19, S.red)
 			_right(r, y, f.card_money % roundi(f.money(action)), ink)
-		if action.loud:
-			_write(Vector2(x, y + 26.0), f.card_inspector, &"Number", 19, S.red if why == "" else ink)
 
 
 func _right(r: Rect2, y: float, text: String, color: Color) -> void:

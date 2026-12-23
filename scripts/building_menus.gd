@@ -88,6 +88,8 @@ func _closed_items(building: Node3D, i: int) -> Array[Dictionary]:
 		out.append(_tag(&"fixer", "Send the Fixer", breaches.settings.line_color, why, "then Reps take it"))
 		if why == Breaches.NO_FIXER:   # the shape of the room that trains one
 			out[-1].shape = economy.rooms.settings.kind(&"secret")
+		elif why != "" and training.progress_for(Resident.Rank.AGENT) > 0.0:
+			out[-1].bar = training.progress_for(Resident.Rank.AGENT)
 	return out
 
 
@@ -102,7 +104,9 @@ func _who_waits(block: int) -> String:
 func _why_no_fixer(building: Node3D) -> String:
 	var why := breaches.why_not(building)
 	if why == Breaches.NO_FIXER and training.seconds_for(Resident.Rank.AGENT) > 0.0:
-		return "in training, %d s" % ceili(training.seconds_for(Resident.Rank.AGENT))
+		var left := ceili(training.seconds_for(Resident.Rank.AGENT))
+		@warning_ignore("integer_division")
+		return "in training, %d:%02d" % [left / 60, left % 60]
 	return why
 
 

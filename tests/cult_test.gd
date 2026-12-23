@@ -477,9 +477,16 @@ func _test_inspectors() -> void:
 	for n in 3:
 		inspector.on_grabbed()
 		inspector.on_released(Vector3.UP)
-		for f in 400:
-			inspector._fly(STEP)
-	_check(not _inspectors.out.has(inspector), "thrown three times he goes home")
+		_check(not inspector._hat.visible, "his hat flies off")
+		if n < 2:
+			_live(inspector, 5.0)
+			_check(inspector.is_walking() and inspector._hat.visible, "he gets up and has it back")
+	_live(inspector, 2.6)
+	_check(not _inspectors.out.has(inspector) and not inspector.is_walking(), "thrown three times he sits down")
+	_live(inspector, 1.0)
+	var left := _main.get_node("Leavings").get_children()
+	_check(inspector.is_walking() and not inspector._hat.visible and left.size() == 1
+			and left[0].is_in_group("god_grabbable"), "goes home without it, and leaves a note")
 	for key in _districts.keys:
 		for i in _districts.block_members(_districts.block_of(key)):
 			_districts.join(i)
@@ -568,7 +575,7 @@ func _test_level_two() -> void:
 	_districts.take(i)
 	_check(_rooms.unseen.has(_kind(&"row_apartment")), "which opens it")
 	var places := {&"mail": Vector2i(0, 1), &"small_apartment": Vector2i(3, 4), &"cozy_apartment": Vector2i(3, 1)}
-	_check(_why(i, &"cozy_apartment", places[&"cozy_apartment"]) == "after your first block", "they wait for the first block")
+	_check(_why(i, &"cozy_apartment", places[&"cozy_apartment"]) == "Opens with your first block", "they wait for the first block")
 	for index in _districts.block_members(_districts.block_of(_districts.keys[0])):
 		_districts.join(index)
 	_check(_rooms.unseen.size() == 7, "which opens six more")
@@ -611,7 +618,9 @@ func _test_screens() -> void:
 	_rooms.place(_hq, _kind(&"small_apartment"), Vector2i(0, 0))
 	_check(flags.is_flagged(_districts.start_building()), "a home without its mail room puts up a sign")
 	_rooms.place(_hq, _kind(&"mail"), Vector2i(2, 0))
-	_check(not flags.is_flagged(_districts.start_building()), "the mail room takes it down")
+	_check(_economy.fitted or flags.is_flagged(_districts.start_building()), "it stays until the office stands too")
+	_rooms.place_anywhere(_hq, _kind(&"office"))
+	_check(not flags.is_flagged(_districts.start_building()), "and then goes")
 	var editor: RoomEditor = _main.get_node("RoomEditor")
 	editor.open(_districts.start_building())
 	await _frames(3)
@@ -663,6 +672,12 @@ func _asking(block: int) -> Array:
 
 func _far(a: int, b: int) -> float:
 	return _districts.buildings[a].global_position.distance_to(_districts.buildings[b].global_position)
+
+
+## Let an inspector live for `seconds`.
+func _live(inspector: Inspector, seconds: float) -> void:
+	for n in roundi(seconds / STEP):
+		inspector._physics_process(STEP)
 
 
 ## `system` lives through `seconds`.

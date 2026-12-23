@@ -45,6 +45,7 @@ func _ready() -> void:
 	_bury.inspectors = inspectors
 	_bury.faith = faith
 	_bury.dial = self
+	_bury.pressed.connect(_offer.bind(false))
 	add_child(_bury)
 	_bury.position = Vector2(S.dial_size - S.bury_size.x, S.dial_size + S.dial_scrap.y + 18.0)
 

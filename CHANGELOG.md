@@ -3,6 +3,19 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.9.0 (2026-12-23): thrown people shout, and one click opens a house
+The UI designer's answers to the players of 0.6.0, and what the first minute of 0.8.0 got wrong.
+- **One click opens a house of yours.** On any other building a click opens its tags, and they stay. Holding the button does the same as before, and on your own house it still offers a floor.
+- **PLAN US stays on the headquarters** until the mail room, the apartment and the office stand there. Only then does the next house get the sign.
+- **"+1 floor" stands on the roof in the planner**: a pale floor with a button, yellow when no place in the house is free.
+- **Closed rooms are low cards with a lock**, and a white tape says what opens them. When it opens, the lock drops off.
+- **Whoever you throw shouts**, on a torn scrap that flies along. An inspector's hat flies off by itself, and he fetches it when he gets up.
+- **The third throw:** he sits up, leaves a pink note on the street ("CASE CLOSED. Sorry we missed you") and walks home without his hat. His card says "case closed". Hat and note stay lying there, and the hand can throw them.
+- **Nothing hides under the number strip.** Every label tied to a building keeps inside one frame, beside its roof when there is no room above, and those of other houses go away while you have tags open.
+- An inspector's card has "Fly to him" at the end and a yellow edge under the hand. A Fixer in training shows how long, with a bar, on his tag. LOUD has a line of its own, with what it means. Prices on open tags keep up.
+- House numbers are in a plainer hand: the 1 no longer looks like a banana. A place with nothing in it says "Free. Build here." After burying a file the button goes. "Would you do ours?" waits until the party is over.
+- Try it: throw an inspector three times.
+
 ## Trial 0.8.0 (2026-12-23): sign for them, and one house asks you in
 What the players of 0.5.0 and 0.6.0 tripped over, and the answers.
 - **Sign for the next house.** Holding the hand over a house no longer makes it join faster. The petition has a yellow button instead: "Sign for Gil", 100 paperwork, and he joins at once. Not while an inspector watches, and not before the pull has reached him. With pull enough for the whole block the neighbours stand in line at his door.

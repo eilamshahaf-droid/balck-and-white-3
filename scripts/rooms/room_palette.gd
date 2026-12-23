@@ -5,9 +5,9 @@ extends Control
 ## under the hand. A card that is only too dear still says all that: its price is red, and a
 ## coin beside it fills up while the money comes in. One that can't be had for another reason
 ## is paler and says why; when nothing fits any more, one line over the cards says so for all.
-## The rooms that a block won opens are one tied parcel under the cards, and one that waits
-## for another room or the first house has a small parcel of its own; the first time they can be had they slide
-## in, and each has a scrap "new" on it until the hand has been there.
+## The rooms that can't be had yet are low cards with a lock under these (ClosedRooms); the
+## first time they can be had they slide in, and each has a scrap "new" on it until the hand
+## has been there.
 
 ## The player took the room `kind`.
 signal picked(kind: RoomKind)
@@ -25,15 +25,13 @@ var in_hand: RoomKind
 
 var _index := -1
 var _cards: Array[RoomKind] = []
-var _waiting: Array[RoomKind] = []   # locked until a house or another room is there: a small parcel each
-var _locked: Array[RoomKind] = []    # locked until a block is won: one parcel
+var _closed := ClosedRooms.new()
 var _coming := {}   # RoomKind -> how far its card has slid in, 0..1
 var _no_place: Array[String] = []    # per card, why it fits nowhere
 var _why: Array[String] = []         # per card, why it can't be had now, but for its price
 var _jumping := 0.0                  # 1 when a click couldn't be paid, back to 0
 var _dear: Array[bool] = []          # per card: there isn't enough for it yet
 var _hover := -1
-var _over_parcel := false
 var _words := Label.new()
 
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
@@ -49,6 +47,10 @@ func _ready() -> void:
 	_words.z_index = 1   # over the house
 	_words.visible = false
 	add_child(_words)
+	_closed.settings = settings
+	_closed.said.connect(_put_words)
+	add_child(_closed)
+	resized.connect(_lay_out)
 
 
 ## Offer `kinds` for building `index`; `locked` are those it could have later.
@@ -60,10 +62,9 @@ func offer(index: int, kinds: Array[RoomKind], locked: Array[RoomKind]) -> void:
 	_why.fill("")
 	_dear.resize(_cards.size())
 	in_hand = null
-	_waiting = locked.filter(func(k: RoomKind) -> bool: return k.after_blocks == 0)
-	_locked = locked.filter(func(k: RoomKind) -> bool: return k.after_blocks > 0)
+	_closed.offer(locked)
+	_lay_out()
 	_hover = -1
-	_over_parcel = false
 	_say(-1)
 	find_places()
 
@@ -77,6 +78,7 @@ func slide_in(kinds: Array[RoomKind]) -> void:
 			continue
 		if step == null:
 			step = create_tween().set_parallel()
+			_closed.drop_lock(_card_rect(_cards.find(kind)))
 		_coming[kind] = 0.0
 		step.tween_method(func(far: float) -> void:
 			_coming[kind] = far
@@ -122,13 +124,11 @@ func _gui_input(event: InputEvent) -> void:
 
 func _point_at(at: Vector2) -> void:
 	var now := _card_at(at)
-	var parcel := not _locked.is_empty() and _parcel_rect().has_point(at)
-	if now == _hover and parcel == _over_parcel:
+	if now == _hover:
 		return
 	if _hover >= 0:
 		rooms.unseen.erase(_cards[_hover])
 	_hover = now
-	_over_parcel = parcel
 	_say(now)
 	queue_redraw()
 
@@ -142,24 +142,14 @@ func _click(at: Vector2) -> void:
 # --- Layout ---
 
 func _step() -> float:
-	return minf(settings.card_most + settings.card_gap, (size.y - _foot()) / maxi(_cards.size(), 1))
+	return minf(settings.card_most + settings.card_gap, (size.y - _closed.height()) / maxi(_cards.size(), 1))
 
 
-## Room for the parcel of rooms still to be opened.
-func _foot() -> float:
-	return _waiting.size() * (settings.small_parcel + settings.card_gap) \
-			+ (0.0 if _locked.is_empty() else settings.parcel_height + settings.card_gap)
-
-
-func _parcel_rect() -> Rect2:
-	return Rect2(0.0, _small_parcel_rect(_waiting.size()).position.y, size.x - settings.card_shift,
-			settings.parcel_height)
-
-
-## The parcel of the room `_waiting[k]`.
-func _small_parcel_rect(k: int) -> Rect2:
-	return Rect2(0.0, _cards.size() * _step() + k * (settings.small_parcel + settings.card_gap),
-			size.x - settings.card_shift, settings.small_parcel)
+## The closed ones go under the last card.
+func _lay_out() -> void:
+	_closed.position = Vector2(0.0, _cards.size() * _step())
+	_closed.size.x = size.x
+	queue_redraw()
 
 
 func _card_rect(card: int) -> Rect2:
@@ -180,48 +170,6 @@ func _card_at(at: Vector2) -> int:
 func _draw() -> void:
 	for k in _cards.size():
 		_draw_card(k)
-	for k in _waiting.size():
-		_draw_small_parcel(_waiting[k], _small_parcel_rect(k))
-	if not _locked.is_empty():
-		_draw_parcel()
-
-
-## Before the first block the rooms it opens are one parcel, their shapes showing through.
-func _draw_parcel() -> void:
-	var r := _parcel_rect()
-	_wrap(r)
-	var part := r.size.x / _locked.size()
-	for k in _locked.size():
-		_draw_shape(_locked[k], Rect2(r.position + Vector2(part * k, 0.0), Vector2(part, r.size.y * 0.66)),
-				settings.parcel_chip, U.kraft_edge)
-	var knot := r.position + r.size * Vector2(0.5, 0.66)
-	for ends: PackedVector2Array in [PackedVector2Array([Vector2(r.position.x, knot.y), Vector2(r.end.x, knot.y)]),
-			PackedVector2Array([Vector2(knot.x, r.position.y), Vector2(knot.x, r.end.y)])]:
-		draw_line(ends[0], ends[1], U.string_color, 4.0, true)
-	for side: float in [-1.0, 1.0]:
-		draw_arc(knot + Vector2(15.0 * side, -6.0), 11.0, 0.0, TAU, 20, U.string_color, 4.0, true)
-		draw_line(knot, knot + Vector2(20.0 * side, 18.0), U.string_color, 4.0, true)
-
-
-## A room that waits for another one: tied up, with its name and what it waits for on it.
-func _draw_small_parcel(kind: RoomKind, r: Rect2) -> void:
-	_wrap(r)
-	_draw_shape(kind, Rect2(r.position + Vector2(8.0, 0.0), Vector2(settings.chips_width, r.size.y - 14.0)),
-			settings.parcel_chip, U.kraft_edge)
-	var x := r.position.x + settings.chips_width + 24.0
-	for ends: PackedVector2Array in [PackedVector2Array([Vector2(x - 8.0, r.position.y), Vector2(x - 8.0, r.end.y)]),
-			PackedVector2Array([Vector2(r.position.x, r.end.y - 10.0), Vector2(r.end.x, r.end.y - 10.0)])]:
-		draw_line(ends[0], ends[1], U.string_color, 4.0, true)
-	draw_string(_head, Vector2(x + 6.0, r.position.y + 26.0), kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-			NAME_SIZE, U.ink)
-	draw_string(_body, Vector2(x + 6.0, r.position.y + 50.0), kind.locked_words, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-			TEXT_SIZE, U.ink)
-
-
-func _wrap(r: Rect2) -> void:
-	draw_rect(Rect2(r.position + Vector2(3, 6), r.size), settings.shadow)
-	draw_texture_rect(U.kraft_texture, r, true, U.kraft_tint)
-	draw_rect(r, U.kraft_edge, false, 1.5)
 
 
 ## A click with the room in the hand couldn't be paid: its price jumps.
@@ -243,7 +191,8 @@ func _draw_card(card: int) -> void:
 		draw_rect(Rect2(r.position + Vector2(3, 4), r.size), settings.shadow)
 	draw_rect(r, paper if can or card == _hover else settings.paper_pale)
 	draw_rect(r, U.ink if held else settings.paper_edge, false, 2.5 if held else 1.0)
-	_draw_shape(kind, Rect2(r.position + Vector2(8.0, 0.0), Vector2(settings.chips_width, r.size.y)))
+	RoomSigns.draw_shape(self, kind, Rect2(r.position + Vector2(8.0, 0.0), Vector2(settings.chips_width, r.size.y)),
+			settings.chip)
 	var x := r.position.x + settings.chips_width + 12.0
 	var top := r.position.y + r.size.y / 2.0 - 7.0
 	draw_string(_head, Vector2(x, top), kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE, U.ink)
@@ -251,12 +200,16 @@ func _draw_card(card: int) -> void:
 	var poor := economy.runs_dry(_index, kind)
 	if goes:
 		var hands := economy.hands_for(_index, kind)
-		IconText.draw(self, line, RoomSigns.of(kind, hands.plain, hands.skilled, _cards), _number, TEXT_SIZE, U.ink)
+		var signs := RoomSigns.of(kind, hands.plain, hands.skilled, _cards)
+		var room := r.end.x
 		if can:
 			IconText.draw_back(self, Vector2(r.end.x - 10.0, line.y), _upkeep_of(kind), _number, TEXT_SIZE,
 					U.red if poor or economy.leaves_little(_index, kind) else U.muted.darkened(0.25))
 		else:
-			_draw_wait(kind, Vector2(r.end.x - 10.0, line.y))
+			room = _draw_wait(kind, Vector2(r.end.x - 10.0, line.y)) - 8.0
+			if x + IconText.width(signs, _number, TEXT_SIZE) > room:   # what it makes can wait
+				signs = signs.get_slice("{arrow}", 0)
+		IconText.draw(self, line, signs, _number, TEXT_SIZE, U.ink)
 	else:
 		draw_string(_body, line, _why[card], HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE, U.muted.darkened(0.25))
 	if kind.ground == RoomKind.Ground.ON:
@@ -281,11 +234,11 @@ func _draw_card(card: int) -> void:
 
 ## Under a price there isn't enough for: a coin (or a sheet) as full as what there is, and
 ## how long the rest still takes at what comes in now; without words when nothing does.
-func _draw_wait(kind: RoomKind, at: Vector2) -> void:
+## Returns where it begins.
+func _draw_wait(kind: RoomKind, at: Vector2) -> float:
 	var wait := rooms.wait_for(kind, economy.money_rate, economy.paperwork_rate)
 	if wait.seconds < INF:
-		at.x = IconText.draw_back(self, at, settings.wait_words % ceili(wait.seconds) if wait.seconds < 90.0
-				else settings.wait_words_long % ceili(wait.seconds / 60.0), _number, TEXT_SIZE, U.muted.darkened(0.25)) - 5.0
+		at.x = IconText.draw_back(self, at, settings.wait_text(wait.seconds), _number, TEXT_SIZE, U.muted.darkened(0.25)) - 5.0
 	var picture := U.icon(UiIcon.Kind.PAPERWORK if wait.for_paper else UiIcon.Kind.MONEY)
 	var shape := picture.get_size()
 	if kind == in_hand and _jumping > 0.0:   # a click too early: it blinks once
@@ -297,6 +250,7 @@ func _draw_wait(kind: RoomKind, at: Vector2) -> void:
 	var part := Vector2(1.0, wait.share)
 	draw_texture_rect_region(picture, Rect2(box.position + box.size * (Vector2(0.0, 1.0 - wait.share)), box.size * part),
 			Rect2(shape * Vector2(0.0, 1.0 - wait.share), shape * part))
+	return box.position.x
 
 
 ## What it costs a second.
@@ -311,9 +265,7 @@ func _upkeep_of(kind: RoomKind) -> String:
 
 ## The words for card `card`, on a yellow note beside it.
 func _say(card: int) -> void:
-	_words.visible = card >= 0 or _over_parcel
-	if _over_parcel:
-		_put_words(settings.parcel_words, _parcel_rect())
+	_words.visible = card >= 0
 	if card < 0:
 		return
 	var kind := _cards[card]
@@ -335,16 +287,7 @@ func _say(card: int) -> void:
 
 
 func _put_words(text: String, beside: Rect2) -> void:
+	_words.visible = text != ""
 	_words.text = text
 	_words.reset_size()
 	_words.position = Vector2(size.x - settings.card_shift + 10.0, beside.position.y + 4.0)
-
-
-func _draw_shape(kind: RoomKind, r: Rect2, most := settings.chip, through := Color.TRANSPARENT) -> void:
-	var box := Vector2(RoomPictures.box_of(kind))
-	var side := minf(most, minf((r.size.x - 6.0) / box.x, (r.size.y - 10.0) / box.y))
-	var corner := r.get_center() + Vector2(-box.x, box.y) * side / 2.0
-	for c in kind.cells:
-		var cell := Rect2(corner + Vector2(c.x, -c.y - 1) * side, Vector2(side, side))
-		draw_rect(cell, Color(through, 0.3) if through.a > 0.0 else kind.color.darkened(0.12))
-		draw_rect(cell, through if through.a > 0.0 else U.ink, false, 1.5)

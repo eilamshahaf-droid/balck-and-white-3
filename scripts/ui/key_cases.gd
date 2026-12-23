@@ -258,15 +258,13 @@ func _draw_card(building: Node3D) -> void:
 	_write(Vector2(x, r.position.y + 101.0), line, &"Label", 17)
 	if not _is_tall(building):
 		return
-	var low := breaches.lying_low()
 	var said := foreseen if in_use == building else breaches.doing_at(building)
-	var words := "\"%s\"" % said.joke if said else low
-	if words == "":
+	if said == null:
 		return
 	draw_dashed_line(Vector2(x, r.position.y + 114.0), Vector2(x + wide, r.position.y + 114.0),
 			Color(S.red, 0.6), 1.5, 5.0)
-	draw_multiline_string(get_theme_font(&"font", &"Label"), Vector2(x, r.position.y + 136.0), words,
-			HORIZONTAL_ALIGNMENT_LEFT, wide, 17, 3, S.ink if said else S.red)
+	draw_multiline_string(get_theme_font(&"font", &"Label"), Vector2(x, r.position.y + 136.0), "\"%s\"" % said.joke,
+			HORIZONTAL_ALIGNMENT_LEFT, wide, 17, 3, S.ink)
 
 
 func _draw_label(building: Node3D, line: String) -> void:

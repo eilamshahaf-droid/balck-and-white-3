@@ -162,8 +162,7 @@ func other_than(building: Node3D) -> Node3D:
 
 ## Past the exposure where he starts nothing, the words for it; "" below it.
 func lying_low() -> String:
-	return "Exposure %d%%: lie low" % roundi(faith.exposure * 100.0) \
-			if faith.exposure >= settings.gate_exposure else ""
+	return settings.too_exposed if faith.exposure >= settings.gate_exposure else ""
 
 
 ## Why the Fixer can't do `action` at `building` now; "" when he can.

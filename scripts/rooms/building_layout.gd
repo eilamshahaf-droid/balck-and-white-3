@@ -102,6 +102,15 @@ func is_free(cell: Vector2i) -> bool:
 	return is_place(cell) and piece_at(cell) == null
 
 
+## Is any place empty.
+func has_free() -> bool:
+	for y in rows:
+		for x in columns:
+			if is_free(Vector2i(x, y)):
+				return true
+	return false
+
+
 ## `cell` is inside the grid and off the stairs.
 func is_place(cell: Vector2i) -> bool:
 	return cell.x >= 0 and cell.y >= 0 and cell.x < columns and cell.y < rows and not is_stairs(cell)

@@ -24,6 +24,8 @@ const Gesture = preload("res://scripts/gesture.gd")
 
 ## The hand picked `body` up.
 signal lifted(body: Node3D)
+## The hand let go of `body`, thrown at `speed` metres a second or, with 0, put down.
+signal released(body: Node3D, speed: float)
 ## The left button was held still on `hit` (a raycast result: position, collider).
 signal long_pressed(hit: Dictionary, screen_pos: Vector2)
 ## A short click on `hit` while the hand carries a tool.
@@ -35,9 +37,11 @@ signal gesture_unrecognised
 ## A right click without drawing anything.
 signal right_clicked
 ## A double click on a building of yours (it opens its rooms; elsewhere the camera flies).
-signal own_building_double_clicked(building: Node3D)
+signal own_building_clicked(building: Node3D)
 ## A short click on the paper that stands for `what` (`papers`).
 signal paper_clicked(what: Node3D)
+## A click on a building that isn't yours: `hit` is what the ray met, at `screen_pos`.
+signal building_clicked(hit: Dictionary, screen_pos: Vector2)
 const RAY_LENGTH := 3000.0
 const RIGID_GRAVITY := 9.8
 const LAYER_WORLD := 1
@@ -87,7 +91,8 @@ var _press_pos := Vector2.ZERO
 var _press_hit := {}
 var _press_target: Node3D = null
 var _press_paper: Node3D = null   # the building whose paper was pressed
-var _press_yours: Node3D = null   # the building of yours that was pressed: a second click opens it
+var _press_yours: Node3D = null   # the building of yours that was pressed: a click opens it
+var _only_drags := false          # the press may drag the city, but its click does nothing
 var _surface := Vector3.ZERO
 # Recent hand samples, oldest first, for throw velocity.
 var _history_time := PackedFloat64Array()
@@ -317,6 +322,11 @@ func _finish_gesture() -> void:
 
 # --- Press handling: drag the city, pick up, tap, or fly ---
 
+## The press that comes now put something away: it may drag the city but clicks on nothing.
+func only_drag() -> void:
+	_only_drags = true
+
+
 func _on_press(event: InputEventMouseButton) -> void:
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		return
@@ -325,13 +335,10 @@ func _on_press(event: InputEventMouseButton) -> void:
 	if paper:
 		hit = {"collider": paper, "position": paper.global_position}
 	var yours := _own_building_at(paper)
-	var again := yours and yours == _press_yours and _time() - _press_time < S.second_click_time
 	_press_yours = null
-	if event.double_click or again:
+	if event.double_click and not yours:
 		_press = Press.NONE
-		if yours:
-			own_building_double_clicked.emit(yours)
-		elif hit:
+		if hit:
 			rig.fly_to(hit.position, _is_grabbable(hit.collider))
 		return
 	_press_yours = yours
@@ -376,11 +383,22 @@ func _on_release() -> void:
 					paper_clicked.emit(_press_paper)
 				else:
 					_knock(_press_hit.position, Sfx.surface_of(_press_hit.collider))
+					_click_building()
 		Press.DRAG_GROUND:
 			rig.end_ground_drag()
 		Press.HOLDING:
 			_release()
 	_press = Press.NONE
+	_only_drags = false
+
+
+func _click_building() -> void:
+	if _only_drags:
+		return
+	if is_instance_valid(_press_yours):
+		own_building_clicked.emit(_press_yours)
+	elif BuildingBox.building_of(_press_hit.collider):
+		building_clicked.emit(_press_hit, _press_pos)
 
 
 ## The window lost focus: the button-up will never arrive, so finish whatever
@@ -467,7 +485,9 @@ func _release(allow_throw := true) -> void:
 		held.linear_velocity = v
 	if held.has_method("on_released"):
 		held.on_released(v)
+	var body := held
 	held = null
+	released.emit(body, v.length())
 
 
 func _throw_velocity() -> Vector3:

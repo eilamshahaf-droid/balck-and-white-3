@@ -8,11 +8,15 @@ const Sfx := preload("res://scripts/sfx.gd")
 const S: UiSettings = preload("res://data/ui.tres")
 const I: InspectorSettings = preload("res://data/inspectors.tres")
 
+## The file was buried.
+signal pressed
+
 var inspectors: Inspectors
 var faith: Faith
 var dial: ExposureDial
 
 var _hot := false
+var _spent := false   # it was pressed: the next one is shown when the hand has been away
 var _timer := 0.0
 
 
@@ -27,7 +31,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var hot := is_visible_in_tree() and Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position())
+	var there := is_visible_in_tree() and Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position())
+	_spent = _spent and there
+	var hot := there and not _spent
 	_timer -= delta
 	if hot == _hot and _timer > 0.0:
 		return
@@ -46,7 +52,7 @@ func _gui_input(event: InputEvent) -> void:
 
 ## The hand is at `at` on the screen: look at once whether that is on it.
 func look(at: Vector2) -> void:
-	_hot = has_point(at)
+	_hot = has_point(at) and not _spent
 
 
 ## Is the hand on it.
@@ -60,8 +66,14 @@ func has_point(at: Vector2) -> bool:
 
 ## Bury the file, if it can be.
 func press() -> void:
-	Sfx.ui(get_tree(), &"choose" if inspectors.bury() else &"error")
+	var done := inspectors.bury()
+	Sfx.ui(get_tree(), &"choose" if done else &"error")
 	_timer = 0.0
+	if done:
+		_spent = true
+		_hot = false
+		dial.foresee(-1.0)
+		pressed.emit()
 
 
 func _on_shown() -> void:

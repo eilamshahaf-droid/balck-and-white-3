@@ -82,6 +82,8 @@ var points_to_be := 0.0
 var pay_left := INF
 ## The player is in the city, not in the planner: City Hall's bill waits for that.
 var in_city := true
+## The headquarters has had its first rooms.
+var fitted := false
 
 var _notice_in := INF   # seconds in the city until City Hall notices; INF: too few blocks won yet
 var _sums: Dictionary[int, Sum] = {}
@@ -268,9 +270,21 @@ func lack_of(index: int) -> Lack:
 	return worst
 
 
-## The empty building to plan next, the nearest to the headquarters, while a mail room and a
-## small apartment for it can be paid; -1 when there is none.
+## Does building `index` have, one for one, rooms of the kinds `wanted`; any home will do for
+## &"small_apartment".
+func has_kinds(index: int, wanted: Array[StringName]) -> Array:
+	var there := {}
+	for piece in rooms.layout_of(index).pieces:
+		there[&"small_apartment" if piece.kind.sort == RoomKind.Sort.HOME else piece.kind.id] = true
+	return wanted.map(func(id: StringName) -> bool: return there.has(id))
+
+
+## The headquarters until its first rooms are there; then the empty building to plan next, the
+## nearest to it, while a mail room and a small apartment for it can be paid; -1 when there is
+## none.
 func next_to_plan() -> int:
+	if not fitted:
+		return districts.headquarters
 	var mail := rooms.settings.kind(&"mail")
 	if treasury.money < mail.money + rooms.settings.kind(&"small_apartment").money \
 			or faith.belief_pool < mail.paperwork:
@@ -391,6 +405,7 @@ func _notice() -> void:
 
 ## Count everybody again and find them work.
 func _recount() -> void:
+	fitted = fitted or not has_kinds(districts.headquarters, S.first_rooms).has(false)
 	points = 0.0
 	points_to_be = 0.0
 	money_rate = S.holiday_pay if is_paying() else 0.0
@@ -493,11 +508,12 @@ func _closes_before(a: RoomKind, b: RoomKind, what: StringName) -> bool:
 
 ## What a saved city keeps of this (Saving): the rest is counted again.
 func to_save() -> Dictionary:
-	return {"pay_left": pay_left, "notice_in": _notice_in}
+	return {"pay_left": pay_left, "notice_in": _notice_in, "fitted": fitted}
 
 
 ## Back to a saved city: after Districts and Rooms.
 func from_save(saved: Dictionary) -> void:
 	pay_left = saved.pay_left
 	_notice_in = saved.get("notice_in", INF)
+	fitted = saved.get("fitted", true)
 	_recount()

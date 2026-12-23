@@ -11,14 +11,19 @@ signal thrown
 signal set_out
 ## He lay there once too often: he goes back to his office.
 signal had_enough
+## He sat for a moment and gets up to go home for good.
+signal got_up
 
-enum State { WALKING, HELD, FLYING }
+enum State { WALKING, HELD, FLYING, SITTING }
 
 const I: InspectorSettings = preload("res://data/inspectors.tres")
 const BODY := Vector3(0.6, 1.0, 0.4)
 const HEAD := Vector3(0.38, 0.38, 0.38)
 const HAT := Vector3(0.5, 0.12, 0.5)
 const HEIGHT := 1.8
+const HAT_AT := Vector3(0.0, 0.5 + BODY.y + HEAD.y + HAT.y / 2.0, 0.0)
+const LEGS_AT := Vector3(0.0, 0.25, 0.0)
+const SEAT := 0.4   # how much lower he is sitting down
 const REST_SPEED := 0.4
 const LOST_BELOW := -30.0
 
@@ -46,6 +51,9 @@ var _route: Array[Vector3] = []
 var _rest := 0.0
 var _body := Node3D.new()   # what is seen of him, apart from his physics
 var _hint: Tween
+var _hat: MeshInstance3D
+var _legs: MeshInstance3D
+var _hat_off: LostThing   # it flew off his head
 
 
 func build(coat: Material, skin: Material) -> void:
@@ -64,12 +72,14 @@ func build(coat: Material, skin: Material) -> void:
 	add_child(shape)
 	_part(BODY, Vector3(0.0, 0.5 + BODY.y / 2.0, 0.0), coat)
 	_part(HEAD, Vector3(0.0, 0.5 + BODY.y + HEAD.y / 2.0, 0.0), skin)
-	_part(HAT, Vector3(0.0, 0.5 + BODY.y + HEAD.y + HAT.y / 2.0, 0.0), coat)
-	_part(Vector3(BODY.x * 0.8, 0.5, BODY.z), Vector3(0.0, 0.25, 0.0), coat)
+	_hat = _part(HAT, HAT_AT, coat)
+	_legs = _part(Vector3(BODY.x * 0.8, 0.5, BODY.z), LEGS_AT, coat)
 
 
 ## The hand is over him: he rises a little off the street, to say he can be lifted.
 func show_liftable(on: bool) -> void:
+	if _goes_home:
+		return   # nobody lifts him any more
 	if _hint:
 		_hint.kill()
 	_hint = create_tween()
@@ -111,10 +121,23 @@ func head_for(city: City, goal: Vector3) -> void:
 	set_out.emit()
 
 
-## Back to his office at `door`, where he is seen no more.
+## Back to his office at `door`, where he is seen no more; first he sits for a moment.
 func go_home(city: City, door: Vector3) -> void:
 	_goes_home = true
-	head_for(city, door)
+	_city = city
+	_goal = door
+	_state = State.SITTING
+	_rest = I.home_sits
+	_sit(true)
+
+
+## His hat, to be left on the street: the one that flew off or the one on his head.
+func lose_hat() -> LostThing:
+	if _hat_off == null:
+		_throw_hat(Vector3.ZERO)
+	var hat := _hat_off
+	_hat_off = null
+	return hat
 
 
 func _physics_process(delta: float) -> void:
@@ -124,6 +147,18 @@ func _physics_process(delta: float) -> void:
 			_walk(delta)
 		State.FLYING:
 			_fly(delta)
+		State.SITTING:
+			_rest -= delta
+			if _rest <= 0.0:
+				_sit(false)
+				got_up.emit()
+				head_for(_city, _goal)
+
+
+## A hat that is still his goes with him.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_hat_off):
+		_hat_off.queue_free()
 
 
 func on_grabbed() -> void:
@@ -132,7 +167,9 @@ func on_grabbed() -> void:
 	freeze = false
 
 
-func on_released(_throw_velocity: Vector3) -> void:
+func on_released(throw_velocity: Vector3) -> void:
+	if throw_velocity != Vector3.ZERO and _hat_off == null:
+		_throw_hat(throw_velocity * I.hat_share + Vector3.UP * I.hat_up)
 	lie_down(I.stun_seconds * pow(1.0 - I.stun_shortens, _throws))
 	_throws += 1
 	thrown.emit()
@@ -189,18 +226,50 @@ func _fly(delta: float) -> void:
 	freeze = true
 	global_position.y = 0.0
 	if I.throws_home > 0 and _throws >= I.throws_home:
+		rotation = Vector3(0.0, rotation.y, 0.0)
 		had_enough.emit()
 	else:
+		_fetch_hat()
 		head_for(_city, _goal)
 
 
-func _part(size: Vector3, at: Vector3, material: Material) -> void:
+func _throw_hat(velocity: Vector3) -> void:
+	_hat_off = LostThing.new(HAT, _hat.material_override, I.hat_mass)
+	get_parent().add_child(_hat_off)
+	_hat_off.global_transform = Transform3D(global_basis.orthonormalized(), _body.to_global(HAT_AT))
+	_hat_off.linear_velocity = velocity
+	_hat_off.angular_velocity = Vector3(randf_range(-9.0, 9.0), 6.0, randf_range(-9.0, 9.0))
+	_hat.visible = false
+
+
+## It hops back onto his head.
+func _fetch_hat() -> void:
+	if is_instance_valid(_hat_off):
+		_hat.global_position = _hat_off.global_position
+		_hat_off.queue_free()
+		create_tween().tween_property(_hat, ^"position", HAT_AT, I.hat_back) \
+				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_hat_off = null
+	_hat.visible = true
+
+
+## On the street with his legs before him, or up again.
+func _sit(on: bool) -> void:
+	if _hint:
+		_hint.kill()
+	_body.position.y = -SEAT if on else 0.0
+	_legs.position = Vector3(0.0, SEAT + BODY.z / 2.0, 0.4) if on else LEGS_AT
+	_legs.rotation.x = PI / 2.0 if on else 0.0
+
+
+func _part(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = SharedMeshes.box(Vector3.ONE)
 	mesh.material_override = material
 	mesh.scale = size
 	mesh.position = at
 	_body.add_child(mesh)
+	return mesh
 
 
 ## What a saved city keeps of him (Saving). One who is in the air or lies on the street is

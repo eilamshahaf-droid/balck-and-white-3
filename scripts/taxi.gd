@@ -1,3 +1,4 @@
+class_name Taxi
 extends RigidBody3D
 ## A yellow cab. Can be picked up and thrown; a tap sets off its alarm, which
 ## makes people nearby turn to look.

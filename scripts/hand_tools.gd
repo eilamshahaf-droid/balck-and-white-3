@@ -1,7 +1,8 @@
 class_name HandTools
 extends Node
-## The god's tags, on top of the hand's movement (god_hand.gd). Hold the left button still
-## over a building for a moment and what can be done there opens beside the hand
+## The god's tags, on top of the hand's movement (god_hand.gd). Click a building, or hold the left
+## button still over it for a moment, and what can be done there opens beside the hand; a click on
+## one of yours opens its rooms
 ## (BuildingMenus); at the office building the Fixer stands at, his cards (FixerCards).
 ## Sliding to one and letting go picks it; let go beside them and they stay, for a click to
 ## pick one. A click elsewhere, Esc or moving the camera closes them.
@@ -31,6 +32,7 @@ var _mode := Mode.NONE
 var _target := {}              # the raycast hit the tags were opened on
 var _hung_at := Vector2.ZERO   # where its building was on screen then
 var _outline := StandardMaterial3D.new()
+var _renew_in := 0.0   # seconds until the tags say what is so by then
 
 
 func _ready() -> void:
@@ -39,7 +41,8 @@ func _ready() -> void:
 	add_child(layer)
 	_wheel = ActionTags.new()
 	layer.add_child(_wheel)
-	hand.own_building_double_clicked.connect(func(b: Node3D) -> void: menus.choose(&"rooms", b))
+	hand.building_clicked.connect(_on_building_clicked)
+	hand.own_building_clicked.connect(func(b: Node3D) -> void: menus.choose(&"rooms", b))
 
 	_outline.albedo_color = Color(1.0, 0.9, 0.5)
 	_outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -54,9 +57,14 @@ func _ready() -> void:
 
 
 ## The camera moved on: the tags no longer hang beside their building.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not is_instance_valid(_target.get("collider")) or _place_of(_target.collider).distance_to(_hung_at) > UI.tag_camera_px:
 		_close()
+		return
+	_renew_in -= delta
+	if _mode == Mode.BUILDING and _renew_in <= 0.0:
+		_renew_in = UI.refresh
+		_wheel.renew(menus.items(BuildingBox.building_of(_target.collider)))
 
 
 ## The window lost focus with the tags open: the button-up will never come.
@@ -86,18 +94,31 @@ func _on_button(click: InputEventMouseButton) -> void:
 	# Where the button went, not where the mouse is a frame later.
 	var on_one := _point_at(click.position)
 	if click.pressed and not on_one:
-		_close()   # and the city gets this press, like any other
+		_close()
+		hand.only_drag()   # the city gets this press, but it is no click
 		return
 	get_viewport().set_input_as_handled()
 	if click.pressed:
 		return
 	if not on_one:
-		_wheel.stay()
-		Pointer.ask(self, true)   # the glove stays where it is, so something must show the mouse
+		_stay()
 	elif _mode == Mode.FIXER:
 		_choose_card()
 	else:
 		_choose()
+
+
+## They stay open until a click.
+func _stay() -> void:
+	_wheel.stay()
+	Pointer.ask(self, true)   # the glove stays where it is, so something must show the mouse
+
+
+## A click opens what holding the button does, and it stays.
+func _on_building_clicked(hit: Dictionary, at: Vector2) -> void:
+	_open(hit, at)
+	if _mode != Mode.NONE:
+		_stay()
 
 
 ## Is there a tag or a card at `at`.
@@ -137,10 +158,17 @@ func _on_paper_clicked(what: Node3D) -> void:
 	if districts.plans(districts.index_of(what)):
 		menus.choose(&"rooms", what)
 	elif breaches.has_fixer(what) and cards.cases.takes_orders(what):
-		_open({"collider": what}, hand.get_viewport().get_mouse_position())
-		Pointer.ask(self, true)
+		_on_building_clicked({"collider": what}, hand.get_viewport().get_mouse_position())
 	else:
 		hand.rig.fly_to(what.global_position, false)
+
+
+## Is what is open now, over another building than `building`, on the screen over `r`.
+func covers(r: Rect2, building: Node3D) -> bool:
+	if _mode == Mode.NONE or not is_instance_valid(_target.get("collider")) \
+			or BuildingBox.building_of(_target.collider) == building:
+		return false
+	return cards.covers(r) if _mode == Mode.FIXER else _wheel.covers(r)
 
 
 func _choose_card() -> void:

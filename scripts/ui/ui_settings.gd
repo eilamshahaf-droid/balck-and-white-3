@@ -112,7 +112,7 @@ extends Resource
 @export var house_on_sign := Vector2(150, 88)
 
 @export_group("Help (H)")
-@export var help_hold := "HOLD on a building for its tags"
+@export var help_click := "CLICK a building"
 @export var help_lift := "LIFT Reps and inspectors"
 @export var help_more := "H your hand"
 @export var help_size := Vector2(740, 300)
@@ -121,9 +121,9 @@ extends Resource
 @export var help_ruled := Color(0.55, 0.68, 0.88, 0.45)
 @export var help_rule := 28.0
 @export var help_title := "YOUR HAND CAN"
-@export var help_heads: Array[String] = ["Throw him", "Press and hold", "Double click", "Stay close"]
-@export var help_lines: Array[String] = ["inspectors, as far\nas you can", "on a building:\nwhat you can do",
-		"on your house:\nits rooms", "and work goes\ntwice as fast"]
+@export var help_heads: Array[String] = ["Throw him", "Click a building", "Click your house", "Stay close"]
+@export var help_lines: Array[String] = ["inspectors, as far\nas you can", "and choose what\nhappens there",
+		"its rooms. Hold it:\na floor more", "and work goes\ntwice as fast"]
 @export var help_tags: Array[String] = ["Rooms", "Send", "+ Floor"]
 ## A key and what it does, by turns.
 @export var help_keys: Array[String] = ["drag", "move the city", "wheel", "zoom", "SPACE", "pause", "ESC", "menu"]
@@ -131,7 +131,7 @@ extends Resource
 @export var help_skin := Color(0.96, 0.78, 0.58)
 @export var help_kraft := Color(0.79, 0.63, 0.44)
 @export var help_wall := Color(0.53, 0.58, 0.87)
-## The little rooms behind a double click.
+## The little rooms behind a click on your house.
 @export var help_rooms: Array[Color] = [Color(0.62, 0.74, 0.92), Color(0.66, 0.84, 0.8), Color(1, 1, 1),
 		Color(0.91, 0.75, 0.42), Color(0.55, 0.35, 0.21)]
 
@@ -198,6 +198,8 @@ extends Resource
 ## grey (this times the kraft), and its title.
 @export var tag_pale := Color(0.985, 1.21, 1.555)
 @export var tag_pale_ink := Color("7a7268")
+## The bar along the lower edge of a tag that has to wait for something (pixels).
+@export var tag_bar := 7.0
 ## What turns the card yellow under the hand.
 @export var tag_hot := Color(1.31, 1.52, 0.86)
 ## The tags close when the camera moves their building so many pixels.
@@ -230,8 +232,8 @@ extends Resource
 ## Where the tag hangs from the cuff (pixels across and down).
 @export var cuff_string := Vector2(46, 10)
 @export var cuff_height := 78.0
-## On a building with something to do, whose tags open when it is held.
-@export var cuff_hold := "Hold it"
+## On a building with something to do, whose tags open on a click.
+@export var cuff_click := "Click it"
 ## On the neighbours in line to sign, with the hand within so many pixels of one.
 @export var cuff_line := "In line\n{pull} for all"
 @export var cuff_line_reach := 26.0
@@ -270,6 +272,8 @@ extends Resource
 @export_group("Fixer's cards")
 @export var fixer_width := 320.0
 @export var fixer_height := 106.0
+## So much higher is the card of a loud action, for its flag and what that means.
+@export var fixer_loud := 30.0
 ## The same with too many eyes on him, and what it says then.
 @export var fixer_low := 78.0
 @export var fixer_eyes := "{eye} too many eyes"
@@ -283,7 +287,7 @@ extends Resource
 @export var case_joke := 76.0
 @export var case_joke_seconds := 6.0
 @export var case_gap := 14.0
-@export var case_top := 70.0
+@export var case_top := 72.0
 ## The yellow button on a card, and the cards of buildings out of sight at the right edge.
 @export var case_button := Vector2(104, 34)
 @export var edge_height := 104.0
@@ -348,6 +352,11 @@ extends Resource
 ## The strip of tape over a building being taken, and how high over its roof it hangs.
 @export var strip_tape := Vector2(178, 38)
 @export var strip_string := 58.0
+## What is pinned to a building stays inside these (DeskFrame): under the number strip, so far
+## from the other edges and the right column, and so far from its own roof.
+@export var frame_top := 72.0
+@export var frame_edge := 24.0
+@export var frame_gap := 12.0
 @export var strip_small := Vector2(64, 9)
 @export var strip_pin := 17.0
 @export var strip_most_pins := 3
@@ -355,6 +364,11 @@ extends Resource
 @export_range(0.0, 1.0) var strip_coming := 0.4
 @export var scrap_height := 24.0
 @export var strip_fast := "twice as fast"
+## Once in a game, when the button has been held on such a house for so many seconds, for how
+## long it stays up.
+@export var strip_rest := "No need to press. Just rest it there."
+@export var strip_rest_after := 2.0
+@export var strip_rest_seconds := 6.0
 @export var strip_signing := "joins you in %d s"
 @export var strip_rep := "send a Rep to it"
 @export var strip_taking := "yours in %d s"
@@ -432,6 +446,29 @@ extends Resource
 ## What somebody says hangs this high over the ground (metres), and that much higher (pixels).
 @export var speech_lift := 2.3
 @export var speech_gap := 8.0
+## What people the hand throws shout, and an inspector set down gently says.
+@export var shout_lines := {
+	&"inspector": ["In writing, please!", "This is going in the report!", "My hat!",
+			"I have an appointment!", "Is this your building?"],
+	&"fixer": ["I was never here."],
+	&"rep": ["On my way!"],
+	&"secretary": ["That is not in the minutes."],
+	&"taxi": ["Meter's running!"],
+}
+@export var shout_put_down: Array[String] = ["Hm. Noted."]
+## The torn scrap it stands on: letters, room round them, where a line breaks in two, how far
+## apart its tears are and how deep, how much it leans (degrees).
+@export var shout_font := 26
+@export var shout_margin := Vector2(20, 9)
+@export var shout_widest := 300.0
+@export var shout_tear := Vector2(15, 2.5)
+@export var shout_tilt := -3.0
+@export var shout_pink := Color("fbd5d2")
+@export var shout_paper := Color("f6efdd")
+## Seconds: of a line that isn't shouted, after he landed, and at the very most.
+@export var shout_seconds := 1.6
+@export var shout_after := 0.3
+@export var shout_longest := 5.0
 ## Notes that rise from the city: seconds on screen (and more for every letter), the last
 ## of them fading, pixels a second they rise, and where a long one wraps.
 @export var float_seconds := 1.5
@@ -472,6 +509,8 @@ extends Resource
 @export var plate_size := Vector2(38, 30)
 @export var plate_font := 22
 @export var form_slide := 9.0
+## The yellow edge of the one under the hand (pixels).
+@export var form_edge := 4.0
 
 @export_group("Exposure dial")
 @export var dial_size := 164.0

@@ -15,6 +15,8 @@ var settings: DollhouseSettings
 var rooms: Rooms
 var economy: Economy
 var pictures: RoomPictures
+## The floor it could still have, on its roof.
+var next_floor := NextFloor.new()
 
 ## The building on show, or -1.
 var index := -1
@@ -59,6 +61,11 @@ func _ready() -> void:
 	_note_box.shadow_offset = Vector2(2, 3)
 	pictures.taken.connect(func(_id: StringName) -> void: queue_redraw())
 	resized.connect(queue_redraw)
+	next_floor.settings = settings
+	next_floor.rooms = rooms
+	next_floor.economy = economy
+	next_floor.mouse_entered.connect(point_to.bind(Vector2(-1.0, -1.0)))
+	add_child(next_floor)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	set_process(false)
 
@@ -83,6 +90,14 @@ func shake() -> void:
 	create_tween().tween_method(func(left: float) -> void:
 		_shaking = left
 		queue_redraw(), 1.0, 0.0, settings.shake_seconds)
+
+
+## A floor more came down on it: the house gives way and springs back.
+func give_way() -> void:
+	pivot_offset = Vector2(size.x / 2.0, _house().end.y)
+	create_tween().tween_method(func(far: float) -> void:
+		scale.y = 1.0 - settings.next_floor_squash * sin(far * TAU * 1.5) * (1.0 - far), 0.0, 1.0,
+			settings.next_floor_seconds)
 
 
 ## The tenants who stay wave.
@@ -215,15 +230,20 @@ func _take_aim() -> void:
 func _bay() -> Vector2:
 	var layout := rooms.layout_of(index)
 	var shape := rooms.settings.bay_width / rooms.settings.floor_height
-	var free := size - Vector2(settings.gutter, 0.0) - Vector2.ONE * settings.frame_width * 2.0
-	var wide := minf(settings.bay_most, minf(free.x / layout.columns, (free.y / layout.rows - _strip()) * shape))
+	var free := size.x - settings.gutter - settings.frame_width * 2.0
+	var wide := minf(settings.bay_most, minf(free / layout.columns, (_high() / layout.rows - _strip()) * shape))
 	return Vector2(wide, wide / shape).floor()
 
 
 ## How high the edge of a floor is: in a house of many low floors there is no room for names.
 func _strip() -> float:
-	var storey := (size.y - settings.frame_width * 2.0) / rooms.layout_of(index).rows
+	var storey := _high() / rooms.layout_of(index).rows
 	return settings.strip_height if storey - settings.strip_height >= settings.strip_floor else settings.slab_width
+
+
+## The height there is for the floors, under the pale one on the roof.
+func _high() -> float:
+	return size.y - settings.next_floor_room - settings.frame_width * 2.0
 
 
 ## From one place to the next, the edge of the floor and all.
@@ -235,7 +255,7 @@ func _pitch() -> Vector2:
 func _house() -> Rect2:
 	var layout := rooms.layout_of(index)
 	var area := _pitch() * Vector2(layout.columns, layout.rows)
-	return Rect2(((size - area) / 2.0).floor(), area)
+	return Rect2(((size + Vector2(0.0, settings.next_floor_room) - area) / 2.0).floor(), area)
 
 
 ## Where the picture of the place `cell` is.
@@ -293,6 +313,7 @@ func _draw_shell(layout: BuildingLayout) -> void:
 	draw_rect(Rect2(top.position + settings.shadow_offset * 0.5, top.size), settings.shadow)
 	draw_rect(top, settings.roof)
 	draw_line(top.position, top.position + Vector2(top.size.x, 0.0), settings.roof.lightened(0.18), 2.0)
+	next_floor.stand_on(index, Rect2(frame.position.x, top.position.y, frame.size.x, 0.0))
 	for y in layout.rows:
 		var at := Vector2(frame.position.x - settings.number_radius - 8.0,
 				_slot(Vector2i(0, y)).get_center().y)
@@ -598,7 +619,7 @@ func _draw_hover(layout: BuildingLayout) -> void:
 	var piece := layout.piece_at(hover)
 	if piece == null:
 		if layout.is_free(hover) and not taking_out:
-			_hot_strip(_strip_rect(hover, 1), settings.first_people % Economy.S.plain_per_place, "")
+			_hot_strip(_strip_rect(hover, 1), settings.first_people, "")
 		return
 	_trace(piece.cells(), U.yellow)
 	if taking_out:

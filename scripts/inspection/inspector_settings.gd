@@ -35,6 +35,12 @@ extends Resource
 ## Metres he rises while the hand is over him, and how long that takes.
 @export var hover_lift := 0.35
 @export var hover_seconds := 0.12
+## His hat flies off when he is thrown: this share of his speed and so much up (metres a
+## second), and the seconds it takes to be back on his head when he gets up.
+@export var hat_share := 0.75
+@export var hat_up := 5.0
+@export var hat_mass := 0.3
+@export var hat_back := 0.35
 
 ## His way is red dots on the street: this wide, one every so many metres, this far over
 ## the ground.
@@ -79,6 +85,20 @@ extends Resource
 @export var throws_home := 3
 @export var home_words := "I'll write that nobody was in."
 @export var home_seconds := 4.0
+## Before he goes he sits this long, and then sticks a pink note to the street, of this size
+## (metres), so far beside him and a little askew. So many notes and hats stay about.
+@export var home_sits := 1.0
+@export var closed_stamp := "CASE CLOSED"
+@export var closed_words := "Sorry we\nmissed you"
+@export var closed_size := Vector2(3.4, 2.5)
+@export var closed_beside := 2.8
+@export var closed_tilt := 0.12
+@export var closed_most := 10
+@export var closed_paper := Color("f0a39d")
+@export var closed_red := Color("b3261e")
+## On his card at the edge, for so many seconds before it slides off.
+@export var closed_card := "case closed"
+@export var closed_seconds := 1.6
 @export var form_title := "INSPECTOR"
 @export var form_link := "Fly to him"
 ## The number of the house stands where the # is, and the clock at the end.

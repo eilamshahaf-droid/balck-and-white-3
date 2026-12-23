@@ -164,7 +164,7 @@ func why_not_leave(piece: BuildingLayout.Piece) -> String:
 ## `leaving` would make place for it and pay their share.
 func why_not_have(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> String:
 	if is_locked(kind):
-		return kind.locked_words if kind.locked_words != "" else "after your first block"
+		return kind.locked_words
 	if kind.one_each and layout_of(index).pieces.any(
 			func(p: BuildingLayout.Piece) -> bool: return p.kind == kind and not leaving.has(p)):
 		return "one in each building"
@@ -185,8 +185,13 @@ func is_too_dear(kind: RoomKind) -> bool:
 ## What is saved up for `kind` when so much comes in a second: whichever of its money and its
 ## paperwork takes longer.
 func wait_for(kind: RoomKind, money_rate: float, paperwork_rate: float) -> Wait:
-	var money := Wait.new(treasury.money, kind.money, money_rate)
-	var paper := Wait.new(faith.belief_pool, paperwork_of(kind), paperwork_rate)
+	return wait_of(kind.money, paperwork_of(kind), money_rate, paperwork_rate)
+
+
+## The same for a price of `cost` money and `sheets` of paperwork.
+func wait_of(cost: float, sheets: float, money_rate: float, paperwork_rate: float) -> Wait:
+	var money := Wait.new(treasury.money, cost, money_rate)
+	var paper := Wait.new(faith.belief_pool, sheets, paperwork_rate)
 	paper.for_paper = true
 	return paper if paper.seconds > money.seconds else money
 

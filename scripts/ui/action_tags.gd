@@ -11,7 +11,8 @@ extends Control
 ##
 ## Items: {"id": StringName, "label": String (two lines at most), "color": Color, optional
 ## "note": String (IconText), "effect": String (a line more), "enabled": bool, "pale": bool
-## (it can be had, but isn't the one to pick), "shape": RoomKind (drawn before the note)}.
+## (it can be had, but isn't the one to pick), "shape": RoomKind (drawn before the note), "bar":
+## float (0 to 1, how far along what it waits for is)}.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const H: HandSettings = preload("res://data/hand_settings.tres")
@@ -52,6 +53,17 @@ func open(at: Vector2, p_items: Array[Dictionary]) -> void:
 	_slide = 0.0
 	visible = true
 	set_process(true)
+	queue_redraw()
+
+
+## The same tags with what they say now.
+func renew(p_items: Array[Dictionary]) -> void:
+	if p_items.size() != items.size():
+		return   # a tag more or less would move the others under the hand
+	for k in items.size():
+		if p_items[k].id != items[k].id:
+			return
+	items = p_items
 	queue_redraw()
 
 
@@ -103,6 +115,11 @@ func point_at(screen_pos: Vector2) -> void:
 		queue_redraw()
 
 
+## Is one of them over `r`.
+func covers(r: Rect2) -> bool:
+	return _spots.any(func(spot: Vector2) -> bool: return Rect2(spot - S.tag_size / 2.0, S.tag_size).intersects(r))
+
+
 ## Each item's tag: its slot in the column, from the top down, on the arc on the side
 ## with more screen, the column moved up or down to stay on screen.
 func _lay_out() -> void:
@@ -126,7 +143,7 @@ func _lay_out() -> void:
 		slots.append(slot)
 		last = maxi(last, slot)
 	var top := center.y - last * S.tag_spacing / 2.0
-	var margin := S.tag_size.y
+	var margin := S.frame_top + S.tag_size.y / 2.0
 	top = clampf(top, margin, maxf(margin, size.y - margin - last * S.tag_spacing))
 	_spots.clear()
 	for slot in slots:
@@ -157,6 +174,11 @@ func _draw() -> void:
 				else (S.tag_hot if i == highlighted else Color.WHITE))
 		draw_set_transform(mid, tilt, Vector2.ONE * grow)
 		_write(item, -tag_size.x * (0.46 if _left else 0.29), tag_size.x * 0.73, S.tag_pale_ink if pale else S.ink)
+		if item.has("bar"):
+			var bar := Rect2(-tag_size.x * (0.46 if _left else 0.29), tag_size.y / 2.0 - S.tag_bar - 5.0,
+					tag_size.x * 0.73, S.tag_bar)
+			draw_rect(bar, S.tag_pale_ink.lightened(0.3))
+			draw_rect(Rect2(bar.position, bar.size * Vector2(clampf(item.bar, 0.0, 1.0), 1.0)), S.ink)
 		draw_set_transform(Vector2.ZERO)
 	if not _learnt and highlighted < 0 and not _spots.is_empty():
 		var far := smoothstep(0.0, 0.8, fmod(_slide / S.teach_seconds, 1.0))

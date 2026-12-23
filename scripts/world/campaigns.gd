@@ -114,7 +114,7 @@ func why_not_sign(index: int) -> String:
 		return ""
 	if districts.state_of(block) == Districts.State.FREE:
 		return "free: it needs nobody"
-	return "a closed block: hold the button on its office building"
+	return "a closed block: click its office building"
 
 
 ## Why a Rep has nothing to do at building `index`; "" when there is work.

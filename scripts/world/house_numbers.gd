@@ -5,9 +5,9 @@ extends Node3D
 ## read from where the camera is.
 
 const S: DistrictSettings = preload("res://data/districts.tres")
-const FONT: Font = preload("res://assets/fonts/PermanentMarker-Regular.woff2")
+const FONT: Font = preload("res://assets/fonts/CourierPrime-Bold.woff2")
 const PIXELS := 96          # the font's size in the texture, whatever the number's in metres
-const CAPITAL := 0.72       # how much of that a digit is high
+const CAPITAL := 0.6       # how much of that a digit is high
 const LIFT := 0.25          # over the gold leaf
 const QUARTER := PI / 2.0
 const KEEPS := 0.12         # so far past the corner, in radians, it stays as it lies

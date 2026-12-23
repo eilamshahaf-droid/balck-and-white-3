@@ -9,6 +9,7 @@ extends Control
 signal asked_for(inspector: Inspector)
 
 const S: UiSettings = preload("res://data/ui.tres")
+const I: InspectorSettings = preload("res://data/inspectors.tres")
 
 @export var inspectors: Inspectors
 @export var districts: Districts
@@ -20,6 +21,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 var planner := false
 
 var _forms: Array[AuditForm] = []
+var _closed := {}   # a form that says its case is closed -> seconds it still does
 var _timer := 0.0
 var _sent := 0   # forms so far: only the first says what to do
 
@@ -28,6 +30,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	inspectors.sent.connect(_on_sent)
+	inspectors.sent_home.connect(_on_sent_home)
 	set_process(false)
 
 
@@ -47,7 +50,19 @@ func _on_sent(inspector: Inspector, _from: Node3D) -> void:
 	set_process(true)
 
 
+## His case is closed: his card stays for a moment to say so.
+func _on_sent_home(inspector: Inspector) -> void:
+	for form in _forms:
+		if form.inspector == inspector:
+			form.close_case()
+			_closed[form] = I.closed_seconds
+
+
 func _process(delta: float) -> void:
+	for form: AuditForm in _closed.keys():
+		_closed[form] -= delta
+		if _closed[form] <= 0.0:
+			_closed.erase(form)
 	_timer -= delta
 	if _timer <= 0.0:
 		_timer = S.refresh
@@ -83,16 +98,21 @@ func clear_to(top: float, bottom: float) -> float:
 ## Every form's figures, soonest first; those whose inspector is gone start leaving.
 func _refresh() -> void:
 	for form in _forms:
+		if _closed.has(form):
+			continue
 		form.leaving = not is_instance_valid(form.inspector) or not inspectors.out.has(form.inspector)
 		if not form.leaving:
 			form.update(inspectors.demand_cost(), faith.belief_pool)
 	_forms.sort_custom(func(a: AuditForm, b: AuditForm) -> bool: return _order(a) < _order(b))
-	for n in _forms.size():
-		_forms[n].fold(n > 0)
+	var first := true
+	for form in _forms:
+		if not _closed.has(form) and not form.leaving:
+			form.fold(not first)
+			first = false
 
 
 static func _order(form: AuditForm) -> float:
-	return -1.0 if form.leaving else form.inspector.seconds_away()
+	return -1.0 if form.leaving or not is_instance_valid(form.inspector) else form.inspector.seconds_away()
 
 
 ## Where the paper under the last form begins.

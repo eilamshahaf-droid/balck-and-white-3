@@ -39,7 +39,6 @@ var _folded := false
 var _aside := false       # another paper needs the room under it
 var _fold_in := 0.0
 # Steps done, latched so a step never shows twice.
-var _fitted := false      # the headquarters has its first three rooms
 var _signed := false      # a neighbour signed over
 var _shop := false        # a building with its mail room, a home and a shop
 var _shops := false       # and one more of each
@@ -115,8 +114,7 @@ func _process(delta: float) -> void:
 		return
 	_timer = UI.refresh
 	var office := districts.headquarters
-	var first := _has(office, [&"mail", &"small_apartment", &"office"])
-	_fitted = _fitted or not first.has(false)
+	var first := economy.has_kinds(office, economy.S.first_rooms)
 	_chose = _chose or pull.target >= 0 or not breaches.targets().is_empty()
 	var best := _best_fitted()
 	_shop = _shop or not best.slice(0, FIRST_FIT).has(false)
@@ -127,7 +125,7 @@ func _process(delta: float) -> void:
 		_show(8, S.mission_done, S.mission_done_hint, 1.0)
 	elif not _threw and not inspectors.out.is_empty():
 		_show(0, S.mission_inspector, S.mission_inspector_hint, 0.0)
-	elif not _fitted:
+	elif not economy.fitted:
 		_show(1, S.mission_build, S.mission_build_hint, _share(first), first)
 	elif not _signed:
 		var next := campaigns.next_in(districts.block_of(office))
@@ -183,14 +181,6 @@ func _taken_size() -> int:
 ## Has the player come to the step that asks for a block to win over.
 func asks_for_block() -> bool:
 	return _shops or _chose
-
-
-## Which of `wanted` (room ids; any home does for the small apartment) stand in building `index`.
-func _has(index: int, wanted: Array[StringName]) -> Array:
-	var there := {}
-	for piece in rooms.layout_of(index).pieces:
-		there[&"small_apartment" if piece.kind.sort == RoomKind.Sort.HOME else piece.kind.id] = true
-	return wanted.map(func(id: StringName) -> bool: return there.has(id))
 
 
 static func _share(done: Array) -> float:
@@ -308,7 +298,7 @@ func _rect_has_mouse() -> bool:
 ## What a saved city keeps of this (Saving).
 func to_save() -> Dictionary:
 	return {"item": _item, "title": _task,
-			"fitted": _fitted, "signed": _signed,
+			"signed": _signed,
 			"shop": _shop, "shops": _shops, "chose": _chose, "threw": _threw, "began": _began,
 			"furnished": _furnished}
 
@@ -318,7 +308,6 @@ func from_save(saved: Dictionary) -> void:
 	_write(saved.title, [])
 	_caption.text = S.mission_item % _item if _item > 0 else S.mission_urgent
 	_done.text = ""
-	_fitted = saved.fitted
 	_signed = saved.signed
 	_shops = saved.shops
 	_shop = saved.get("shop", _shops)

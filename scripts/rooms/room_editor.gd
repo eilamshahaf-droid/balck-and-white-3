@@ -33,6 +33,7 @@ var _title := Label.new()
 var _number := Label.new()         # the house's own, as on its roof
 var _forms := AuditForms.new()     # City Hall's cards, as in the city
 var _hint := Label.new()
+var _opened_at := 0   # milliseconds
 var _touch := false   # the last thing on the screen was a finger
 var _view := DollhouseView.new()
 var _pictures := RoomPictures.new(S)
@@ -88,6 +89,7 @@ func _process(delta: float) -> void:
 	if _timer <= 0.0:
 		_timer = S.refresh
 		_palette.refresh()
+		_view.next_floor.refresh(_index)
 		var change := _change()
 		_totals.refresh(_index, change)
 		var more := 0.0
@@ -100,7 +102,9 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event is InputEventMouseMotion:
+	if event is InputEventMouseButton and event.pressed and _opened_at + S.second_click * 1000.0 > Time.get_ticks_msec():
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion:
 		_pointer.position = (event as InputEventMouseMotion).position
 		if event.device != InputEvent.DEVICE_ID_EMULATION:
 			_by_touch(false)
@@ -139,6 +143,7 @@ func open(building: Node3D) -> void:
 	_hold(null)
 	_view.wave()
 	_show(true)
+	_opened_at = Time.get_ticks_msec()
 	Sfx.ui(get_tree(), &"open")
 	_pointer.position = _board.get_local_mouse_position()
 
@@ -341,6 +346,15 @@ func _wag() -> void:
 		_pointer.queue_redraw(), 1.0, 0.0, S.price_jump_seconds)
 
 
+## One floor more, on the roof.
+func _on_floor_pressed() -> void:
+	if menus.choose(&"floors", districts.buildings[_index]):
+		_view.give_way()
+	else:
+		_wag()
+		Sfx.ui(get_tree(), &"error")
+
+
 func _on_undo() -> void:
 	Sfx.ui(get_tree(), &"room_removed" if rooms.undo(_index) else &"error")
 	_refresh()
@@ -358,6 +372,7 @@ func _build_house() -> void:
 	_view.rooms = rooms
 	_view.economy = economy
 	_view.pictures = _pictures
+	_view.next_floor.pressed.connect(_on_floor_pressed)
 	_board.add_child(_view)
 	for step: int in [-1, 1]:
 		var arrow := Button.new()

@@ -3,7 +3,8 @@ extends Control
 ## A picket sign on the roof of every building of yours with something missing, the worst
 ## thing first: a closed room (and what for), homes without their mail room, a shop or an
 ## office short of workers. Of the buildings with nothing in them only the next one to plan
-## has a sign, while there is money for it. A sign is a button: under the hand it is yellow
+## has a sign, while there is money for it, and before all others the headquarters until its
+## first rooms are there. A sign is a button: under the hand it is yellow
 ## and shows the house, and a click opens its rooms. A house of a free block that asked for you
 ## has a written sign over the neighbour on its roof (Askers) until a room stands in it.
 
@@ -18,6 +19,8 @@ const D: DistrictSettings = preload("res://data/districts.tres")
 @export var camera: Camera3D
 @export var hand: GodHand
 @export var rooms: Rooms
+@export var frame: DeskFrame
+@export var party: BlockParty
 
 var _lacks := {}   # building -> Economy.Lack
 var _hot: Node3D   # its sign is under the hand
@@ -58,8 +61,8 @@ func _building_at(at: Vector2) -> Node3D:
 		var top := _foot_of(building)
 		if camera.is_position_behind(top):
 			continue
-		var card := _card_of(building)
-		if card.has_point((at - camera.unproject_position(top)).rotated(-deg_to_rad(S.picket_tilt))):
+		var foot := camera.unproject_position(top)
+		if _card_of(building, foot).has_point((at - foot).rotated(-deg_to_rad(S.picket_tilt))):
 			return building
 	return null
 
@@ -75,11 +78,15 @@ func _foot_of(building: Node3D) -> Vector3:
 			+ Vector3.UP * BuildingBox.size_of(building).y / 2.0
 
 
-## The card of the sign on `building`, from its foot.
-func _card_of(building: Node3D) -> Rect2:
-	if _is_asking(building):
-		return Rect2(Vector2(-S.ask_card.x / 2.0, -S.ask_card.y - S.ask_up), S.ask_card)
-	return Rect2(Vector2(-S.picket_card.x / 2.0, -S.picket_stick - 6.0), S.picket_card)
+## The card of the sign on `building`, from its `foot` on the screen: lower on its stick, or
+## hanging to one side, where the whole of it wouldn't show.
+func _card_of(building: Node3D, foot: Vector2) -> Rect2:
+	var r := Rect2(Vector2(-S.ask_card.x / 2.0, -S.ask_card.y - S.ask_up), S.ask_card) if _is_asking(building) \
+			else Rect2(Vector2(-S.picket_card.x / 2.0, -S.picket_stick - 6.0), S.picket_card)
+	if not get_rect().has_point(foot):
+		return r
+	var kept := frame.inside(Rect2(r.position + foot, r.size), foot)
+	return Rect2(kept.position - foot, r.size)
 
 
 func _look() -> void:
@@ -88,7 +95,9 @@ func _look() -> void:
 	var to_plan := economy.next_to_plan()
 	for building in districts.planned_buildings():
 		var index := districts.index_of(building)
-		var lack := economy.lack_of(index)
+		var lack := Economy.Lack.ROOMS if index == to_plan else economy.lack_of(index)
+		if districts.asks(index) and party.is_on():
+			continue   # first the party, then the question
 		if lack != Economy.Lack.NONE and (lack != Economy.Lack.ROOMS or index == to_plan or districts.asks(index)):
 			_lacks[building] = lack
 			if before.get(building, Economy.Lack.NONE) != lack:
@@ -103,21 +112,26 @@ func _draw() -> void:
 		var top := _foot_of(building)
 		if building == _hot:
 			_draw_hot(camera.unproject_position(top), building)
-		elif not camera.is_position_behind(top):
+		elif not camera.is_position_behind(top) and not _is_covered(building, camera.unproject_position(top)):
 			_draw_picket(camera.unproject_position(top), _lacks[building], building)
+
+
+func _is_covered(building: Node3D, foot: Vector2) -> bool:
+	var card := _card_of(building, foot)
+	return frame.is_covered(Rect2(card.position + foot, card.size), building)
 
 
 func _draw_picket(foot: Vector2, lack: Economy.Lack, building: Node3D) -> void:
 	if _is_asking(building):
 		draw_set_transform(foot, deg_to_rad(S.picket_tilt))
-		_draw_asking(_card_of(building), S.picket_paper, building)
+		_draw_asking(_card_of(building, foot), S.picket_paper, building)
 		draw_set_transform(Vector2.ZERO)
 		return
 	draw_set_transform(foot, deg_to_rad(S.picket_tilt))
-	var head := Vector2(0.0, -S.picket_stick)
+	var card := _card_of(building, foot)
+	var head := Vector2(card.get_center().x, card.position.y + 6.0)
 	draw_line(Vector2.ZERO, head, S.kraft_edge, 7.0, true)
 	draw_line(Vector2.ZERO, head, S.picket_wood, 5.0, true)
-	var card := Rect2(head - Vector2(S.picket_card.x / 2.0, 6.0), S.picket_card)
 	Ink.paper(self, card, S.picket_paper, S.ink)
 	var middle := card.get_center()
 	match lack:

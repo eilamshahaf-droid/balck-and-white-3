@@ -66,3 +66,16 @@ static func _whose(kind: RoomKind, kinds: Array[RoomKind]) -> String:
 		if home.needs.has(kind.id):
 			levels[home.level] = true
 	return " and ".join(levels.keys().map(_person))
+
+
+## The shape of `kind` in the middle of `r`, its places at most `most` pixels wide; only
+## `through` in that colour, when it can't be had yet.
+static func draw_shape(on: CanvasItem, kind: RoomKind, r: Rect2, most: float,
+		through := Color.TRANSPARENT) -> void:
+	var box := Vector2(RoomPictures.box_of(kind))
+	var side := minf(most, minf((r.size.x - 6.0) / box.x, (r.size.y - 10.0) / box.y))
+	var corner := r.get_center() + Vector2(-box.x, box.y) * side / 2.0
+	for c in kind.cells:
+		var cell := Rect2(corner + Vector2(c.x, -c.y - 1) * side, Vector2(side, side))
+		on.draw_rect(cell, Color(through, 0.3) if through.a > 0.0 else kind.color.darkened(0.12))
+		on.draw_rect(cell, through if through.a > 0.0 else UiIcon.S.ink, false, 1.5)

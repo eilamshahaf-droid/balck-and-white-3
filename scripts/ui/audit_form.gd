@@ -16,9 +16,10 @@ var inspector: Inspector
 var leaving := false
 
 var _advises := false
+var _is_hot := false
 var _hides_glove := false   # in the city: the glove is under it, so the pointer shows
 var _link := Label.new()
-var _head := HBoxContainer.new()
+var _head := Label.new()
 var _target := Label.new()
 var _before := Label.new()
 var _plate := HousePlate.new()
@@ -46,16 +47,12 @@ func _ready() -> void:
 	box.add_theme_constant_override(&"separation", 2)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
-	var header := Label.new()
-	header.theme_type_variation = &"PinkHeader"
-	header.text = I.form_title
-	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_head.theme_type_variation = &"PinkHeader"
+	_head.text = I.form_title
 	_link.theme_type_variation = &"FormHeader"
 	_link.text = I.form_link
-	_link.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_link.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_link.draw.connect(_draw_link)
-	_head.add_child(header)
-	_head.add_child(_link)
 	_target.theme_type_variation = &"FormHeader"
 	_target.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var row := HBoxContainer.new()
@@ -71,7 +68,7 @@ func _ready() -> void:
 	_advice.theme_type_variation = &"PinkAdvice"
 	_advice.text = I.form_advice
 	_advice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	for line: Control in [_head, _target, row, _wants, _advice]:
+	for line: Control in [_head, _target, row, _wants, _advice, _link]:
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(line)
 	mouse_entered.connect(_on_pointed.bind(true))
@@ -87,19 +84,31 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _on_pointed(on: bool) -> void:
-	_link.set_meta(&"hot", on)
-	_link.queue_redraw()
+	_is_hot = on
+	queue_redraw()
 	if _hides_glove:
 		Pointer.ask(self, on)
 
 
-## The link is underlined, and yellow under the hand.
+## Under the hand the card has a yellow edge.
+func _draw() -> void:
+	if _is_hot and not leaving:
+		draw_rect(Rect2(Vector2.ZERO, size), S.yellow, false, S.form_edge)
+
+
 func _draw_link() -> void:
-	if _link.get_meta(&"hot", false):
-		_link.draw_rect(Rect2(Vector2.ZERO, _link.size).grow(4.0), S.yellow)
-		_link.draw_string(_link.get_theme_font(&"font"), Vector2(0.0, _link.get_theme_font(&"font").get_ascent(16)),
-				_link.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 	_link.draw_line(Vector2(0.0, _link.size.y - 1.0), Vector2(_link.size.x, _link.size.y - 1.0), S.ink, 1.5)
+
+
+## He goes home for good: the card says so before it slides off.
+func close_case() -> void:
+	fold(true)
+	for part: Control in [_target, _before, _plate, _after, _clock_label]:
+		part.visible = false
+	_wants.visible = true
+	_wants.theme_type_variation = &"PinkHeader"
+	_wants.text = I.closed_card
+	reset_size()
 
 
 ## He wants `cost` paperwork and there is `have`.
@@ -130,6 +139,7 @@ func _say(label: Label, words: String) -> void:
 func fold(on: bool) -> void:
 	_head.visible = not on
 	_wants.visible = not on
+	_link.visible = not on
 	_show_advice()
 
 

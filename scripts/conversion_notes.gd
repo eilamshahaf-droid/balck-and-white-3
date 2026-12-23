@@ -38,7 +38,6 @@ func _ready() -> void:
 		_over(b, breaches.settings.open_note))
 	inspectors.fixer_caught.connect(func(b: Node3D) -> void:
 		_over(b, breaches.settings.caught_note, FloatingNote.Look.BAD))
-	inspectors.sent_home.connect(func(who: Inspector) -> void: SpeechScrap.say(who, I.home_words, I.home_seconds))
 	inspectors.gave_up.connect(func(at: Vector3) -> void:
 		FloatingNote.pop(self, at + ABOVE, I.gave_up_note))
 

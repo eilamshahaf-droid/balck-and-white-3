@@ -70,7 +70,7 @@ extends Resource
 @export var mission_shops_hint := "Click PLAN US. Shop workers must live in the same building."
 @export var mission_more := "[Another apartment], [another shop]"
 @export var mission_choose := "Choose a block to win over"
-@export var mission_choose_hint := "Hold the button on an office with a red sign."
+@export var mission_choose_hint := "Click an office with a red sign."
 @export var mission_inspector := "An inspector. Throw him!"
 @export var mission_inspector_hint := "Nobody comes over while he looks around."
 @export var mission_win := "Two ways to win a block. Or both at once."
@@ -107,7 +107,7 @@ extends Resource
 ## The number painted on it: its height as a share of the roof's shorter side, its edge as one
 ## of the number, and the seconds it takes to turn to the camera's side.
 @export var number_share := 0.62
-@export var number_edge := 0.16
+@export var number_edge := 0.11
 @export var number_color := Color("ffc93c")
 @export var number_edge_color := Color("6b4210")
 @export var number_turn := 0.25

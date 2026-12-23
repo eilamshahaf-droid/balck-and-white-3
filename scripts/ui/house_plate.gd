@@ -23,7 +23,7 @@ func _init(p_number := 0) -> void:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), D.roof_color)
 	draw_rect(Rect2(Vector2.ZERO, size), D.number_edge_color, false, 2.0)
-	var font := get_theme_font(&"font", &"Heading")
+	var font := get_theme_font(&"font", &"Number")
 	var wide := font.get_string_size(str(number), HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.plate_font).x
-	draw_string(font, Vector2((size.x - wide) / 2.0, size.y / 2.0 + S.plate_font * 0.36), str(number),
+	draw_string(font, Vector2((size.x - wide) / 2.0, size.y / 2.0 + S.plate_font * 0.3), str(number),
 			HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.plate_font, S.ink)

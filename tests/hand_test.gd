@@ -99,6 +99,8 @@ func _test_knock() -> void:
 			continue
 		await _press()
 		await _release()
+		_main.get_node("RoomEditor").close()
+		_tools.call("_close")
 		for d: Node3D in doors:
 			if d.is_physics_processing():
 				_check(true, "a tap on a wall opens a door")
@@ -183,9 +185,11 @@ func _test_wheel_focus_loss() -> void:
 	await _press()
 	await get_tree().create_timer((S.tap_max_time + S.wheel_hold_time) / 2.0).timeout
 	await _release()
-	_check(float(_hand.get("_tap_timer")) > 0.0, "a slow press let go before the tags open is a click")
+	_check(_main.get_node("RoomEditor").visible, "a slow press let go before the tags open is a click")
+	_main.get_node("RoomEditor").close()
 	await _test_tags_stay(home)
 	await _test_opening(home)
+	await _test_closed_office()
 	await _test_asked_in()
 
 
@@ -195,7 +199,6 @@ func _test_tags_stay(home: Node3D) -> void:
 	var tags: ActionTags = (_tools as HandTools).get("_wheel")
 	var roof := get_viewport().get_mouse_position()
 	for on_tag: bool in [false, true]:
-		await get_tree().create_timer(S.second_click_time).timeout
 		_move(roof)
 		await _physics(3)
 		await _press()
@@ -215,6 +218,26 @@ func _test_tags_stay(home: Node3D) -> void:
 	_check(BuildingBox.building_of(_hand.call("_raycast_mouse").get("collider")) == home, "the hand is back on the roof")
 
 
+## A click on a closed office opens its tags, and they stay; the click that puts them away does
+## nothing else.
+func _test_closed_office() -> void:
+	var districts: Districts = _main.get_node("Districts")
+	var editor: RoomEditor = _main.get_node("RoomEditor")
+	var office := districts.buildings[districts.keys[0]]
+	(_main.get_node("CameraRig") as GodCamera).start_at(office)
+	await _physics(5)
+	_move(_camera.unproject_position(office.global_position + Vector3.UP * BuildingBox.size_of(office).y / 2.0))
+	await _physics(3)
+	await _press()
+	await _release()
+	_check(_hand.get("_point_anchor") != Vector3.INF, "a click on a closed office opens its tags")
+	_move(Vector2(800.0, 890.0))
+	await _physics(3)
+	await _press()
+	await _release()
+	_check(_hand.get("_point_anchor") == Vector3.INF and not editor.visible, "a click elsewhere only puts them away")
+
+
 ## The house of a free block that asks the player in opens on a click on its sign.
 func _test_asked_in() -> void:
 	var districts: Districts = _main.get_node("Districts")
@@ -227,8 +250,10 @@ func _test_asked_in() -> void:
 	var house := districts.buildings[asking[0]]
 	(_main.get_node("CameraRig") as GodCamera).start_at(house)
 	await get_tree().create_timer(1.0).timeout
-	var card: Rect2 = flags.call("_card_of", house)
-	_move(_camera.unproject_position(flags.call("_foot_of", house)) + card.get_center())
+	_check(not flags.is_flagged(house), "but not while the block is celebrated")
+	await get_tree().create_timer(UiSettings.new().party_banner_seconds).timeout
+	var foot: Vector2 = _camera.unproject_position(flags.call("_foot_of", house))
+	_move(foot + (flags.call("_card_of", house, foot) as Rect2).get_center())
 	await _physics(3)
 	await _press()
 	await _release()
@@ -236,26 +261,22 @@ func _test_asked_in() -> void:
 	editor.close()
 
 
-## A house of yours opens on two clicks a slow computer spread, and on a double click just beside it.
+## A house of yours opens on a click, and on one just beside it; the second of a double click does
+## nothing in there.
 func _test_opening(home: Node3D) -> void:
 	var editor: RoomEditor = _main.get_node("RoomEditor")
-	await get_tree().create_timer(S.second_click_time).timeout
 	await _press()
 	await _release()
-	await get_tree().create_timer(S.second_click_time * 0.4).timeout
-	_check(not editor.visible, "one click leaves the house shut")
-	await _press()
-	_check(editor.visible, "a second one opens its rooms, though it was slow")
-	await _release()
+	_check(editor.visible, "a click on a house of yours opens its rooms")
 	editor.close()
 	var over := true
 	while over:   # to the first place beside its wall
 		_move(get_viewport().get_mouse_position() + Vector2(4.0, 0.0))
 		await _physics(1)
 		over = BuildingBox.building_of(_hand.call("_raycast_mouse").get("collider")) == home
-	await _button(true, true)
-	_check(editor.visible, "a double click just beside it opens it too")
+	await _press()
 	await _release()
+	_check(editor.visible, "a click just beside it opens it too")
 	editor.close()
 	await _physics(3)
 

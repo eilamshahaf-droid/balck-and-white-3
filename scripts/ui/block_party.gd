@@ -46,6 +46,11 @@ func _ready() -> void:
 	set_process(false)
 
 
+## Is a block being celebrated: questions wait.
+func is_on() -> bool:
+	return _row_left > 0.0 or _banner_block >= 0
+
+
 func _on_block_changed(block: int, state: Districts.State) -> void:
 	if FloatingNote.quiet or not state in [Districts.State.TAKEN, Districts.State.FREE]:
 		return

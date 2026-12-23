@@ -10,7 +10,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var hand: GodHand
 
 var _card := HelpCard.new()
-var _left: Array[String] = [S.help_hold, S.help_lift]
+var _left: Array[String] = [S.help_click, S.help_lift]
 
 
 func _ready() -> void:
@@ -18,7 +18,8 @@ func _ready() -> void:
 	_card.visible = false
 	_card.top_level = true
 	add_child(_card)
-	tools.opened.connect(_done.bind(S.help_hold))
+	tools.opened.connect(_done.bind(S.help_click))
+	hand.own_building_clicked.connect(func(_b: Node3D) -> void: _done(S.help_click))
 	hand.lifted.connect(func(body: Node3D) -> void:
 		if body is Inspector or body is Citizen:
 			_done(S.help_lift))

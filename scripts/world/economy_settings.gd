@@ -6,6 +6,10 @@ extends Resource
 
 @export var tick := 0.5   # seconds between rounds
 
+## The rooms the headquarters asks for before any other building; any home will do for the small
+## apartment.
+@export var first_rooms: Array[StringName] = [&"mail", &"small_apartment", &"office"]
+
 @export_group("Residents")
 ## People in a plain place, with no room built: they can't do anything.
 @export var plain_per_place := 2

@@ -66,6 +66,18 @@ extends Resource
 @export var first_people_tall := 0.5
 @export var first_people_pale := Color(0.87, 0.847, 0.792, 0.45)
 
+@export_group("The next floor")
+## A pale one on the roof, so high however high the house is, and the room it needs over it.
+@export var next_floor := 46.0
+@export var next_floor_room := 28.0
+@export var next_floor_pale := Color(1.0, 1.0, 1.0, 0.16)
+@export var next_floor_button := 250.0
+@export var next_floor_button_wide := 350.0
+@export var next_floor_words := "+1 floor   $%d   {paper} %d"
+## When it comes the house gives way and springs back: how much of its height, how long.
+@export var next_floor_squash := 0.08
+@export var next_floor_seconds := 0.45
+
 @export_group("Labels")
 ## The edge of every floor, with the names of the rooms over it. Floors lower than the last
 ## number have none, only the strip under the hand.
@@ -74,7 +86,9 @@ extends Resource
 @export var strip_edge := Color("a88658")
 @export var strip_font := 15
 @export var strip_floor := 56.0
-@export var first_people := "%d people live here"
+## A second click this soon (seconds) after the house was opened is the end of a double click.
+@export var second_click := 0.4
+@export var first_people := "Free. Build here."
 
 @export_group("People")
 ## A clothes-peg person: how tall for a floor's height, and how wide for its own.
@@ -218,14 +232,22 @@ extends Resource
 @export var wait_coin := 19.0
 ## A shop's little house with its ground floor yellow: how high, and how far from the edge.
 @export var ground_sign := 26.0
-## The parcel of rooms that can't be had yet, and how the cards of new ones slide in.
-@export var parcel_height := 150.0
-@export var parcel_chip := 20.0
-@export var parcel_words := "Opens when you win a block"
-## The parcel of a room that waits for another one.
-@export var small_parcel := 76.0
+## The cards of rooms that can't be had yet: how high, where the lock is and its size, what
+## the tape leaves out of RoomKind.locked_words; and how the lock drops off.
+@export var closed_card := 50.0
+@export var closed_lock_at := 150.0
+@export var closed_lock := 26.0
+@export var locked_prefix := "Opens "
+@export var lock_seconds := 0.6
+@export var lock_falls := 90.0
+## How the cards of new rooms slide in.
 @export var slide_seconds := 0.45
 @export var slide_gap := 0.12
+
+
+## How long a price still takes, `seconds` from now.
+func wait_text(seconds: float) -> String:
+	return wait_words % ceili(seconds) if seconds < 90.0 else wait_words_long % ceili(seconds / 60.0)
 
 
 ## The drawing for the bare place `cell`.

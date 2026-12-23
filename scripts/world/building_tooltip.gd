@@ -141,7 +141,7 @@ func _describe(building: Node3D) -> String:
 		_:
 			if not campaigns.is_at_work(i):
 				lines.append("Joins you in %d s" % ceili(campaigns.seconds_for(i)))
-				lines.append(UI.cuff_hold)
+				lines.append(UI.cuff_click)
 	return "\n".join(lines)
 
 
@@ -180,7 +180,7 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 		lines.append(_sentence(pull.why_not(block)))
 	else:
 		lines.append("{pull}" + pull.words(block))
-		lines.append(UI.cuff_hold)
+		lines.append(UI.cuff_click)
 	return lines
 
 

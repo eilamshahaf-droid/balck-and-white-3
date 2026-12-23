@@ -34,11 +34,13 @@ class Strip:
 @export var breaches: Breaches
 @export var hand: GodHand
 @export var camera: Camera3D
-@export var petition: Petition
+@export var frame: DeskFrame
 
 var _strips: Array[Strip] = []
 var _timer := 0.0
 var _seen := Transform3D()
+var _pressed := 0.0   # seconds the button has been held on a house it hurries
+var _rest_left := S.strip_rest_seconds   # that the word about not pressing still shows
 
 
 func _ready() -> void:
@@ -51,9 +53,20 @@ func _process(delta: float) -> void:
 	if _timer <= 0.0:
 		_timer = S.refresh
 		_read()
+		_watch_press()
 		queue_redraw()
 	elif not _strips.is_empty() and camera.global_transform != _seen:
 		queue_redraw()
+
+
+## Who holds the button down to hurry a house learns, once, that the hand need only be there.
+func _watch_press() -> void:
+	if _pressed >= S.strip_rest_after:
+		_rest_left -= S.refresh
+	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) 			and _strips.any(func(strip: Strip) -> bool: return strip.fast):
+		_pressed += S.refresh
+	else:
+		_pressed = 0.0
 
 
 ## Which buildings have a strip and what it says.
@@ -135,6 +148,8 @@ func _draw() -> void:
 		strip.roof = camera.unproject_position(top)
 		if not get_rect().has_point(strip.roof):
 			continue
+		if frame.is_covered(_whole_rect(strip), strip.building):
+			continue
 		strip.near = strip.roof.distance_squared_to(mouse)
 		shown.append(strip)
 	shown.sort_custom(func(a: Strip, b: Strip) -> bool: return a.near < b.near)
@@ -153,16 +168,15 @@ func _draw() -> void:
 
 
 func _whole_rect(strip: Strip) -> Rect2:
-	var paper := petition.get_rect() if petition.visible else Rect2()
 	if strip.count_only:
 		var wide := _scrap_width(strip.line)
-		return Ink.whole(Rect2(strip.roof - Vector2(wide / 2.0, S.strip_string + S.scrap_height),
-				Vector2(wide, S.scrap_height)), get_rect(), paper)
+		return frame.inside(Rect2(strip.roof - Vector2(wide / 2.0, S.strip_string + S.scrap_height),
+				Vector2(wide, S.scrap_height)), strip.roof)
 	var r := Rect2(strip.roof - Vector2(S.strip_tape.x / 2.0, S.strip_string + S.strip_tape.y), S.strip_tape)
 	if strip.fast or strip.line != "":
 		r.size.y += S.scrap_height
 		r.position.y -= S.scrap_height
-	return Ink.whole(r, get_rect(), paper)
+	return frame.inside(r, strip.roof)
 
 
 func _scrap_width(line: String) -> float:
@@ -173,7 +187,7 @@ func _draw_strip(strip: Strip) -> void:
 	var whole := _whole_rect(strip)
 	var tape := Rect2(whole.position, S.strip_tape)
 	var middle := whole.get_center().x
-	Ink.tie(self, Vector2(middle, whole.end.y), strip.roof)
+	DeskFrame.tie(self, whole, strip.roof)
 	if strip.fast:
 		draw_rect(tape.grow(3.0), S.yellow)
 	if not strip.count_only:
@@ -188,6 +202,10 @@ func _draw_strip(strip: Strip) -> void:
 	draw_rect(Rect2(scrap.position + Vector2(1, 3), scrap.size), S.paper_shadow)
 	draw_rect(scrap, S.yellow if strip.fast else S.tape_color)
 	IconText.draw(self, scrap.position + Vector2(10.0, 17.0), line, body, 16, S.ink)
+	if strip.fast and _pressed >= S.strip_rest_after and _rest_left > 0.0:
+		var told := Rect2(whole.position.x, scrap.end.y + 4.0, _scrap_width(S.strip_rest), S.scrap_height)
+		Ink.paper(self, told, S.note_paper)
+		IconText.draw(self, told.position + Vector2(10.0, 17.0), S.strip_rest, body, 16, S.ink)
 
 
 func _draw_tape(tape: Rect2, strip: Strip) -> void:
