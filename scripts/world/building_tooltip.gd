@@ -22,6 +22,7 @@ const RAY_LENGTH := 2000.0
 @export var impression: Impression
 @export var hand: GodHand
 @export var note: RefusalNote
+@export var forms: AuditForms
 @export var city: City
 @export var campaigns: Campaigns
 @export var office_cards: OfficeCards
@@ -70,15 +71,15 @@ func _draw() -> void:
 	draw_line(_cuff, hole, UI.string_color.darkened(0.15), 2.0, true)
 
 
-## Hang beside the cuff: to its right, or to its left near the right edge.
+## Hang beside the cuff: to its right, or to its left near the right edge or the audit forms.
 func _hang() -> void:
 	var cuff := camera.unproject_position(hand.global_position + Vector3.UP * UI.cuff_lift)
-	var right := cuff.x + UI.cuff_string.x + size.x < get_viewport_rect().size.x
+	var top := cuff.y + UI.cuff_string.y - size.y / 2.0
+	var right := cuff.x + UI.cuff_string.x + size.x < forms.clear_to(top, top + size.y)
 	var variation := &"TagLabel" if right else &"TagLabelFlip"
 	if theme_type_variation != variation:
 		theme_type_variation = variation
-	var at := cuff + Vector2(UI.cuff_string.x if right else -UI.cuff_string.x - size.x,
-			UI.cuff_string.y - size.y / 2.0)
+	var at := Vector2(cuff.x + (UI.cuff_string.x if right else -UI.cuff_string.x - size.x), top)
 	if not at.is_equal_approx(position) or not (cuff - at).is_equal_approx(_cuff):
 		position = at
 		_cuff = cuff - at

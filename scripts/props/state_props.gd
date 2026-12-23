@@ -132,8 +132,8 @@ func _banner(building: Node3D, size: Vector3, touched: Dictionary, drop := 0.0) 
 	var top := size.y / 2.0 - drop - _s.banner_drop - model.size.y
 	for side: float in [-1.0, 1.0]:
 		var facing := Basis(Vector3.UP, 0.0 if side > 0.0 else PI)
-		var at := building.global_position + Vector3(x, top, side * size.z / 2.0)
-		_add(building, _s.banner, Transform3D(facing, at) * model.against_wall(), touched)
+		var at := Transform3D(facing, Vector3(x, top, side * size.z / 2.0))
+		_add(building, _s.banner, building.global_transform * at * model.against_wall(), touched)
 
 
 func _flag(building: Node3D, size: Vector3, touched: Dictionary, drop := 0.0) -> void:
@@ -141,12 +141,7 @@ func _flag(building: Node3D, size: Vector3, touched: Dictionary, drop := 0.0) ->
 	var model := PropModel.of(_s.flag)
 	var inset := _s.roof_margin + model.size.x / 2.0
 	var corner := Vector3(size.x / 2.0 - inset, size.y / 2.0 - drop, -size.z / 2.0 + inset)
-	var at := building.global_position + corner
-	_add(building, _s.flag, Transform3D(Basis.IDENTITY, at) * model.offset, touched)
-
-
-func _ground(building: Node3D, size: Vector3) -> Vector3:
-	return building.global_position - Vector3.UP * size.y / 2.0
+	_add(building, _s.flag, building.global_transform.translated_local(corner) * model.offset, touched)
 
 
 # --- Drawing ---

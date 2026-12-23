@@ -14,6 +14,7 @@ signal gone
 @export var breaches: Breaches
 @export var faith: Faith
 @export var dial: ExposureDial
+@export var forms: AuditForms
 @export var cases: KeyCases
 @export var marks: WorldMarks
 
@@ -100,9 +101,11 @@ func _lay_out() -> void:
 		tall += _height(action) + S.fixer_gap
 	var left := minf(box.position.x - S.fixer_clear, card.position.x - S.fixer_gap) - S.fixer_width
 	var right := maxf(box.end.x + S.fixer_clear, card.end.x + S.fixer_gap)
-	var x := left if box.get_center().x > size.x / 2.0 else right
-	x = clampf(x, S.fixer_gap, size.x - S.fixer_width - S.fixer_gap)
 	var y := clampf(box.get_center().y - tall / 2.0, S.case_top, size.y - tall - S.fixer_gap)
+	var furthest := forms.clear_to(y, y + tall) - S.fixer_width - S.fixer_gap
+	var x := left if box.get_center().x > size.x / 2.0 or (right > furthest and left > S.fixer_gap) \
+			else right
+	x = clampf(x, S.fixer_gap, furthest)
 	_rects.clear()
 	for action in _actions:
 		_rects.append(Rect2(x, y, S.fixer_width, _height(action)))

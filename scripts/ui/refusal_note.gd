@@ -15,6 +15,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var camera: Camera3D
 @export var hand: GodHand
 @export var marks: WorldMarks
+@export var forms: AuditForms
 
 var _reason := ""
 var _remedy := ""
@@ -104,12 +105,13 @@ func _hang() -> void:
 		var outline := marks.bounds_of(_building)
 		if outline.has_area():
 			clear = clear.merge(outline.grow(S.note_clear))
-	var right := clear.end.x + size.x < get_viewport_rect().size.x
+	var top := clampf(cuff.y + S.cuff_string.y - size.y / 2.0, 0.0,
+			get_viewport_rect().size.y - size.y)
+	var right := clear.end.x + size.x < forms.clear_to(top, top + size.y)
 	if _helper and clear.position.x > size.x:
 		right = right and camera.unproject_position(_helper.global_position).x < cuff.x
 	var x := clear.end.x if right else maxf(clear.position.x - size.x, 0.0)
-	var at := Vector2(x, cuff.y + S.cuff_string.y - size.y / 2.0)
-	at.y = clampf(at.y, 0.0, get_viewport_rect().size.y - size.y)
+	var at := Vector2(x, top)
 	if not at.is_equal_approx(position) or not (cuff - at).is_equal_approx(_cuff):
 		position = at
 		_cuff = cuff - at
