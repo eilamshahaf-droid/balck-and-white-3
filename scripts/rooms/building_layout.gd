@@ -33,6 +33,31 @@ var pieces: Array[Piece] = []
 var _lived_in := {}   # cells a room has stood on, so a home's first people come once
 
 
+## What a saved city keeps of this building's rooms (Saving).
+func to_save() -> Dictionary:
+	var rooms: Array[Dictionary] = []
+	for p in pieces:
+		rooms.append({"kind": p.kind.id, "origin": p.origin, "open": p.open, "paid": p.paid,
+				"paid_paperwork": p.paid_paperwork, "bought": p.bought})
+	return {"stairs": stairs, "lived_in": _lived_in.keys(), "rooms": rooms}
+
+
+## Put the saved rooms back on this grid, which is measured already. A kind the game no
+## longer has, or a room that no longer fits, is left out: a plain flat takes its place.
+func from_save(saved: Dictionary, settings: RoomSettings) -> void:
+	for cell: Vector2i in saved.lived_in:
+		_lived_in[cell] = true
+	for room: Dictionary in saved.rooms:
+		var kind := settings.kind(room.kind)
+		if kind == null or not kind.cells.all(func(c: Vector2i) -> bool: return is_free(room.origin + c)):
+			continue
+		var piece := add(kind, room.origin)
+		piece.open = room.open
+		piece.paid = room.paid
+		piece.paid_paperwork = room.paid_paperwork
+		piece.bought = room.bought
+
+
 ## `piece` stands from now on: the share of its cells where no room has stood before.
 func settle(piece: Piece) -> float:
 	var fresh := 0

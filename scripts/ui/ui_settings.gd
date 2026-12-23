@@ -221,8 +221,8 @@ extends Resource
 @export var menu_back := "Back to work"
 @export var menu_settings := "Settings"
 @export var menu_quit := "Quit to title"
-## Goes when the game can be saved.
-@export var menu_warning := "Quitting ends this game: it is not saved yet"
+@export var menu_promise := "Quitting files the city as it stands"
+@export var menu_warning := "The city can't be saved here. Quitting ends it"
 @export var ask_title := "Withdraw the request?"
 @export var ask_stay := "Stay"
 @export var ask_quit := "Quit"

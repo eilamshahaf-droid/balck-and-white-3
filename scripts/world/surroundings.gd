@@ -33,6 +33,7 @@ var _tools := {}                        # Color -> SurfaceTool: one merged mesh 
 
 func _ready() -> void:
 	set_process(false)
+	add_to_group(LoadingScreen.STILL_BUILDING)
 	await city.ready  # the city lays out its grid in its own _ready, after ours
 	city_edge = city.half_size + city.GROUND_MARGIN
 	_noise.seed = 7
@@ -51,6 +52,7 @@ func _ready() -> void:
 	await OutskirtsScript.new(self).build()
 	_build_clouds()
 	_flush()
+	remove_from_group(LoadingScreen.STILL_BUILDING)
 	set_process(true)
 
 

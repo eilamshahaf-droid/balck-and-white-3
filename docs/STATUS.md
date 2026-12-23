@@ -2,19 +2,22 @@
 
 Kept by the Programmer. Read this first when you pick the code up again; update it when a round ships or the queue changes. What shipped is in `CHANGELOG.md`.
 
-**Now: Pre-Alpha 0.41.0** (2026-12-22): the room designer as a mail-order catalogue on the cutting mat, on top of 0.40.0 (loan ticket, bury folder, the Fixer's cards, the district's file and certificate). `main` and `alpha` hold the same game.
+**Now: Pre-Alpha 0.42.0** (2026-12-23): one automatic save with Continue on the title screen, and the UI designer's notes on 0.41.0. `main` and `alpha` hold the same game.
 
 **Restore point: Pre-Alpha 0.34.0**, saved 2026-12-22 on Eilam's word before the night's work: commit `76172a8` on `main`. The branch `claude/project-thread-4zlb47-save` keeps the same game and is frozen: don't push to it or delete it. There is no tag, because this project's cloud sessions are refused when they push one.
 
 ## Queue, in order
 
 1. **The other screens**, in the order of `ui/screens/SCREENS-BRIEF.md` in the project folder. Done: 1 to 4 (0.39.0), 5 to 8 (0.40.0), 9 (0.41.0). Left: the opening, which waits for Eilam's own document.
-2. **The craft look as a separate trial**, kept off `main` and `alpha`, and measured. The kit has arrived: `art/craft-city/kit-slums/` in the project folder.
+2. **Bugs and performance only**, no new features, until Eilam has played (the coordinator, 2026-12-22).
+
+**The craft look** was built as a separate Windows trial, not on `main` or `alpha`: `builds/craft-trial/` in the project folder, with its scripts and a patch against the commit in `BASE.txt`. B in it measures the frame time on the PC it runs on. No real numbers yet: the cloud has no graphics card. They decide whether the kit (`art/craft-city/kit-slums/`) can go into the game as it is.
 
 All five interface steps have shipped, 0.32.0 to 0.38.0.
 
 ## Shipped, but Eilam hasn't given a verdict
 
+- **Saving (0.42.0)**: one save, no slots; it saves when quitting and never asks.
 - **Provisional rules (0.37.0), approved for the night by the coordinator:** an inspector who comes up short does not return (`return_seconds` in `data/inspectors.tres`, was 90), a minutes step for a second Desk Room, and a full refund in the Office until the first building is taken (0.39.0, `Rooms.refunds_in_full`).
 - **A Training Room in use can't be taken out** (0.38.0, the Designer's word for now).
 - The dollhouse (0.38.0). Eleven rooms and the plain flat stand furnished with the Programmer's drafts (`data/rooms/drafts/`) until the Artist or Eilam designs them; a design in `data/rooms/designs/` replaces its draft.

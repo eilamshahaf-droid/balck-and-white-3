@@ -1,5 +1,6 @@
 [gd_scene load_steps=51 format=3]
 
+[ext_resource type="Script" path="res://scripts/saving.gd" id="95_saving"]
 [ext_resource type="Script" path="res://scripts/city.gd" id="1_city"]
 [ext_resource type="Script" path="res://scripts/god_camera.gd" id="2_cam"]
 [ext_resource type="Script" path="res://scripts/god_hand.gd" id="3_hand"]
@@ -65,11 +66,12 @@ script = ExtResource("2_cam")
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
 far = 3000.0
 
-[node name="GameMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("pause", "screens", "labels")]
+[node name="GameMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("pause", "screens", "saving", "labels")]
 layer = 20
 script = ExtResource("93_menu")
 pause = NodePath("../Pause")
 screens = NodePath("../StageScreens")
+saving = NodePath("../Saving")
 labels = [NodePath("../HUD/Desk/People"), NodePath("../HUD/Desk/Bars"), NodePath("../HUD/Desk/Ticket"), NodePath("../HUD/Desk/Notes"), NodePath("../HUD/Desk/Marks"), NodePath("../HUD/Desk/Cases"), NodePath("../HUD/Desk/Tooltip")]
 
 [node name="CityProps" type="Node3D" parent="." node_paths=PackedStringArray("city", "decrees", "districts")]
@@ -415,6 +417,22 @@ layer = 5
 script = ExtResource("60_won")
 districts = NodePath("../Districts")
 progress = NodePath("../DistrictProgress")
+
+[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("districts", "decrees", "rooms", "followers", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "camera", "screens")]
+script = ExtResource("95_saving")
+districts = NodePath("../Districts")
+decrees = NodePath("../Decrees")
+rooms = NodePath("../Rooms")
+followers = NodePath("../Followers")
+treasury = NodePath("../Treasury")
+faith = NodePath("../Faith")
+population = NodePath("../Population")
+campaigns = NodePath("../Campaigns")
+breaches = NodePath("../Breaches")
+inspectors = NodePath("../Inspectors")
+mission = NodePath("../HUD/Desk/Mission")
+camera = NodePath("../CameraRig")
+screens = NodePath("../StageScreens")
 
 [node name="SoundCues" type="Node" parent="." node_paths=PackedStringArray("districts", "rooms", "treasury", "faith", "campaigns", "inspectors", "population", "breaches", "unit_upkeep")]
 script = ExtResource("83_sound_cues")

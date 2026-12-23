@@ -3,6 +3,15 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Pre-Alpha 0.42.0 (2026-12-23): the city is on file
+- **The city is saved.** One save, by itself: every half minute, when you open the Esc menu or leave the window, and when you quit. It works in the browser too. The title screen has **Continue**, with how many buildings and minutes it holds. Everything comes back as it stood: buildings, rooms, floors, people, takeovers under way, the Fixer, inspectors on the street, the loan, the camera.
+- **New Game asks first** when there is a saved city, and the old one is kept aside for the first five minutes. A save this build can't read is refused politely on the title screen, with the version it came from. A new version alone doesn't throw a city away.
+- **No more stripes on the streets** from high up.
+- **No more white void round the city** in the first second: the loading card stays up until the hills and the outer neighbourhoods stand. The city is not drawn behind the card meanwhile, so the wait is shorter on a slow computer.
+- **Room Designer:** a side wall you look through from outside goes away, so it never hides the furniture; our own furniture comes first in the catalogue; the pictures are photographs of the real models.
+- **In the city:** the Secretary's name and gold ring are hidden by a building in front of them; the Fixer's card is on top of the other key buildings' labels.
+- Try it: play a few minutes, press Esc, Quit to title, then Continue. Or close the browser tab and open it again.
+
 ## Pre-Alpha 0.41.0 (2026-12-22): mail order
 - **The Room Designer has its new look** (title screen, "Room Designer"): the furniture is a mail-order catalogue with names you can read, the room stands on the green cutting mat, and the piece you picked has an index card with its sliders. The name over the room is the list of rooms.
 - **No more levels in the designer.** A room has one level. The file format is the same, so every room file made before still loads; in a file that holds a room at several levels, the lowest is used.

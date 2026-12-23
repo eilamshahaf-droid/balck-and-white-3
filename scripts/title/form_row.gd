@@ -20,6 +20,10 @@ var _hint := Label.new()
 var _pencil := 0.0   # how dark the pencil tick is, 0..1
 var _pen := 0.0      # how much of the red tick is drawn, 0..1
 var _drawing := false
+var _label := Label.new()
+var _line := HBoxContainer.new()
+var _question: HBoxContainer   # two tape buttons in the hint's place, while it asks
+var _struck := false
 
 
 func _init(settings: TitleSettings, id: StringName, big := false, stays := false) -> void:
@@ -28,25 +32,25 @@ func _init(settings: TitleSettings, id: StringName, big := false, stays := false
 	focus_mode = Control.FOCUS_ALL
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var words: Array = _s.rows[id]
-	var line := HBoxContainer.new()
-	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	line.offset_left = PAD + BOX + GAP
-	line.offset_right = -PAD
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(line)
-	var label := Label.new()
-	label.text = words[0]
-	label.theme_type_variation = &"FormText" if stays else (&"FormRowBig" if big else &"FormRow")
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.add_child(label)
+	_line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_line.offset_left = PAD + BOX + GAP
+	_line.offset_right = -PAD
+	_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_line)
+	_label.text = words[0]
+	_label.theme_type_variation = &"FormText" if stays else (&"FormRowBig" if big else &"FormRow")
+	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_line.add_child(_label)
 	_hint.text = words[1]
 	_hint.theme_type_variation = &"FormHint"
 	_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_hint.modulate.a = _s.hint_idle
-	line.add_child(_hint)
+	_line.add_child(_hint)
 	custom_minimum_size.y = 58.0 if big else 52.0
-	mouse_entered.connect(grab_focus)
+	mouse_entered.connect(func() -> void:
+		if not disabled and _question == null:
+			grab_focus())
 	focus_entered.connect(_restyle)
 	focus_exited.connect(_restyle)
 	pressed.connect(_on_pressed)
@@ -58,8 +62,53 @@ func _ready() -> void:
 	_pen = 1.0 if toggle_mode and button_pressed else 0.0
 
 
-## Off the paper again: the red tick of a plain row is gone.
+## Another hint, written by hand in blue ink.
+func write_hint(text: String) -> void:
+	_hint.text = text
+	_hint.theme_type_variation = &"HandwritingSmall"
+	_hint.modulate.a = 1.0
+
+
+## Crossed out: it can't be chosen, and `why` stands where the hint was.
+func strike(why: String) -> void:
+	_struck = true
+	disabled = true
+	focus_mode = Control.FOCUS_NONE
+	mouse_default_cursor_shape = Control.CURSOR_ARROW
+	_hint.text = why
+	_hint.modulate.a = 1.0
+	_label.modulate.a = _s.hint_idle
+	queue_redraw()
+
+
+## Ask first, with two small tape buttons in the hint's place. The one that changes
+## nothing has the focus, and a double click on the row is no answer.
+func ask(stay_text: String, stay: Callable, go_text: String, go: Callable) -> void:
+	if _question:
+		return
+	_hint.hide()
+	_question = HBoxContainer.new()
+	_question.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_line.add_child(_question)
+	_small_button(stay_text, &"TapeButtonSmallMain", stay).grab_focus()
+	_small_button(go_text, &"TapeButtonSmall", go)
+
+
+func _small_button(text: String, look: StringName, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.theme_type_variation = look
+	button.pressed.connect(action)
+	_question.add_child(button)
+	return button
+
+
+## Off the paper again: the red tick of a plain row is gone, and so is its question.
 func clear() -> void:
+	if _question:
+		_question.queue_free()
+		_question = null
+		_hint.show()
 	_drawing = false
 	_pen = 0.0
 	queue_redraw()
@@ -79,6 +128,11 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var box := Rect2(PAD, (size.y - BOX) / 2.0, BOX, BOX)
+	if _struck:
+		var middle := _label.position.y + _label.size.y * 0.52 + _line.position.y
+		draw_line(Vector2(_line.position.x - 4.0, middle),
+				Vector2(_line.position.x + _label.get_minimum_size().x + 6.0, middle - 3.0),
+				_s.red_pen, 3.0, true)
 	if has_focus():
 		var left := box.end.x + GAP * 0.5
 		draw_colored_polygon(PackedVector2Array([Vector2(left + 7.0, 10.0),
@@ -111,7 +165,8 @@ func _draw_tick(box: Rect2, share: float, color: Color, width: float) -> void:
 
 
 func _restyle() -> void:
-	_hint.modulate.a = 1.0 if has_focus() else _s.hint_idle
+	if _hint.theme_type_variation != &"HandwritingSmall":
+		_hint.modulate.a = 1.0 if has_focus() else _s.hint_idle
 	set_process(true)
 
 
