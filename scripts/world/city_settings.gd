@@ -15,6 +15,12 @@ extends Resource
 @export var asphalt_color := Color(0.27, 0.27, 0.29)
 @export var sidewalk_color := Color(0.55, 0.55, 0.55)
 @export var line_color := Color(0.85, 0.82, 0.7)
+## What the streets are called, in the map's order, and the metres of street a house
+## number takes (odd on one side, even on the other).
+@export var street_names: PackedStringArray = ["Rivington St.", "Orchard St.", "Ludlow St.",
+	"Delancey St.", "Essex St.", "Broome St.", "Norfolk St.", "Mott St.", "Hester St.",
+	"Eldridge St.", "Allen St.", "Stanton St."]
+@export var house_number_metres := 3.0
 ## Height of the sidewalks and the asphalt above the ground, drawn only (no step to trip on).
 @export var sidewalk_lift := 0.03
 @export var asphalt_lift := 0.05

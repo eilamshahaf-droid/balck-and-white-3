@@ -161,7 +161,7 @@ func _on_canvasser_set_down(r: Resident, building: Node3D) -> void:
 	# Lifted from this very door and set down again: the errand ended in the hand.
 	if not r.body.on_errand:
 		r.body.send_on_errand(_spot_outside(building), building.global_position, INF,
-				S.missionary_line, S.line_color)
+				S.missionary_line)
 	if not c.agents.has(r.body):
 		c.agents.append(r.body)
 
@@ -230,7 +230,7 @@ func _send_nearest(c: Campaign) -> void:
 			best_d = d
 			best = r.body
 	if best:
-		best.send_on_errand(_spot_outside(c.building), from, INF, S.missionary_line, S.line_color)
+		best.send_on_errand(_spot_outside(c.building), from, INF, S.missionary_line)
 		c.agents.append(best)
 
 
@@ -257,3 +257,26 @@ func _end(c: Campaign, won: bool) -> void:
 		if is_instance_valid(a):
 			a.end_errand()
 	campaign_ended.emit(c.building, won)
+
+
+## What a saved city keeps of this (Saving): the doors Reps work at, and which Reps.
+func to_save() -> Array[Dictionary]:
+	var saved: Array[Dictionary] = []
+	for c in _campaigns:
+		saved.append({"building": districts.index_of(c.building), "auto": c.auto,
+				"reps": reps_at(c.building).map(func(r: Resident) -> int: return r.id)})
+	return saved
+
+
+## Back to a saved city: after Population, whose Reps stand where they stood.
+func from_save(saved: Array) -> void:
+	for work: Dictionary in saved:
+		var building := districts.buildings[work.building]
+		var c := _start(building)
+		c.auto = work.auto
+		for id: int in work.reps:
+			var body := population.residents[id].body
+			if is_instance_valid(body):
+				body.send_on_errand(_spot_outside(building), building.global_position, INF,
+						S.missionary_line)
+				c.agents.append(body)

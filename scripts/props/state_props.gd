@@ -12,7 +12,6 @@ extends Node3D
 ## its buildings changes, which happens a few times a minute at most.
 
 const SETTINGS_PATH := "res://data/city_props.tres"
-const D: DecreeSettings = preload("res://data/decrees.tres")
 
 ## The props already on the city: their window grid, and which windows have an
 ## air conditioner (no flower box goes there).
@@ -29,6 +28,7 @@ var _dressed := {}    # building (Node3D) -> Array[Pool] it has props in
 
 ## One kind of prop in one chunk of town.
 class Pool:
+	var kind: PropKind
 	var multimesh := MultiMesh.new()
 	var by_building := {}   # building (Node3D) -> Array[Transform3D]
 
@@ -38,7 +38,7 @@ func _ready() -> void:
 	await city_props.dressed
 	districts.building_changed.connect(_on_building_changed)
 	if decrees:
-		decrees.decree_issued.connect(_on_decree_issued)
+		decrees.roof_moved.connect(_on_roof_moved)
 	var touched := {}
 	for node in get_tree().get_nodes_in_group("buildings"):
 		var building := node as Node3D
@@ -60,14 +60,24 @@ func _on_building_changed(index: int, _yours: bool) -> void:
 		refresh(building)
 
 
-func _on_decree_issued(kind: StringName, building: Node3D) -> void:
-	if kind == &"floors":
-		# Redress once the new floors have risen.
-		await get_tree().create_timer(D.grow_time).timeout
-	else:
-		return
-	if is_instance_valid(building):
+## The flag and the banner under the roof ride up with it while new floors push it; once
+## it is there, the new windows get their props too.
+func _on_roof_moved(building: Node3D, drop: float) -> void:
+	if is_zero_approx(drop):
 		refresh(building)
+		return
+	if not districts.owns(building):
+		return
+	var touched := {}
+	for kind: PropKind in [_s.flag, _s.banner]:
+		for pool: Pool in _dressed.get(building, []):
+			if pool.kind == kind:
+				pool.by_building[building] = []
+				touched[pool] = true
+	var size := BuildingBox.size_of(building)
+	_banner(building, size, touched, drop)
+	_flag(building, size, touched, drop)
+	_redraw(touched)
 
 
 func _on_building_gone(building: Node3D) -> void:
@@ -113,30 +123,25 @@ func _on_windows(building: Node3D, size: Vector3, kind: PropKind, chance: float,
 				_add(building, kind, frame * wall, touched)
 
 
-func _banner(building: Node3D, size: Vector3, touched: Dictionary) -> void:
+func _banner(building: Node3D, size: Vector3, touched: Dictionary, drop := 0.0) -> void:
 	# On the line between the first two bays, where no window prop or facade
 	# stripe sits; down from just under the roof.
 	var model := PropModel.of(_s.banner)
 	var grid := CityProps.facade_grid(size)
 	var x := -size.x / 2.0 + size.x / grid.x if grid.x > 1 else 0.0
-	var top := size.y / 2.0 - _s.banner_drop - model.size.y
+	var top := size.y / 2.0 - drop - _s.banner_drop - model.size.y
 	for side: float in [-1.0, 1.0]:
 		var facing := Basis(Vector3.UP, 0.0 if side > 0.0 else PI)
-		var at := building.global_position + Vector3(x, top, side * size.z / 2.0)
-		_add(building, _s.banner, Transform3D(facing, at) * model.against_wall(), touched)
+		var at := Transform3D(facing, Vector3(x, top, side * size.z / 2.0))
+		_add(building, _s.banner, building.global_transform * at * model.against_wall(), touched)
 
 
-func _flag(building: Node3D, size: Vector3, touched: Dictionary) -> void:
+func _flag(building: Node3D, size: Vector3, touched: Dictionary, drop := 0.0) -> void:
 	# In a corner of the roof, clear of a penthouse and a rooftop use sign.
 	var model := PropModel.of(_s.flag)
 	var inset := _s.roof_margin + model.size.x / 2.0
-	var corner := Vector3(size.x / 2.0 - inset, size.y / 2.0, -size.z / 2.0 + inset)
-	var at := building.global_position + corner
-	_add(building, _s.flag, Transform3D(Basis.IDENTITY, at) * model.offset, touched)
-
-
-func _ground(building: Node3D, size: Vector3) -> Vector3:
-	return building.global_position - Vector3.UP * size.y / 2.0
+	var corner := Vector3(size.x / 2.0 - inset, size.y / 2.0 - drop, -size.z / 2.0 + inset)
+	_add(building, _s.flag, building.global_transform.translated_local(corner) * model.offset, touched)
 
 
 # --- Drawing ---
@@ -166,6 +171,7 @@ func _undress(building: Node3D, touched: Dictionary) -> void:
 
 func _new_pool(kind: PropKind) -> Pool:
 	var pool := Pool.new()
+	pool.kind = kind
 	pool.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	pool.multimesh.mesh = PropModel.of(kind).mesh
 	var mmi := MultiMeshInstance3D.new()

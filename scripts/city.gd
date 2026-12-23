@@ -33,12 +33,14 @@ var plan: CityPlan
 var building_nodes: Array[StaticBody3D] = []
 var _sky_mat: ProceduralSkyMaterial
 var _builder: PlanBuilder
+var _addresses := {}   # building index -> its address, once asked for
 
 
 func _ready() -> void:
 	rng.seed = 3
 	plan = CityPlan.load_file(S.map_path)
 	half_size = plan.size / 2.0
+	add_child(MeshBatches.new())
 	_build_environment()
 	_builder = PlanBuilder.new(self, plan, S)
 	_build_ground()
@@ -52,6 +54,18 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_B:
 		show_belief = not show_belief
+
+
+## The address of building `index`: a house number along the street its front is on.
+func address_of(index: int) -> String:
+	if not _addresses.has(index):
+		var building := building_nodes[index]
+		var front := building.global_transform * Vector3(0.0, 0.0,
+				-BuildingBox.size_of(building).z / 2.0)
+		var spot := plan.on_road(Vector2(front.x, front.z))
+		var number := 2 * floori(spot.along / S.house_number_metres) + (1 if spot.left else 2)
+		_addresses[index] = "%d %s" % [number, S.street_names[spot.road % S.street_names.size()]]
+	return _addresses[index]
 
 
 # --- The street graph (used by citizens) ---

@@ -5,7 +5,8 @@ extends Node3D
 ## promenade and bridges, the grid's roads carrying on and wandering off into
 ## outer neighbourhoods (outskirts.gd), clouds, and a haze that melts the far
 ## land into the sky. None of it is played on; it is all scenery, built once
-## into a handful of merged meshes.
+## into merged meshes, one or two per square of land, coloured by their vertices so
+## they share one material.
 
 const S: SurroundingsSettings = preload("res://data/surroundings.tres")
 const OutskirtsScript := preload("res://scripts/world/outskirts.gd")
@@ -26,13 +27,15 @@ var _heights := PackedFloat32Array()    # terrain vertex heights, row by row (z)
 var _side := 0                          # terrain vertices per side
 var _bridges: Array[Vector3] = []       # x from, x to, z
 var _clouds := Node3D.new()
-var _tools := {}                        # Color -> SurfaceTool: one merged mesh per colour
+var _tools := {}                        # Vector3i (square x, z, casts a shadow) -> SurfaceTool
+var _tinted := {}                       # [Mesh, Color] -> the mesh with that colour in its vertices
 
 @onready var city: Node3D = get_parent()
 
 
 func _ready() -> void:
 	set_process(false)
+	add_to_group(LoadingScreen.STILL_BUILDING)
 	await city.ready  # the city lays out its grid in its own _ready, after ours
 	city_edge = city.half_size + city.GROUND_MARGIN
 	_noise.seed = 7
@@ -51,6 +54,7 @@ func _ready() -> void:
 	await OutskirtsScript.new(self).build()
 	_build_clouds()
 	_flush()
+	remove_from_group(LoadingScreen.STILL_BUILDING)
 	set_process(true)
 
 
@@ -109,10 +113,10 @@ func _build_land() -> void:
 	for j in _side:
 		for i in _side:
 			_heights[j * _side + i] = _height(i * S.cell - S.reach, j * S.cell - S.reach)
-	var st := mesh_tool(S.grass_color)
 	for j in _side - 1:
 		for i in _side - 1:
 			var v00 := _vertex(i, j)
+			var st := _ground_tool(v00, S.grass_color)
 			var v10 := _vertex(i + 1, j)
 			var v01 := _vertex(i, j + 1)
 			var v11 := _vertex(i + 1, j + 1)
@@ -236,17 +240,16 @@ func _add_road(points: PackedVector2Array, width: float) -> void:
 
 
 func _build_bridges() -> void:
-	var st := mesh_tool(S.bridge_color)
 	var deck := SharedMeshes.box(Vector3.ONE)
 	for b in _bridges:
 		var length := b.y - b.x
 		var mid := Vector3((b.x + b.y) / 2.0, 0.0, b.z)
-		st.append_from(deck, 0, Transform3D(Basis.from_scale(Vector3(length, 1.0, S.road_width + 2.0)), mid - Vector3(0, 0.45, 0)))
+		add_piece(deck, S.bridge_color, Transform3D(Basis.from_scale(Vector3(length, 1.0, S.road_width + 2.0)), mid - Vector3(0, 0.45, 0)))
 		for f: float in [0.28, 0.72]:
 			for side: float in [-1.0, 1.0]:
 				var foot := Vector3(lerpf(b.x, b.y, f), 0.0, b.z + side * (S.road_width / 2.0 + 0.8))
-				st.append_from(deck, 0, Transform3D(Basis.from_scale(Vector3(1.6, 30.0, 1.6)), foot + Vector3(0, 13.0, 0)))
-				st.append_from(deck, 0, Transform3D(Basis.from_scale(Vector3(1.6, 8.0, 1.6)), foot + Vector3(0, S.water_level - 2.0, 0)))
+				add_piece(deck, S.bridge_color, Transform3D(Basis.from_scale(Vector3(1.6, 30.0, 1.6)), foot + Vector3(0, 13.0, 0)))
+				add_piece(deck, S.bridge_color, Transform3D(Basis.from_scale(Vector3(1.6, 8.0, 1.6)), foot + Vector3(0, S.water_level - 2.0, 0)))
 
 
 # --- Sky ---
@@ -265,7 +268,9 @@ func _build_clouds() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var puff := SharedMeshes.unit_sphere(8, 4)
-	var mat := _material(S.cloud_color)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = S.cloud_color
+	mat.roughness = 0.9
 	for n in S.cloud_count:
 		var st := SurfaceTool.new()
 		for k in rng.randi_range(4, 7):
@@ -286,17 +291,44 @@ func _build_clouds() -> void:
 
 # --- Mesh building (shared with outskirts.gd) ---
 
-func mesh_tool(color: Color) -> SurfaceTool:
-	if not _tools.has(color):
+## Add `mesh` in `color` to the scenery, standing at `place`.
+func add_piece(mesh: Mesh, color: Color, place: Transform3D) -> void:
+	var key := [mesh, color]
+	if not _tinted.has(key):
+		_tinted[key] = _tint(mesh, color)
+	_tool_at(place.origin, true).append_from(_tinted[key], 0, place)
+
+
+## The tool for flat ground of `color` at `p`: it lies under everything, so its shadow
+## would fall on nothing.
+func _ground_tool(p: Vector3, color: Color) -> SurfaceTool:
+	var st := _tool_at(p, false)
+	st.set_color(color)
+	return st
+
+
+func _tool_at(p: Vector3, casts: bool) -> SurfaceTool:
+	var key := Vector3i(floori(p.x / S.piece), floori(p.z / S.piece), int(casts))
+	if not _tools.has(key):
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_tools[color] = st
-	return _tools[color]
+		_tools[key] = st
+	return _tools[key]
+
+
+static func _tint(mesh: Mesh, color: Color) -> ArrayMesh:
+	var arrays := mesh.surface_get_arrays(0)
+	var colors := PackedColorArray()
+	colors.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+	colors.fill(color)
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var tinted := ArrayMesh.new()
+	tinted.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return tinted
 
 
 ## A flat band along `points`, draped on the ground (or at `flat_y` if given).
 func _ribbon(points: PackedVector2Array, width: float, lift: float, color: Color, flat_y := NAN) -> void:
-	var st := mesh_tool(color)
 	var pts := resample(points, RIBBON_STEP)
 	var prev_l := Vector3.ZERO
 	var prev_r := Vector3.ZERO
@@ -306,6 +338,7 @@ func _ribbon(points: PackedVector2Array, width: float, lift: float, color: Color
 		var l := _on_ground(pts[n] + across, lift, flat_y)
 		var r := _on_ground(pts[n] - across, lift, flat_y)
 		if n > 0:
+			var st := _ground_tool(l, color)
 			_up_tri(st, prev_l, prev_r, r)
 			_up_tri(st, prev_l, r, l)
 		prev_l = l
@@ -331,21 +364,21 @@ func _up_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 	st.add_vertex(c)
 
 
-## Every colour's merged mesh becomes one node, styled like the rest of the city.
+## Every square's merged mesh becomes one node, styled like the rest of the city.
 func _flush() -> void:
-	for color: Color in _tools:
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 0.9
+	for key: Vector3i in _tools:
 		var node := MeshInstance3D.new()
-		node.mesh = _tools[color].commit()
-		node.material_override = _material(color)
+		node.mesh = _tools[key].commit()
+		node.material_override = mat
+		if key.z == 0:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 	_tools.clear()
-
-
-func _material(color: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = 0.9
-	return m
+	_tinted.clear()
 
 
 static func resample(points: PackedVector2Array, spacing: float) -> PackedVector2Array:

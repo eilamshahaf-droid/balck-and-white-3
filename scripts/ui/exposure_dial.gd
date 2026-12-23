@@ -1,7 +1,7 @@
 class_name ExposureDial
 extends Control
-## Top right, a round paper dial with a red rim: a red wedge grows with the exposure,
-## and under the percentage the time to the next inspector, or ON HIS WAY while one
+## Top right, a round paper dial with a red rim: a red ring fills with the exposure round
+## the words, and under the percentage the time to the next inspector, or ON HIS WAY while one
 ## is out (the UI brief).
 
 const S: UiSettings = preload("res://data/ui.tres")
@@ -13,6 +13,7 @@ const SEGMENTS := 48
 var _timer := 0.0
 var _share := 0.0
 var _line := ""
+var _foreseen := -1.0   # what the exposure would become; below 0: nothing to foresee
 
 
 func _ready() -> void:
@@ -25,14 +26,25 @@ func _ready() -> void:
 	offset_bottom = S.dial_margin + S.dial_size
 
 
+## Show what the exposure would become under the dial, "18% → 21%"; below 0: nothing.
+func foresee(exposure: float) -> void:
+	var to := minf(exposure, 1.0)
+	if to != _foreseen:
+		_foreseen = to
+		queue_redraw()
+
+
 func _process(delta: float) -> void:
 	_timer -= delta
-	if _timer > 0.0:
+	var now := clampf(faith.exposure, 0.0, 1.0)
+	var turning := absf(now - _share) > S.dial_turn * delta and absf(now - _share) > 0.005
+	if _timer > 0.0 and not turning:
 		return
 	_timer = S.refresh
-	var share := clampf(faith.exposure, 0.0, 1.0)
+	# A jump turns the ring, forward or back.
+	var share := move_toward(_share, now, S.dial_turn * delta) if turning else now
 	var line := "ON HIS WAY" if not inspectors.out.is_empty() \
-			else "INSPECTOR %d:%02d" % [floori(inspectors.next_in / 60.0), ceili(inspectors.next_in) % 60]
+			else "VISIT %d:%02d" % [floori(inspectors.next_in / 60.0), ceili(inspectors.next_in) % 60]
 	if not is_equal_approx(share, _share) or line != _line:
 		_share = share
 		_line = line
@@ -42,29 +54,29 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var half := S.dial_size / 2.0
 	var mid := Vector2.ONE * half
-	var paper := PackedVector2Array()
-	var uvs := PackedVector2Array()
-	for i in SEGMENTS:
-		var p := mid + Vector2.from_angle(TAU * i / SEGMENTS) * half
-		paper.append(p)
-		uvs.append(p / S.dial_size)
-	draw_colored_polygon(paper, Color.WHITE, uvs, S.dial_paper)
+	draw_circle(mid, half, S.dial_face)
+	var ring := half - S.dial_rim - S.dial_ring / 2.0
+	draw_arc(mid, ring, 0.0, TAU, SEGMENTS, Color(S.red, 0.12), S.dial_ring)
 	if _share > 0.0:
-		var wedge := PackedVector2Array([mid])
-		var steps := maxi(2, ceili(SEGMENTS * _share))
-		for i in steps + 1:
-			wedge.append(mid + Vector2.from_angle(-PI / 2.0 + TAU * _share * i / steps) * (half - S.dial_rim))
-		var red := S.red
-		red.a = S.dial_wedge_alpha
-		draw_colored_polygon(wedge, red)
+		draw_arc(mid, ring, -PI / 2.0, -PI / 2.0 + TAU * _share, SEGMENTS, S.red, S.dial_ring)
 	draw_arc(mid, half - S.dial_rim / 2.0, 0.0, TAU, SEGMENTS, S.red, S.dial_rim, true)
-	for i in SEGMENTS:
-		if i % 2 == 0:
-			draw_arc(mid, half - S.dial_rim * 2.2, TAU * i / SEGMENTS, TAU * (i + 1) / SEGMENTS, 3,
-					S.red, 1.0, true)
-	_centred(&"Label", &"Caption", "EXPOSURE", half - 22.0, S.ink)
+	_centred(&"Label", &"Caption", "EXPOSURE", half - 26.0, S.ink)
 	_centred(&"Number", &"Number", "%d%%" % roundi(_share * 100.0), half + 8.0, S.ink)
-	_centred(&"Label", &"Caption", _line, half + 28.0, S.red)
+	_centred(&"Label", &"Caption", _line, half + 32.0, S.red)
+	if _foreseen >= 0.0:
+		_draw_foreseen()
+
+
+## White on red when it rises, on green when it falls; beside the dial while a form hangs
+## under it.
+func _draw_foreseen() -> void:
+	var text := "%d%% → %d%%" % [roundi(faith.exposure * 100.0), roundi(_foreseen * 100.0)]
+	var font := get_theme_font(&"font", &"Number")
+	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 24.0
+	var at := Vector2(S.dial_size - wide, S.dial_size + 8.0) if inspectors.out.is_empty() \
+			else Vector2(-wide - 10.0, S.dial_size / 2.0 - 16.0)
+	draw_rect(Rect2(at, Vector2(wide, 32.0)), S.red if _foreseen > faith.exposure else S.good)
+	draw_string(font, at + Vector2(12.0, 24.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
 
 
 ## `text` centred across the dial with its baseline at `y`, in the font of the theme's

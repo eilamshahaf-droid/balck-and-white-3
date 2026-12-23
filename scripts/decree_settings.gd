@@ -13,7 +13,6 @@ extends Resource
 @export var floors_money_growth := 1.8       # each further floor decree costs this many times more
 @export var floors_per_decree := 3
 @export var max_floor_decrees := 8            # the rising price is the real limit
-@export var grow_time := 2.5                 # seconds the growth takes on screen
 
 @export_group("Open a shop")
 ## The name on the roof sign, and the key the shop props are listed under.

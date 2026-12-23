@@ -18,6 +18,11 @@ uniform float contrast = 1.04;
 uniform vec3 wash_color : source_color = vec3(1.0, 0.93, 0.82);
 uniform float wash = 0.1;
 
+// While the city stands still its colour runs out: 0 = none of it, 1 = all.
+uniform float drain = 0.0;
+uniform float drained_saturation = 0.45;
+uniform float drained_light = 0.85;
+
 float lum(vec3 c) {
 	return dot(c, vec3(0.3, 0.59, 0.11));
 }
@@ -43,6 +48,7 @@ void fragment() {
 	c = mix(vec3(lum(c)), c, 1.0 + vibrance * (1.0 - (mx - mn)));
 	c = clamp((c - 0.5) * contrast + 0.5, 0.0, 1.0);
 	c = mix(c, wash_color, wash);
+	c = mix(c, mix(vec3(lum(c)), c, drained_saturation) * drained_light, drain);
 
 	COLOR = vec4(c, 1.0);
 }

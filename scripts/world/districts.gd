@@ -510,3 +510,21 @@ func _demolished() -> PackedByteArray:
 	for i in buildings.size():
 		out[i] = 1 if _district_of[i] < 0 else 0
 	return out
+
+
+## What a saved city keeps of this (Saving): meters, the Fixer's opened buildings, what is
+## yours and what is won.
+func to_save() -> Dictionary:
+	return {"meter": _meter, "managed": _managed, "key_open": _key_open, "won": _controlled}
+
+
+## Back to a saved city, from a new one. Won districts are put back without a word: the
+## certificate was handed over already.
+func from_save(saved: Dictionary) -> void:
+	_meter = saved.meter
+	_key_open = saved.key_open
+	_controlled = saved.won
+	_managed = saved.managed
+	for i in buildings.size():
+		if _holds(i) != (_yours[i] == 1):
+			_set_side(i, _holds(i))

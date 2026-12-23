@@ -79,6 +79,11 @@ func set_enabled(on: bool) -> void:
 		_apply(m)
 
 
+## How much of the city's colour has run out, 0 to 1 (Pause).
+func set_drain(share: float) -> void:
+	_screen_mat.set_shader_parameter("drain", share)
+
+
 func _process(_delta: float) -> void:
 	# Styled a frame late, once the scripts that built them have set their materials.
 	for m in _pending:
@@ -146,6 +151,9 @@ func _on_node_added(node: Node) -> void:
 func _on_node_removed(node: Node) -> void:
 	if node is GeometryInstance3D:
 		_meshes.erase(node)
+		if _meshes.is_empty():   # the scene is gone, and its materials with it
+			_toon.clear()
+			_colors.clear()
 
 
 func _belongs_to_world(m: Node) -> bool:
@@ -212,6 +220,8 @@ func _push_screen_params() -> void:
 	_screen_mat.set_shader_parameter("contrast", S.contrast)
 	_screen_mat.set_shader_parameter("wash_color", S.wash_color)
 	_screen_mat.set_shader_parameter("wash", S.wash)
+	_screen_mat.set_shader_parameter("drained_saturation", S.drained_saturation)
+	_screen_mat.set_shader_parameter("drained_light", S.drained_light)
 
 
 ## The higher the god looks from, the more the city looks like a miniature.

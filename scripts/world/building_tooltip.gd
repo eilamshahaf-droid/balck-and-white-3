@@ -7,9 +7,10 @@ extends Label
 ## what it yields and what it earns when it is yours. People work where they live, so
 ## desks and shop places with nobody living there to fill them say so (the housing rule).
 ## A building you could take shows the impression your buildings make on it.
-## A district's core building says so.
+## A district's core building says so, and the last line is how much of its block is yours.
 
 const S: DistrictSettings = preload("res://data/districts.tres")
+const F: FollowersSettings = preload("res://data/followers.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
 const RAY_LENGTH := 2000.0
 
@@ -20,6 +21,12 @@ const RAY_LENGTH := 2000.0
 @export var camera: Camera3D
 @export var impression: Impression
 @export var hand: GodHand
+@export var note: RefusalNote
+@export var forms: AuditForms
+@export var city: City
+@export var campaigns: Campaigns
+@export var office_cards: OfficeCards
+@export var breaches: Breaches
 
 var _timer := 0.0
 var _cuff := Vector2.ZERO   # the cuff on screen, from this label's corner
@@ -28,6 +35,8 @@ var _cuff := Vector2.ZERO   # the cuff on screen, from this label's corner
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme_type_variation = &"TagLabel"
+	custom_minimum_size.y = UI.cuff_height   # lower than this its eyelet would be squashed
+	vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	visible = false
 
 
@@ -40,7 +49,8 @@ func _process(delta: float) -> void:
 		return
 	_timer = S.tooltip_interval
 	var building := _building_under(mouse)
-	if building == null or hand.is_pointing():
+	if building == null or hand.is_pointing() or note.visible or office_cards.visible \
+			or breaches.target == building:   # City Hall's pink card says it all
 		visible = false
 		return
 	var line := _describe(building)
@@ -54,18 +64,22 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var hole := Vector2(size.x - UI.cuff_hole_inset if _flipped() else UI.cuff_hole_inset,
 			size.y / 2.0)
-	draw_line(_cuff, hole, UI.ink.lightened(0.3), 1.5, true)
+	# Drawn here and not in the paper, which stretches with the words.
+	draw_circle(hole, UI.cuff_eyelet, UI.kraft_edge.lightened(0.35), true, -1.0, true)
+	draw_circle(hole, UI.cuff_eyelet, UI.kraft_edge, false, 1.0, true)
+	draw_circle(hole, UI.cuff_eyelet * 0.45, UI.ink, true, -1.0, true)
+	draw_line(_cuff, hole, UI.string_color.darkened(0.15), 2.0, true)
 
 
-## Hang beside the cuff: to its right, or to its left near the right edge.
+## Hang beside the cuff: to its right, or to its left near the right edge or the audit forms.
 func _hang() -> void:
 	var cuff := camera.unproject_position(hand.global_position + Vector3.UP * UI.cuff_lift)
-	var right := cuff.x + UI.cuff_string.x + size.x < get_viewport_rect().size.x
+	var top := cuff.y + UI.cuff_string.y - size.y / 2.0
+	var right := cuff.x + UI.cuff_string.x + size.x < forms.clear_to(top, top + size.y)
 	var variation := &"TagLabel" if right else &"TagLabelFlip"
 	if theme_type_variation != variation:
 		theme_type_variation = variation
-	var at := cuff + Vector2(UI.cuff_string.x if right else -UI.cuff_string.x - size.x,
-			UI.cuff_string.y - size.y / 2.0)
+	var at := Vector2(cuff.x + (UI.cuff_string.x if right else -UI.cuff_string.x - size.x), top)
 	if not at.is_equal_approx(position) or not (cuff - at).is_equal_approx(_cuff):
 		position = at
 		_cuff = cuff - at
@@ -94,7 +108,8 @@ func _describe(building: Node3D) -> String:
 	var kind := "The Office" if districts.is_base(building) else (use if use != "" else "Homes")
 	var d := districts.district_at(building.global_position)
 	var lines := PackedStringArray()
-	lines.append("%s%s" % [kind, "  (core of %s)" % districts.district_name(d) if districts.core_of(d) == i else ""])
+	lines.append("%s, %s%s" % [kind, city.address_of(i),
+			"  (core of %s)" % districts.district_name(d) if districts.core_of(d) == i else ""])
 	if districts.is_yours(i):
 		var manager := population.manager_of(building)
 		if manager:
@@ -111,10 +126,16 @@ func _describe(building: Node3D) -> String:
 		lines.append("Key building: inspectors come from here")
 		lines.append("Open: send a Rep to take it" if districts.is_key_open(i)
 				else "The Fixer must open it before a Rep can take it")
+	elif campaigns.is_sent(building):
+		var stuck := campaigns.stalled_on(building)
+		lines.append("Being taken over: %d%%%s" % [floori(districts.meter_of(i) * 100.0),
+				", " + stuck if stuck != "" else ""])
 	elif districts.wants_you(i) and districts.can_claim(i):
 		lines.append("Wants you: set a Rep down here to manage it")
 	elif not districts.can_claim(i):
-		lines.append("Out of reach: more followers reach further")
+		var rings := followers.reach()
+		lines.append("Out of reach: Reps go %d building%s out, %d at %d followers" % [rings,
+				"" if rings == 1 else "s", rings + 1, ceili(F.reach_followers * rings * rings)])
 	else:
 		var have := impression.of(i)
 		var need := impression.required(districts.district_of(i))
@@ -125,6 +146,11 @@ func _describe(building: Node3D) -> String:
 			lines.append("Takeover %d%%: keep a Rep at its door" % floori(districts.meter_of(i) * 100.0))
 		else:
 			lines.append("Set a Rep down at its door to take it")
+	var block := districts.block_of(i)
+	if districts.is_block_complete(block):
+		lines.append("Whole block yours: followers come faster")
+	elif districts.block_held(block) > 0:
+		lines.append("Block: %d of %d yours" % [districts.block_held(block), districts.block_size(block)])
 	return "\n".join(lines)
 
 

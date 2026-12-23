@@ -6,13 +6,14 @@ extends PanelContainer
 ## over it opens it again. The first ten minutes teach one thing at a time (GDD "The first ten minutes"):
 ## plan the empty Office (a Shop, a Desk Room, two homes for the people who work there),
 ## send the free Rep, take the first building, fit a Training Room, throw the inspector,
-## train the Fixer and open a key building; then the goal, the key buildings of the
+## fit a second Desk Room once an inspector has found too little paperwork, train the Fixer and open a key building; then the goal, the key buildings of the
 ## district. Each step follows what really happened and, once done,
 ## never comes back. Texts are in data/districts.tres ("Missions").
 
 const S: DistrictSettings = preload("res://data/districts.tres")
 const U: UnitSettings = preload("res://data/units.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
+const ITEM := "MINUTES · ITEM %d"
 
 @export var districts: Districts
 @export var population: Population
@@ -40,6 +41,8 @@ var _training := false    # a Training Room in the Office
 var _sent := false        # a Rep sent to a building
 var _first := false       # the first building taken
 var _threw := false       # an inspector thrown
+var _short := false       # an inspector found too little paperwork
+var _more_desks := false  # a second Desk Room in the Office
 var _fixer := false       # a Fixer trained
 var _opened := false      # a key building opened
 
@@ -48,6 +51,7 @@ func _ready() -> void:
 	campaigns.campaign_started.connect(func(_b: Node3D) -> void: _sent = true)
 	campaigns.taken.connect(func(_b: Node3D, _rep: Resident) -> void: _first = true)
 	inspectors.thrown.connect(func(_i: Inspector) -> void: _threw = true)
+	inspectors.short_taken.connect(func(_b: Node3D, _taken: float) -> void: _short = true)
 	breaches.opened.connect(func(_b: Node3D) -> void: _opened = true)
 	theme_type_variation = &"Slip"
 	custom_minimum_size.x = S.mission_width
@@ -94,7 +98,9 @@ func _process(delta: float) -> void:
 	var working := _best_meter()
 	var office := districts.headquarters
 	_shop = _shop or rooms.count_in(office, &"shop") > 0
-	_desks = _desks or rooms.count_in(office, &"desks") > 0
+	var desk_rooms := rooms.count_in(office, &"desks")
+	_desks = _desks or desk_rooms > 0
+	_more_desks = _more_desks or desk_rooms >= S.mission_second_desks_count
 	_homes = _homes or rooms.homes_in(office) >= S.mission_homes_count
 	_training = _training or rooms.count_in(office, &"training") > 0
 	if districts.is_controlled(d):
@@ -108,6 +114,10 @@ func _process(delta: float) -> void:
 	elif not _homes:
 		_show(S.mission_homes % S.mission_homes_count, S.mission_homes_hint,
 				float(rooms.homes_in(office)) / S.mission_homes_count)
+	elif _short and not _more_desks:
+		var kind := rooms.settings.kind(&"desks")
+		_show(S.mission_second_desks, S.mission_second_desks_hint,
+				treasury.money / maxf(rooms.money_of(office, kind), 1.0))
 	elif not _sent and not _first:
 		_show(S.mission_first, S.mission_first_hint, 0.0)
 	elif not _first:
@@ -159,12 +169,13 @@ func _show(title: String, hint: String, value: float) -> void:
 			_done.strike = 0.0
 			create_tween().tween_property(_done, ^"strike", 1.0, UI.strike_seconds)
 		_item += 1
-		_caption.text = "MINUTES · ITEM %d" % _item
+		_caption.text = ITEM % _item
 		_title.text = title
 		_unfold()
 	if _hint.text != hint:
 		_hint.text = hint
 		_hint.visible = hint != "" and not _folded
+		reset_size()
 	_bar.value = clampf(value, 0.0, 1.0)
 
 
@@ -183,3 +194,28 @@ func _fold(on: bool) -> void:
 
 func _rect_has_mouse() -> bool:
 	return get_global_rect().has_point(get_global_mouse_position())
+
+
+## What a saved city keeps of this (Saving): the steps done, in the order they stand above.
+func to_save() -> Dictionary:
+	return {"item": _item, "title": _title.text, "done": [_shop, _desks, _homes, _training, _sent, _first, _threw,
+			_short, _more_desks, _fixer, _opened]}
+
+
+func from_save(saved: Dictionary) -> void:
+	_item = saved.item
+	_title.text = saved.title
+	_caption.text = ITEM % _item
+	_done.text = ""
+	var done: Array = saved.done
+	_shop = done[0]
+	_desks = done[1]
+	_homes = done[2]
+	_training = done[3]
+	_sent = done[4]
+	_first = done[5]
+	_threw = done[6]
+	_short = done[7]
+	_more_desks = done[8]
+	_fixer = done[9]
+	_opened = done[10]

@@ -25,14 +25,13 @@ func _init(land: Surroundings) -> void:
 	_rng.seed = 13
 
 
-## A coroutine: it waits a frame every few columns of lots, so the town grows in
-## while the game is already running.
+## A coroutine: it lets a frame through every `build_slice`, so the loading card stays alive.
 func build() -> void:
 	_side = ceili(S.reach * 2.0 / RASTER)
 	_taken.resize(_side * _side)
 	for i in _land.roads.size():
 		_claim_road(_land.roads[i], _land.road_widths[i])
-	var columns := 0
+	var since := Time.get_ticks_msec()
 	var x := -S.reach
 	while x < S.reach:
 		var z := -S.reach
@@ -41,9 +40,11 @@ func build() -> void:
 			_try_lot(Vector2(x, z) + jitter)
 			z += S.lot_spacing
 		x += S.lot_spacing
-		columns += 1
-		if columns % S.columns_per_frame == 0:
+		if Time.get_ticks_msec() - since >= S.build_slice:
 			await _land.get_tree().process_frame
+			since = Time.get_ticks_msec()
+			if not is_instance_valid(_land) or not _land.is_inside_tree():
+				return   # the player has gone back to the title
 	_plant_trees()
 
 
@@ -113,21 +114,20 @@ func _try_lot(p: Vector2) -> void:
 func _add_building(base: Vector3, size: Vector3, angle: float) -> void:
 	var turn := Basis(Vector3.UP, angle)
 	var color := S.building_colors[_rng.randi() % S.building_colors.size()]
-	var st := _land.mesh_tool(color)
-	st.append_from(_box, 0, Transform3D(turn * Basis.from_scale(size), base + Vector3.UP * size.y / 2.0))
+	_land.add_piece(_box, color, Transform3D(turn * Basis.from_scale(size), base + Vector3.UP * size.y / 2.0))
 	var top := base + Vector3.UP * size.y
 	if size.y < S.pitched_below + 1.0:
 		var ridge := minf(size.x, size.z) * 0.45
-		_land.mesh_tool(S.roof_color).append_from(_roof, 0, Transform3D(turn * Basis.from_scale(Vector3(size.x, ridge, size.z)), top + Vector3.UP * ridge / 2.0))
+		_land.add_piece(_roof, S.roof_color, Transform3D(turn * Basis.from_scale(Vector3(size.x, ridge, size.z)), top + Vector3.UP * ridge / 2.0))
 	elif size.y > 25.0 and _rng.randf() < 0.5:
 		# A narrower tier on top, like a setback tower.
 		var tier := Vector3(size.x * 0.65, size.y * _rng.randf_range(0.2, 0.4), size.z * 0.65)
-		st.append_from(_box, 0, Transform3D(turn * Basis.from_scale(tier), top + Vector3.UP * tier.y / 2.0))
+		_land.add_piece(_box, color, Transform3D(turn * Basis.from_scale(tier), top + Vector3.UP * tier.y / 2.0))
 	elif _rng.randf() < 0.4:
 		# Something on the roof: a water tank, a lift room.
 		var bit := Vector3.ONE * _rng.randf_range(2.0, 3.5)
 		var at := Vector3(_rng.randf_range(-0.25, 0.25) * size.x, 0.0, _rng.randf_range(-0.25, 0.25) * size.z)
-		_land.mesh_tool(S.rooftop_color).append_from(_box, 0, Transform3D(turn * Basis.from_scale(bit), top + turn * at + Vector3.UP * bit.y / 2.0))
+		_land.add_piece(_box, S.rooftop_color, Transform3D(turn * Basis.from_scale(bit), top + turn * at + Vector3.UP * bit.y / 2.0))
 
 
 func _plant_trees() -> void:
@@ -148,9 +148,9 @@ func _plant_trees() -> void:
 		if _rng.randf() > 0.2 + clampf(y / 25.0, 0.0, 0.8):
 			continue
 		var s := _rng.randf_range(0.9, 1.7)
-		_land.mesh_tool(S.trunk_color).append_from(trunk, 0, Transform3D(Basis.from_scale(Vector3(s, 2.5 * s, s)), Vector3(p.x, y + 1.25 * s, p.y)))
+		_land.add_piece(trunk, S.trunk_color, Transform3D(Basis.from_scale(Vector3(s, 2.5 * s, s)), Vector3(p.x, y + 1.25 * s, p.y)))
 		var green := S.crown_colors[_rng.randi() % S.crown_colors.size()]
-		_land.mesh_tool(green).append_from(crown, 0, Transform3D(Basis.from_scale(Vector3.ONE * 2.4 * s), Vector3(p.x, y + 4.0 * s, p.y)))
+		_land.add_piece(crown, green, Transform3D(Basis.from_scale(Vector3.ONE * 2.4 * s), Vector3(p.x, y + 4.0 * s, p.y)))
 		_taken[cell] = 1
 		placed += 1
 

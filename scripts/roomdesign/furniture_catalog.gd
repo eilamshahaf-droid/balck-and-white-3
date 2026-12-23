@@ -57,6 +57,15 @@ func _init(s: RoomDesignerSettings) -> void:
 		_wall_heights.append(float(s.wall_heights[pattern]))
 
 
+## `model`'s name for people: the settings', or its file's in words ("kitchenFridgeSmall" is
+## "Kitchen fridge small").
+func name_of(model: StringName) -> String:
+	if settings.shown_names.has(model):
+		return settings.shown_names[model]
+	var words := String(model).to_snake_case().replace("_", " ")
+	return words.left(1).to_upper() + words.substr(1)
+
+
 func group_names() -> Array[String]:
 	var out: Array[String] = []
 	for g: String in _groups:
@@ -64,14 +73,17 @@ func group_names() -> Array[String]:
 	return out
 
 
-## The models in `group` whose name holds `search`.
+## The models in `group` whose name holds `search`; those of `first_group`, which the
+## rooms are furnished with, before the rest.
 func models_in(group: String, search: String) -> Array[StringName]:
 	var re: RegEx = _groups.get(group, _groups.get("all"))
+	var ahead: RegEx = _groups[settings.first_group]
 	var out: Array[StringName] = []
-	for m in settings.models + settings.artist_models:
-		if re.search(m) and (search == "" or String(m).to_lower().contains(search.to_lower())):
-			out.append(m)
-	return out
+	var rest: Array[StringName] = []
+	for m in settings.artist_models + settings.models:
+		if re.search(m) and (search == "" or name_of(m).to_lower().contains(search.to_lower())):
+			(out if ahead.search(m) else rest).append(m)
+	return out + rest
 
 
 func scene(model: StringName) -> PackedScene:
@@ -230,4 +242,5 @@ func _read_sidecar(p: Place, d: Dictionary) -> void:
 
 ## The Kenney kit's folder, or the Artist's for a piece of theirs.
 func _folder_of(model: StringName) -> String:
-	return settings.artist_folder if settings.artist_models.has(model) else settings.model_folder
+	var ours := settings.artist_models.has(model) or settings.retired_models.has(model)
+	return settings.artist_folder if ours else settings.model_folder

@@ -9,6 +9,8 @@ extends Node
 ## `who` gave the work up for want of paperwork and is a follower again.
 signal reverted(who: Resident)
 
+## What Faith.spent calls the upkeep.
+const USE := &"upkeep"
 const F: FollowersSettings = preload("res://data/followers.tres")
 const TICK := 1.0
 
@@ -29,11 +31,11 @@ func _physics_process(delta: float) -> void:
 	if cost <= 0.0:
 		_dry = 0.0
 		return
-	if faith.spend(cost, &"upkeep"):
+	if faith.spend(cost, USE):
 		_dry = 0.0
 		return
 	if faith.belief_pool > 0.0:
-		faith.spend(faith.belief_pool, &"upkeep")
+		faith.spend(faith.belief_pool, USE)
 	_dry += TICK
 	if _dry >= F.revert_seconds:
 		_dry = 0.0
@@ -69,7 +71,7 @@ func _revert_one() -> void:
 				break
 	if pick == null:
 		for r in population.residents:
-			if r.rank == Resident.Rank.AGENT and r.alive:
+			if r.rank == Resident.Rank.AGENT:
 				pick = r
 				break
 	if pick == null:

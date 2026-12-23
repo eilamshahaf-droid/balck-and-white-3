@@ -67,6 +67,11 @@ func spend(amount: float, use := &"other") -> bool:
 	return true
 
 
+## Paperwork comes back (it may go over what the archives hold).
+func give(amount: float) -> void:
+	belief_pool += amount
+
+
 func _physics_process(delta: float) -> void:
 	exposure = maxf(exposure - B.exposure_decay * delta, 0.0)
 	# What the clerks make stops at what the archives hold; a gift may go over.
@@ -105,3 +110,13 @@ func _witness(subject: Node3D, e: Dictionary, people: Array) -> void:
 		var filmed: bool = c.witness(e, at)
 		if filmed:
 			exposure = minf(exposure + B.exposure_per_video * e.intensity, 1.0)
+
+
+## What a saved city keeps of this (Saving).
+func to_save() -> Dictionary:
+	return {"paperwork": belief_pool, "exposure": exposure}
+
+
+func from_save(saved: Dictionary) -> void:
+	belief_pool = saved.paperwork
+	exposure = saved.exposure

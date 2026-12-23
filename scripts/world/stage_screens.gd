@@ -26,8 +26,7 @@ func _ready() -> void:
 		_root.visible = false
 		return
 	_show(0)
-	# The hand is a 3D glove under the dimmed screen: show the system pointer meanwhile.
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Pointer.ask(self, true)
 	# Let the city fill in and the HUD show its numbers before the world waits.
 	await get_tree().create_timer(0.5).timeout
 	if _root.visible:
@@ -58,10 +57,23 @@ func _on_next() -> void:
 func _end() -> void:
 	_root.visible = false
 	get_tree().paused = false
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
-	var seen := FileAccess.open(SEEN, FileAccess.WRITE)
-	if seen:
-		seen.store_string("1")
+	Pointer.ask(self, false)
+	set_seen(true)
+
+
+## Whether this player has seen the opening scene already.
+static func is_seen() -> bool:
+	return FileAccess.file_exists(SEEN)
+
+
+## Remember (or forget) that the opening scene was shown.
+static func set_seen(seen: bool) -> void:
+	if not seen:
+		DirAccess.remove_absolute(SEEN)
+		return
+	var file := FileAccess.open(SEEN, FileAccess.WRITE)
+	if file:
+		file.store_string("1")
 
 
 ## No opening after the first run, in headless runs (tests, checks) or with
@@ -71,7 +83,7 @@ func _wants_opening() -> bool:
 	if args.has("--briefing"):
 		return true
 	return DisplayServer.get_name() != "headless" and not args.has("--no-briefing") \
-			and not FileAccess.file_exists(SEEN)
+			and not is_seen()
 
 
 func _build() -> void:

@@ -44,6 +44,13 @@ func open(at: Vector2, p_items: Array[Dictionary]) -> void:
 	queue_redraw()
 
 
+## Why the tag pointed at can't be had; "" when it can, or when none is pointed at.
+func refusal() -> String:
+	if highlighted < 0 or items[highlighted].get("enabled", true):
+		return ""
+	return items[highlighted].get("note", "")
+
+
 ## Close the tags and return the chosen id (&"" for none).
 func close() -> StringName:
 	visible = false
@@ -124,15 +131,15 @@ func _draw() -> void:
 		var shade := Color.WHITE if enabled else Color(0.75, 0.72, 0.68, 0.7)
 		draw_texture_rect(paper, Rect2(-tag_size / 2.0, tag_size), false, shade)
 		draw_set_transform(mid, tilt, Vector2.ONE * grow)
-		var text_x := -tag_size.x * 0.3 if not _left else -tag_size.x * 0.46
-		var width := tag_size.x * 0.74
-		_text(Vector2(text_x, -5.0), width, item.label, &"Heading", 17,
+		var text_x := -tag_size.x * 0.27 if not _left else -tag_size.x * 0.46
+		var width := tag_size.x * 0.72
+		_text(Vector2(text_x, -8.0), width, item.label, &"Heading", 20,
 				S.ink if enabled else S.muted)
 		if item.has("note"):
-			_text(Vector2(text_x, 12.0), width, item.note, &"Label", 12,
+			_text(Vector2(text_x, 11.0), width, item.note, &"Label", 16,
 					S.ink if enabled else S.red)
 		if item.has("effect"):
-			_text(Vector2(text_x, 25.0), width, item.effect, &"Label", 11, S.muted)
+			_text(Vector2(text_x, 28.0), width, item.effect, &"Label", 16, S.muted.darkened(0.3))
 	draw_set_transform(Vector2.ZERO)
 
 

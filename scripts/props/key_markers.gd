@@ -6,13 +6,16 @@ extends Node3D
 const S: DistrictSettings = preload("res://data/districts.tres")
 
 @export var districts: Districts
+@export var decrees: Decrees
 
 var _board := StandardMaterial3D.new()
+var _boards := {}   # key building (Node3D) -> its board
 
 
 func _ready() -> void:
 	_board.albedo_color = S.key_board_color
 	districts.layout_ready.connect(_on_layout_ready)
+	decrees.roof_moved.connect(_on_roof_moved)
 
 
 func _on_layout_ready() -> void:
@@ -25,8 +28,10 @@ func _on_layout_ready() -> void:
 		board.material_override = _board
 		board.scale = Vector3(width, S.key_board_height, 0.3)
 		add_child(board)
-		board.global_transform = b.global_transform \
-				* Transform3D(Basis.IDENTITY, Vector3(0.0, size.y / 2.0 + S.key_board_height / 2.0, 0.0))
+		_boards[b] = board
+		# Along the roof's street edge, clear of the water tank or whatever stands on the roof.
+		board.global_transform = b.global_transform * Transform3D(Basis.IDENTITY,
+				Vector3(0.0, (size.y + S.key_board_height) / 2.0, -size.z / 2.0 + 0.3))
 		board.scale = Vector3(width, S.key_board_height, 0.3)
 		for side: float in [1.0, -1.0]:
 			var label := Label3D.new()
@@ -39,3 +44,10 @@ func _on_layout_ready() -> void:
 			label.scale = Vector3.ONE / board.scale
 			label.position = Vector3(0.0, 0.0, side * 0.55)
 			label.rotation.y = 0.0 if side > 0.0 else PI
+
+
+## A key building of yours that gets more floors keeps its board on the roof.
+func _on_roof_moved(building: Node3D, drop: float) -> void:
+	if _boards.has(building):
+		(_boards[building] as Node3D).global_position.y = building.global_position.y - drop \
+				+ (BuildingBox.size_of(building).y + S.key_board_height) / 2.0

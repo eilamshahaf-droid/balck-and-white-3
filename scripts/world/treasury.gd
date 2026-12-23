@@ -6,6 +6,8 @@ extends Node
 ## miracle's banknotes) goes to it first.
 
 signal money_changed(money: float)
+## Money was paid for something.
+signal spent(amount: float)
 ## The upkeep of the rooms can't be paid: one of them must close.
 signal ran_dry
 
@@ -57,6 +59,8 @@ func spend_money(amount: float) -> bool:
 		return false
 	money -= amount
 	money_changed.emit(money)
+	if amount > 0.0:
+		spent.emit(amount)
 	return true
 
 
@@ -80,3 +84,14 @@ func borrow() -> bool:
 	money += F.loan_money
 	money_changed.emit(money)
 	return true
+
+
+## What a saved city keeps of this (Saving).
+func to_save() -> Dictionary:
+	return {"money": money, "owed": owed}
+
+
+func from_save(saved: Dictionary) -> void:
+	money = saved.money
+	owed = saved.owed
+	money_changed.emit(money)

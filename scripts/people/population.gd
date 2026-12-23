@@ -42,7 +42,6 @@ var agent_count := 0
 var staffing := Staffing.new(self)
 
 var _by_home: Dictionary = {}     # building -> Array[Resident]
-var _footprints: Dictionary = {}  # building -> Rect2 on the ground (x, z)
 var _timer := 0.0
 var _census: Census
 var _street := Street.new()
@@ -97,7 +96,7 @@ func start_training(rank: Resident.Rank, building: Node3D) -> void:
 
 ## How far the furthest-along trainee for `rank` is, 0..1; 0 when nobody trains for it.
 func training_progress(rank: Resident.Rank) -> float:
-	var full := U.missionary_time if rank == Resident.Rank.MISSIONARY else U.agent_time
+	var full := U.time_of(rank)
 	var best := 0.0
 	for r in residents:
 		if r.job == Resident.Job.TRAIN and r.training_for == rank:
@@ -126,8 +125,6 @@ func _populate() -> void:
 	residents = _census.residents
 	_by_home = _census.by_home
 	_street.fill(city, _by_home, residents)
-	for b: Node3D in _by_home:
-		_footprints[b] = _footprint(b)
 	found_cult.call_deferred()
 
 
@@ -190,7 +187,7 @@ func recruit(p: Vector3) -> Resident:
 	var best: Resident = null
 	var best_d := INF
 	for r in residents:
-		if not r.alive or r.job != Resident.Job.FREE or r.rank > Resident.Rank.BELIEVER \
+		if r.job != Resident.Job.FREE or r.rank > Resident.Rank.BELIEVER \
 				or not districts.owns(r.home):
 			continue
 		var d := _where(r).distance_squared_to(p)
@@ -263,25 +260,21 @@ func _set_home(r: Resident, building: Node3D) -> void:
 
 ## The building `p` stands on, or the nearest one within occupy_reach of its walls (null if none).
 func _place_at(p: Vector3) -> Node3D:
-	var at := Vector2(p.x, p.z)
 	var best: Node3D = null
 	var best_d := _people.occupy_reach
-	for b: Node3D in _footprints:
-		var rect: Rect2 = _footprints[b]
-		var d := at.distance_to(at.clamp(rect.position, rect.end))
-		if d <= best_d:
+	for b in districts.buildings:
+		if b == null:
+			continue
+		# In the building's own frame, as it is turned to its street.
+		var local := b.global_transform.affine_inverse() * p
+		var at := Vector2(local.x, local.z)
+		var size := BuildingBox.size_of(b)
+		var half := Vector2(size.x, size.z) / 2.0
+		var d := at.distance_to(at.clamp(-half, half))
+		if d < best_d:
 			best_d = d
 			best = b
 	return best
-
-
-func _footprint(building: Node3D) -> Rect2:
-	for child in building.get_children():
-		if child is CollisionShape3D and child.shape is BoxShape3D:
-			var size := (child.shape as BoxShape3D).size
-			var c := building.global_position
-			return Rect2(c.x - size.x / 2.0, c.z - size.z / 2.0, size.x, size.z)
-	return Rect2()
 
 
 func _count_ranks() -> void:
@@ -296,7 +289,61 @@ func _count_ranks() -> void:
 				free_rep_count += 1
 			if r.job != Resident.Job.MANAGER:
 				reps_out += 1
-		elif r.rank == Resident.Rank.AGENT and r.alive:
+		elif r.rank == Resident.Rank.AGENT:
 			agent_count += 1
 		elif r.job == Resident.Job.TRAIN and r.training_for == Resident.Rank.MISSIONARY:
 			reps_out += 1
+
+
+## What a saved city keeps of this (Saving): the people with a rank or a post. The crowd
+## is the same in every city, as it is counted from the same seed.
+func to_save() -> Array[Dictionary]:
+	var saved: Array[Dictionary] = []
+	for r in residents:
+		if r.rank <= Resident.Rank.BELIEVER and r.job == Resident.Job.FREE:
+			continue
+		var one := {"id": r.id, "first": r.first_name, "last": r.last_name, "rank": r.rank,
+				"job": r.job, "post": districts.index_of(r.post) if r.post else -1,
+				"training_for": r.training_for, "training_left": r.training_left}
+		if _has_body(r):
+			one.at = Vector2(r.body.global_position.x, r.body.global_position.z)
+		saved.append(one)
+	return saved
+
+
+## Back to a saved city, from a new one: after Districts, which says what is yours.
+func from_save(saved: Array) -> void:
+	for r in residents:
+		if r.rank != Resident.Rank.RESIDENT or r.job != Resident.Job.FREE:
+			staffing.unassign(r)
+			r.rank = Resident.Rank.RESIDENT
+	for building in districts.converted_buildings():
+		for r: Resident in _by_home.get(building, []):
+			r.rank = Resident.Rank.BELIEVER
+	for one: Dictionary in saved:
+		while residents.size() <= one.id:   # households that moved in for want of a recruit
+			_census.add_household(districts.start_building())
+			residents = _census.residents
+		_reinstate(residents[one.id], one)
+	_count_ranks()
+
+
+func _reinstate(r: Resident, saved: Dictionary) -> void:
+	r.first_name = saved.first
+	r.last_name = saved.last
+	r.rank = saved.rank
+	r.charisma = U.charisma(r.rank)
+	if r.rank == Resident.Rank.HIGH_PRIEST:
+		priest = r
+		r.color = U.color(r.rank)
+	if saved.job != Resident.Job.FREE:
+		staffing.post(r, saved.job, districts.buildings[saved.post])
+		r.training_for = saved.training_for
+		r.training_left = saved.training_left
+	else:
+		bring_out(r)
+	if r.job == Resident.Job.MANAGER:
+		put_away(r)
+	elif saved.has("at") and _has_body(r):
+		r.body.global_position = Vector3(saved.at.x, 0.0, saved.at.y)
+		r.body.resume_walking()

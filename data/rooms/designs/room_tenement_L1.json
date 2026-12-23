@@ -1,0 +1,195 @@
+{
+ "bay_width": 4.0,
+ "category": "home",
+ "cells": [
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   2,
+   0
+  ]
+ ],
+ "depth": 6.0,
+ "floor_height": 3.2,
+ "format": 1,
+ "items": [
+  {
+   "cell": [
+    0,
+    0
+   ],
+   "depth": 0,
+   "model": "bed_boucle",
+   "rot": 0,
+   "scale": 1.0,
+   "x": 1.5,
+   "y": 0.0,
+   "z": -1.25
+  },
+  {
+   "cell": [
+    1,
+    0
+   ],
+   "depth": 0,
+   "model": "bed_boucle",
+   "rot": 0,
+   "scale": 1.0,
+   "x": 0.5,
+   "y": 0.0,
+   "z": -1.25
+  },
+  {
+   "cell": [
+    1,
+    0
+   ],
+   "depth": 0,
+   "model": "bed_boucle",
+   "rot": 0,
+   "scale": 1.0,
+   "x": 3.5,
+   "y": 0.0,
+   "z": -1.25
+  },
+  {
+   "cell": [
+    2,
+    0
+   ],
+   "depth": 0,
+   "model": "fridge",
+   "rot": 0,
+   "scale": 1.0,
+   "x": 1.75,
+   "y": 0.0,
+   "z": -2.25
+  },
+  {
+   "cell": [
+    2,
+    0
+   ],
+   "depth": 0,
+   "model": "nightstand",
+   "rot": 0,
+   "scale": 1.0,
+   "x": 3.5,
+   "y": 0.0,
+   "z": -2.5
+  },
+  {
+   "cell": [
+    2,
+    0
+   ],
+   "depth": 1,
+   "model": "table_marble",
+   "rot": 0,
+   "scale": 1.0,
+   "x": 2.25,
+   "y": 0.0,
+   "z": 0.75
+  },
+  {
+   "cell": [
+    2,
+    0
+   ],
+   "depth": 1,
+   "model": "chair_oak",
+   "rot": 3,
+   "scale": 1.0,
+   "x": 1.25,
+   "y": 0.0,
+   "z": 0.75
+  },
+  {
+   "cell": [
+    2,
+    0
+   ],
+   "depth": 1,
+   "model": "chair_oak",
+   "rot": 1,
+   "scale": 1.0,
+   "x": 3.25,
+   "y": 0.0,
+   "z": 0.75
+  },
+  {
+   "cell": [
+    2,
+    0
+   ],
+   "depth": 2,
+   "model": "chair_oak",
+   "rot": 2,
+   "scale": 1.0,
+   "x": 2.25,
+   "y": 0.0,
+   "z": 1.9
+  },
+  {
+   "cell": [
+    1,
+    0
+   ],
+   "depth": 2,
+   "model": "armchair_cream",
+   "rot": 0,
+   "scale": 1.0,
+   "x": 2.25,
+   "y": 0.0,
+   "z": 1.75
+  },
+  {
+   "cell": [
+    1,
+    0
+   ],
+   "depth": 2,
+   "model": "chair_oak",
+   "rot": 0,
+   "scale": 1.0,
+   "x": 0.6,
+   "y": 0.0,
+   "z": 2.0
+  },
+  {
+   "cell": [
+    0,
+    0
+   ],
+   "depth": 2,
+   "model": "chair_oak",
+   "rot": 0,
+   "scale": 1.0,
+   "x": 3.6,
+   "y": 0.0,
+   "z": 2.1
+  },
+  {
+   "cell": [
+    0,
+    0
+   ],
+   "depth": 2,
+   "model": "plant_thimble",
+   "rot": 0,
+   "scale": 1.0,
+   "x": 1.0,
+   "y": 0.0,
+   "z": 2.25
+  }
+ ],
+ "level": 1,
+ "room": "tenement",
+ "title": "Row Flat"
+}

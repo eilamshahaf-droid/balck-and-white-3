@@ -11,6 +11,10 @@ extends Resource
 @export var hill_rise := 900.0          # distance over which hills grow to full height
 @export var hill_frequency := 0.0016
 
+## The scenery is cut into squares this wide, so what is out of view (or out of the
+## shadows' reach) isn't drawn: smaller squares skip more but cost more draw calls.
+@export var piece := 550.0
+
 @export_group("River")
 @export var river_offset := 30.0        # from the city's east edge to the nearest bank
 @export var river_width := 150.0
@@ -32,8 +36,8 @@ extends Resource
 
 @export_group("Neighbourhoods")
 @export var lot_spacing := 19.0
-## Columns of lots laid out per frame while the town grows in, so startup stays short.
-@export var columns_per_frame := 6
+## Milliseconds of building before a frame is let through, behind the loading card.
+@export var build_slice := 60
 @export var building_reach := 1300.0
 @export var near_height := Vector2(8.0, 24.0)   # just outside the grid, min..max
 @export var far_height := Vector2(4.0, 8.0)     # at building_reach

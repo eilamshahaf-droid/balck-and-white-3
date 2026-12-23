@@ -21,6 +21,9 @@ const TS: TreasurySettings = preload("res://data/treasury.tres")
 const BAL: Balance = preload("res://data/balance.tres")
 const PULL_MINUTES := 2.0
 const PLENTY := 100000.0
+const RETURN_SECONDS := 5.0
+const REFUND_ROUNDS := 150
+const REFUND_PURSE := 5000.0
 
 var _main: Node3D
 var _population: Population
@@ -77,7 +80,14 @@ func _ready() -> void:
 	await _test_block()
 	_test_reach()
 	await _test_impression()
+	_test_office_refund()
+	_test_menu()
+	_test_training_room_in_use()
+	_test_second_desks()
+	await _test_refusal_and_forms()
 	await _test_capture()
+	_test_street_props()
+	_test_doorsteps()
 	print("CULT TEST: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -106,6 +116,10 @@ func _test_stage_map() -> void:
 		for file: String in sounds.files[event]:
 			if not ResourceLoader.exists(sounds.folder + file):
 				missing.append(file)
+	for event: StringName in sounds.desk_files:
+		for path in sounds.paths_of(event):
+			if not ResourceLoader.exists(path):
+				missing.append(path)
 	_check(missing.is_empty(), "every sound file named in data/sounds.tres is there %s" % missing)
 	var city: City = _main
 	var count := _districts.buildings.size()
@@ -150,6 +164,15 @@ func _test_start() -> void:
 	hand.own_building_double_clicked.emit(start)
 	_check(editor.visible and editor._shown.size() > 1,
 			"a double click on the Office opens its rooms, with every room that fits")
+	var store := DesignStore.new(load("res://data/room_designer.tres") as RoomDesignerSettings)
+	var bare: Array[StringName] = []
+	for kind in editor._shown:
+		if store.furnished(kind).items.is_empty():
+			bare.append(kind.id)
+	_check(bare.is_empty(), "every room on offer has furniture to show %s" % str(bare))
+	var twins := _rooms.settings.shapes_of(_rooms.settings.kind(&"shop_tall"))
+	_check(twins.size() == 2 and twins[0].id == &"shop",
+			"a Shop's two shapes share a card, a Corner Shop has its own")
 	editor.close()
 	var spent := 0.0
 	var paper := 0.0
@@ -289,12 +312,21 @@ func _test_taking() -> void:
 	_check(_districts.is_yours(near), "a Rep set down at a building that wants you takes it")
 	_check(_population.manager_of(_districts.buildings[near]) == rep \
 			and rep.job == Resident.Job.MANAGER, "and stays as its Manager")
+	_check(rep.body == null and not _may_go_out(rep), "indoors: nobody sends a Manager out for a walk")
 	_check(_population.reps_out == out - 1, "a Manager no longer counts against the Rep cap")
 	_check(_followers.count_of(near) == floori(_followers.room_of(near) * F.start_share) \
 			and _followers.total == pool + _followers.count_of(near),
 			"the building joins the pool half full (%d of %d)"
 			% [_followers.count_of(near), _followers.room_of(near)])
 	_near = near
+
+
+## Whether the street, looking for someone of `who`'s home to show, may pick them.
+func _may_go_out(who: Resident) -> bool:
+	for i in 200:
+		if _population._street._indoors_at(who.home) == who:
+			return true
+	return false
 
 
 ## Followers come by themselves up to the room there is; attraction brings them faster.
@@ -352,13 +384,29 @@ func _test_shop_and_floors() -> void:
 	var room := _followers.room_of(_near)
 	_check(_decrees.issue(&"floors", b) and _followers.room_of(_near) > room,
 			"more floors make room for more followers (%d to %d)" % [room, _followers.room_of(_near)])
+	var growth := b.get_node(^"FloorGrowth") as FloorGrowth
+	var paid := get_tree().root.find_child("Paid", true, false) as PaidFeedback
+	var drops := PackedFloat32Array()
+	growth.roof_moved.connect(func(drop: float) -> void: drops.append(drop))
+	var flying := paid.flying()
+	growth._process(0.4)
+	growth._process(2.0)   # past its end
+	_check(flying > 0 and drops.size() == 2 and drops[0] > 0.0 and drops[1] == 0.0,
+			"the floors push the roof up into place, and what they cost flies there (%d pieces)" % flying)
 
 
 ## One loan at a time, opened with paperwork; money from outside pays it off first.
 func _test_loan() -> void:
 	_faith.belief_pool = F.loan_paperwork * 2.0
 	_treasury.money = 0.0
-	_check(_treasury.borrow() and is_equal_approx(_treasury.money, F.loan_money) \
+	var cards: OfficeCards = _main.get_node("HUD/Desk/OfficeCards")
+	_check(_menus.choose(&"loan", _districts.start_building()) and cards.visible
+			and is_zero_approx(_treasury.owed), "the Loan tag opens its ticket and borrows nothing yet")
+	cards._card.declined.emit()
+	_check(not cards.visible and is_zero_approx(_treasury.owed), "Not now puts the ticket away")
+	_menus.choose(&"loan", _districts.start_building())
+	cards._card.agreed.emit()
+	_check(is_equal_approx(_treasury.money, F.loan_money) \
 			and is_equal_approx(_treasury.owed, F.loan_owed),
 			"a loan gives $%d now for $%d owed" % [roundi(F.loan_money), roundi(F.loan_owed)])
 	_check(not _treasury.borrow(), "only one loan at a time")
@@ -467,6 +515,165 @@ func _test_rooms() -> void:
 	_check(_rooms.remove(_near, piece.cells()[0]) and _followers.room_of(_near) == plain \
 			and is_equal_approx(_treasury.money, 1000.0 - price * (1.0 - kinds.refund_share)),
 			"taking a room out gives part of its money back")
+	_treasury.money = 1000.0
+	people = _followers.count_of(_near)
+	_rooms.place(_near, family, piece.origin)
+	_check(_followers.count_of(_near) <= people,
+			"a home put back where one stood brings nobody new")
+	_rooms.remove(_near, piece.cells()[0])
+
+
+## Until the first building is taken the Office pays back just what was paid, whatever the
+## order rooms are bought and taken out in; then a part. No refund goes over the ceilings.
+func _test_office_refund() -> void:
+	var hq := _districts.headquarters
+	var office := _rooms.layout_of(hq)
+	var kinds := _rooms.settings
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	var stores := [kinds.base_money_cap, kinds.base_paperwork_cap]
+	kinds.base_money_cap = REFUND_PURSE * 2.0
+	kinds.base_paperwork_cap = REFUND_PURSE * 2.0
+	_treasury.money = REFUND_PURSE
+	_faith.belief_pool = REFUND_PURSE
+	_rooms._taken_any = false
+	var worth := REFUND_PURSE * 2.0 + _paid_in(office)
+	var steady := true
+	var bought := 0
+	for n in REFUND_ROUNDS:
+		var kind := kinds.kinds[dice.randi() % kinds.kinds.size()]
+		if dice.randf() < 0.6:
+			bought += 1 if _fit(hq, kind.id) else 0
+		elif not office.pieces.is_empty():
+			_rooms.remove(hq, office.pieces[dice.randi() % office.pieces.size()].cells()[0])
+		steady = steady and is_equal_approx(worth, _treasury.money + _faith.belief_pool + _paid_in(office))
+	_check(steady and bought > 10,
+			"rooms bought and taken out of the Office in any order (%d bought) never make a profit" % bought)
+	for piece in office.pieces.duplicate():
+		if not piece.kind.is_a(&"shop"):
+			_rooms.remove(hq, piece.cells()[0])
+	_fit(hq, &"guard")
+	var guard := office.pieces[-1]
+	kinds.base_money_cap = _treasury.money + 1.0 - (_followers.money_cap() - kinds.base_money_cap)
+	_check(is_equal_approx(_rooms.money_back(hq, guard), 1.0), "a refund stops at what the vaults hold")
+	kinds.base_money_cap = REFUND_PURSE * 2.0
+	_rooms._taken_any = true
+	_check(is_equal_approx(_rooms.money_back(hq, guard), guard.paid * kinds.refund_share)
+			and _rooms.paperwork_back(hq, guard) == 0.0,
+			"once a building has been taken the Office pays back a part too")
+	_rooms.remove(hq, guard.cells()[0])
+	kinds.base_money_cap = stores[0]
+	kinds.base_paperwork_cap = stores[1]
+
+
+## The Esc menu holds everything still and leaves the player's pause as it found it.
+func _test_menu() -> void:
+	var pause: Pause = _main.get_node("Pause")
+	var menu: GameMenu = _main.get_node("GameMenu")
+	var hand: GodHand = _main.get_node("GodHand")
+	for on: bool in [false, true]:
+		pause.set_paused(on)
+		menu.open()
+		_check(get_tree().paused and not hand.can_process(), "the menu holds the city and the hand still")
+		menu._open_settings()
+		menu._show_front()
+		menu.close()
+		_check(get_tree().paused == on and hand.can_process(),
+				"and leaves the game %s as it was" % ("paused" if on else "running"))
+	pause.set_paused(false)
+
+
+## A Training Room stays while a Rep uses its place, or the place would cost nothing.
+func _test_training_room_in_use() -> void:
+	var hq := _districts.headquarters
+	var office := _rooms.layout_of(hq)
+	_treasury.money = PLENTY
+	_faith.belief_pool = PLENTY
+	if not _fit(hq, &"training"):
+		_check(false, "a Training Room fits")
+		return
+	var cell := office.pieces[-1].cells()[0]
+	var out := _population.reps_out
+	_population.reps_out = _followers.rep_cap()
+	var used := _rooms.why_not_remove(hq, cell)
+	_population.reps_out = _followers.rep_cap() - 1
+	var free := _rooms.why_not_remove(hq, cell)
+	_population.reps_out = out
+	_check(used != "" and free == "", "a Training Room can't be taken out while a Rep uses its place (%s)" % used)
+
+
+## The minutes ask for a second Desk Room only once an inspector has gone short.
+func _test_second_desks() -> void:
+	var hq := _districts.headquarters
+	var card: MissionCard = _main.get_node("HUD/Desk/Mission")
+	card._shop = true
+	card._desks = true
+	card._homes = true
+	card._threw = true
+	card._short = false
+	card._more_desks = false
+	_treasury.money = PLENTY
+	_faith.belief_pool = PLENTY
+	for piece in _rooms.layout_of(hq).pieces.duplicate():
+		if piece.kind.is_a(&"desks"):
+			_rooms.remove(hq, piece.cells()[0])
+	_fit(hq, &"desks")
+	card._timer = 0.0
+	card._process(0.01)
+	var before := card._title.text
+	_inspectors.short_taken.emit(_districts.buildings[_near], 0.0)
+	card._timer = 0.0
+	card._process(0.01)
+	var asked := card._title.text
+	_fit(hq, &"desks")
+	card._timer = 0.0
+	card._process(0.01)
+	_check(before != DS.mission_second_desks and asked == DS.mission_second_desks
+			and card._title.text != DS.mission_second_desks,
+			"after a short visit the minutes ask for a second Desk Room, once")
+
+
+## What the hand is refused is said on a note, with the building that would help outlined;
+## an inspector out has a pink form until he is gone.
+func _test_refusal_and_forms() -> void:
+	var note: RefusalNote = _main.get_node("HUD/Desk/Refusal")
+	var marks: WorldMarks = _main.get_node("HUD/Desk/Marks")
+	var forms: AuditForms = _main.get_node("HUD/Desk/AuditForms")
+	var impression: Impression = _main.get_node("Impression")
+	var plain := -1
+	for i in _districts.buildings.size():
+		if _districts.buildings[i] and impression.applies(i) and not _districts.is_yours(i) \
+				and _districts.in_reach(i) and impression.why_not(i) != "":
+			plain = i
+			break
+	if plain >= 0:
+		_campaigns.mark_refused.emit(_districts.buildings[plain], impression.why_not(plain))
+		var advice := impression.advice(plain)
+		_check(note.visible and marks._refused == _districts.buildings[plain] \
+				and (advice == null or marks._helper == _districts.buildings[advice.helper]) \
+				and (advice == null or _districts.is_yours(advice.helper)),
+				"a refused building says why, and outlines the one of yours that would help")
+	else:
+		_check(false, "a building in reach that is not impressed yet")
+	note._process(3600.0)
+	_check(not note.visible and marks._refused == null, "and the note goes away again")
+	var inspector := _inspectors.send_to(_districts.buildings[_near])
+	forms._process(1.0)
+	_check(forms._forms.size() == 1 and forms._forms[0]._arrives.text.begins_with("Arrives") \
+			and forms._forms[0]._target.text != "" and inspector.seconds_away() > 0.0,
+			"an inspector out has an audit form with his address and arrival (%s, %s)"
+				% [forms._forms[0]._target.text, forms._forms[0]._arrives.text])
+	_inspectors._remove(inspector)
+	await _frames(120)
+	_check(forms._forms.is_empty(), "and it goes when he does")
+
+
+## The money and paperwork the rooms of `layout` would pay back in the Office.
+func _paid_in(layout: BuildingLayout) -> float:
+	var sum := 0.0
+	for piece in layout.pieces:
+		sum += piece.paid + piece.paid_paperwork
+	return sum
 
 
 ## About one block in four or five has a key building, spread over the district; they
@@ -506,7 +713,11 @@ func _test_inspector() -> void:
 	_faith.exposure = 0.5
 	_faith.belief_pool = _inspectors.bury_cost()
 	var first := _inspectors.bury_cost()
-	_check(_inspectors.bury() and is_equal_approx(_faith.exposure, 0.5 - I.bury_exposure) \
+	var cards: OfficeCards = _main.get_node("HUD/Desk/OfficeCards")
+	_menus.choose(&"bury", _districts.start_building())
+	_check(cards.visible and _faith.belief_pool == first, "Bury the File opens its folder first")
+	cards._card.agreed.emit()
+	_check(is_equal_approx(_faith.exposure, 0.5 - I.bury_exposure) \
 			and is_zero_approx(_faith.belief_pool), "burying the file costs paperwork and lowers exposure")
 	_check(_inspectors.bury_cost() > first, "and costs more the next time")
 	_faith.exposure = 0.0
@@ -566,10 +777,19 @@ func _test_inspector() -> void:
 			"short of it he takes what there is, and the building stays yours")
 	out = _inspectors.out.size()
 	_inspectors.next_in = PLENTY
-	for step in ceili(I.return_seconds / I.tick) + 1:
+	var comes_back := _inspectors.return_seconds
+	for step in ceili(RETURN_SECONDS / I.tick) + 1:
 		_inspectors._physics_process(I.tick)
+	_check(comes_back > 0.0 or _inspectors.out.size() == out, "and he does not come back for the rest")
+	_inspectors.return_seconds = RETURN_SECONDS
+	_inspectors.send_to(b).arrived = true
+	_faith.belief_pool = 3.0
+	_inspectors._arrive(_inspectors.out[-1])
+	for step in ceili(RETURN_SECONDS / I.tick) + 1:
+		_inspectors._physics_process(I.tick)
+	_inspectors.return_seconds = comes_back
 	_check(_inspectors.out.size() == out + 1 and _inspectors.out[-1].building == b,
-			"and comes back to it %ds later" % roundi(I.return_seconds))
+			"unless the rule is switched on: then he is back %ds later" % roundi(RETURN_SECONDS))
 	for one in _inspectors.out.duplicate():
 		_inspectors._remove(one)
 
@@ -723,6 +943,15 @@ func _test_fixer() -> void:
 	_faith.exposure = fs.gate_exposure
 	_check(breaches.why_not_act(b, quiet).contains("lie low"),
 			"from %d%% exposure he lies low" % roundi(fs.gate_exposure * 100.0))
+	var cards: FixerCards = _main.get_node("HUD/Desk/FixerCards")
+	cards.open(b)
+	cards.point_at(cards._rects[0].get_center())
+	_check(cards.picked() == breaches.actions_at(b)[0] and cards.cases.foreseen == null,
+			"a card he can't have foresees nothing")
+	_faith.exposure = 0.0
+	cards._foresee()
+	_check(cards.cases.foreseen == cards.picked(), "one he can have says what it would change")
+	cards.close()
 	_faith.exposure = 0.0
 	var out := inspectors.out.size()
 	_check(breaches.act(b, noisy) and inspectors.out.size() == out + 1
@@ -900,11 +1129,35 @@ func _test_capture() -> void:
 		_districts.take(k)
 	await _frames(int(DS.progress_tick * 60.0 * 2.0))
 	_check(got[0] and _districts.is_controlled(d), "a full bar wins the district")
+	var won: DistrictWon = _main.get_node("DistrictWon")
+	_check(won._screen.visible, "and City Hall's certificate lands on the desk")
+	var office_cards: OfficeCards = _main.get_node("HUD/Desk/OfficeCards")
+	office_cards.open(&"loan")
+	won.close()
+	_check(not won._screen.visible, "Keep playing puts it away")
+	_check(Pointer.is_wanted(), "the loan ticket under it still has the pointer")
+	office_cards.close()
+	_check(not Pointer.is_wanted(), "and with both gone the glove is the pointer again")
 	var empty := 0
 	for i in _districts.buildings.size():
 		if _districts.buildings[i] and _population.residents_in(_districts.buildings[i]) == 0:
 			empty += 1
 	_check(empty == 0, "no building stands empty (%d do)" % empty)
+	_test_crowded_out()
+
+
+## With nobody left indoors to take his body over, a Manager still leaves the street.
+func _test_crowded_out() -> void:
+	for r in _population.residents:
+		if r.job == Resident.Job.FREE and r.rank <= Resident.Rank.BELIEVER:
+			# A member's body is nobody else's, so the next one out needs a new one.
+			_population.convert_to(r, Resident.Rank.BELIEVER)
+			_population.bring_out(r)
+	var rep := _population.recruit(Vector3.ZERO)
+	_population.convert_to(rep, Resident.Rank.MISSIONARY)
+	_population.bring_out(rep)
+	_population.make_manager(rep, _districts.buildings[_districts.keys[0]])
+	_check(rep.body == null, "a Manager goes in even when everyone else is already out")
 
 
 func _campaign_tick() -> float:
@@ -915,6 +1168,32 @@ func _campaign_tick() -> float:
 ## Fit room `id` into the first place of building `index` it goes.
 func _fit(index: int, id: StringName) -> bool:
 	return _rooms.place_anywhere(index, _rooms.settings.kind(id))
+
+
+## Bins and bags stand by the walls of buildings turned to crooked streets, not in them:
+## one that starts inside a wall is pushed through the ground.
+func _test_street_props() -> void:
+	var props := 0
+	var fallen := 0
+	for node in _main.get_node("CityProps").get_children():
+		if node is StreetProp:
+			props += 1
+			if (node as StreetProp).global_position.y < 0.0:
+				fallen += 1
+	_check(props > 100 and fallen == 0, "nothing falls through the pavement (%d of %d)" % [fallen, props])
+
+
+## Whoever the hand sets down on a building's doorstep is at that building, however its
+## street turns.
+func _test_doorsteps() -> void:
+	var wrong := 0
+	for b in _districts.buildings:
+		var half := BuildingBox.size_of(b) / 2.0
+		for along: float in [-0.9, 0.0, 0.9]:
+			if _population._place_at(b.global_transform * Vector3(half.x * along, 0.0, -half.z - 0.2)) != b:
+				wrong += 1
+	_check(wrong == 0, "the pavement along a front is that building's (%d of %d spots aren't)"
+			% [wrong, _districts.buildings.size() * 3])
 
 
 ## Everyone in training finishes now.

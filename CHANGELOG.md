@@ -3,6 +3,142 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+<<<<<<< HEAD
+=======
+## Design (2026-12-23): the new economy in the GDD
+- `docs/GDD.md` now describes the economy of Eilam's own document: blocks that are taken or freed, rooms with levels and needs, and a small income from the headquarters at the start. The game has not changed: it is first built as a separate trial, and section 14 still says what the live build does.
+
+## Publishing (2026-12-23): room for a trial beside the Alpha
+- The page can now also carry the trial of the new economy, at `/trial/` under the Alpha's address, once there is one. The game itself has not changed, and a trial that fails to build can't stop the Alpha.
+
+## Pre-Alpha 0.42.5 (2026-12-23): the right doorstep
+- **A Rep or the Fixer goes to the building you set him down at.** On a street that isn't straight, about one spot in ten along a building's front counted as the neighbour's, or as nobody's. Now every spot along a front is its own building's.
+- Try it: lift a Rep and set him down near the corner of a crooked building in reach.
+
+## Pre-Alpha 0.42.4 (2026-12-23): the far bank, only when you look at it
+Performance only; it should look the same.
+- **Less than half the triangles.** The land, houses and woods past the map were drawn whole every frame, and again for the shadows, even with the camera over one street. They are now cut into squares, and only those in view are drawn: 1.71 million triangles a frame down to 0.68 million in a usual view, as few as 0.2 million looking at the river. This is for laptops and for the browser; compared picture by picture, the look has not changed.
+- In the Windows build people's colours were a little paler than in the browser. Now they are the same.
+- Try it: fly around the edges of the city; nothing should be missing at the sides of the screen.
+
+## Pre-Alpha 0.42.3 (2026-12-23): late in the game
+Bugs only, found by playing a district that is almost all yours.
+- **Managers stay inside.** Once nearly everybody in the district was out on the street, a new Manager stayed out there too and looked like a free Rep. Now he goes in.
+- **No small hitch every second** in a big Committee: finding work for the sellers took longer the more shops there were (about 6 ms at the end of the district, now about 1). Who works where is the same as before.
+- **The mouse pointer comes back.** Switching to another window and back with the loan ticket, the bury folder or the certificate open left no pointer at all, and so did closing the certificate over an open ticket.
+- The Fixer's and the Secretary's names don't cover each other when the two stand together.
+- For testing: `tests/monkey_test.tscn -- --taken=80` puts random hands on a district near its end.
+
+## Pre-Alpha 0.42.2 (2026-12-23): against the wall
+Bugs only.
+- **Things on the walls are on the walls.** Since the streets became crooked (0.9.0), air conditioners, laundry, banners, flags, bins and the core building's portico stood where a straight building would have been: some hung in the air, some were inside a wall. About a hundred bags and bins were squeezed inside walls, and some fell through the ground. Now all of them stand by their building, and none falls. This also cut the drawing steps again, from about 600 to about 400.
+- **A key building's sign** stands along the roof's street edge, so the water tank doesn't stand in the middle of its name.
+- **The inspectors' pink forms cover nothing you need.** The tag under the hand, the refusal note and the Fixer's cards keep clear of them; they go away while the loan or the bury card is up; and those with no room above the district's file wait until there is.
+- Try it: fly close to one of your buildings and look at its windows, then send for the Fixer when two inspectors are out.
+
+## Pre-Alpha 0.42.1 (2026-12-23): lighter
+No change in the rules or the look.
+- **The city takes a quarter of the drawing steps it did** (about 600 instead of 2,500 from high up): every door, tree, pigeon, taxi, trash bag and sheet of paper of a kind is drawn in one go. The browser version should gain the most.
+- **No more freeze when something appears for the first time.** The first block party stopped the game for seconds, because its lights made the graphics card prepare almost everything again. That is done behind the loading card now, for all the miracles, for buildings that turn see-through and for the room editor, so the card stays up a little longer.
+- **A Manager stays in the building.** One could go out for a walk and look like a free Rep.
+- **Room Designer:** furniture has names you can read ("Mustard sofa", "Counter with till"), and the search finds them. Three early pieces are out of the catalogue; a room that has one still shows it.
+- Pigeons, trees and the see-through buildings cost less while nothing happens to them.
+- New for us: `tests/monkey_test.tscn`, random clicks and keys on a half-played city.
+- Try it: cast a block party. Then look at the whole city from high up.
+
+## Pre-Alpha 0.42.0 (2026-12-23): the city is on file
+- **The city is saved.** One save, by itself: every half minute, when you open the Esc menu or leave the window, and when you quit. It works in the browser too. The title screen has **Continue**, with how many buildings and minutes it holds. Everything comes back as it stood: buildings, rooms, floors, people, takeovers under way, the Fixer, inspectors on the street, the loan, the camera.
+- **New Game asks first** when there is a saved city, and the old one is kept aside for the first five minutes. A save this build can't read is refused politely on the title screen, with the version it came from. A new version alone doesn't throw a city away.
+- **No more stripes on the streets** from high up.
+- **No more white void round the city** in the first second: the loading card stays up until the hills and the outer neighbourhoods stand. The city is not drawn behind the card meanwhile, so the wait is shorter on a slow computer.
+- **Room Designer:** a side wall you look through from outside goes away, so it never hides the furniture; our own furniture comes first in the catalogue; the pictures are photographs of the real models.
+- **In the city:** the Secretary's name and gold ring are hidden by a building in front of them; the Fixer's card is on top of the other key buildings' labels.
+- Try it: play a few minutes, press Esc, Quit to title, then Continue. Or close the browser tab and open it again.
+
+## Pre-Alpha 0.41.0 (2026-12-22): mail order
+- **The Room Designer has its new look** (title screen, "Room Designer"): the furniture is a mail-order catalogue with names you can read, the room stands on the green cutting mat, and the piece you picked has an index card with its sliders. The name over the room is the list of rooms.
+- **No more levels in the designer.** A room has one level. The file format is the same, so every room file made before still loads; in a file that holds a room at several levels, the lowest is used.
+- **Clear room** stands apart from the other buttons and asks once. Undo still brings the room back.
+- **In the city, after the UI designer's review of 0.40.0:** what people say in the street is on small paper scraps; the Fixer's and the Secretary's names lie at their feet; a Rep behind a building has no pin (a red pin on a roof means a Rep at work there); a key building the Fixer left has its name on a string over its roof; "lie low" is written once, on the pink card; the folded file says "Freedom: 3 keys, 59% of people".
+- Try it: open the Room Designer, click a chair, click the floor, press R.
+
+## Pre-Alpha 0.40.0 (2026-12-22): sign here
+The next four of the UI designer's screens.
+- **The loan and burying the file ask first.** The loan is a pawn ticket that says what you owe and how it is paid back; you sign it with a "G.", and what you owe hangs under the money until it is paid. Burying the file is a folder with a report to slide in, with the exposure before and after ("52% → 27%"). "Not now", Esc or a click beside the card changes nothing.
+- **The Fixer has cards.** At a key building his actions are three cards beside it, always in the same order: what each opens, what it costs, what it adds to the exposure, and a red flag on the loud one. Point at one, and the pink card over the building and the exposure dial show what it would change. A card that can't be had says why.
+- **The district has a file**, bottom right. Folded, it says what the nearer way to win still needs ("Freedom needs 1 key, 19%"). Click it, or win a key building or another tenth of the people, and it opens: a box per key building, a bar of the people, and dashed lines where Freedom and Control win. The lines about the block and about how far Reps go are now on the tag under the hand.
+- **A district won gets a certificate**, "issued under protest", with a seal that says Freedom or Control. The city goes on behind it.
+- **Smaller things, after the UI designer's review of 0.39.0:** one gold line round a whole block instead of one per building; the labels in the city hide under the menu; the pause sign folds up after two seconds; the tag on the cuff has a round eyelet at every size and says how a takeover is going.
+- The district is called **Carbon Copy Flats** (the Designer's name for now, not final).
+- Try it: hold the button on the Office, choose Loan, read it, and press Not now. Then click the file bottom right.
+
+## Pre-Alpha 0.39.0 (2026-12-22): back in five minutes
+The first four of the UI designer's remaining screens.
+- **Loading is a City Hall card**: "Processing...", twelve boxes and a word from the Secretary. A box is ticked when a part of the city really is loaded.
+- **Everything written in the city is on paper now.** A building being taken has a strip of tape on a string to its own roof: how far along, and a red push pin for every Rep at the door. Under your hand it is edged in yellow and says "twice as fast"; when work is held up it says why. Training is a ticket over the Office. A Rep in the street has a push pin over the head, the Fixer and the Secretary a scrap with their name. "+ Rep" and the other notes are scraps that rise and fade.
+- **Gold leaf** on the roofs of your buildings, and gold tape on the pavement round the block: dashed while the block is partly yours, one line once it is complete.
+- **Pause (Space)** hangs a small sign from the numbers strip, "BACK IN 5 MINUTES", and the city loses some of its colour. You can go on planning.
+- **Esc opens a menu**, "OUT TO LUNCH": back to work, settings, quit to the title. The city waits while it is up. Quitting asks once, because the game is not saved yet. Esc first closes whatever is open: the tags, the rooms, the controls card. It also puts away a miracle in the hand.
+- **The dollhouse, after the UI designer's review:** the places that can take the room in your hand are outlined and the rest dims; taking a room out shows what comes back and what each number becomes; the totals card is ruled like the others.
+- **The exposure dial** is a red ring that fills, and Form 27-B lines up under it. The windows of new floors stay lit for a while and dim slowly.
+- **Provisional, from the Designer, Eilam hasn't seen this.** It replaces the refund rule of 0.37.0: a room taken out of the Office pays back all it cost only until your first building is taken, then half its money like anywhere else. No refund goes past what the vaults and archives hold. A home brings its first people once in each place.
+- Try it: press Space, then Esc. Then set a Rep down at a building and keep the hand on it.
+
+## Art (2026-12-22): what the craft Slums weighs
+- Same night, second pass: every building now has a full and a light version, and the numbers are the new ones.
+- `docs/ART.md`, "The craft miniature": a table of the Slums kit's triangles, draw calls, memory and download size, three new rules (modelled bricks in step with the wall, tinted corner stones, joints that fade far away), and where the level 1 rooms stand. No change in the game.
+
+## Pre-Alpha 0.38.0 (2026-12-22): the front is off
+The last step (5 of 5) of the UI brief "the god's desk".
+- **The room editor is a dollhouse.** A double click on a building of yours takes its front off, on a green cutting mat: every room has its wallpaper, a plank floor and real furniture, the stairs climb through the house, and your followers stand in their homes as clothes pegs. An empty place is a furnished plain flat, not a hole.
+- **Your own furnishing shows.** A room you arranged in the Room Designer looks that way in the game. Rooms nobody has designed yet have a simple draft.
+- **One card per room.** A room that comes in two shapes has one card with both; click the shape you want, or the card again. Cards say why a room can't be had ("needs a Shop beside it").
+- **The room in your hand is tracing paper**, green round the edge where it goes and red where it doesn't, with the reason beside it. The index card on the right shows what each number would become ("22 → 25"). Rest the hand on a room to read what it does.
+- **Strip, dial and marks, after the UI designer's review:** the caps on the strip read as notes ("of 150") and turn red only when income is being lost; the exposure dial is plain paper; the inspector's way is dots on the street itself, hidden by buildings; the "Not yet" note no longer covers the building it is about.
+- **Provisional, Eilam hasn't seen this:** a Training Room can't be taken out while a Rep is using its place. Otherwise the place was free: buy the room, train the Rep, take the money back.
+- For whoever tunes it: `data/dollhouse.tres`; the draft furniture is in `data/rooms/drafts/`.
+- Try it: double click the Office, pick a Shop and move it over the house.
+
+## Pre-Alpha 0.37.0 (2026-12-22): "Not yet.", and Form 27-B
+From the UI brief "the god's desk" (step 4 of 5), and a small brief from the Designer.
+- **The glove says no.** Set a Rep down at a building that can't be taken, or choose a dimmed tag, and the finger wags. A torn note hangs from the cuff: why not, and what would help. The refused building is outlined in red dashes. If it isn't impressed yet the note shows its impression as dots, and the building of yours where a room would do it is outlined in white, with the room's name.
+- **City Hall gives notice.** An inspector on his way has a pink Form 27-B under the exposure dial: where he is going, when he arrives, what he wants and what you have. With several out, the first to arrive is on top and the others are folded. In the city he carries a red tag, his way is a line of red dots, and a brass tack marks the roof he is after. Under the hand he rises a little: he can be lifted.
+- **Buildings have addresses**, on the building's tag and on the form ("78 Eldridge St.").
+- **Provisional, Eilam hasn't seen these** (from the Designer, so that one bad visit isn't the end of the paperwork):
+  - An inspector who finds too little paperwork takes what there is and does not come back. `return_seconds = 90.0` in `data/inspectors.tres` brings the old rule back.
+  - After the first such visit the minutes ask for a second Desk Room.
+  - Taking a room with no upkeep out of the Office pays back exactly what it cost, paperwork too. Other buildings, and rooms with upkeep, still pay back half the money.
+- Fixed: the last mission said the district card is bottom left; it is bottom right.
+- Try it: hold the button on a building next to the Office and choose the dimmed "Send a Rep".
+
+## Pre-Alpha 0.36.0 (2026-12-22): Form 1-A, please hold, and Eilam's furniture
+- **Title screen "Form 1-A"** (approved by Eilam 2026-11-19): the menu is a City Hall form on a clipboard, over a picture of the model city. Tick one box: the row under the hand is swiped with a yellow highlighter, and choosing it ticks the box in red pen. Up, down and Enter work too. The version is on the clip.
+- **Settings is the next sheet, Form 1-B**: two yellow rulers with a brass pin (sound and music), and tick boxes. **Credits** are a memo pinned beside the form. Esc or Back returns.
+- **Hold music.** An organ plays from the title screen on into the game, also while paused. After three rounds it fades out, and the city hums alone for a minute or so before it starts again. Its volume is in Settings; at 0 it is off.
+- **New effects** for every event and button, by the Sound Designer: pegs, paper, stamps and a desk bell, in the music's key. A new floor has its own sound. Eilam hasn't heard these yet: `use_desk_set = false` in `data/sounds.tres` brings the old ones back, and no `song` there means no music.
+- **Eilam's furniture in the Room Designer**: sixteen pieces in a group of their own, "handmade"; Kenney's stay. The Family Flat and the Tenement Flat open furnished with them. The light in the designer is softer, so pale cloth and floors keep their shades.
+- **A smaller download**: the photographed textures are packed smaller (`tools/slim_textures.sh`). The game's data is 32 MB in the browser with all of the above; without this it would be 51.
+- Try it: open the page, turn the sound on, then Room Designer, "handmade".
+
+## Pre-Alpha 0.35.0 (2026-12-22): the god's desk, step 3: what you pay for is seen
+From the UI brief "the god's desk" (step 3 of 5) and the add-a-floor animation Eilam approved (docs/ART.md).
+- **New floors push the building up.** It squats, the roof is shoved up and the new floors come out from under it, it hangs a moment and lands, in twelve poses a second like stop motion. Puffs of felt come out of the seam, forms fly out and stay where they land on the streets and roofs around, chips fall at the landing, and the windows of the new floors light up one by one. The roof plate, flag, laundry, signs and water tank ride up with it. Every play differs a little, and a second purchase starts it over.
+- **What it cost leaves the numbers strip.** Sewing buttons fly from the money and pages from the paperwork to the roof of the building paid for (floors, a Rep or the Fixer in training, the Fixer's actions). The strip shows the amount in red, "-$120", for a second and a half. That goes for everything paid for, the inspector's demand too.
+- **Text you can read.** All small text on the desk is 16 px now (it was 11 to 13). The action tags and the exposure dial grew to hold it, and a tag has a second line for what the action does.
+- **The interface grows with the window.** On a 1440p or 4K screen it no longer stays tiny.
+- Fixed: a black shape covered the glove while it pointed at the tags.
+- For whoever tunes it: `data/growth.tres` (the animation), `data/ui.tres` ("Paid actions").
+- Try it: hold the button still on the Office and choose +3 Floors.
+
+## Art (2026-12-22): the marble table repaired
+- `table_marble` in `assets/models/artist_furniture/`: a thin flat top in place of the swollen one, and a brass foot. Same name, same footprint. Not on offer in the Room Designer yet, like the rest of the set, so nothing changes in the game.
+
+## Art (2026-12-22): Eilam's furniture set, and the craft miniature in the art bible
+- Sixteen pieces Eilam made (two beds, two sofas, two armchairs, chair, table, nightstand, two dressers, fridge, floor lamp, two plants, vase) in `assets/models/artist_furniture/`, light enough for the game (75,000 triangles and 4.3 MB for all), each with an icon and a placement file. They are not on offer in the Room Designer until the Programmer adds their names, so nothing changes in the game yet.
+- `docs/ART.md`: "The craft miniature", the working direction for new art, awaiting Eilam's final word; "Eilam's furniture set".
+- `tools/blender/reduce_furniture.py` and `finish_furniture.py`: from an image-to-3D model to a catalogue piece.
+
+>>>>>>> origin/main
 ## Docs (2026-12-22): the design saved as it stands
 - `docs/GDD.md` sections 1 to 13 synced with the Designer's page: reach and impression, room prices, Reps that cost paperwork, inspectors on a timer, furnishing, the empty-Office opening, the story through decrees and the Secretary's reactions, and the interface direction. No change in the game.
 

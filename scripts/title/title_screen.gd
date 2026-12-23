@@ -1,24 +1,30 @@
 class_name TitleScreen
 extends CanvasLayer
-## The title screen (Eilam, 2026-11-15: everything easy to reach): New Game, the Room
-## Designer, Settings, Credits, and the version. It applies the player's settings at
-## start. Headless, or with --shot, it goes straight into the game, so the checks and the
-## screenshot in CLAUDE.md still run the game.
+## The title screen: City Hall's Form 1-A on a clipboard, over a picture of the model city
+## (the UI designer's brief, approved by Eilam 2026-11-19). Tick one box: New Game, the
+## Room Designer, Settings (the next sheet, Form 1-B), Credits (a memo pinned beside it),
+## Quit. It applies the player's settings at start. Headless, or with --shot, it goes
+## straight into the game, so the checks and the screenshot in CLAUDE.md still run the
+## game.
 
 const Sfx := preload("res://scripts/sfx.gd")
+const THEME: Theme = preload("res://data/ui_theme.tres")
 const GAME := "res://scenes/main.tscn"
 const DESIGNER := "res://scenes/room_designer.tscn"
-const GAP := 10
 
 var player: PlayerSettings
 
-# Loaded at run time: the credits array is not stored in the .tres, and a const preload
-# folds it to null in the parser.
+# Loaded at run time: what the .tres does not store, a const preload folds to null.
 var _s: TitleSettings = load("res://data/title.tres")
 
-var _menu: VBoxContainer
-var _settings: VBoxContainer
-var _credits: VBoxContainer
+var _desk: Control
+var _menu: FormSheet
+var _settings: SettingsSheet
+var _credits: Control
+var _rows: Array[FormRow] = []
+var _fresh: FormRow   # New Game
+var _note: Label      # what the Secretary writes
+var _saved := {}   # the header of the saved city (Saving.look), empty when there is none
 
 
 func _ready() -> void:
@@ -28,129 +34,181 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless" or _has_shot_arg():
 		get_tree().change_scene_to_file.call_deferred(GAME)
 		return
+	Saving.take_back()
+	_saved = Saving.look()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Sfx.watch_buttons(get_tree())
 	_build()
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel") and (_settings.visible or _credits.visible):
+		_open_menu()
+
+
 func _build() -> void:
-	var back := ColorRect.new()
-	back.color = _s.background_color
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(back)
-	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(centre)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override(&"separation", GAP)
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	centre.add_child(column)
-	var title := Label.new()
-	title.text = str(ProjectSettings.get_setting("application/config/name"))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override(&"font_size", _s.title_size)
-	title.add_theme_color_override(&"font_color", _s.title_color)
-	column.add_child(title)
-	var subtitle := Label.new()
-	subtitle.text = _s.subtitle
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.modulate = Color(1, 1, 1, 0.7)
-	column.add_child(subtitle)
-	column.add_child(_spacer())
-	_menu = VBoxContainer.new()
-	_settings = VBoxContainer.new()
-	_credits = VBoxContainer.new()
-	for box: VBoxContainer in [_menu, _settings, _credits]:
-		box.add_theme_constant_override(&"separation", GAP)
-		box.custom_minimum_size.x = _s.button_width
-		column.add_child(box)
-	_button(_menu, "New Game", func() -> void: get_tree().change_scene_to_file(GAME))
-	_button(_menu, "Room Designer", func() -> void: get_tree().change_scene_to_file(DESIGNER))
-	_button(_menu, "Settings", _show.bind(_settings))
-	_button(_menu, "Credits", _show.bind(_credits))
-	if not OS.has_feature("web"):
-		_button(_menu, "Quit", func() -> void: get_tree().quit())
-	_build_settings()
+	_desk = Control.new()
+	_menu = FormSheet.new()
+	_credits = Control.new()
+	_desk.theme = THEME
+	_desk.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_desk)
+	var city := TextureRect.new()
+	city.texture = _s.backdrop
+	city.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	city.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	city.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_desk.add_child(city)
 	_build_credits()
-	_show(_menu)
-	var version := Label.new()
-	version.text = "%s %s" % [ProjectSettings.get_setting("application/config/release_stage"),
-			ProjectSettings.get_setting("application/config/version")]
-	version.modulate = Color(1, 1, 1, 0.5)
-	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	version.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	version.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	version.offset_left = -12.0
-	version.offset_top = -8.0
-	add_child(version)
+	var board := Clipboard.new()
+	_desk.add_child(board)
+	_build_menu()
+	board.hold(_menu)
+	_settings = SettingsSheet.new(player, true)
+	_settings.closed.connect(_open_menu)
+	board.hold(_settings)
+	_open_menu()
 
 
-func _build_settings() -> void:
-	var volume_label := Label.new()
-	volume_label.text = "Sound volume"
-	_settings.add_child(volume_label)
-	var volume := HSlider.new()
-	volume.max_value = 1.0
-	volume.step = 0.05
-	volume.value = player.volume
-	volume.value_changed.connect(func(v: float) -> void:
-		player.volume = v
-		_changed())
-	_settings.add_child(volume)
+func _build_menu() -> void:
+	_menu.header(_s.menu_header)
+	_menu.space(18.0)
+	var logo := TextureRect.new()
+	logo.texture = _s.logo
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size.y = _s.logo.get_height() / 2.0
+	_menu.add_child(logo)
+	var line := _menu.label(_menu, _s.tagline, &"Handwriting")
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_menu.space(14.0)
+	_menu.label(_menu, _s.question, &"FormHeader")
+	var fits: bool = _saved.get("fits", false)
+	if not _saved.is_empty():
+		var city := _row(&"continue", _continue, fits)
+		if fits:
+			city.write_hint(_s.rows[&"continue"][1] % [_count(_s.continue_buildings, _saved.buildings),
+					_count(_s.continue_minutes, _saved.minutes)])
+		else:
+			city.strike(_s.continue_refused)
+	_fresh = _row(&"new_game", _ask_new_game if fits else _new_game, not fits)
+	_row(&"designer", func() -> void: LoadingScreen.go(get_tree(), DESIGNER))
+	_row(&"settings", _open_settings)
+	_row(&"credits", _open_credits)
 	if not OS.has_feature("web"):
-		_toggle("Full screen", player.fullscreen, func(on: bool) -> void:
-			player.fullscreen = on
-			_changed())
-	_toggle("Art style (tilt-shift and soft shading; V in the game)", player.art_style,
-			func(on: bool) -> void:
-				player.art_style = on
-				_changed())
-	_button(_settings, "Show the opening scene again", func() -> void:
-		DirAccess.remove_absolute(StageScreens.SEEN))
-	_button(_settings, "Back", _show.bind(_menu))
+		_row(&"quit", func() -> void: get_tree().quit())
+	_menu.space(20.0)
+	_menu.add_child(_secretary_note())
 
 
 func _build_credits() -> void:
+	_credits.position = _s.memo_position
+	_credits.rotation_degrees = _s.memo_tilt
+	_desk.add_child(_credits)
+	var memo := PanelContainer.new()
+	memo.theme_type_variation = &"Memo"
+	memo.custom_minimum_size.x = _s.memo_width
+	_credits.add_child(memo)
+	var lines := FormSheet.new()
+	lines.add_theme_constant_override(&"separation", 10)
+	memo.add_child(lines)
+	lines.header(_s.credits_header)
 	for line in _s.credits:
-		var label := Label.new()
-		label.text = line
+		var label := _menu.label(lines, line, &"MemoText")
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_credits.add_child(label)
-	_button(_credits, "Back", _show.bind(_menu))
+	_menu.label(lines, _s.credits_line, &"HandwritingSmall")
+	lines.back_button(_open_menu)
+	var pin := TextureRect.new()
+	pin.texture = _s.tack
+	pin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pin.size = _s.tack.get_size() * 0.7
+	pin.position = Vector2((_s.memo_width - pin.size.x) / 2.0, -pin.size.y * 0.5)
+	pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_credits.add_child(pin)
 
 
-func _show(box: VBoxContainer) -> void:
-	for b: VBoxContainer in [_menu, _settings, _credits]:
-		b.visible = b == box
+# --- Turning the sheets ---
+
+func _open_menu() -> void:
+	_menu.show()
+	_settings.hide()
+	_credits.hide()
+	_note.text = _note_line()
+	for row in _rows:
+		row.clear()
+	for row in _rows:
+		if not row.disabled:
+			row.grab_focus()
+			break
 
 
-func _changed() -> void:
-	player.apply()
-	player.save()
+func _open_settings() -> void:
+	_menu.hide()
+	_credits.hide()
+	_settings.show()
+	_settings.focus()
 
 
-func _button(parent: Control, text: String, action: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size.y = 40.0
-	b.pressed.connect(action)
-	parent.add_child(b)
-	return b
+func _continue() -> void:
+	Saving.wanted = true
+	LoadingScreen.go(get_tree(), GAME)
 
 
-func _toggle(text: String, on: bool, action: Callable) -> void:
-	var check := CheckButton.new()
-	check.text = text
-	check.button_pressed = on
-	check.toggled.connect(action)
-	_settings.add_child(check)
+## There is a city already: throwing it away is asked about on the row itself.
+func _ask_new_game() -> void:
+	_note.text = _s.note_asking
+	_fresh.ask(_s.keep_city, _open_menu, _s.start_over, _new_game)
 
 
-func _spacer() -> Control:
-	var c := Control.new()
-	c.custom_minimum_size.y = 24.0
-	return c
+func _new_game() -> void:
+	Saving.set_aside()
+	LoadingScreen.go(get_tree(), GAME)
+
+
+func _count(words: PackedStringArray, n: int) -> String:
+	return words[0 if n == 1 else 1] % n
+
+
+## The memo is pinned up beside the form, which stays as it is.
+func _open_credits() -> void:
+	_credits.show()
+
+
+# --- Making things ---
+
+func _row(id: StringName, action: Callable, big := false) -> FormRow:
+	var row := FormRow.new(_s, id, big)
+	row.ticked.connect(func() -> void:
+		for other in _rows:   # one box only
+			if other != row:
+				other.clear()
+		_credits.hide()
+		action.call())
+	_menu.add_child(row)
+	_rows.append(row)
+	return row
+
+
+func _secretary_note() -> Control:
+	var box := MarginContainer.new()
+	for side: StringName in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
+		box.add_theme_constant_override(side, 14)
+	box.draw.connect(func() -> void:
+		var r := Rect2(Vector2.ZERO, box.size)
+		var corners := [r.position, Vector2(r.end.x, 0.0), r.end, Vector2(0.0, r.end.y)]
+		for i in 4:
+			box.draw_dashed_line(corners[i], corners[(i + 1) % 4], _s.ink.lightened(0.3), 1.5, 5.0))
+	var lines := VBoxContainer.new()
+	box.add_child(lines)
+	_menu.label(lines, _s.note_header, &"FormHeader")
+	_note = _menu.label(lines, _note_line(), &"FormHint")
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return box
+
+
+func _note_line() -> String:
+	var refused: bool = not _saved.is_empty() and not _saved.fits
+	return _s.note_refused % _saved.version if refused else _s.note
 
 
 static func _has_shot_arg() -> bool:

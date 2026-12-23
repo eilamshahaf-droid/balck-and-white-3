@@ -105,8 +105,6 @@ extends Resource
 @export_group("High priest marker: so you can find him")
 @export var priest_ring_radius := 2.2        # metres, the ring on the ground around him
 @export var priest_ring_color := Color(1.0, 0.85, 0.3)
-@export var priest_label_pixel := 0.0011
-@export var priest_label_height := 4.5       # metres above his feet
 
 @export_group("Floating notes: who just came to believe")
 @export var notes_per_second := 4.0          # at most this many "+ Believer" notes at once

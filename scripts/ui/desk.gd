@@ -16,14 +16,14 @@ func _ready() -> void:
 			ProjectSettings.get_setting("application/config/version")]
 	DisplayServer.window_set_title("%s %s" % [ProjectSettings.get_setting("application/config/name"), version])
 	_corner.text = version
-	_corner.theme_type_variation = &"Caption"
+	_corner.theme_type_variation = &"Corner"
 	_corner.modulate.a = S.version_alpha
 	add_child(_corner)
 	_corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_corner.offset_left = -8.0
-	_corner.offset_top = -6.0
+	_corner.offset_right = -8.0
+	_corner.offset_bottom = -4.0
 
 
 func _process(_delta: float) -> void:

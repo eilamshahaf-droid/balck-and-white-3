@@ -7,6 +7,11 @@ extends Node
 
 ## A decree was carried out on `building`: &"floors" or &"use".
 signal decree_issued(kind: StringName, building: Node3D)
+## The roof of `building` is `drop` metres below where its new floors put it (0: it is
+## there). What stands on a roof follows it while the floors push up.
+signal roof_moved(building: Node3D, drop: float)
+## `building` got something for `paperwork` and `money`.
+signal paid(building: Node3D, paperwork: float, money: float)
 
 const D: DecreeSettings = preload("res://data/decrees.tres")
 const DecreeLooks := preload("res://scripts/decree_looks.gd")
@@ -51,20 +56,25 @@ func price(kind: StringName, building: Node3D) -> String:
 func issue(kind: StringName, building: Node3D) -> bool:
 	if not districts.owns(building) or is_done(kind, building) or not can_afford(kind, building):
 		return false
+	var money := money_cost(kind, building)
 	faith.spend(cost(kind), &"floors")
-	treasury.spend_money(money_cost(kind, building))
+	treasury.spend_money(money)
 	building.set_meta(&"decree_floors", building.get_meta(&"decree_floors", 0) + 1)
-	DecreeLooks.grow(building, D.floors_per_decree)
-	Sfx.play(get_tree(), building.global_position, &"chime", 0.7)
+	var growth := DecreeLooks.grow(building, D.floors_per_decree)
+	growth.roof_moved.connect(func(drop: float) -> void: roof_moved.emit(building, drop))
+	Sfx.play(get_tree(), building.global_position, &"new_floor")
 	decree_issued.emit(kind, building)
+	growth.start()
+	paid.emit(building, cost(kind), money)
 	return true
 
 
 ## Raise `building` by `floors` at no cost and outside the decree's limit (the main
 ## Office at the start of the game).
 func raise_free(building: Node3D, floors: int) -> void:
-	DecreeLooks.grow(building, floors)
+	DecreeLooks.raise(building, floors)
 	decree_issued.emit(&"floors", building)
+	roof_moved.emit(building, 0.0)
 
 
 ## `building` now has a shop in it (or no longer): its sign goes up or comes down.
@@ -79,3 +89,19 @@ func show_shop(building: Node3D, on: bool) -> void:
 		building.remove_from_group(Population.SHOPS)
 	DecreeLooks.redecorate(building)
 	decree_issued.emit(&"use", building)
+
+
+## What a saved city keeps of this (Saving): how often each building was raised.
+func to_save() -> Dictionary:
+	var saved := {}
+	for i in districts.buildings.size():
+		var building := districts.buildings[i]
+		if building and building.has_meta(&"decree_floors"):
+			saved[i] = building.get_meta(&"decree_floors")
+	return saved
+
+
+func from_save(saved: Dictionary) -> void:
+	for i: int in saved:
+		districts.buildings[i].set_meta(&"decree_floors", saved[i])
+		raise_free(districts.buildings[i], saved[i] * D.floors_per_decree)

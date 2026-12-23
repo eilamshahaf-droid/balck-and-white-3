@@ -4,8 +4,8 @@ extends Node3D
 ## the first walks out at first_seconds, then one every interval_seconds, more at once the
 ## higher the exposure (Reps at work and buildings taken raise it). Each walks from the
 ## nearest key building to a building of yours (not the Office; the least secure first)
-## and takes the paperwork he demands; with too little he takes what there is and comes
-## back to the same building return_seconds later. The hand can lift him and throw him
+## and takes the paperwork he demands; with too little he takes what there is (and, with
+## return_seconds set, comes back to the same building that much later). The hand can lift him and throw him
 ## far away, which buys time (he lies a shorter while each throw). Paperwork also buries
 ## the file, which lowers the exposure. A loud action of the Fixer's sends one to his
 ## door, and with no papers there the Fixer is sent back.
@@ -14,7 +14,7 @@ extends Node3D
 signal sent(inspector: Inspector, from: Node3D)
 ## Building `building` of yours (or the Fixer at its door) showed papers worth `cost`.
 signal papers_shown(building: Node3D, cost: float)
-## There was too little paperwork at `building`: he took `taken` and will be back.
+## There was too little paperwork at `building`: he took `taken`.
 signal short_taken(building: Node3D, taken: float)
 ## There was no paperwork: the Fixer was sent back from key building `building`.
 signal fixer_caught(building: Node3D)
@@ -36,6 +36,8 @@ const SIDEWALK_GAP := 1.5
 var out: Array[Inspector] = []
 ## Seconds until the next inspectors walk out.
 var next_in := I.first_seconds
+## Seconds until one who came up short is back; 0: he never is.
+var return_seconds := I.return_seconds
 
 var _buried := 0
 var _returns := {}     # building -> seconds until an inspector comes back to it
@@ -162,7 +164,8 @@ func _arrive(inspector: Inspector) -> void:
 		else:
 			var taken := faith.belief_pool
 			faith.spend(taken, &"demand")
-			_returns[b] = I.return_seconds
+			if return_seconds > 0.0:
+				_returns[b] = return_seconds
 			short_taken.emit(b, taken)
 	elif breaches.target == b:
 		var cost := demand_cost()
@@ -221,3 +224,27 @@ func _door_of(building: Node3D) -> Vector3:
 	var spot := building.global_transform * Vector3(0.0, -half.y, -half.z - SIDEWALK_GAP)
 	spot.y = 0.0
 	return spot
+
+
+## What a saved city keeps of this (Saving): the timer, the file, and every inspector out
+## with the building he is after.
+func to_save() -> Dictionary:
+	var returns := {}
+	for b: Node3D in _returns:
+		returns[districts.index_of(b)] = _returns[b]
+	return {"next_in": next_in, "buried": _buried, "returns": returns,
+			"out": out.map(func(inspector: Inspector) -> Dictionary:
+				return {"building": districts.index_of(inspector.building),
+						"walk": inspector.to_save()})}
+
+
+## Back to a saved city: after Breaches, whose Fixer one of them may be after.
+func from_save(saved: Dictionary) -> void:
+	next_in = saved.next_in
+	_buried = saved.buried
+	for i: int in saved.returns:
+		_returns[districts.buildings[i]] = saved.returns[i]
+	for one: Dictionary in saved.out:
+		var inspector := send_to(districts.buildings[one.building])
+		if inspector:
+			inspector.from_save(one.walk)

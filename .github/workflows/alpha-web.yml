@@ -4,6 +4,10 @@
 # but runs from `main`: GitHub only lets the default branch deploy to Pages, so a run
 # started by a push to `alpha` builds and then has its deploy refused. Push `alpha` first,
 # then `main`.
+#
+# Beside the Alpha it publishes the trial of the new economy at /trial/, from the branch in
+# TRIAL_BRANCH, when that branch says it is the trial. Those steps may fail or hang: the
+# Alpha is published all the same, without the trial.
 name: Alpha web and Windows build
 
 on:
@@ -22,6 +26,7 @@ concurrency:
 
 env:
   GODOT_VERSION: 4.4.1
+  TRIAL_BRANCH: claude/project-thread-4zlb47
 
 jobs:
   build:
@@ -57,6 +62,8 @@ jobs:
       - name: Export the web build
         run: |
           ~/godot/godot --headless --path . --import || true
+          tools/slim_textures.sh
+          ~/godot/godot --headless --path . --import || true
           mkdir -p build/web
           ~/godot/godot --headless --path . --export-release Web build/web/index.html
           test -s build/web/index.pck
@@ -67,6 +74,29 @@ jobs:
           ~/godot/godot --headless --path . --export-release "Windows Desktop" build/windows/Godministration.exe
           test -s build/windows/Godministration.exe
           (cd build/windows && zip -q -9 ../web/Godministration-windows.zip Godministration.exe)
+
+      - name: Fetch the trial
+        id: trial
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TRIAL_BRANCH }}
+          path: build/trial
+
+      - name: Export the trial beside the Alpha
+        if: steps.trial.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 20
+        working-directory: build/trial
+        run: |
+          grep -q '^config/release_stage="Trial"' project.godot || exit 0
+          ~/godot/godot --headless --path . --import || true
+          tools/slim_textures.sh
+          ~/godot/godot --headless --path . --import || true
+          mkdir -p out
+          ~/godot/godot --headless --path . --export-release Web out/index.html
+          test -s out/index.pck
+          mv out ../web/trial
 
       - uses: actions/configure-pages@v5
         with:

@@ -23,15 +23,13 @@ const MIN_PITCH := -0.1
 const MAX_PITCH := 1.3
 const FOV := 35.0
 ## How much room to leave around the room when the view frames it.
-const FIT_MARGIN := 1.35
-const BACKGROUND := Color("ddd6c6")
+const FIT_MARGIN := 1.55
 const SIDE_WALL := Color("555048")
-const HIGHLIGHT := Color("d9534f")
+const HIGHLIGHT := Color("ffe45c")
 
 var settings: RoomDesignerSettings
 var catalog: FurnitureCatalog
 var kind: RoomKind
-var level := 1
 var design: RoomDesign
 var selected: RoomDesign.Item
 var armed: StringName = &""
@@ -40,6 +38,7 @@ var _viewport := SubViewport.new()
 var _camera := Camera3D.new()
 var _room := Node3D.new()
 var _nodes := {}   # item -> its Node3D
+var _sides := {}   # a side wall -> the way it faces outward, -1 left or 1 right
 var _outline := MeshInstance3D.new()
 var _yaw := 0.5
 var _pitch := 0.5
@@ -55,18 +54,18 @@ func _ready() -> void:
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_viewport.own_world_3d = true
+	_viewport.transparent_bg = true   # the room stands on the cutting mat
 	_viewport.msaa_3d = Viewport.MSAA_2X
 	add_child(_viewport)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
-	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = BACKGROUND
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color(0.85, 0.82, 0.78)
+	env.environment.ambient_light_energy = settings.sky_energy
 	_viewport.add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.9, 0.45, 0.0)
-	sun.light_energy = 0.8
+	sun.light_energy = settings.sun_energy
 	_viewport.add_child(sun)
 	_camera.fov = FOV
 	_viewport.add_child(_camera)
@@ -76,7 +75,7 @@ func _ready() -> void:
 	mat.albedo_color = HIGHLIGHT
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color.a = 0.25
+	mat.albedo_color.a = 0.35
 	box.material = mat
 	_outline.mesh = box
 	_outline.visible = false
@@ -89,13 +88,14 @@ func rebuild() -> void:
 	for child in _room.get_children():
 		child.queue_free()
 	_nodes.clear()
+	_sides.clear()
 	if kind == null:
 		return
 	var bay := settings.bay_width
 	var fh := settings.floor_height
 	var w := _width()
 	var floor_mat := StandardMaterial3D.new()
-	floor_mat.albedo_color = settings.color_of(kind.id, level)
+	floor_mat.albedo_color = settings.color_of(kind.id)
 	var wall_mat := StandardMaterial3D.new()
 	wall_mat.albedo_color = floor_mat.albedo_color.lerp(Color.WHITE, 0.35)
 	var side_mat := StandardMaterial3D.new()
@@ -105,10 +105,10 @@ func rebuild() -> void:
 		_block(Vector3(bay, FLOOR_THICK, settings.depth), Vector3(mid, c.y * fh - FLOOR_THICK / 2.0, 0), floor_mat)
 		_block(Vector3(bay, fh, WALL_THICK), Vector3(mid, c.y * fh + fh / 2.0, -settings.depth / 2.0), wall_mat)
 		_grid(c, w)
-		if not kind.cells.has(c + Vector2i.LEFT):
-			_block(Vector3(WALL_THICK, fh, settings.depth), Vector3(c.x * bay - w / 2.0, c.y * fh + fh / 2.0, 0), side_mat)
-		if not kind.cells.has(c + Vector2i.RIGHT):
-			_block(Vector3(WALL_THICK, fh, settings.depth), Vector3((c.x + 1) * bay - w / 2.0, c.y * fh + fh / 2.0, 0), side_mat)
+		for way: int in [-1, 1]:
+			if not kind.cells.has(c + Vector2i(way, 0)):
+				_sides[_block(Vector3(WALL_THICK, fh, settings.depth),
+						Vector3(mid + way * bay / 2.0, c.y * fh + fh / 2.0, 0), side_mat)] = way
 	for o in design.items:
 		var packed := catalog.scene(o.model)
 		if packed == null:
@@ -364,9 +364,12 @@ func _update_camera() -> void:
 	_camera.position = Vector3(sin(_yaw) * cos(_pitch) * _dist, eye_y + sin(_pitch) * _dist,
 			cos(_yaw) * cos(_pitch) * _dist)
 	_camera.look_at(Vector3(0, eye_y, 0))
+	# A side wall seen from outside would stand in front of the furniture.
+	for wall: MeshInstance3D in _sides:
+		wall.visible = (_camera.position.x - wall.position.x) * _sides[wall] < 0.0
 
 
-func _block(s: Vector3, at: Vector3, mat: Material) -> void:
+func _block(s: Vector3, at: Vector3, mat: Material) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = s
@@ -374,6 +377,7 @@ func _block(s: Vector3, at: Vector3, mat: Material) -> void:
 	mesh.material_override = mat
 	mesh.position = at
 	_room.add_child(mesh)
+	return mesh
 
 
 func _width() -> float:

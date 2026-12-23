@@ -39,7 +39,7 @@ func _ready() -> void:
 	districts.building_changed.connect(_on_building_changed)
 	decrees.decree_issued.connect(func(_kind: StringName, _building: Node3D) -> void: recount())
 	rooms.changed.connect(func(_index: int) -> void: recount())
-	rooms.placed.connect(_on_room_placed)
+	rooms.settled.connect(_on_room_settled)
 
 
 func _physics_process(delta: float) -> void:
@@ -196,11 +196,7 @@ func clerk_slots() -> int:
 
 ## Reps the player may have out at once.
 func rep_cap() -> int:
-	var n := F.rep_cap
-	for i in _count.size():
-		if districts.is_yours(i):
-			n += rooms.totals_of(i).reps
-	return n
+	return rooms.rep_places()
 
 
 ## How secure building `index` is (its guard rooms).
@@ -249,11 +245,12 @@ func _on_building_changed(index: int, yours: bool) -> void:
 
 
 ## A new home brings part of the people it adds over plain flats at once, as a building
-## taken does (start_share); the rest grow in.
-func _on_room_placed(index: int, kind: RoomKind) -> void:
+## taken does (start_share); the rest grow in. Only once in a place, or taking a home out
+## and putting it back would make people.
+func _on_room_settled(index: int, kind: RoomKind, fresh: float) -> void:
 	var extra := kind.followers - kind.cells.size() * rooms.settings.followers_per_cell
 	if extra > 0 and not _count.is_empty() and districts.is_yours(index):
-		_count[index] = minf(_count[index] + extra * F.start_share, room_of(index))
+		_count[index] = minf(_count[index] + extra * F.start_share * fresh, room_of(index))
 		recount()
 
 
@@ -287,9 +284,8 @@ func _pull(minutes: float) -> void:
 
 
 ## Count the pool and hand out the roles. People work in the building they live in:
-## clerks first, at its desks, then sellers, one at a time to the shop where the next one
-## brings in the most, while that is worth the pay (or up to the number the player set
-## for that shop).
+## clerks first, at its desks, then sellers, to the shops where the next one brings in the
+## most, while that is worth the pay (or up to the number the player set for that shop).
 func _fill_roles() -> void:
 	total = 0
 	for i in _count.size():
@@ -303,23 +299,28 @@ func _fill_roles() -> void:
 	_staff.fill(0)
 	sellers = 0
 	money_rate = 0.0
-	while free > 0:
-		var best := -1
-		var best_net := -INF
-		for i in _count.size():
-			if _staff[i] >= sellers_possible(i):
-				continue
-			var net := next_seller_net(i)
-			var wanted := _staff[i] < _limit[i] if _limit[i] != AUTO else net >= 0.0
-			if wanted and net > best_net:
-				best_net = net
-				best = i
-		if best < 0:
-			break
-		_staff[best] += 1
+	# Each further seller of a shop brings less than the one before, so the best places of
+	# all the shops, sorted once, are the ones that would be picked one at a time.
+	var places := PackedVector2Array()   # what a seller brings; minus the shop, for ties
+	for i in _count.size():
+		var most := sellers_possible(i)
+		if _limit[i] != AUTO:
+			most = mini(most, _limit[i])
+		if most <= 0:
+			continue
+		var income := next_seller_net(i) + F.seller_pay
+		for k in most:
+			var net := income - F.seller_pay
+			if _limit[i] == AUTO and net < 0.0:
+				break
+			places.append(Vector2(net, -i))
+			income *= F.seller_falloff
+	places.sort()
+	for k in clampi(free, 0, places.size()):
+		var place := places[places.size() - 1 - k]
+		_staff[roundi(-place.y)] += 1
 		sellers += 1
-		free -= 1
-		money_rate += best_net
+		money_rate += place.x
 	paperwork_rate = clerks * F.clerk_paperwork
 	districts.reach = reach()
 
@@ -344,3 +345,15 @@ func give_back() -> void:
 	if best >= 0:
 		_count[best] += 1.0
 		recount()
+
+
+## What a saved city keeps of this (Saving).
+func to_save() -> Dictionary:
+	return {"count": _count, "limit": _limit}
+
+
+## Back to a saved city: after Rooms, which say how many fit.
+func from_save(saved: Dictionary) -> void:
+	_count = saved.count
+	_limit = saved.limit
+	recount()

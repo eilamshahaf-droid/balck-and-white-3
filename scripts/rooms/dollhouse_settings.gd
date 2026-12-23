@@ -1,0 +1,120 @@
+class_name DollhouseSettings
+extends Resource
+## How the room editor looks (the UI brief, "the dollhouse"): the cutting mat, the house
+## with its front off, the pictures of its rooms, the palette and the totals card.
+
+@export_group("Screen")
+@export var margin := 36.0
+## The house stands between these two columns, under the title and over the hint.
+@export var palette_width := 400.0
+@export var card_width := 372.0
+@export var title_room := 118.0
+@export var hint_room := 96.0
+@export var gutter := 92.0
+## Seconds between updates of the numbers.
+@export var refresh := 0.25
+
+@export_group("Cutting mat")
+@export var mat := Color("2f6b55")
+@export var mat_line := Color(1, 1, 1, 0.09)
+@export var mat_line_strong := Color(1, 1, 1, 0.24)
+@export var mat_step := 20.0
+## Every this many lines one is stronger.
+@export var mat_every := 5
+
+@export_group("House")
+## The widest one bay is drawn (pixels); a big building shrinks to fit.
+@export var bay_most := 140.0
+@export var frame_dark := Color("6e4f31")
+@export var frame_light := Color("b98f62")
+@export var frame_width := 7.0
+@export var roof := Color("3c3430")
+@export var roof_height := 20.0
+@export var roof_eaves := 14.0
+## The white card between the rooms, and how thick it is round each.
+@export var slab := Color("f4f1ea")
+@export var slab_width := 5.0
+@export var shadow := Color(0, 0, 0, 0.28)
+@export var shadow_offset := Vector2(8, 13)
+@export var stairs_wall := Color("e9e1d0")
+@export var stairs_wood := Color("a77a4f")
+@export var stairs_line := Color("4a3220")
+@export var stairs_steps := 7
+@export var number_radius := 15.0
+## A room closed for want of upkeep has its lights out.
+@export var closed_shade := Color(0.13, 0.11, 0.1, 0.62)
+
+@export_group("Labels")
+@export var label_paper := Color(0.965, 0.941, 0.886, 0.84)
+## A floor lower than this has no names in its rooms (the note under the hand has them),
+## and lower than the second no second line.
+@export var label_floor := 56.0
+@export var note_floor := 92.0
+
+@export_group("People")
+## A clothes-peg person: how tall for a floor's height, and how wide for its own.
+@export_range(0.0, 1.0) var peg_height := 0.34
+@export var peg_width := 0.36
+@export var peg_step := 0.72
+@export var peg_head := Color("e8c48f")
+@export var peg_bodies: Array[Color] = [Color("8b5e3c"), Color("5b7f95"), Color("7d9455"),
+		Color("c58b3f")]
+
+@export_group("Tracing paper")
+@export var tracing := Color(0.97, 0.96, 0.92, 0.78)
+## With a room in the hand, how dark the places are that can't take it, and the line round
+## those that can.
+@export var closed_place := Color(0.13, 0.11, 0.1, 0.5)
+@export var open_width := 3.0
+@export var ghost_width := 3.5
+@export var ghost_dash := 9.0
+@export var note_pad := Vector2(12, 8)
+@export var note_line := 22.0
+
+@export_group("Room pictures")
+## Pixels one bay of a picture is wide.
+@export var picture_width := 240
+## The camera stands this many metres before the open front and this high over its
+## floor (in floors): near makes the rooms deep, high shows more of the floors.
+@export var picture_distance := 21.0
+@export var picture_height := 1.25
+@export var wood: Texture2D
+@export var wood_metres := 3.0
+@export var stripe_metres := 0.8
+## The wallpaper's lighter stripe, and how much darker the side walls are.
+@export var stripe_light := 0.35
+@export var side_shade := 0.12
+@export var plain_wall := Color("e6dcc4")
+@export var ambient := Color("fff4e2")
+@export var ambient_energy := 0.38
+@export var sun := Color("ffeed2")
+@export var sun_energy := 0.28
+@export var sun_degrees := Vector2(-52, 16)
+@export_range(0.0, 1.0) var sun_shadow := 0.6
+
+@export_group("Totals card")
+@export var card := Color("f8f3e6")
+@export var rule_red := Color("e2655a")
+@export var rule_blue := Color("a9c1dc")
+@export var line_height := 25.0
+## From the card's top to its first line, under its last, and to where the writing starts.
+@export var card_top := 10.0
+@export var card_foot := 14.0
+@export var card_left := 22.0
+
+@export_group("Palette")
+@export var paper := Color("eee0c1")
+@export var paper_edge := Color("8d7a58")
+@export var card_most := 60.0
+@export var card_gap := 9.0
+@export var full_line := 40.0
+## The picked card slides this far to the side.
+@export var card_shift := 16.0
+@export var chip := 11.0
+@export var chips_width := 92.0
+@export var poor_alpha := 0.72
+
+
+## Clothes `n` of the peg people.
+func peg_body(n: int) -> Color:
+	return peg_bodies[n % peg_bodies.size()]

@@ -1,0 +1,159 @@
+class_name FixerCards
+extends Control
+## The Fixer's three cards beside the key building he stands at, always in the same
+## order: what each opens, costs and adds to the exposure. The one under the hand is
+## yellow; the pink card over the building (KeyCases) and the exposure dial then say what
+## it would change. A card that can't be had is grey and says why. HandTools opens and
+## closes them and asks which one was chosen.
+
+const S: UiSettings = preload("res://data/ui.tres")
+
+## The Fixer has left the building the cards were for.
+signal gone
+
+@export var breaches: Breaches
+@export var faith: Faith
+@export var dial: ExposureDial
+@export var forms: AuditForms
+@export var cases: KeyCases
+@export var marks: WorldMarks
+
+## The card under the hand; -1 for none.
+var highlighted := -1
+
+var _building: Node3D
+var _actions: Array[FixerAction] = []
+var _rects: Array[Rect2] = []
+var _timer := 0.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	visible = false
+	set_process(false)
+
+
+func open(building: Node3D) -> void:
+	_building = building
+	_actions = breaches.actions_at(building)
+	cases.cards_open = true
+	_lay_out()
+	highlighted = -1
+	visible = true
+	set_process(true)
+	cases.foreseen = null
+
+
+func close() -> void:
+	visible = false
+	set_process(false)
+	highlighted = -1
+	cases.cards_open = false
+	cases.foreseen = null
+	dial.foresee(-1.0)
+
+
+## The action under the hand, or null.
+func picked() -> FixerAction:
+	return _actions[highlighted] if highlighted >= 0 else null
+
+
+func point_at(at: Vector2) -> void:
+	var pick := -1
+	for i in _rects.size():
+		if _rects[i].has_point(at):
+			pick = i
+	if pick != highlighted:
+		highlighted = pick
+		_foresee()
+		queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if breaches.target != _building:
+		gone.emit()
+		return
+	point_at(get_local_mouse_position())
+	_timer -= delta
+	if _timer <= 0.0:   # prices, exposure and his way there change meanwhile
+		_timer = S.refresh
+		_foresee()
+		queue_redraw()
+
+
+## Show what the card under the hand would change, unless it can't be had now.
+func _foresee() -> void:
+	var action := picked()
+	if action and breaches.why_not_act(_building, action) != "":
+		action = null
+	if cases.foreseen != action:
+		cases.foreseen = action
+	dial.foresee(faith.exposure + breaches.exposure_of(action) if action else -1.0)
+
+
+## One column clear of the building and of the pink card, on the side with more room.
+func _lay_out() -> void:
+	var box := marks.bounds_of(_building)
+	var card := cases.card_of(_building)
+	var tall := -S.fixer_gap
+	for action in _actions:
+		tall += _height(action) + S.fixer_gap
+	var left := minf(box.position.x - S.fixer_clear, card.position.x - S.fixer_gap) - S.fixer_width
+	var right := maxf(box.end.x + S.fixer_clear, card.end.x + S.fixer_gap)
+	var y := clampf(box.get_center().y - tall / 2.0, S.case_top, size.y - tall - S.fixer_gap)
+	var furthest := forms.clear_to(y, y + tall) - S.fixer_width - S.fixer_gap
+	var x := left if box.get_center().x > size.x / 2.0 or (right > furthest and left > S.fixer_gap) \
+			else right
+	x = clampf(x, S.fixer_gap, furthest)
+	_rects.clear()
+	for action in _actions:
+		_rects.append(Rect2(x, y, S.fixer_width, _height(action)))
+		y += _height(action) + S.fixer_gap
+
+
+func _height(action: FixerAction) -> float:
+	return S.fixer_height + (26.0 if action.loud else 0.0)
+
+
+func _draw() -> void:
+	var f := breaches.settings
+	var low := breaches.lying_low()
+	for i in _actions.size():
+		var action := _actions[i]
+		var r := _rects[i]
+		var why := breaches.why_not_act(_building, action)
+		var hot := i == highlighted
+		var color := S.card.lerp(Color.GRAY, 0.35) if why != "" else (S.yellow if hot else S.card)
+		if hot:
+			draw_rect(r.grow(3.0), S.ink)
+		Ink.paper(self, r, color, Color(S.ink, 0.6))
+		var ink := S.ink if why == "" else S.muted.darkened(0.2)
+		var x := r.position.x + 18.0
+		var y := r.position.y + 38.0
+		_write(Vector2(x, y), action.title, &"Heading", 25, ink)
+		if action.loud:
+			var flag := Rect2(r.end.x - 80.0, y - 21.0, 62.0, 26.0)
+			draw_rect(flag, S.red)
+			_write(flag.position + Vector2(8.0, 19.0), f.loud_flag, &"Label", 17, Color.WHITE)
+		y += 28.0
+		_write(Vector2(x, y), f.card_opens % roundi(f.progress(action) * 100.0), &"Number", 19, ink)
+		_right(r, y, f.card_paperwork % roundi(f.paperwork(action)), ink)
+		y += 26.0
+		if why != "" and why != low:
+			_write(Vector2(x, y), why, &"Label", 17, S.red)
+		else:   # why he lies low is on the pink card, once for all three
+			_write(Vector2(x, y), f.card_exposure % roundi(breaches.exposure_of(action) * 100.0),
+					&"Number", 19, S.red if why == "" else ink)
+			_right(r, y, f.card_money % roundi(f.money(action)), ink)
+		if action.loud:
+			_write(Vector2(x, y + 26.0), f.card_inspector, &"Number", 19, S.red if why == "" else ink)
+
+
+func _right(r: Rect2, y: float, text: String, color: Color) -> void:
+	var wide := get_theme_font(&"font", &"Number").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 19).x
+	_write(Vector2(r.end.x - 18.0 - wide, y), text, &"Number", 19, color)
+
+
+func _write(at: Vector2, text: String, face: StringName, px: int, color: Color) -> void:
+	draw_string(get_theme_font(&"font", face), at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, color)

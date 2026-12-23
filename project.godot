@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Godministration"
-config/version="0.34.0"
+config/version="0.42.5"
 config/release_stage="Pre-Alpha"
 run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
@@ -14,13 +14,22 @@ config/features=PackedStringArray("4.3", "Forward Plus")
 [autoload]
 
 ArtStyle="*res://scripts/art_style.gd"
+BackgroundSound="*res://scripts/background_sound.gd"
+
+[audio]
+
+buses/default_bus_layout="res://data/audio_buses.tres"
 
 [display]
 
 window/size/viewport_width=1600
 window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [rendering]
+
+shader_compiler/shader_cache/enabled.web=false
 
 anti_aliasing/quality/msaa_3d=2
 

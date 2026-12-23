@@ -2,8 +2,8 @@ class_name Breaches
 extends Node
 ## The Fixer at a key building (round C of the model). A key building can't be taken by
 ## a Rep until the Fixer has filled its bar. The hand sets him down at its door (or the
-## wheel sends him), and there the wheel offers that building's own actions
-## (data/fixer.tres): each costs paperwork, money and exposure, takes a while, and fills
+## wheel sends him), and there holding on the building opens its own actions
+## (FixerCards; data/fixer.tres): each costs paperwork, money and exposure, takes a while, and fills
 ## part of the bar. Quiet ones are small; loud ones are big and send an inspector to his
 ## door. Past a certain exposure he starts nothing. Opening is his talent: he goes to any
 ## key building, next to yours or not (taking it still needs a Rep next door). A full bar opens the building: a Rep
@@ -12,6 +12,8 @@ extends Node
 
 ## The Fixer started `action` at `building`.
 signal action_started(building: Node3D, action: FixerAction)
+## `paperwork` and `money` were paid for an action at `building`.
+signal paid(building: Node3D, paperwork: float, money: float)
 ## A loud action at `building`: City Hall sends someone to the door.
 signal loud(building: Node3D)
 ## The Fixer finished at `building`: Reps can take it now.
@@ -82,9 +84,14 @@ func action_progress() -> float:
 	return 1.0 - _left / settings.seconds(doing) if doing else 0.0
 
 
+## Seconds left of the action in hand, with nobody's hand on it.
+func seconds_left() -> float:
+	return maxf(_left, 0.0) if doing else 0.0
+
+
 ## The Fixer stands at `building`'s door, ready for orders.
 func is_at(building: Node3D) -> bool:
-	return target == building and is_instance_valid(fixer.body) and fixer.body.errand_arrived
+	return target != null and target == building and is_instance_valid(fixer.body) and fixer.body.errand_arrived
 
 
 ## The Fixer's actions at key building `building`.
@@ -104,6 +111,12 @@ func why_not(building: Node3D) -> String:
 	return ""
 
 
+## Past the exposure where he starts nothing, the words for it; "" below it.
+func lying_low() -> String:
+	return "Exposure %d%%: lie low" % roundi(faith.exposure * 100.0) \
+			if faith.exposure >= settings.gate_exposure else ""
+
+
 ## Why the Fixer can't do `action` at `building` now; "" when he can.
 func why_not_act(building: Node3D, action: FixerAction) -> String:
 	if target != building:
@@ -112,20 +125,13 @@ func why_not_act(building: Node3D, action: FixerAction) -> String:
 		return "on the way"
 	if doing:
 		return "busy: %s" % doing.title
-	if faith.exposure >= settings.gate_exposure:
-		return "exposure %d%%: lie low" % roundi(faith.exposure * 100.0)
+	if lying_low() != "":
+		return lying_low()
 	if faith.belief_pool < settings.paperwork(action):
 		return "needs %d paperwork" % roundi(settings.paperwork(action))
 	if not treasury.can_afford(settings.money(action)):
 		return "needs $%d" % roundi(settings.money(action))
 	return ""
-
-
-## "20 paperwork, $20: +15%" for the wheel.
-func price_of(action: FixerAction) -> String:
-	return "%d paperwork, $%d: +%d%%%s" % [roundi(settings.paperwork(action)),
-			roundi(settings.money(action)), roundi(settings.progress(action) * 100.0),
-			", loud" if action.loud else ""]
 
 
 ## Is there a Guard Room in any building of yours (it covers for the Fixer).
@@ -152,6 +158,7 @@ func act(building: Node3D, action: FixerAction) -> bool:
 	doing = action
 	_left = settings.seconds(action)
 	action_started.emit(building, action)
+	paid.emit(building, settings.paperwork(action), settings.money(action))
 	changed.emit(building)
 	if action.loud:
 		loud.emit(building)
@@ -207,8 +214,7 @@ func _assign(who: Resident, building: Node3D) -> void:
 	fixer = who
 	target = building
 	doing = null
-	who.body.send_on_errand(_door_of(building), building.global_position, INF,
-			settings.line, settings.line_color)
+	who.body.send_on_errand(_door_of(building), building.global_position, INF, settings.line)
 	changed.emit(building)
 
 
@@ -235,7 +241,7 @@ func _fade() -> void:
 
 func _free_fixer() -> Resident:
 	for r in population.residents:
-		if r.rank == Resident.Rank.AGENT and r.alive and r.job == Resident.Job.FREE:
+		if r.rank == Resident.Rank.AGENT and r.job == Resident.Job.FREE:
 			return r
 	return null
 
@@ -246,3 +252,34 @@ func _door_of(building: Node3D) -> Vector3:
 	var spot := building.global_transform * Vector3(0.0, -half.y, -half.z - SIDEWALK_GAP)
 	spot.y = 0.0
 	return spot
+
+
+## What a saved city keeps of this (Saving): the bars, and where the Fixer is and at what.
+func to_save() -> Dictionary:
+	var bars := {}
+	for building: Node3D in _bar:
+		bars[districts.index_of(building)] = _bar[building]
+	var saved := {"bars": bars}
+	if target:
+		saved.target = districts.index_of(target)
+		saved.fixer = fixer.id
+		saved.action = actions_at(target).find(doing)   # -1: waiting for orders
+		saved.left = _left
+	return saved
+
+
+## Back to a saved city: after Population, whose Fixer stands where he stood.
+func from_save(saved: Dictionary) -> void:
+	for i: int in saved.bars:
+		_bar[districts.buildings[i]] = saved.bars[i]
+	if not saved.has("target"):
+		return
+	var building := districts.buildings[saved.target]
+	var who := population.residents[saved.fixer]
+	if not is_instance_valid(who.body):
+		return
+	_assign(who, building)
+	var actions := actions_at(building)
+	if saved.action >= 0 and saved.action < actions.size():
+		doing = actions[saved.action]
+		_left = saved.left

@@ -1,0 +1,10 @@
+{
+	"type": "floor",
+	"scale": 1.5,
+	"footprint": [
+		2.0,
+		1.0
+	],
+	"front": 0,
+	"surface": true
+}

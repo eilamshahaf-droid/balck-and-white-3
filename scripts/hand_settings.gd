@@ -16,6 +16,9 @@ extends Resource
 @export var zoom_drag_sensitivity := 0.01   # both buttons + mouse, per pixel
 @export var distance_min := 8.0
 @export var distance_max := 450.0
+## What is nearer the camera than this share of its distance is cut off. Any smaller, and
+## from high up the streets flicker through the ground a few centimetres under them.
+@export var near_share := 0.012
 @export_range(5, 89) var pitch_min_deg := 15.0   # degrees below the horizon
 @export_range(5, 89) var pitch_max_deg := 80.0
 @export var min_clearance := 3.0            # metres above whatever is below the camera
@@ -27,6 +30,7 @@ extends Resource
 @export var fade_radius := 1.4              # how wide a tube between camera and hand clears buildings
 @export_range(0.0, 1.0) var fade_amount := 0.6   # how see-through a faded building gets
 @export var fade_speed := 8.0
+@export var fade_look_every := 0.08         # seconds between looks for what is in the way
 @export var fade_near_camera := 6.0         # buildings this close to the camera fade too
 @export var fade_max_distance := 40.0         # only buildings this close to the camera ever fade
 @export var fade_keep_radius := 6.0         # buildings this close to the centre of the view never fade
@@ -46,6 +50,12 @@ extends Resource
 @export_range(0.0, 1.0) var magnet_strength := 0.3   # how far the hand leans toward an assisted target
 @export var knock_radius := 5.0              # a tap on a wall opens a door this close
 @export var notice_radius := 15.0            # people this close turn toward a knock
+
+@export_group("Saying no")
+## The finger wags this long, this far to each side (radians), this many times.
+@export var wag_seconds := 0.4
+@export var wag_angle := 0.3
+@export var wag_swings := 2.0
 
 @export_group("Tool wheels")
 @export var wheel_hold_time := 0.5           # left button held still this long opens a wheel (signs on a building, miracles elsewhere)

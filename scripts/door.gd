@@ -13,7 +13,7 @@ var _open_timer := 0.0
 func build(mat: Material) -> void:
 	add_to_group("doors")
 	add_child(_hinge)
-	var leaf := MeshInstance3D.new()
+	var leaf := BatchedMesh.new()
 	leaf.mesh = SharedMeshes.box(Vector3(1.4, 2.4, 0.12))
 	leaf.material_override = mat
 	leaf.position = Vector3(0.7, 1.2, 0)   # hinge on the left edge

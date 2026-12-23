@@ -13,7 +13,6 @@ extends Node3D
 signal dressed
 
 const SETTINGS_PATH := "res://data/city_props.tres"
-const D: DecreeSettings = preload("res://data/decrees.tres")
 const DecreeLooks := preload("res://scripts/decree_looks.gd")
 const BuildingVisual := preload("res://scripts/building_visual.gd")
 const LAYER_WORLD := 1
@@ -37,6 +36,8 @@ var _roofs := {}        # building (Node3D) -> Array[Placement] on its roof
 var _on_building := {}  # building (Node3D) -> Array[Placement] on its facades and roof
 var _ac_slots := {}     # building (Node3D) -> PackedInt32Array of slot_key()s with a unit
 var _blockers := {}     # Vector2i cell -> PackedVector4Array (x, y, z, clearance)
+var _walls: Array[Transform3D] = []   # the world as each building sees it
+var _halves: Array[Vector2] = []      # half of each building's width and depth
 
 
 ## One facade or roof prop: where it goes and, once drawn, where it lives.
@@ -54,7 +55,7 @@ func _ready() -> void:
 	_s = load(SETTINGS_PATH)
 	_rng.seed = 11
 	if decrees:
-		decrees.decree_issued.connect(_on_decree_issued)
+		decrees.roof_moved.connect(_on_roof_moved)
 	await city.ready
 	_dress()
 
@@ -84,7 +85,8 @@ static func slot_key(side: float, floor_index: int, column: int) -> int:
 	return (floor_index * 256 + column) * 2 + (1 if side > 0.0 else 0)
 
 
-## A frame on the wall at window (`floor_index`, `column`) of the `side` face,
+## A frame on the wall at window (`floor_index`, `column`) of the `side` face (-1: the
+## street's),
 ## `height` metres above that floor, facing out along +Z.
 static func window_frame(building: Node3D, size: Vector3, side: float, floor_index: int,
 		column: int, height: float) -> Transform3D:
@@ -92,7 +94,7 @@ static func window_frame(building: Node3D, size: Vector3, side: float, floor_ind
 	var x := -size.x / 2.0 + (column + 0.5) * size.x / grid.x
 	var y := -size.y / 2.0 + floor_index * size.y / grid.y + height
 	var facing := Basis(Vector3.UP, 0.0 if side > 0.0 else PI)
-	return Transform3D(facing, building.global_position + Vector3(x, y, side * size.z / 2.0))
+	return building.global_transform * Transform3D(facing, Vector3(x, y, side * size.z / 2.0))
 
 
 ## The windows of `building` that have an air conditioner under them (slot_key()s).
@@ -150,24 +152,16 @@ func _dress_roof(building: Node3D, size: Vector3) -> void:
 
 
 func _roof_frame(building: Node3D, size: Vector3) -> Transform3D:
-	return Transform3D(Basis.IDENTITY, building.global_position + Vector3.UP * size.y / 2.0)
+	return building.global_transform.translated_local(Vector3.UP * size.y / 2.0)
 
 
-func _on_decree_issued(kind: StringName, building: Node3D) -> void:
-	if kind == &"luxury":
-		# Central air and a penthouse: the window units and roof tanks go.
-		for p: Placement in _on_building.get(building, []):
-			p.multimesh.set_instance_transform(p.index, HIDDEN)
+## Roof props ride up with the roof while new floors push it.
+func _on_roof_moved(building: Node3D, drop: float) -> void:
+	if not _roofs.has(building):
 		return
-	if kind != &"floors" or not _roofs.has(building):
-		return
-	# Move up once the new floors have risen out of the old roof.
-	await get_tree().create_timer(D.grow_time).timeout
-	if not is_instance_valid(building) or building.get_meta(&"decree_luxury", false):
-		return
-	var size := BuildingBox.size_of(building)
+	var frame := _roof_frame(building, BuildingBox.size_of(building)).translated(Vector3.DOWN * drop)
 	for p: Placement in _roofs[building]:
-		p.multimesh.set_instance_transform(p.index, _roof_frame(building, size) * p.local)
+		p.multimesh.set_instance_transform(p.index, frame * p.local)
 
 
 func _on_building_gone(building: Node3D) -> void:
@@ -181,39 +175,47 @@ func _on_building_gone(building: Node3D) -> void:
 # --- Sidewalks ---
 
 func _line_sidewalk(building: Node3D, size: Vector3) -> void:
-	var centre := building.global_position
-	var poor := districts and districts.wealth_of(districts.district_at(centre)) < _s.poor_wealth
+	var frame := building.global_transform.translated_local(Vector3.DOWN * size.y / 2.0)
+	var poor := districts and districts.wealth_of(districts.district_at(frame.origin)) < _s.poor_wealth
 	var kinds := _s.poor_street_kinds if poor else _s.street_kinds
 	var spacing := _s.poor_street_spacing if poor else _s.street_spacing
 	if kinds.is_empty():
 		return
-	var ground := centre.y - size.y / 2.0
+	var spawned: Array[StreetProp] = []
 	for side: float in [-1.0, 1.0]:
-		var wall := centre.z + side * size.z / 2.0
-		var x := centre.x - size.x / 2.0 + _rng.randf_range(0.5, spacing.x)
-		while x < centre.x + size.x / 2.0 - 1.0:
+		var x := -size.x / 2.0 + _rng.randf_range(0.5, spacing.x)
+		while x < size.x / 2.0 - 1.0:
 			var kind := _pick(kinds)
 			var model := PropModel.of(kind)
 			for n in _rng.randi_range(kind.cluster.x, kind.cluster.y):
-				var out := wall + side * (_s.wall_gap + model.size.z / 2.0)
-				var at := Vector3(x + model.size.x / 2.0, ground + model.size.y / 2.0, out)
-				if _is_clear(at, model.size.x / 2.0):
-					_spawn(kind, at, side)
+				var out := side * (size.z / 2.0 + _s.wall_gap + model.size.z / 2.0)
+				# Facing away from the wall, a little crooked, the way things get left.
+				var turn := (0.0 if side > 0.0 else PI) + _rng.randf_range(-0.25, 0.25)
+				var place := frame * Transform3D(Basis(Vector3.UP, turn),
+						Vector3(x + model.size.x / 2.0, model.size.y / 2.0, out))
+				if _is_clear(place, model.size):
+					spawned.append(_spawn(kind, place))
 				x += model.size.x + 0.15
 			x += _rng.randf_range(spacing.x, spacing.y)
+	# The next building's things keep off these, at a corner or across a narrow yard.
+	for prop in spawned:
+		_add_blocker(prop.global_position, prop.half_width())
 
 
-func _spawn(kind: PropKind, at: Vector3, side: float) -> void:
+func _spawn(kind: PropKind, place: Transform3D) -> StreetProp:
 	var prop := StreetProp.new()
 	prop.build(kind, _s, LAYER_PROPS, LAYER_WORLD | LAYER_PROPS)
-	prop.position = at
-	# Facing the street, a little crooked, the way things get left.
-	prop.rotation.y = (0.0 if side > 0.0 else PI) + _rng.randf_range(-0.25, 0.25)
+	prop.transform = place
 	add_child(prop)
 	prop.sleeping = true
+	return prop
 
 
 func _collect_blockers() -> void:
+	for building: Node3D in get_tree().get_nodes_in_group("buildings"):
+		var size := BuildingBox.size_of(building)
+		_walls.append(building.global_transform.affine_inverse())
+		_halves.append(Vector2(size.x, size.z) / 2.0)
 	for door: Node3D in get_tree().get_nodes_in_group("doors"):
 		_add_blocker(door.global_position, DOOR_CLEARANCE)
 	for node in get_tree().get_nodes_in_group("wind_reactive"):
@@ -228,13 +230,24 @@ func _add_blocker(p: Vector3, clearance: float) -> void:
 	(_blockers[cell] as PackedVector4Array).append(Vector4(p.x, p.y, p.z, clearance))
 
 
-func _is_clear(p: Vector3, half_width: float) -> bool:
+## Whether something of `size` can stand at `place`: no door, tree, other prop or
+## building there.
+func _is_clear(place: Transform3D, size: Vector3) -> bool:
+	var p := place.origin
+	var half_width := size.x / 2.0
 	var cell := Vector2i(floori(p.x / BLOCKER_CELL), floori(p.z / BLOCKER_CELL))
 	for dx in range(-1, 2):
 		for dz in range(-1, 2):
 			for b: Vector4 in _blockers.get(cell + Vector2i(dx, dz), PackedVector4Array()):
 				if Vector2(b.x - p.x, b.z - p.z).length() < b.w + half_width:
 					return false
+	var ends: Array[Vector3] = [place * Vector3(-half_width, 0.0, 0.0),
+			place * Vector3(half_width, 0.0, 0.0)]
+	for i in _walls.size():
+		for end in ends:
+			var inside := (_walls[i] * end).abs()
+			if inside.x < _halves[i].x + size.z / 2.0 and inside.z < _halves[i].y + size.z / 2.0:
+				return false
 	return true
 
 

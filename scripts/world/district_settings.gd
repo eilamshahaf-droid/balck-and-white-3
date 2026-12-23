@@ -121,7 +121,10 @@ extends Resource
 @export var mission_training := "Save up for a Training Room"
 @export var mission_training_hint := "Fit a Training Room in the Office: one more Rep at a time. The bar shows your money against its price."
 @export var mission_inspector := "An inspector!"
-@export var mission_inspector_hint := "A clerk from City Hall walks from a key building (red sign) to one of yours and takes the paperwork he asks for; short of it, he takes what there is and comes back. Lift him and throw him far away: it buys time."
+@export var mission_inspector_hint := "A clerk from City Hall walks from a key building (red sign) to one of yours and takes the paperwork he asks for; short of it, he takes what there is. Lift him and throw him far away: it buys time."
+@export var mission_second_desks := "A second Desk Room"
+@export var mission_second_desks_hint := "He took what there was. A second Desk Room makes enough for the next one."
+@export var mission_second_desks_count := 2
 ## Reps first: the Fixer's missions start once this many buildings are yours.
 @export var mission_fixer_from := 3
 @export var mission_fixer := "Train the Fixer"
@@ -130,7 +133,7 @@ extends Resource
 @export var mission_open_hint := "Set the Fixer down at a red-signed building, then hold the button on it for his actions. Quiet ones are cheap; a loud one fills more and sends an inspector. From 70% exposure he lies low."
 ## %d of %d: the key buildings of the district that are yours, and all of them.
 @export var mission_keys := "Key buildings: %d of %d"
-@export var mission_district_hint := "Two ways to win, shown bottom left: most of the key buildings, or a few of them and most of the people. Open key buildings with the Fixer, then take them with a Rep."
+@export var mission_district_hint := "Two ways to win, shown bottom right: most of the key buildings, or a few of them and most of the people. Open key buildings with the Fixer, then take them with a Rep."
 @export var mission_won := "The district is yours"
 
 @export_group("District captured")
@@ -138,8 +141,18 @@ extends Resource
 @export var captured_title := "%s is yours!"
 ## One line from the Secretary's meeting minutes, by district (wraps around).
 @export var captured_minutes: PackedStringArray = [
-	"Minutes, item 1: the district is ours. Item 2: someone keeps eating the biscuits. Motion carried.",
+	"Item 1: the district is ours. Item 2: someone keeps eating the biscuits. Motion carried.",
 ]
+## What the certificate says and what its seal says, by the way it was won.
+@export var won_freedom := "This certifies that the district named above is now run by the Committee, by a real majority of its people."
+@export var won_freedom_seal := "FREEDOM"
+@export var won_control := "This certifies that the district named above is now run by the Committee, which holds the offices, the forms and the stamps."
+@export var won_control_seal := "CONTROL"
+@export var won_header := "CITY HALL · CERTIFICATE OF OCCUPANCY"
+@export var won_form := "FORM 9-Z · ISSUED UNDER PROTEST"
+@export var won_signature := "G."
+@export var won_signed := "On behalf of the applicant"
+@export var won_minutes := "MINUTES"
 @export var next_stage_note := "The next district opens in a later version."
 @export var keep_playing_label := "Keep playing"
 @export var captured_color := Color(1.0, 0.8, 0.25)
@@ -148,19 +161,17 @@ extends Resource
 @export var core_color := Color(0.62, 0.3, 0.85)           # beacon on each district's core building
 @export var core_beacon := Vector3(1.2, 7.0, 1.2)          # its size, above the roof
 @export var tooltip_interval := 0.1                        # seconds between looks under the cursor
-@export var roof_color := Color(1.0, 0.7, 0.0)              # the plate on a building of yours
-@export var border_color := Color(1.0, 1.0, 1.0, 0.85)
-@export var controlled_border_color := Color(1.0, 0.7, 0.0, 1.0)
-@export var border_width := 0.6
-## The takeover bar over a building: least width, thickness and depth (metres), the
-## widest it gets, how far above the roof, and its colours (filling, and full: it wants you).
-@export var meter_bar := Vector3(6.0, 1.0, 2.4)
-@export var meter_bar_max := 12.0
-@export var meter_bar_lift := 3.0
-@export var meter_back_color := Color(0.1, 0.1, 0.14)
-@export var meter_fill_color := Color(1.0, 0.75, 0.15)
-@export var meter_ready_color := Color(0.35, 0.9, 0.4)
+## Gold leaf on a building of yours: its edge (metres wide), and how solid the sheet is.
+@export var roof_color := Color("e0ad3c")
+@export var roof_edge := 0.7
+@export_range(0.0, 1.0) var roof_sheet_alpha := 0.45
+## The tape on the ground round a block you have a building in; dashed until it is complete.
+@export var controlled_border_color := Color("e0ad3c")
+@export var border_width := 0.7
+@export var dash_length := 2.6
+@export var dash_gap := 1.5
 @export var unit_ring_margin := 1.5             # how far a unit's ring stands out from its walls
+@export var unit_ring_join := 9.0               # buildings within twice this share one ring
 
 
 # Accessors rather than indexing the arrays from a const preload: in the editor the
