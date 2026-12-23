@@ -457,7 +457,8 @@ small ones made for them (`tools/blender/craft_pieces3.py`): `parcel_pile`, `mir
 - **A bed for everybody who lives there** (a double bed is two), so the number of residents can be counted.
 - **A sign belongs to one kind of room.** The clothes rack stood in four rooms and stopped meaning anything; now it
   is in the Clothing Shop and the Secret Office only.
-- Tested by showing the rooms, unnamed and shuffled, to somebody who doesn't know the game.
+- Tested by showing the rooms, unnamed and shuffled, to a fresh reviewer, twice. Not a fully blind test: the reviewer
+  had the project's notes, which name some of the room kinds. The tomato tin came after, and hasn't been tested.
 
 ## Models from Eilam and from photos: the low-poly protocol (tested 2026-11-17)
 
