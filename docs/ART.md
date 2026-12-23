@@ -442,6 +442,23 @@ code: `mail_cabinet`, `desk_oak`, `counter_shop`, `bed_metal`, `chair_barber`, `
   turned a little to the front they read as coats.
 - The `mojulo` 3D tool was tried first on the mail cabinet: exact shapes, but one flat colour a part and no surface.
 
+### Rooms that say what they are (2026-12-23, in the trial build only, waiting for Eilam's eye)
+
+Sixteen finished rooms for the trial of the new economy, with Eilam's set, the thirteen pieces above and nine
+small ones made for them (`tools/blender/craft_pieces3.py`): `parcel_pile`, `mirror_barber`, `typewriter`, `paper_stack`, `mannequin`,
+`board_lesson`, `shelf_paper`, `clothesline`, `can_giant`. Everything is in the project files,
+`art/furniture-set/trial-rooms/`.
+
+- **The size to judge at:** in the planner one place of a room is about 125 by 100 pixels, with a label over its
+  top right corner. Judge a room at that size, not in a big picture.
+- **One big thing per room says its name:** the red door and the chalk lesson for the Rep Center, a giant pencil for
+  the Stationery Shop, a waist-high tomato tin for the Corner Shop. Small goods on a shelf are a blur at this size;
+  without the big thing people saw "a shop" and not which.
+- **A bed for everybody who lives there** (a double bed is two), so the number of residents can be counted.
+- **A sign belongs to one kind of room.** The clothes rack stood in four rooms and stopped meaning anything; now it
+  is in the Clothing Shop and the Secret Office only.
+- Tested by showing the rooms, unnamed and shuffled, to somebody who doesn't know the game.
+
 ## Models from Eilam and from photos: the low-poly protocol (tested 2026-11-17)
 
 Two cases. **A photo only**: image-to-3D (Meshy, one run, `should_remesh: false`, shape only),
