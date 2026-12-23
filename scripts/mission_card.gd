@@ -194,7 +194,7 @@ func _full_line() -> String:
 func _other_way() -> String:
 	var freed := districts.freed_count()
 	if freed == districts.settled_count() and breaches.targets().is_empty():
-		return S.mission_also_fixer
+		return S.mission_also_fixer if population.agent_count > 0 else S.mission_also_secret
 	return S.mission_also_homes if freed == 0 and pull.target < 0 else ""
 
 

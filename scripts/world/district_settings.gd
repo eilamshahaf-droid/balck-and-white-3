@@ -87,6 +87,7 @@ extends Resource
 @export var mission_blocks := "Win six blocks"
 ## While only one of the two ways is going on.
 @export var mission_also_fixer := "Your Fixer can work on another block meanwhile."
+@export var mission_also_secret := "A Fixer from a Secret Office can open another block meanwhile."
 @export var mission_also_homes := "Your homes can win another block over meanwhile."
 ## When no small home fits any more, before and after the first block brought better ones.
 @export var mission_full := "No room left. Add a floor."

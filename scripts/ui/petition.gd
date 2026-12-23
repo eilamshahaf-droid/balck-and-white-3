@@ -96,7 +96,9 @@ func _process(delta: float) -> void:
 	_timer = S.refresh
 	_hot = hot
 	_next = districts.joined_in(pull.target)
-	size = Vector2(S.petition_width, _under(_signers() - 1) + S.petition_foot)
+	# The button stands under the last line too, when that is the next one.
+	size = Vector2(S.petition_width, S.petition_foot
+			+ (_button().end.y if _next == _signers() - 1 and Pull.S.form_on else _under(_signers() - 1)))
 	position = _place()
 	queue_redraw()
 

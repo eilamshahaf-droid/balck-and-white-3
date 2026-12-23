@@ -3,7 +3,7 @@ extends Node
 ## What the tags over a building offer (HandTools draws them and reports the choice), and
 ## carrying it out. On one of yours, or one that asked you: its rooms (opens the editor) and one floor more. On a
 ## neighbour of an open block: have it join next, or send a Rep to its door. On a closed
-## block: aim the homes' pull at it (the one it leaves waits), on the next house to come over
+## block: aim the homes' pull at it (the one it leaves waits), on any house of it
 ## sign for it, and on its office, as the other way to the same end, send the Fixer, or a Rep
 ## once he has opened it. Where half of them have come over by themselves the first tag sends him to
 ## another office, and the one below sends him here anyway. Every tag says what it costs, or
@@ -74,8 +74,10 @@ func _closed_items(building: Node3D, i: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = [_tag(&"win", "Stop winning them" if aimed else "Win them over",
 			FREEDOM, "" if aimed else pull.why_not(block), "{pull}" + pull.words(block),
 			"" if aimed or pull.target < 0 else _who_waits(pull.target))]
-	if i == pull.next_building() and Pull.S.form_on:
-		out.push_front(_tag(&"form", Petition.sign_words(population.head_of(building), districts.is_key(i)),
+	if aimed and Pull.S.form_on:   # on any house of the block, for the one that is next
+		var next := pull.next_building()
+		out.push_front(_tag(&"form", Petition.sign_words(
+				population.head_of(districts.buildings[next]), districts.is_key(next)),
 				FREEDOM, pull.why_not_form(), "{paper} %d" % roundi(Pull.S.form_paperwork)))
 	if not districts.is_key(i):
 		return out

@@ -349,6 +349,8 @@ func _test_form() -> void:
 	_economy.points = 280.0
 	_faith.belief_pool = 99.0
 	_check(not _pull.fill_form(), "nor with less than 100 paperwork")
+	_check(_ids(_districts.buildings[_pull.order_of(block)[2]]) == [&"form", &"win"],
+			"any house of the block offers the next one's form")
 	_faith.belief_pool = 150.0
 	_check(_menus.choose(&"form", first) and is_equal_approx(_faith.belief_pool, 50.0), "it costs 100")
 	_check(not _pull.fill_form(), "one at a time")
@@ -382,7 +384,7 @@ func _test_taking() -> void:
 	_pull.aim(closed)
 	_economy.points = 40.0
 	_run(_pull, 51.0)
-	_check(_ids(office) == [&"win", &"fixer"], "where one has come over he just goes")
+	_check(_ids(office) == [&"form", &"win", &"fixer"], "where one has come over he just goes")
 	_check(_districts.joined_in(closed) == 1 and _pull.target == closed, "one has come over")
 	_check(_breaches.send(office) and _pull.target == closed, "the Fixer goes there all the same, and they go on")
 	await _walk_to(_breaches.fixer_at(office).body, _breaches._door_of(office))

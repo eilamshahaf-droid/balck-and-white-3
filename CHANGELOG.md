@@ -13,6 +13,8 @@ The whole first district. A new map means that a city saved in an older trial ca
 - A second song for the hold music, by turns with the first, and a tune of its own for each ending.
 - After your first taken office the slip says once that a second Fixer fits in it.
 - Found by the new players and the UI designer: a click on an inspector's card in the planner no longer opens the dial behind it; the house that asked you in has no "0" before its name; the people on a removed room's photograph are in the photograph; the wheel in the planner no longer moves the city; a card just picked no longer complains about the last place the mouse was in; tags open to the right when there is room.
+- Every house of the block being won offers to sign for the next one, whoever is under the hand; before, only that one house did.
+- Fixed: hats and pink notes piling up in the streets with a script error, the petition's button lying over its last line, and a word about "your Fixer" to players who have none.
 - The bot plays the whole district now (seed 1): six free blocks in 34 minutes, six taken ones in 40.
 - Try it: win one block, then look what hangs on the next office.
 

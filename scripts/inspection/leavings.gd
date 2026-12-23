@@ -37,7 +37,8 @@ func _on_got_up(who: Inspector) -> void:
 
 func _keep(thing: LostThing) -> void:
 	thing.leave()
-	_things = _things.filter(func(t: LostThing) -> bool: return is_instance_valid(t))
+	# Untyped: one that fell off the world is freed already.
+	_things.assign(_things.filter(func(t: Variant) -> bool: return is_instance_valid(t)))
 	_things.append(thing)
 	if _things.size() > I.closed_most:
 		_things.pop_front().queue_free()
