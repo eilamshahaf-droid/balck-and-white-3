@@ -1,7 +1,8 @@
 class_name PaidFeedback
 extends Control
 ## What a building cost, seen leaving the numbers strip (the UI brief, "Paid actions"):
-## sewing buttons fly from the money and pages from the paperwork to the building's roof,
+## sewing buttons fly from the money and pages from the paperwork to the building's roof, and
+## the pages of a file that is buried to its grave (Graves),
 ## and nothing stays there. The amounts themselves are written by Hud. One Control draws
 ## them all, and sleeps when none is in the air.
 
@@ -10,8 +11,8 @@ const S: UiSettings = preload("res://data/ui.tres")
 ## One button or page on its way.
 class Token:
 	var kind := UiIcon.Kind.MONEY
-	var building: Node3D
-	var to := Vector2.ZERO     # where the roof was last seen on screen
+	var place := Vector3.ZERO  # where it goes, in the city
+	var to := Vector2.ZERO     # and on the screen
 	var clock := 0.0           # below 0: still waiting its turn
 	var bend := 0.0            # how far its path swings aside, -1..1
 	var spin := 0.0
@@ -20,6 +21,8 @@ class Token:
 @export var camera: Camera3D
 @export var decrees: Decrees
 @export var breaches: Breaches
+@export var inspectors: Inspectors
+@export var graves: Graves
 
 var _tokens: Array[Token] = []
 
@@ -29,13 +32,15 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	decrees.paid.connect(show_paid)
 	breaches.paid.connect(show_paid)
+	inspectors.file_buried.connect(func() -> void:
+		_send(UiIcon.Kind.PAPERWORK, graves.newest(), S.paid_most))
 	set_process(false)
 
 
 ## Buttons for `money` and pages for `paperwork` fly to `building`'s roof.
 func show_paid(building: Node3D, paperwork: float, money: float) -> void:
-	_send(UiIcon.Kind.PAPERWORK, building, ceili(paperwork / S.paid_per_page))
-	_send(UiIcon.Kind.MONEY, building, ceili(money / S.paid_per_button))
+	_send(UiIcon.Kind.PAPERWORK, _roof(building), ceili(paperwork / S.paid_per_page))
+	_send(UiIcon.Kind.MONEY, _roof(building), ceili(money / S.paid_per_button))
 
 
 ## How many are in the air (for the tests).
@@ -43,12 +48,11 @@ func flying() -> int:
 	return _tokens.size()
 
 
-func _send(kind: UiIcon.Kind, building: Node3D, count: int) -> void:
+func _send(kind: UiIcon.Kind, place: Vector3, count: int) -> void:
 	for i in mini(count, S.paid_most):
 		var token := Token.new()
 		token.kind = kind
-		token.building = building
-		token.to = _roof(building)
+		token.place = place
 		token.clock = -i * S.paid_stagger
 		token.bend = randf_range(0.5, 1.0) * (1.0 if i % 2 == 0 else -0.4)
 		token.spin = randf_range(-1.0, 1.0) * S.paid_spin
@@ -60,8 +64,7 @@ func _process(delta: float) -> void:
 	for i in range(_tokens.size() - 1, -1, -1):
 		var token := _tokens[i]
 		token.clock += delta
-		if is_instance_valid(token.building):
-			token.to = _roof(token.building)
+		token.to = _seen(token.place)
 		if token.clock >= S.paid_seconds:
 			_tokens.remove_at(i)
 	queue_redraw()
@@ -84,10 +87,13 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-## The middle of `building`'s roof on screen; kept at the screen's edge when it is off it.
-func _roof(building: Node3D) -> Vector2:
-	var top := building.global_position + Vector3.UP * BuildingBox.size_of(building).y / 2.0
-	var at := camera.unproject_position(top)
-	if camera.is_position_behind(top):
+static func _roof(building: Node3D) -> Vector3:
+	return building.global_position + Vector3.UP * BuildingBox.size_of(building).y / 2.0
+
+
+## `place` on the screen; kept at the screen's edge when it is off it.
+func _seen(place: Vector3) -> Vector2:
+	var at := camera.unproject_position(place)
+	if camera.is_position_behind(place):
 		at = Vector2(size.x - at.x, size.y)
 	return at.clamp(Vector2.ZERO, size)

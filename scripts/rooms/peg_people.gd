@@ -23,31 +23,40 @@ static func seats_of(piece: BuildingLayout.Piece) -> Array[Vector2i]:
 
 ## Everybody in `piece`; `rect_of` says where a place of the building is. They stand at the
 ## `marks` of its design (RoomDesign.people, x in places), or without them spread over its
-## places. `wave` goes from 0 to 1 while the tenants wave.
+## floors. `wave` goes from 0 to 1 while the tenants wave.
 static func draw_room(on: CanvasItem, piece: BuildingLayout.Piece, rect_of: Callable, s: DollhouseSettings,
 		marks: Array[Vector2] = [], wave := 0.0) -> void:
 	var seats := seats_of(piece)
 	if marks.size() >= seats.size():
 		for k in seats.size():
 			var r: Rect2 = rect_of.call(piece.origin + Vector2i(floori(marks[k].x), int(marks[k].y)))
-			var foot := Vector2(r.position.x + r.size.x * fposmod(marks[k].x, 1.0), r.end.y - s.slab_width)
+			# Nobody stands against the wall at the end of the room: that would be on its edge.
+			var beside := Vector2i(floori(marks[k].x) + 1, int(marks[k].y))
+			var across := minf(fposmod(marks[k].x, 1.0), 1.0 if beside in piece.kind.cells else 1.0 - s.peg_wall)
+			var foot := Vector2(r.position.x + r.size.x * across, r.end.y - s.slab_width)
 			_draw_one(on, foot, r.size.y * s.peg_height, seats[k], hash(piece.origin) + k, k, s, piece.tenant, wave)
 		return
-	var cells := piece.cells()
+	var floors: Dictionary[int, Rect2] = {}   # of the room
+	for cell in piece.cells():
+		var r: Rect2 = rect_of.call(cell)
+		floors[cell.y] = floors[cell.y].merge(r) if floors.has(cell.y) else r
 	var first := 0
-	for k in cells.size():
-		var count := floori(float(seats.size()) / cells.size()) + int(k < seats.size() % cells.size())
-		draw(on, rect_of.call(cells[k]), seats.slice(first, first + count), hash(cells[k]), s, Color.TRANSPARENT, piece.tenant, wave, first)
+	for y in floors:
+		var count := mini(ceili(float(seats.size()) / floors.size()), seats.size() - first)
+		var r := floors[y]
+		for k in count:
+			var share := lerpf(s.peg_ends, 1.0 - s.peg_ends, float(k) / (count - 1)) if count > 1 else 0.5
+			_draw_one(on, Vector2(r.position.x + r.size.x * share, r.end.y - s.slab_width - (first + k) % 3),
+					r.size.y * s.peg_height, seats[first + k], hash(piece.origin) + first + k, first + k, s, piece.tenant, wave)
 		first += count
 
 
-## The people in `seats` standing on the floor of the place `r`; `spot` keeps each where he
-## is. Of the tenants (`old`) the first here is number `first` of the room. Those with no room
-## of their own sit, and are `pale` (see `toward`).
+## The people in `seats` who have no room of their own, sitting in the place `r`; `spot` keeps
+## each where he is, and they are `pale` (see `toward`).
 static func draw(on: CanvasItem, r: Rect2, seats: Array[Vector2i], spot: int, s: DollhouseSettings,
-		pale := Color.TRANSPARENT, old := false, wave := 0.0, first := 0) -> void:
+		pale: Color) -> void:
 	var count := seats.size()
-	var tall := r.size.y * (s.first_people_tall if pale.a > 0.0 else s.peg_height)
+	var tall := r.size.y * s.first_people_tall
 	var wide := tall * s.peg_width
 	var seat := absi(spot)
 	# They stand closer together when there are many.
@@ -56,7 +65,7 @@ static func draw(on: CanvasItem, r: Rect2, seats: Array[Vector2i], spot: int, s:
 	for k in count:
 		var x := r.get_center().x + aside + (k - (count - 1) / 2.0) * step
 		var foot := Vector2(x, r.end.y - s.slab_width - (seat + k) % 3)
-		_draw_one(on, foot, tall, seats[k], seat + k, first + k, s, old, wave, pale)
+		_draw_one(on, foot, tall, seats[k], seat + k, k, s, false, 0.0, pale)
 
 
 ## `color` as it is seen through the pale wall: `pale.a` of the way to it.

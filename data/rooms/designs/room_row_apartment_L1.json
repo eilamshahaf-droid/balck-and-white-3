@@ -72,6 +72,30 @@
    "scale": 1.0
   },
   {
+   "model": "picture_landscape_gilt",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.9,
+   "y": 2.0,
+   "z": -1.688,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "picture_oval",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 2.4,
+   "y": 1.85,
+   "z": -1.681,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
    "model": "suitcases",
    "cell": [
     1,

@@ -16,5 +16,21 @@ extends Resource
 ## (or less), falling evenly to fastest_seconds at twice that.
 @export var seconds := 50.0
 @export var fastest_seconds := 25.0
-## The god's hand over the building makes it this many times as fast, but never faster.
-@export var hand_join := 1.5
+## With points enough for the whole block each takes this many times less.
+@export var enough_speed := 1.0
+
+@export_group("Signing for them")
+## The god may fill in the form for the next building: can he, what it costs in paperwork,
+## and the seconds his glove writes.
+@export var form_on := true
+@export var form_paperwork := 100.0
+@export var form_seconds := 0.5
+
+@export_group("The line before the next house")
+## With enough for all: seconds between looks, metres between two people and off the wall,
+## how fast they move up, and how high they hop doing it.
+@export var line_refresh := 0.5
+@export var line_gap := 1.3
+@export var line_off := 2.6
+@export var line_speed := 7.0
+@export var line_hop := 0.35

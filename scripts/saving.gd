@@ -36,6 +36,7 @@ static var wanted := false
 @export var breaches: Breaches
 @export var inspectors: Inspectors
 @export var mission: MissionCard
+@export var hud: Hud
 @export var camera: GodCamera
 @export var screens: StageScreens
 
@@ -105,7 +106,7 @@ func state() -> Dictionary:
 		"pull": pull.to_save(), "events": events.to_save(), "treasury": treasury.to_save(), "faith": faith.to_save(),
 		"population": population.to_save(), "campaigns": campaigns.to_save(),
 		"breaches": breaches.to_save(), "inspectors": inspectors.to_save(),
-		"mission": mission.to_save(), "camera": camera.to_save(), "played": played,
+		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "played": played,
 	}
 
 
@@ -125,6 +126,7 @@ func restore(saved: Dictionary) -> void:
 	pull.from_save(saved.pull)
 	inspectors.from_save(saved.inspectors)
 	mission.from_save(saved.mission)
+	hud.from_save(saved.get("strip", [true, true, true, true, true]))
 	camera.from_save(saved.camera)
 	# Last: taking buildings over raises the exposure.
 	treasury.from_save(saved.treasury)

@@ -17,6 +17,7 @@ var _failures := 0
 var _taken := -1    # the office taken
 var _won := -1      # the block coming over
 var _opened := -1   # the office a Fixer works on
+var _asked := -1    # the free house that asked the player in
 
 
 func _ready() -> void:
@@ -91,9 +92,15 @@ func _play() -> void:
 	_give()
 	for id: StringName in [&"mail", &"small_apartment", &"small_apartment", &"office", &"rep_center"]:
 		rooms.place_anywhere(_taken, rooms.settings.kind(id))
-	_won = districts.block_of(districts.keys[2])
+	_won = districts.block_of(_opened)   # both ways at once
 	for i in pull.order_of(_won).slice(0, 2):
 		districts.join(i)
+	for i in districts.block_members(districts.block_of(districts.keys[2])):
+		districts.join(i)
+	_asked = range(districts.buildings.size()).filter(districts.asks)[0]
+	_check(rooms.place_anywhere(_asked, rooms.settings.kind(&"small_apartment")), "a home in the house that asked")
+	(_main.get_node("Faith") as Faith).add_exposure(0.4)
+	_check(inspectors.bury(), "a file is buried")
 	await _frames(30)   # a building of the taken block is up next
 	_check(pull.target == _won or pull.aim(_won), "the homes pull at a block")
 	pull._done[pull.next_building()] = 0.4
@@ -122,6 +129,8 @@ func _go_on(before: Dictionary) -> void:
 	var population: Population = _main.get_node("Population")
 	var rooms: Rooms = _main.get_node("Rooms")
 	_check(breaches.doing_at(districts.buildings[_opened]) != null, "the work at hand is at hand again")
+	_check(districts.asks(_asked) and not districts.is_yours(_asked), "the house that asked is still theirs")
+	_check((_main.get_node("Graves") as Graves).newest() != Vector3.ZERO, "the buried file has its stone")
 	_check((_main.get_node("Pull") as Pull).target == _won, "the homes still pull at the block")
 	_give()
 	await _frames(60 * 60)

@@ -174,7 +174,8 @@ func _physics_process(delta: float) -> void:
 	var hit := _raycast_mouse()
 	var first_wall := _raycast_mouse(LAYER_WORLD, false)
 	pointed_part = null
-	if first_wall and BuildingBox.building_of(first_wall.collider):
+	var on_paper := get_viewport().gui_get_hovered_control() != null   # what lies under it is out of reach
+	if not on_paper and first_wall and BuildingBox.building_of(first_wall.collider):
 		pointed_part = first_wall.collider
 	# While holding, ride over streets and buildings only: hopping onto every tree
 	# crown or taxi roof under the cursor would jerk the held thing (and fling it).
@@ -183,7 +184,7 @@ func _physics_process(delta: float) -> void:
 		_surface = surface_hit.position
 	_update_press()
 	var target: Node3D = null
-	if not held and not carrying_tool and _press != Press.DRAG_GROUND and _point_anchor == Vector3.INF:
+	if not held and not on_paper and not carrying_tool and _press != Press.DRAG_GROUND and _point_anchor == Vector3.INF:
 		target = _pick_target(hit)
 
 	# Sit on the mouse ray, a little in front of the surface, so the fingertip
@@ -346,16 +347,16 @@ func _on_press(event: InputEventMouseButton) -> void:
 	_press = Press.PENDING_OBJECT if _press_target else Press.PENDING_GROUND
 
 
-## The building of yours under the mouse or a few pixels beside it, whatever walks before it;
+## The building you plan under the mouse or a few pixels beside it, whatever walks before it;
 ## null over somebody else's. A `paper` hides what is behind it.
 func _own_building_at(paper: Node3D) -> Node3D:
 	if paper:
-		return paper if districts.owns(paper) else null
+		return paper if districts.plans(districts.index_of(paper)) else null
 	for k in range(-1, NEAR_LOOKS):
 		var beside := Vector2.ZERO if k < 0 else Vector2.from_angle(TAU * k / NEAR_LOOKS) * S.near_house_px
 		var hit := _raycast_mouse(LAYER_WORLD, true, beside)
 		var building: Node3D = BuildingBox.building_of(hit.collider) if hit else null
-		if building and districts.owns(building):
+		if building and districts.plans(districts.index_of(building)):
 			return building
 		if building and k < 0:
 			return null

@@ -32,6 +32,9 @@ extends Resource
 ## The planner warns when a room would leave less than this coming in a second.
 @export var low_income := 1.0
 
+## What a room for work would make now, and with everybody it wants.
+@export var makes_words := "%s now, %s with %s"
+
 @export_group("Stores")
 @export var money_cap := 1000.0
 @export var paperwork_cap := 200.0

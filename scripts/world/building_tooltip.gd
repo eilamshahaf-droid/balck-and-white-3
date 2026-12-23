@@ -21,11 +21,10 @@ const RAY_LENGTH := 2000.0
 @export var hand: GodHand
 @export var note: RefusalNote
 @export var forms: AuditForms
-@export var city: City
 @export var campaigns: Campaigns
-@export var office_cards: OfficeCards
 @export var breaches: Breaches
 @export var rooms: Rooms
+@export var line: SigningLine
 
 var _over: Node3D
 var _layout: BuildingLayout   # of the house of yours under the hand
@@ -49,22 +48,25 @@ func _process(delta: float) -> void:
 		return
 	_timer = S.tooltip_interval
 	var building := _building_under(mouse)
-	if building == null or hand.is_pointing() or note.visible or office_cards.visible \
+	if building == null or get_viewport().gui_get_hovered_control() or hand.is_pointing() or note.visible \
 			or breaches.has_fixer(building) or hand.paper_at(mouse):   # City Hall's pink card or a sign says it all
+		building = null
+	var in_line := line.is_under(camera, mouse, UI.cuff_line_reach)
+	if in_line:
 		building = null
 	if building != _over:
 		_over = building
 		pointed.emit(building)
-	if building == null or _signs_petition(building):
+	if not in_line and (building == null or _signs_petition(building)):
 		visible = false
 		return
-	var line := _describe(building)
+	var words := UI.cuff_line if in_line else _describe(building)
 	var i := districts.index_of(building)
-	_layout = rooms.layout_of(i) if districts.is_yours(i) else null
+	_layout = rooms.layout_of(i) if districts.plans(i) else null
 	gap_under_first = UI.house_on_tag.y + 8.0 if _layout else 0.0
 	custom_minimum_size.x = UI.house_on_tag.x + UI.cuff_hole_inset * 2.0 + 24.0 if _layout else 0.0
-	if text != line:
-		text = line
+	if text != words:
+		text = words
 		reset_size()
 		queue_redraw()
 	visible = true
@@ -125,14 +127,11 @@ func _describe(building: Node3D) -> String:
 	if i < 0:
 		return ""
 	var block := districts.block_of(i)
-	var name_line := city.address_of(i)
-	if districts.is_key(i):
-		name_line = districts.key_name(i)
-	elif districts.is_base(building):
-		name_line = "Headquarters, %s" % name_line
-	var lines := PackedStringArray([name_line])
-	if districts.is_yours(i):
+	var lines := PackedStringArray([districts.numbered_name(i)])
+	if districts.plans(i):
 		lines.append_array(_own_lines(i))
+		if districts.asks(i):
+			lines.append(UI.asks_line)
 		return "\n".join(lines)
 	match districts.state_of(block):
 		Districts.State.FREE:
@@ -142,7 +141,7 @@ func _describe(building: Node3D) -> String:
 		_:
 			if not campaigns.is_at_work(i):
 				lines.append("Joins you in %d s" % ceili(campaigns.seconds_for(i)))
-				lines.append("Hold: this one next")
+				lines.append(UI.cuff_hold)
 	return "\n".join(lines)
 
 
@@ -181,7 +180,7 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 		lines.append(_sentence(pull.why_not(block)))
 	else:
 		lines.append("{pull}" + pull.words(block))
-		lines.append("Hold: win it over")
+		lines.append(UI.cuff_hold)
 	return lines
 
 

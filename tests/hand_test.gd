@@ -184,7 +184,56 @@ func _test_wheel_focus_loss() -> void:
 	await get_tree().create_timer((S.tap_max_time + S.wheel_hold_time) / 2.0).timeout
 	await _release()
 	_check(float(_hand.get("_tap_timer")) > 0.0, "a slow press let go before the tags open is a click")
+	await _test_tags_stay(home)
 	await _test_opening(home)
+	await _test_asked_in()
+
+
+## Let go, the tags stay: a click on one picks it, a click beside them puts them away.
+func _test_tags_stay(home: Node3D) -> void:
+	var editor: RoomEditor = _main.get_node("RoomEditor")
+	var tags: ActionTags = (_tools as HandTools).get("_wheel")
+	var roof := get_viewport().get_mouse_position()
+	for on_tag: bool in [false, true]:
+		await get_tree().create_timer(S.second_click_time).timeout
+		_move(roof)
+		await _physics(3)
+		await _press()
+		await get_tree().create_timer(S.wheel_hold_time + 0.3).timeout
+		await _release()
+		_check(_hand.get("_point_anchor") != Vector3.INF, "let go, the tags stay open")
+		var spot: Vector2 = tags.get("_spots")[0]
+		_move(spot if on_tag else Vector2(spot.x, 890.0))
+		await _physics(3)
+		await _press()
+		await _release()
+		_check(_hand.get("_point_anchor") == Vector3.INF and editor.visible == on_tag,
+				"a click on the first opens the rooms" if on_tag else "a click beside them puts them away")
+	editor.close()
+	_move(roof)
+	await _physics(3)
+	_check(BuildingBox.building_of(_hand.call("_raycast_mouse").get("collider")) == home, "the hand is back on the roof")
+
+
+## The house of a free block that asks the player in opens on a click on its sign.
+func _test_asked_in() -> void:
+	var districts: Districts = _main.get_node("Districts")
+	var editor: RoomEditor = _main.get_node("RoomEditor")
+	var flags: NeedFlags = _main.get_node("HUD/Desk/Flags")
+	for i in districts.block_members(districts.block_of(districts.keys[0])):
+		districts.join(i)
+	var asking := range(districts.buildings.size()).filter(districts.asks)
+	_check(asking.size() == 1, "one house of a free block asks")
+	var house := districts.buildings[asking[0]]
+	(_main.get_node("CameraRig") as GodCamera).start_at(house)
+	await get_tree().create_timer(1.0).timeout
+	var card: Rect2 = flags.call("_card_of", house)
+	_move(_camera.unproject_position(flags.call("_foot_of", house)) + card.get_center())
+	await _physics(3)
+	await _press()
+	await _release()
+	_check(editor.visible, "a click on its sign opens its rooms")
+	editor.close()
 
 
 ## A house of yours opens on two clicks a slow computer spread, and on a double click just beside it.

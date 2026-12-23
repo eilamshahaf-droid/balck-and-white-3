@@ -14,6 +14,8 @@ extends Node
 
 ## `resident`'s rank changed (trained, sent home).
 signal rank_changed(resident: Resident, old: Resident.Rank, new: Resident.Rank)
+## The hand touched the Secretary, or set them down.
+signal secretary_asked
 ## The game is set up: the Secretary is at the main Office, `building`.
 signal cult_founded(building: Node3D)
 ## The hand set a Rep down at `building`, which is not yours.
@@ -49,6 +51,9 @@ func _ready() -> void:
 	_rng.seed = 7
 	add_child(Crowd.new())
 	_street.set_down.connect(_on_set_down)
+	_street.tapped.connect(func(c: Citizen) -> void:
+		if c.resident == priest:
+			secretary_asked.emit())
 	add_child(_street)
 	districts.building_changed.connect(_on_building_changed)
 	# The city builds its blocks in its own _ready, which runs after ours.
@@ -75,9 +80,14 @@ func _populate() -> void:
 ## not yours goes to work on it, the Fixer at a key building; nobody else takes orders.
 func _on_set_down(c: Citizen) -> void:
 	var r := c.resident
+	if r == priest:
+		secretary_asked.emit()
 	if not r.preaches() and r.rank != Resident.Rank.AGENT:
 		return
-	var building := _place_for(r)
+	var p := c.global_position
+	var building := work_near(r, p)
+	if building == null:   # nothing there for him: say so about the house he stands at
+		building = _nearest(p, districts.buildings, _people.occupy_reach)
 	if building == null or districts.owns(building):
 		return
 	if r.rank == Resident.Rank.AGENT:
@@ -180,19 +190,33 @@ func _has_body(r: Resident) -> bool:
 	return is_instance_valid(r.body) and r.body.is_inside_tree()
 
 
-## The building the hand means for `r` where it set him down: the one he stands on or by, but
-## an office that waits for him comes before a house beside it that has no work for him.
-func _place_for(r: Resident) -> Node3D:
-	var p := r.body.global_position
+## Where `r`, set down at `p`, would go to work: the nearest house with work for a Rep (one
+## that signs over, or an office the Fixer opened; in a closed block only its office), the
+## nearest office still to be opened for the Fixer. Null when there is none near, or when he
+## is put back into a house of yours.
+func work_near(r: Resident, p: Vector3) -> Node3D:
 	var here := _nearest(p, districts.buildings, _people.occupy_reach)
-	if here and districts.is_open(districts.block_of(districts.index_of(here))):
-		return here
-	var offices: Array[Node3D] = []
-	for i: int in districts.keys:
-		if not districts.is_yours(i) and districts.is_key_open(i) == r.preaches():
-			offices.append(districts.buildings[i])
-	var office := _nearest(p, offices, _people.office_reach)
-	return office if office else here
+	if here and districts.owns(here) and _nearest(p, [here], 0.1):
+		return null
+	var among: Array[Node3D] = []
+	for i in districts.buildings.size():
+		if _has_work(r, i):
+			among.append(districts.buildings[i])
+	if here:
+		var office := districts.buildings[districts.office_of(districts.block_of(districts.index_of(here)))]
+		if among.has(office):
+			return office
+	return _nearest(p, among, _people.office_reach)
+
+
+func _has_work(r: Resident, index: int) -> bool:
+	if districts.is_yours(index):
+		return false
+	var block := districts.block_of(index)
+	if r.preaches() and districts.is_open(block):
+		return true
+	return districts.state_of(block) == Districts.State.CLOSED and districts.is_key(index) \
+			and districts.is_key_open(index) == r.preaches()
 
 
 ## The one of `among` that `p` is in or nearest to, no farther than `reach` from its walls;

@@ -47,6 +47,8 @@ class Placement:
 	var transform: Transform3D
 	var on_facade: bool
 	var local := Transform3D()   # roof props: relative to the roof's centre
+	var turn := 0.0              # roof props: how they are turned
+	var room := Vector2.ZERO     # and how far from the centre they can stand
 	var multimesh: MultiMesh
 	var index := -1
 
@@ -70,6 +72,10 @@ func _dress() -> void:
 		_line_sidewalk(building, size)
 		building.tree_exiting.connect(_on_building_gone.bind(building))
 	_draw_placements()
+	districts.building_changed.connect(func(index: int, _yours: bool) -> void: _make_room(index))
+	districts.house_asked.connect(_make_room)
+	for building in districts.planned_buildings():
+		_make_room(districts.index_of(building))
 	dressed.emit()
 
 
@@ -145,10 +151,22 @@ func _dress_roof(building: Node3D, size: Vector3) -> void:
 	var p := Placement.new()
 	p.building = building
 	p.kind = kind
+	p.turn = turn
+	p.room = room
 	p.local = Transform3D(Basis(Vector3.UP, turn), spot) * model.offset
 	p.transform = _roof_frame(building, size) * p.local
 	_placements.append(p)
 	_roofs[building] = [p]
+
+
+## A house of yours has its number on the roof: what stands there goes to the back corner
+## across from the flag.
+func _make_room(index: int) -> void:
+	var building := districts.buildings[index]
+	for p: Placement in _roofs.get(building, []):
+		p.local = Transform3D(Basis(Vector3.UP, p.turn), Vector3(-p.room.x, 0.0, p.room.y)) \
+				* PropModel.of(p.kind).offset
+		p.multimesh.set_instance_transform(p.index, _roof_frame(building, BuildingBox.size_of(building)) * p.local)
 
 
 func _roof_frame(building: Node3D, size: Vector3) -> Transform3D:

@@ -6,7 +6,7 @@ extends Node3D
 ## building of yours and takes the paperwork he demands; with too little he takes what
 ## there is, and either way looks around for inspect_seconds, during which nobody comes
 ## over to you. The hand can lift him and throw him far away, which buys time (he lies a
-## shorter while each throw). Paperwork also buries the file, which lowers the exposure. A
+## shorter while each throw); the third throw sends him home. Paperwork also buries the file, which lowers the exposure. A
 ## loud action of the Fixer's sends one to his door, and with no papers there the Fixer is
 ## sent back. With no closed block left nobody comes.
 
@@ -23,6 +23,12 @@ signal look_ended(building: Node3D)
 signal fixer_caught(building: Node3D)
 ## The hand threw an inspector (or set him down somewhere).
 signal thrown(inspector: Inspector)
+## Thrown once too often he goes back to his office.
+signal sent_home(inspector: Inspector)
+## A file went into the ground: less exposure.
+signal file_buried
+## So many files are in the ground now.
+signal files_counted(n: int)
 ## An inspector ran out of patience at `at`.
 signal gave_up(at: Vector3)
 
@@ -38,7 +44,9 @@ var out: Array[Inspector] = []
 ## Seconds until the next inspectors walk out.
 var next_in := I.first_seconds
 
-var _buried := 0
+## Files buried so far (Graves).
+var buried := 0
+
 var _timer := 0.0
 var _coat := StandardMaterial3D.new()
 var _skin := StandardMaterial3D.new()
@@ -58,7 +66,8 @@ func _physics_process(delta: float) -> void:
 	if _timer > 0.0 or districts.buildings.is_empty():
 		return
 	_timer = I.tick
-	next_in -= I.tick
+	if not districts.is_all_won():
+		next_in -= I.tick
 	if next_in <= 0.0:
 		next_in = I.interval_seconds
 		for n in at_once():
@@ -84,24 +93,21 @@ func demand_cost() -> float:
 	return I.demand_paperwork + I.demand_per_building * districts.converted_buildings().size()
 
 
-## Paperwork burying the file costs now (more each time).
-func bury_cost() -> float:
-	return I.bury_paperwork * pow(I.bury_growth, _buried)
-
-
 ## Why the file can't be buried now; "" when it can.
 func why_not_bury() -> String:
 	if faith.exposure <= 0.01:
 		return "nothing to bury"
-	return "" if faith.belief_pool >= bury_cost() else "needs %d paperwork" % roundi(bury_cost())
+	return "" if faith.belief_pool >= I.bury_paperwork else "needs %d paperwork" % roundi(I.bury_paperwork)
 
 
 ## Spend paperwork to lower the exposure.
 func bury() -> bool:
-	if why_not_bury() != "" or not faith.spend(bury_cost(), &"bury"):
+	if why_not_bury() != "" or not faith.spend(I.bury_paperwork, &"bury"):
 		return false
-	_buried += 1
+	buried += 1
+	files_counted.emit(buried)
 	faith.add_exposure(-I.bury_exposure)
+	file_buried.emit()
 	return true
 
 
@@ -124,6 +130,7 @@ func send_to(building: Node3D) -> Inspector:
 	inspector.build(_coat, _skin)
 	inspector.building = building
 	inspector.thrown.connect(func() -> void: thrown.emit(inspector))
+	inspector.had_enough.connect(_send_home.bind(inspector))
 	add_child(inspector)
 	inspector.global_position = _door_of(from)
 	inspector.head_for(city, _door_of(building))
@@ -149,18 +156,20 @@ func _at_door(inspector: Inspector) -> void:
 		if not inspector.asked:
 			inspector.asked = true
 			look_started.emit(b)
-			_ask(b)
+			_ask(inspector)
 		inspector.inspecting_left -= I.tick
 		if inspector.inspecting_left > 0.0:
 			return
 		look_ended.emit(b)
 	elif breaches.has_fixer(b):
-		_ask(b)
+		_ask(inspector)
 	_remove(inspector)
 
 
-func _ask(b: Node3D) -> void:
+func _ask(inspector: Inspector) -> void:
+	var b := inspector.building
 	var cost := demand_cost()
+	inspector.took = minf(cost, faith.belief_pool)
 	if faith.spend(cost, &"demand"):
 		papers_shown.emit(b, cost)
 	elif districts.owns(b):
@@ -171,6 +180,15 @@ func _ask(b: Node3D) -> void:
 		breaches.caught(b)
 		faith.add_exposure(-I.satisfied_exposure)
 		fixer_caught.emit(b)
+
+
+## He is nobody's business any more, and walks back.
+func _send_home(inspector: Inspector) -> void:
+	out.erase(inspector)
+	inspector.remove_from_group("god_grabbable")
+	var office := _nearest_key(inspector)
+	inspector.go_home(city, _door_of(office) if office else inspector.global_position)
+	sent_home.emit(inspector)
 
 
 func _remove(inspector: Inspector) -> void:
@@ -217,7 +235,7 @@ func _door_of(building: Node3D) -> Vector3:
 ## What a saved city keeps of this (Saving): the timer, the file, and every inspector out
 ## with the building he is after.
 func to_save() -> Dictionary:
-	return {"next_in": next_in, "buried": _buried,
+	return {"next_in": next_in, "buried": buried,
 			"out": out.map(func(inspector: Inspector) -> Dictionary:
 				return {"building": districts.index_of(inspector.building),
 						"walk": inspector.to_save()})}
@@ -226,7 +244,8 @@ func to_save() -> Dictionary:
 ## Back to a saved city: after Breaches, whose Fixer one of them may be after.
 func from_save(saved: Dictionary) -> void:
 	next_in = saved.next_in
-	_buried = saved.buried
+	buried = saved.get("buried", 0)
+	files_counted.emit(buried)
 	for one: Dictionary in saved.out:
 		var inspector := send_to(districts.buildings[one.building])
 		if inspector:

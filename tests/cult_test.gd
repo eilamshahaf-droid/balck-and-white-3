@@ -48,6 +48,8 @@ func _ready() -> void:
 	await _open()
 	_test_pull()
 	await _open()
+	_test_form()
+	await _open()
 	await _test_taking()
 	await _open()
 	await _test_inspectors()
@@ -310,19 +312,45 @@ func _test_pull() -> void:
 	_check(is_equal_approx(_pull.join_seconds(), 25.0), "with twice the pull it takes 25 seconds")
 	_run(_pull, 25.0 * 5.0 + 2.0)
 	_check(_districts.joined_in(block) == 6 and not _districts.is_joined(_districts.keys[0]), "the office comes last")
-	_check(_ids(_districts.buildings[_districts.keys[0]]) == [&"win", &"fixer_here"],
+	_check(_ids(_districts.buildings[_districts.keys[0]]) == [&"form", &"win", &"fixer_here"],
 			"over half of them: the Fixer isn't what they wait for")
-	_economy.points = 280.0
-	_main.get_node("GodHand").pointed_part = _districts.buildings[_districts.keys[0]]
-	_check(is_equal_approx(_pull.join_seconds(), 50.0 / 1.5), "under the hand it goes half as fast again")
-	_economy.points = 560.0
-	_check(is_equal_approx(_pull.join_seconds(), 25.0), "but never faster than 25 seconds")
-	_main.get_node("GodHand").pointed_part = null
-	_economy.points = 560.0
 	_run(_pull, 26.0)
 	_check(_districts.state_of(block) == Districts.State.FREE and _pull.target < 0, "all seven: the block is free")
+	var asking: Array = _asking(block)
+	_check(asking.size() == 1 and not _districts.is_yours(asking[0]) and not _districts.is_key(asking[0]),
+			"one house of it asks the player to do its rooms")
+	_check(_ids(_districts.buildings[asking[0]]) == [&"rooms", &"floors"], "and can be planned like his own")
+	_rich()
+	var pull := _economy.points_to_be
+	_check(_rooms.place_anywhere(asking[0], _kind(&"small_apartment"))
+			and _rooms.place_anywhere(asking[0], _kind(&"mail")), "rooms fit in it")
+	_run(_economy, 1.0)
+	_check(_economy.points_to_be > pull, "and its homes pull for you")
 	_check(is_equal_approx(_pull.price(), 55.0), "the next block asks 15 more a building")
 	_check(_menus.items(_districts.buildings[_districts.keys[0]]).is_empty(), "a free block has nothing to run")
+
+
+## Signing for the next house instead of waiting for it.
+func _test_form() -> void:
+	print("Filling in the form")
+	var block := _districts.block_of(_districts.keys[0])
+	_pull.aim(block)
+	var first := _districts.buildings[_pull.next_building()]
+	_economy.points = 39.0
+	_faith.belief_pool = 300.0
+	_check(_ids(first) == [&"form", &"win"] and not _pull.fill_form(), "no form while the pull is short of him")
+	_economy.points = 280.0
+	_faith.belief_pool = 99.0
+	_check(not _pull.fill_form(), "nor with less than 100 paperwork")
+	_faith.belief_pool = 150.0
+	_check(_menus.choose(&"form", first) and is_equal_approx(_faith.belief_pool, 50.0), "it costs 100")
+	_check(not _pull.fill_form(), "one at a time")
+	_run(_pull, 1.0)
+	_check(_districts.joined_in(block) == 1, "and he joins at once")
+	_faith.belief_pool = 200.0
+	var inspector := _inspectors.send_to(_districts.start_building())
+	inspector.arrived = true
+	_check(_pull.why_not_form() == "an inspector is watching", "nobody signs under an inspector's eyes")
 
 
 func _test_taking() -> void:
@@ -445,9 +473,19 @@ func _test_inspectors() -> void:
 	inspector.arrived = true
 	_run(_inspectors, 1.0)
 	_check(is_zero_approx(_faith.belief_pool) and _inspectors.is_watching(), "short of it he takes what there is, and stays")
+	inspector = _inspectors.send_to(_districts.buildings[plain])
+	for n in 3:
+		inspector.on_grabbed()
+		inspector.on_released(Vector3.UP)
+		for f in 400:
+			inspector._fly(STEP)
+	_check(not _inspectors.out.has(inspector), "thrown three times he goes home")
 	for key in _districts.keys:
 		for i in _districts.block_members(_districts.block_of(key)):
 			_districts.join(i)
+	var clock := _inspectors.next_in
+	_run(_inspectors, 10.0)
+	_check(is_equal_approx(_inspectors.next_in, clock), "with every office won his clock stands still")
 	_check(_inspectors.send_to(_districts.buildings[plain]) == null, "with no closed block nobody comes")
 
 
@@ -526,12 +564,14 @@ func _test_level_two() -> void:
 	for index in _districts.block_members(_districts.block_of(_hq)):
 		if not _districts.is_office(index) and _districts.places_of(index) == 25:
 			i = index
+	_check(_why(_hq, &"row_apartment", Vector2i(0, 1)) == "Opens with your first house", "one waits for the first house")
 	_districts.take(i)
+	_check(_rooms.unseen.has(_kind(&"row_apartment")), "which opens it")
 	var places := {&"mail": Vector2i(0, 1), &"small_apartment": Vector2i(3, 4), &"cozy_apartment": Vector2i(3, 1)}
 	_check(_why(i, &"cozy_apartment", places[&"cozy_apartment"]) == "after your first block", "they wait for the first block")
 	for index in _districts.block_members(_districts.block_of(_districts.keys[0])):
 		_districts.join(index)
-	_check(_rooms.unseen.size() == 6, "which opens all six")
+	_check(_rooms.unseen.size() == 7, "which opens six more")
 	for id: StringName in places:
 		_check(_rooms.place(i, _kind(id), places[id]), "%s fits" % id)
 	_run(_economy, 61.0)
@@ -557,7 +597,7 @@ func _test_level_two() -> void:
 func _test_tags() -> void:
 	print("The tags")
 	var key := _districts.keys[1]
-	_check(_ids(_districts.start_building()) == [&"rooms", &"floors", &"bury"], "the headquarters: rooms, a floor, the file")
+	_check(_ids(_districts.start_building()) == [&"rooms", &"floors"], "the headquarters: rooms, a floor")
 	_check(_ids(_districts.buildings[key]) == [&"win", &"fixer"], "a closed office: both ways")
 	_check(_ids(_districts.buildings[_plain_building()]) == [&"sign", &"send"], "a neighbour: sign it over, send a Rep")
 	_check(_menus.choose(&"win", _districts.buildings[key]) and _pull.target == _districts.block_of(key), "the tag aims the pull")
@@ -617,6 +657,10 @@ func _ids(building: Node3D) -> Array:
 	return _menus.items(building).map(func(tag: Dictionary) -> StringName: return tag.id)
 
 
+func _asking(block: int) -> Array:
+	return Array(_districts.block_members(block)).filter(_districts.asks)
+
+
 func _far(a: int, b: int) -> float:
 	return _districts.buildings[a].global_position.distance_to(_districts.buildings[b].global_position)
 
@@ -634,7 +678,7 @@ func _is_taken_near(key: int) -> bool:
 	var rep := _population.free_reps()[0]
 	var was := rep.body.global_position
 	rep.body.global_position = office.to_global(Vector3(0.0, 0.0, -BuildingBox.size_of(office).z / 2.0 - 6.0))
-	var meant := _population._place_for(rep)
+	var meant := _population.work_near(rep, rep.body.global_position)
 	rep.body.global_position = was
 	return meant == office
 

@@ -4,15 +4,14 @@ extends Control
 ## fingertip (the UI brief, in place of the round wheel). Each action keeps its own
 ## place in the column on every building (`UiSettings.tag_slots`), so the hand learns
 ## where +Floors is; the column goes to the side with open screen and stays on screen.
-## The hand points at a tag, which grows; the tag it points at when the button comes up
-## is the choice. Pointing back at the fingertip chooses nothing. A tag that can't be
-## had is a paler card and says what it needs. Until a tag has been chosen once, a glove
-## slides from the fingertip to the first one, to show what to do with the button held.
+## The hand points at a tag, which grows and turns yellow; with the button held the nearest
+## one will do, and once the tags stay (`stay`) only the one under the mouse. A tag that
+## can't be had is a grey card and says what it needs. Until a tag has been chosen once, a
+## glove slides from the fingertip to the first one, to show what to do.
 ##
 ## Items: {"id": StringName, "label": String (two lines at most), "color": Color, optional
 ## "note": String (IconText), "effect": String (a line more), "enabled": bool, "pale": bool
-## (it can be had, but isn't the one to pick), "shape": RoomKind (drawn before the note),
-## "or_next": bool (this and the next are two ways to one thing)}.
+## (it can be had, but isn't the one to pick), "shape": RoomKind (drawn before the note)}.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const H: HandSettings = preload("res://data/hand_settings.tres")
@@ -28,6 +27,7 @@ var highlighted := -1
 
 var _spots: Array[Vector2] = []   # per item, its tag's middle on screen
 var _left := false
+var _stays := false    # the button came up over none of them: a click picks
 var _learnt := false   # a tag was chosen once
 var _slide := 0.0      # seconds the button has been held with the glove showing how
 
@@ -48,10 +48,16 @@ func open(at: Vector2, p_items: Array[Dictionary]) -> void:
 	size = get_viewport().get_visible_rect().size
 	_lay_out()
 	highlighted = -1
+	_stays = false
 	_slide = 0.0
 	visible = true
 	set_process(true)
 	queue_redraw()
+
+
+## The button came up beside the tags: they wait for a click.
+func stay() -> void:
+	_stays = true
 
 
 ## Why the tag pointed at can't be had; "" when it can, or when none is pointed at.
@@ -78,10 +84,14 @@ func _process(delta: float) -> void:
 	point_at(get_viewport().get_mouse_position())
 
 
-## Light the tag nearest `screen_pos`.
+## Light the tag nearest `screen_pos`, or once they stay the one it is on.
 func point_at(screen_pos: Vector2) -> void:
 	var pick := -1
-	if screen_pos.distance_to(center) > H.wheel_dead_zone_px:
+	if _stays:
+		for i in items.size():
+			if Rect2(_spots[i] - S.tag_size / 2.0, S.tag_size).has_point(screen_pos):
+				pick = i
+	elif screen_pos.distance_to(center) > H.wheel_dead_zone_px:
 		var best := S.tag_size.x * 0.6
 		for i in items.size():
 			var gap := screen_pos.distance_to(_spots[i])
@@ -143,15 +153,11 @@ func _draw() -> void:
 				-1.0, 1.0) * side
 		draw_set_transform(mid, tilt, Vector2(side * grow, grow))
 		var pale: bool = not enabled or item.get("pale", false)
-		draw_texture_rect(paper, Rect2(-tag_size / 2.0, tag_size), false, S.tag_pale if pale else Color.WHITE)
+		draw_texture_rect(paper, Rect2(-tag_size / 2.0, tag_size), false, S.tag_pale if pale
+				else (S.tag_hot if i == highlighted else Color.WHITE))
 		draw_set_transform(mid, tilt, Vector2.ONE * grow)
 		_write(item, -tag_size.x * (0.46 if _left else 0.29), tag_size.x * 0.73, S.tag_pale_ink if pale else S.ink)
 		draw_set_transform(Vector2.ZERO)
-		if item.get("or_next", false) and i + 1 < items.size():
-			var font := get_theme_font(&"font", &"Heading")
-			var at := (mid + _spots[i + 1]) / 2.0 + Vector2(-10.0, 8.0)
-			draw_string_outline(font, at, S.tag_or, HORIZONTAL_ALIGNMENT_LEFT, -1.0, LABEL_SIZE + 2, 8, S.ink)
-			draw_string(font, at, S.tag_or, HORIZONTAL_ALIGNMENT_LEFT, -1.0, LABEL_SIZE + 2, Color.WHITE)
 	if not _learnt and highlighted < 0 and not _spots.is_empty():
 		var far := smoothstep(0.0, 0.8, fmod(_slide / S.teach_seconds, 1.0))
 		var tip := center.lerp(_spots[0], far)
@@ -159,8 +165,9 @@ func _draw() -> void:
 				Color(1.0, 1.0, 1.0, 1.0 - smoothstep(0.85, 1.0, fmod(_slide / S.teach_seconds, 1.0))))
 
 
-## The words of `item` from `x` on, `wide` across at most, their middle in the tag's.
-func _write(item: Dictionary, x: float, wide: float, ink: Color) -> void:
+## The words of `item` from `x` on, `wide` across at most, their middle in the tag's; its
+## name in the color `title`.
+func _write(item: Dictionary, x: float, wide: float, title: Color) -> void:
 	var head := get_theme_font(&"font", &"Heading")
 	var body := get_theme_font(&"font", &"Label")
 	var labels: PackedStringArray = (item.label as String).split("\n")
@@ -173,14 +180,14 @@ func _write(item: Dictionary, x: float, wide: float, ink: Color) -> void:
 	for line in labels:
 		y += LABEL_SIZE * LEADING
 		draw_string(head, Vector2(x, y - 4.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-				_fitting(head, line, LABEL_SIZE, wide), ink)
+				_fitting(head, line, LABEL_SIZE, wide), title)
 	for k in notes.size():
 		y += NOTE_SIZE * LEADING
 		var from := x
 		if k == 0 and item.has("shape"):
 			from += _draw_shape(item.shape, Vector2(x, y - 1.0)) + 6.0
 		IconText.draw(self, Vector2(from, y - 2.0), notes[k], body,
-				_fitting(body, notes[k], NOTE_SIZE, wide - from + x), ink)
+				_fitting(body, notes[k], NOTE_SIZE, wide - from + x), S.ink)
 
 
 ## The size `line` is written in: `px`, or what fits `wide`.

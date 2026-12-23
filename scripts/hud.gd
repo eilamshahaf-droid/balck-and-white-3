@@ -3,7 +3,8 @@ extends PanelContainer
 ## Top left, one strip of masking tape with the numbers the player may see, each an
 ## icon, a number and small text: paperwork and money with what comes in a second, net of
 ## all upkeep, and what can be kept once it is nearly full; the pull of the homes; the Reps;
-## the row of blocks (BlockRow). Each says what it is on a yellow note under the hand. The
+## the row of blocks (BlockRow). The last three drop onto it (StripSlot) once the player has
+## to do with them. Each says what it is on a yellow note under the hand. The
 ## exposure has its own dial (ExposureDial). What is paid shows in red over the rate for a
 ## moment, "-$120". The holiday pay hangs under the money (PayScrap).
 
@@ -17,13 +18,19 @@ enum Item { PAPERWORK, MONEY, PULL, REPS, BLOCKS }
 @export var treasury: Treasury
 @export var districts: Districts
 @export var population: Population
+@export var breaches: Breaches
+@export var training: Training
+@export var inspectors: Inspectors
 
 var _timer := 0.0
 var _numbers: Array[Label] = []
 var _rates: Array[Label] = []
 var _caps: Array[Label] = []            # paperwork and money: what can be kept
 var _row := BlockRow.new()
-var _items: Array[Control] = []
+var _next := IconLabel.new()            # after the pull: what the next house asks
+var _to_go := Label.new()               # after the blocks: how many of those needed
+var _items: Array[StripSlot] = []
+var _red := 0.0                         # seconds the paperwork is still red
 var _words := Label.new()               # what the thing under the hand is
 var _pay := PayScrap.new()              # the holiday pay, hanging under the money
 var _spent: Array[Label] = []           # paperwork and money: the amount just paid
@@ -64,10 +71,19 @@ func _ready() -> void:
 			item.add_child(_gap())
 			item.add_child(cap)
 			_caps.append(cap)
-		row.add_child(item)
-		_items.append(item)
-	row.add_child(_row)
-	_items.append(_row)
+		_add(row, item)
+	_next.theme_type_variation = &"Rate"
+	_next.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_rates[Item.PULL].add_sibling(_next)
+	var blocks := HBoxContainer.new()
+	blocks.add_child(_row)
+	blocks.add_child(_gap())
+	_to_go.theme_type_variation = &"Rate"
+	_to_go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	blocks.add_child(_to_go)
+	_add(row, blocks)
+	for i: Item in [Item.PULL, Item.REPS, Item.BLOCKS]:
+		_items[i].visible = false
 	_words.theme_type_variation = &"YellowNote"
 	_words.top_level = true
 	_words.visible = false
@@ -77,6 +93,21 @@ func _ready() -> void:
 	faith.spent.connect(func(amount: float, _use: StringName) -> void:
 		_show_spent(amount, Item.PAPERWORK))
 	treasury.spent.connect(_show_spent.bind(Item.MONEY))
+	inspectors.papers_shown.connect(func(_b: Node3D, _cost: float) -> void: _redden_paper())
+	inspectors.short_taken.connect(func(_b: Node3D, _taken: float) -> void: _redden_paper())
+
+
+func _add(row: Container, item: Control) -> void:
+	var slot := StripSlot.new(item)
+	row.add_child(slot)
+	_items.append(slot)
+
+
+## City Hall took some paperwork: the number is red for a moment.
+func _redden_paper() -> void:
+	_red = S.taken_seconds
+	_numbers[Item.PAPERWORK].theme_type_variation = &"NumberDown"
+	_timer = 0.0
 
 
 ## The space between a number and its small text.
@@ -97,6 +128,10 @@ func _process(delta: float) -> void:
 	for i in _spent.size():
 		if _spent_left[i] > 0.0:
 			_fade_spent(i, delta)
+	if _red > 0.0:
+		_red -= delta
+		if _red <= 0.0:
+			_numbers[Item.PAPERWORK].theme_type_variation = &"Number"
 	_timer -= delta
 	if _timer > 0.0:
 		return
@@ -106,19 +141,48 @@ func _process(delta: float) -> void:
 	_show_cap(Item.PAPERWORK, Economy.S.paperwork_cap, faith.belief_pool, economy.paperwork_rate)
 	_show(Item.MONEY, "$%d" % floori(treasury.money), PayScrap.money_a_second(economy.money_rate), economy.money_rate)
 	_show_cap(Item.MONEY, Economy.S.money_cap, treasury.money, economy.money_rate)
-	_show(Item.PULL, "%d" % roundi(economy.points), _pull_line(), 0.0)
+	_show(Item.PULL, "%d" % roundi(economy.points), "", 0.0)
+	_next.text = _next_line()
+	_next.visible = _next.text != ""
 	_show(Item.REPS, "%d" % population.missionary_count, "", 0.0)
 	var free := districts.freed_count()
-	_row.show_blocks(free, districts.settled_count() - free)
+	var won := districts.settled_count()
+	_row.show_blocks(free, won - free)
+	var needed := Districts.S.blocks_to_win
+	_to_go.text = S.strip_to_go % [won, needed] if won < needed else ""
+	_put_out(true)
 	_explain()
 	_pay.refresh(Vector2(_rates[Item.MONEY].global_position.x + S.pay_shift, S.strip_position.y + size.y))
+
+
+## What the player has to do with by now comes onto the strip, and stays.
+func _put_out(falling: bool) -> void:
+	if districts.freed_count() > 0 or (pull.target >= 0 and districts.joined_in(pull.target) > 0):
+		_items[Item.PULL].put_out(falling)
+	if population.missionary_count > 0 or training.progress_for(Resident.Rank.MISSIONARY) > 0.0:
+		_items[Item.REPS].put_out(falling)
+	if districts.settled_count() > 0 or pull.target >= 0 or not breaches.targets().is_empty():
+		_items[Item.BLOCKS].put_out(falling)
+
+
+## Which things are on the strip.
+func to_save() -> Array[bool]:
+	var out: Array[bool] = []
+	for item in _items:
+		out.append(item.visible)
+	return out
+
+
+func from_save(saved: Array) -> void:
+	for i in _items.size():
+		_items[i].visible = saved[i]
 
 
 ## The words for what the hand is on.
 func _explain() -> void:
 	var over := -1
 	for i in _items.size():
-		if _items[i].get_global_rect().grow(6.0).has_point(get_global_mouse_position()):
+		if _items[i].visible and _items[i].get_global_rect().grow(6.0).has_point(get_global_mouse_position()):
 			over = i
 	_words.visible = over >= 0
 	if over < 0:
@@ -138,12 +202,13 @@ func pay_rect() -> Rect2:
 	return _pay.get_global_rect() if _pay.visible else Rect2()
 
 
-## The word after the pull: what the next building of the block being won asks.
-func _pull_line() -> String:
+## The words after the pull: what the next house of the block being won asks, while there is
+## one that doesn't come yet.
+func _next_line() -> String:
 	if pull.target < 0:
 		return ""
 	var next := pull.next_price()
-	return S.pull_next % roundi(next) if next > 0.0 else S.pull_enough
+	return S.pull_next % roundi(next) if next > 0.0 else ""
 
 
 ## Item `i` reads `number` and `rate`; a rate in green when `trend` is above 0, red below.

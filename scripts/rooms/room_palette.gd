@@ -6,7 +6,7 @@ extends Control
 ## coin beside it fills up while the money comes in. One that can't be had for another reason
 ## is paler and says why; when nothing fits any more, one line over the cards says so for all.
 ## The rooms that a block won opens are one tied parcel under the cards, and one that waits
-## for another room has a small parcel of its own; the first time they can be had they slide
+## for another room or the first house has a small parcel of its own; the first time they can be had they slide
 ## in, and each has a scrap "new" on it until the hand has been there.
 
 ## The player took the room `kind`.
@@ -25,7 +25,7 @@ var in_hand: RoomKind
 
 var _index := -1
 var _cards: Array[RoomKind] = []
-var _waiting: Array[RoomKind] = []   # locked until another room is built: a small parcel each
+var _waiting: Array[RoomKind] = []   # locked until a house or another room is there: a small parcel each
 var _locked: Array[RoomKind] = []    # locked until a block is won: one parcel
 var _coming := {}   # RoomKind -> how far its card has slid in, 0..1
 var _no_place: Array[String] = []    # per card, why it fits nowhere
@@ -60,8 +60,8 @@ func offer(index: int, kinds: Array[RoomKind], locked: Array[RoomKind]) -> void:
 	_why.fill("")
 	_dear.resize(_cards.size())
 	in_hand = null
-	_waiting = locked.filter(func(k: RoomKind) -> bool: return k.after_room != &"")
-	_locked = locked.filter(func(k: RoomKind) -> bool: return k.after_room == &"")
+	_waiting = locked.filter(func(k: RoomKind) -> bool: return k.after_blocks == 0)
+	_locked = locked.filter(func(k: RoomKind) -> bool: return k.after_blocks > 0)
 	_hover = -1
 	_over_parcel = false
 	_say(-1)
@@ -101,6 +101,8 @@ func refresh() -> void:
 
 
 func _why_no_place(kind: RoomKind) -> String:
+	if not rooms.offers(_index, kind):
+		return settings.elsewhere_words
 	if rooms.has_place(_index, kind) or rooms.has_swap(_index, kind):
 		return ""
 	match kind.ground:
@@ -262,6 +264,8 @@ func _draw_card(card: int) -> void:
 				x + _head.get_string_size(kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE).x + 8.0,
 				top + 5.0 - settings.ground_sign, settings.ground_sign, settings.ground_sign))
 	var paperwork := roundi(rooms.paperwork_of(kind))
+	if not rooms.offers(_index, kind):
+		return
 	var jump := sin(_jumping * TAU * 2.0) * settings.price_jump if kind == in_hand else 0.0
 	IconText.draw_back(self, Vector2(r.end.x - 10.0 + jump, top), "$%d" % roundi(kind.money)
 			+ (settings.price_paper % paperwork if paperwork > 0 else ""), _number, NAME_SIZE,

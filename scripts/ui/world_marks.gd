@@ -1,7 +1,7 @@
 class_name WorldMarks
 extends Control
 ## What a message on the desk points at in the city (the UI brief): the house of yours under
-## the hand in a yellow line, the refused building
+## the hand in a yellow line, or the one the Rep or Fixer in the hand would go to, the refused building
 ## in a red dashed outline, and for every inspector out a sign over his head, a white ring on
 ## the ground round him and a named brass tack on the roof he is after (red push pins are Reps
 ## only; his way there is InspectorTrails). The sign is a handle: the hand on it lifts him.
@@ -15,9 +15,11 @@ const HEAD := Vector3(0.0, 2.2, 0.0)
 @export var districts: Districts
 @export var camera: Camera3D
 @export var hand: GodHand
+@export var population: Population
 
 var _refused: Node3D
-var _under: Node3D           # the house of yours under the hand
+var _under: Node3D           # the house of yours under the hand, or where who is in it would go
+var _timer := 0.0
 var _seen := Transform3D()   # the camera when this was last drawn
 var _blank := true
 
@@ -40,8 +42,15 @@ func clear_refused() -> void:
 	queue_redraw()
 
 
-func _process(_delta: float) -> void:
-	var under := hand.pointed_part if hand.pointed_part and districts.owns(hand.pointed_part) else null
+func _process(delta: float) -> void:
+	_timer -= delta
+	var held := hand.held as Citizen
+	var under := _under
+	if held == null or held.resident == null:
+		under = hand.pointed_part if hand.pointed_part and districts.plans(districts.index_of(hand.pointed_part)) else null
+	elif _timer <= 0.0:
+		_timer = S.refresh
+		under = population.work_near(held.resident, held.global_position)
 	if under != _under:
 		_under = under
 		queue_redraw()

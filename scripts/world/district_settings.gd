@@ -73,16 +73,23 @@ extends Resource
 @export var mission_choose_hint := "Hold the button on an office with a red sign."
 @export var mission_inspector := "An inspector. Throw him!"
 @export var mission_inspector_hint := "Nobody comes over while he looks around."
-@export var mission_win := "Win your first block, one way or the other:"
-## After every block won; the first time the note says why the pay stops.
-@export var mission_rooms := "Swap an old flat for a better one"
-@export var mission_rooms_hint := "Take one in the hand and drop it on the old one."
-@export var mission_laundry := "It needs a laundry"
-@export var mission_laundry_hint := "Without one it is half empty."
+@export var mission_win := "Two ways to win a block. Or both at once."
+## After the first block won, freed or taken (its houses): the first room there.
+@export var mission_asked := "One of them asks you in. Plan it."
+@export var mission_asked_hint := "Click WOULD YOU DO OURS?"
+@export var mission_furnish := "%s new houses. Furnish one."
+@export var mission_furnish_hint := "Its office is yours already. The rest sign over."
 @export var mission_blocks := "Win all three blocks"
-@export var mission_full := "No room left. Add a floor, or swap an old flat."
-@export var mission_done := "All the blocks are won"
-@export var mission_done_hint := "That is the end of this trial. Play on as long as you like."
+## While only one of the two ways is going on.
+@export var mission_also_fixer := "Your Fixer can work on another block meanwhile."
+@export var mission_also_homes := "Your homes can win another block over meanwhile."
+## When no small home fits any more, before and after the first block brought better ones.
+@export var mission_full := "No room left. Add a floor."
+@export var mission_full_better := "No room left. A laundry, then a better flat. Or add a floor."
+## Seconds the Secretary says what is on the slip, when touched.
+@export var mission_spoken := 5.0
+@export var mission_done := "All three won."
+@export var mission_done_hint := "More of the city is on its way."
 
 @export_group("The end")
 ## Blocks that must be won, and how many free or taken ones make the ending certain (0: this
@@ -97,6 +104,14 @@ extends Resource
 @export var roof_color := Color("e0ad3c")
 @export var roof_edge := 0.7
 @export_range(0.0, 1.0) var roof_sheet_alpha := 0.45
+## The number painted on it: its height as a share of the roof's shorter side, its edge as one
+## of the number, and the seconds it takes to turn to the camera's side.
+@export var number_share := 0.62
+@export var number_edge := 0.16
+@export var number_color := Color("ffc93c")
+@export var number_edge_color := Color("6b4210")
+@export var number_turn := 0.25
+@export var headquarters_name := "Headquarters, %s"
 ## The tape on the ground round a block you hold.
 @export var controlled_border_color := Color("e0ad3c")
 ## Round a free block every neighbour stuck a strip of tape: each the next of these, up to
@@ -109,6 +124,16 @@ extends Resource
 ## The pennant on a roof that came over (metres): its pole, and its flag, long and high.
 @export var pennant_pole := 7.0
 @export var pennant_flag := Vector2(5.5, 3.2)
+## The neighbour on the roof of a free house that asks for you (metres): how far to the front
+## of it, how the arms stand (degrees from straight up), how far and how often a second they wave.
+@export var asker_height := 4.4
+@export var asker_lift := 0.6
+@export var asker_front := 0.55
+@export var asker_arm := -24.0
+@export var asker_wave := 14.0
+@export var asker_waves := 0.9
+@export var asker_skin := Color("cf9f68")
+@export var asker_shirt := Color("d9702c")
 ## The gold ring over the office of every block that counts for you (metres).
 @export var halo_radius := 3.6
 @export var halo_thickness := 0.5

@@ -1,6 +1,6 @@
 class_name PayScrap
 extends PanelContainer
-## The headquarters' holiday pay, on a scrap hanging under the money: a piece of tape while
+## The headquarters' holiday pay, which the screen calls City Hall's mistake, on a scrap hanging under the money: a piece of tape while
 ## it runs, City Hall's pink slip when somebody notices, then the clock with what comes in a
 ## second now and after, so the drop is no surprise.
 

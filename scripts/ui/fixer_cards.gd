@@ -3,8 +3,9 @@ extends Control
 ## The Fixer's three cards beside the key building he stands at, always in the same
 ## order: what each opens, costs and adds to the exposure. The one under the hand is
 ## yellow; the pink card over the building (KeyCases) and the exposure dial then say what
-## it would change. A card that can't be had is grey and says why. HandTools opens and
-## closes them and asks which one was chosen.
+## it would change. A card that can't be had is grey and says why. With too many eyes on him
+## all three say so, and under them hangs the way out: bury the file (BuryButton). HandTools
+## opens and closes them and asks which one was chosen.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -17,6 +18,7 @@ signal gone
 @export var forms: AuditForms
 @export var cases: KeyCases
 @export var marks: WorldMarks
+@export var inspectors: Inspectors
 
 ## The card under the hand; -1 for none.
 var highlighted := -1
@@ -25,6 +27,8 @@ var _building: Node3D
 var _actions: Array[FixerAction] = []
 var _rects: Array[Rect2] = []
 var _timer := 0.0
+var _low := false   # too many eyes on him
+var _bury := BuryButton.new()
 
 
 func _ready() -> void:
@@ -32,6 +36,10 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	set_process(false)
+	_bury.inspectors = inspectors
+	_bury.faith = faith
+	_bury.dial = dial
+	add_child(_bury)
 
 
 func open(building: Node3D) -> void:
@@ -59,8 +67,22 @@ func picked() -> FixerAction:
 	return _actions[highlighted] if highlighted >= 0 else null
 
 
+## Is the hand on a card, or on the button under them.
+func is_on_one() -> bool:
+	return highlighted >= 0 or _bury.is_hot()
+
+
+## Bury the file if the hand is on that button; false when it isn't.
+func press_bury() -> bool:
+	if not _bury.is_hot():
+		return false
+	_bury.press()
+	return true
+
+
 func point_at(at: Vector2) -> void:
 	var pick := -1
+	_bury.look(at)
 	for i in _rects.size():
 		if _rects[i].has_point(at):
 			pick = i
@@ -78,12 +100,17 @@ func _process(delta: float) -> void:
 	_timer -= delta
 	if _timer <= 0.0:   # prices, exposure and his way there change meanwhile
 		_timer = S.refresh
+		if _low != (breaches.lying_low() != ""):
+			_lay_out()
 		_foresee()
 		queue_redraw()
 
 
 ## Show what the card under the hand would change, unless it can't be had now.
 func _foresee() -> void:
+	if _bury.is_hot():
+		cases.foreseen = null
+		return
 	var action := picked()
 	if action and breaches.why_not_act(_building, action) != "":
 		action = null
@@ -96,7 +123,9 @@ func _foresee() -> void:
 func _lay_out() -> void:
 	var box := marks.bounds_of(_building)
 	var card := cases.card_of(_building)
-	var tall := -S.fixer_gap
+	_low = breaches.lying_low() != ""
+	_bury.visible = _low
+	var tall := S.bury_size.y if _low else -S.fixer_gap
 	for action in _actions:
 		tall += _height(action) + S.fixer_gap
 	var left := minf(box.position.x - S.fixer_clear, card.position.x - S.fixer_gap) - S.fixer_width
@@ -110,21 +139,21 @@ func _lay_out() -> void:
 	for action in _actions:
 		_rects.append(Rect2(x, y, S.fixer_width, _height(action)))
 		y += _height(action) + S.fixer_gap
+	_bury.position = Vector2(x + S.fixer_width - S.bury_size.x if x > box.get_center().x else x, y)
 
 
 func _height(action: FixerAction) -> float:
-	return S.fixer_height + (26.0 if action.loud else 0.0)
+	return S.fixer_low if _low else S.fixer_height + (26.0 if action.loud else 0.0)
 
 
 func _draw() -> void:
 	var f := breaches.settings
-	var low := breaches.lying_low()
 	for i in _actions.size():
 		var action := _actions[i]
 		var r := _rects[i]
 		var why := breaches.why_not_act(_building, action)
 		var hot := i == highlighted
-		var color := S.card.lerp(Color.GRAY, 0.35) if why != "" else (S.yellow if hot else S.card)
+		var color := S.button_off if why != "" else (S.yellow if hot else S.card)
 		if hot:
 			draw_rect(r.grow(3.0), S.ink)
 		Ink.paper(self, r, color, Color(S.ink, 0.6))
@@ -137,14 +166,17 @@ func _draw() -> void:
 			draw_rect(flag, S.red)
 			_write(flag.position + Vector2(8.0, 19.0), f.loud_flag, &"Label", 17, Color.WHITE)
 		y += 28.0
+		if _low:
+			IconText.draw(self, Vector2(x, y), S.fixer_eyes, get_theme_font(&"font", &"Label"), 17, ink)
+			continue
 		_write(Vector2(x, y), f.card_opens % roundi(f.progress(action) * 100.0), &"Number", 19, ink)
 		_right(r, y, f.card_paperwork % roundi(f.paperwork(action)), ink)
 		y += 26.0
-		if why != "" and why != low:
+		if why != "":
 			_write(Vector2(x, y), why, &"Label", 17, S.red)
-		else:   # why he lies low is on the pink card, once for all three
+		else:
 			_write(Vector2(x, y), f.card_exposure % roundi(breaches.settings.exposure(action) * 100.0),
-					&"Number", 19, S.red if why == "" else ink)
+					&"Number", 19, S.red)
 			_right(r, y, f.card_money % roundi(f.money(action)), ink)
 		if action.loud:
 			_write(Vector2(x, y + 26.0), f.card_inspector, &"Number", 19, S.red if why == "" else ink)

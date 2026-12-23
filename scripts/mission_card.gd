@@ -5,7 +5,7 @@ extends PanelContainer
 ## the step now and a thin bar. After a while it folds back to the step and its hint; the mouse
 ## over it opens it again. One step at a time (the trial's brief): fit out the
 ## headquarters, hurry a neighbour, fit out the new building, choose a block, throw the
-## inspector, win the block; then on to all of them. Each step follows what really happened
+## inspector, win the block, plan a first house there; then on to all of them. Each step follows what really happened
 ## and, once done, never comes back. Texts are in data/districts.tres ("Missions").
 
 const FIRST_FIT := 3   # what a new building has first: a mail room, a home, a shop
@@ -21,6 +21,7 @@ const UI: UiSettings = preload("res://data/ui.tres")
 @export var inspectors: Inspectors
 @export var breaches: Breaches
 @export var rooms: Rooms
+@export var population: Population
 
 var _timer := 0.0
 var _item := 0
@@ -44,17 +45,17 @@ var _shop := false        # a building with its mail room, a home and a shop
 var _shops := false       # and one more of each
 var _chose := false       # a block to win over, one way or the other
 var _threw := false       # an inspector thrown
-var _better := false      # a home that the first block opened
-var _washed := false      # and its laundry
+var _furnished := false   # a room in a house of a block that was won
 var _began := false       # a home or a Secret Office since a block was chosen
 
 
 func _ready() -> void:
 	campaigns.taken.connect(func(_b: Node3D) -> void: _signed = true)
 	inspectors.thrown.connect(func(_i: Inspector) -> void: _threw = true)
-	rooms.placed.connect(func(_i: int, piece: BuildingLayout.Piece) -> void:
-		_better = _better or piece.kind.after_blocks > 0 and piece.kind.residents > 0
-		_washed = _washed or piece.kind.after_blocks > 0 and piece.kind.sort == RoomKind.Sort.UTILITY
+	population.secretary_asked.connect(func() -> void:
+		SpeechScrap.say(population.priest.body, _task.replace("[", "").replace("]", ""), S.mission_spoken))
+	rooms.placed.connect(func(i: int, piece: BuildingLayout.Piece) -> void:
+		_furnished = _furnished or districts.state_of(districts.block_of(i)) != Districts.State.OPEN
 		_began = _began or _item == WIN and (piece.kind.sort == RoomKind.Sort.HOME or piece.kind.fixers > 0))
 	theme_type_variation = &"Slip"
 	_before.show_behind_parent = true
@@ -139,23 +140,44 @@ func _process(delta: float) -> void:
 		_show(4, S.mission_choose, S.mission_choose_hint, 0.0)
 	elif won == 0:
 		_show(WIN, S.mission_win, _full_line(), 0.0)
-		_ways.refresh([pull.won_share(), _forced()], [pull.reached_share(), _forced(true)])
-	elif not _better:
-		_show(6, S.mission_rooms, S.mission_rooms_hint, 0.0)
-	elif not _washed:
-		_show(6, S.mission_laundry, S.mission_laundry_hint, 0.5)
+		_ways.refresh([pull.won_share(), _forced()], [pull.reached_share(), _forced(true)], _block_size())
+	elif not _furnished:
+		if districts.freed_count() > 0:
+			_show(6, S.mission_asked, S.mission_asked_hint, 0.0)
+		else:
+			_show(6, S.mission_furnish % UI.number_word(_taken_size()), S.mission_furnish_hint, 0.0)
 	else:
-		_show(BLOCKS, S.mission_blocks, _full_line(), 0.0)
+		_show(BLOCKS, S.mission_blocks, _full_line() if _full_line() != "" else _other_way(), 0.0)
 	_row.show_blocks(districts.freed_count(), won - districts.freed_count())
+	if _ways.visible != (_item == WIN):   # it was laid out with them, or without
+		reset_size.call_deferred()
 	_row.visible = _item == BLOCKS
 	_ways.visible = _item == WIN
+	custom_minimum_size.x = UI.ways_width if _item == WIN else S.mission_width
 	_bar.visible = _item != BLOCKS and _item != WIN
 
 
-## Said when the pull is too short for the next building and no home fits anywhere any more.
+## Said when the pull is too short for the next building and no small home fits anywhere any more.
 func _full_line() -> String:
-	return S.mission_full if pull.target >= 0 and economy.points_to_be < pull.next_price() \
-			and not rooms.has_home_place() else ""
+	if pull.target < 0 or economy.points_to_be >= pull.next_price() or rooms.has_home_place():
+		return ""
+	return S.mission_full if districts.settled_count() == 0 else S.mission_full_better
+
+
+## Who has won only one way so far, and does only that now, hears of the other.
+func _other_way() -> String:
+	var freed := districts.freed_count()
+	if freed == districts.settled_count() and breaches.targets().is_empty():
+		return S.mission_also_fixer
+	return S.mission_also_homes if freed == 0 and pull.target < 0 else ""
+
+
+## The houses of the block that was taken.
+func _taken_size() -> int:
+	for block in districts.block_count():
+		if districts.state_of(block) == Districts.State.TAKEN:
+			return districts.block_members(block).size()
+	return 0
 
 
 ## Has the player come to the step that asks for a block to win over.
@@ -179,7 +201,7 @@ static func _share(done: Array) -> float:
 ## more home and one more shop.
 func _best_fitted() -> Array:
 	var best := [false, false, false, false, false]
-	for building in districts.converted_buildings():
+	for building in districts.planned_buildings():
 		var index := districts.index_of(building)
 		var have := {}
 		for piece in rooms.layout_of(index).pieces:
@@ -191,6 +213,15 @@ func _best_fitted() -> Array:
 			if done.count(true) > best.count(true):
 				best = done
 	return best
+
+
+## The houses in the block being won: the one the homes pull at, or else the Fixer's.
+func _block_size() -> int:
+	var block := pull.target
+	if block < 0:
+		var at := breaches.targets()
+		block = districts.block_of(districts.index_of(at[0]) if not at.is_empty() else districts.keys[0])
+	return districts.block_members(block).size()
 
 
 ## How far the Fixer's way is on the closed block it has come farthest on: opening the office
@@ -279,7 +310,7 @@ func to_save() -> Dictionary:
 	return {"item": _item, "title": _task,
 			"fitted": _fitted, "signed": _signed,
 			"shop": _shop, "shops": _shops, "chose": _chose, "threw": _threw, "began": _began,
-			"better": _better, "washed": _washed}
+			"furnished": _furnished}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -294,5 +325,4 @@ func from_save(saved: Dictionary) -> void:
 	_chose = saved.chose
 	_threw = saved.threw
 	_began = saved.began
-	_better = saved.get("better", false)
-	_washed = saved.get("washed", false)
+	_furnished = saved.get("furnished", false)

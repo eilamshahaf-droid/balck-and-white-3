@@ -96,6 +96,18 @@
    "scale": 1.0
   },
   {
+   "model": "clock_wall",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.95,
+   "y": 1.95,
+   "z": -1.65,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
    "model": "shelf_files",
    "cell": [
     0,
@@ -168,14 +180,26 @@
    "scale": 1.0
   },
   {
-   "model": "clock_wall",
+   "model": "picture_oval",
    "cell": [
     0,
     1
    ],
    "x": 2.85,
-   "y": 1.95,
-   "z": -1.65,
+   "y": 1.85,
+   "z": -1.681,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "picture_landscape_gilt",
+   "cell": [
+    1,
+    1
+   ],
+   "x": 1.15,
+   "y": 2.0,
+   "z": -1.688,
    "rot": 0,
    "scale": 1.0
   },

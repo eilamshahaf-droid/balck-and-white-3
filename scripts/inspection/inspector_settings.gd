@@ -53,24 +53,41 @@ extends Resource
 @export var inspect_seconds := 45.0
 
 @export_group("Burying the file")
-## Paperwork the first time, how it grows each time, and the exposure it removes.
-@export var bury_paperwork := 60.0
-@export var bury_growth := 1.5
+## Paperwork each time, and the exposure it removes.
+@export var bury_paperwork := 100.0
 @export var bury_exposure := 0.25
+## Every file has a small grave beside the headquarters: how high the stone is, how far apart
+## they are, how far off the wall, how many there is place for (then the oldest get a flower),
+## and the seconds one takes to come up.
+@export var grave_height := 2.6
+@export var grave_gap := 3.0
+@export var grave_from_wall := 2.4
+@export var grave_most := 8
+@export var grave_rises := 0.5
+@export var grave_stone := Color("e9e4d8")
+@export var grave_earth := Color("8a5a34")
+@export var grave_flower := Color("e8833a")
+@export var grave_ink := Color("24201c")
+@export var grave_words := "HERE LIES\nFORM\n%s"
+@export var grave_forms: Array[String] = ["27-B", "12-R", "9-C", "88", "4-A", "31-F", "60-D", "1-Z"]
 
 @export_group("Texts")
 @export var papers_note := "Papers in order: -%d paperwork"
 @export var short_note := "Short of papers: -%d paperwork"
-## The same in the room editor, which hides the city: where he was, and what he took.
-@export var away_note := "An inspector at %s: -%d paperwork"
-@export var away_seconds := 6.0
 @export var gave_up_note := "Inspector gave up"
-@export var form_title := "FORM 27-B · AUDIT NOTICE"
-@export var form_arrives := "At the door in %s"
-@export var form_gives_up := "Gives up in %s"
-@export var form_delayed := "Delayed, off the street"
-@export var form_wants := "{paper}%d of your %d"
+## After so many throws he goes home (0: never), and what he says then, for how long.
+@export var throws_home := 3
+@export var home_words := "I'll write that nobody was in."
+@export var home_seconds := 4.0
+@export var form_title := "INSPECTOR"
+@export var form_link := "Fly to him"
+## The number of the house stands where the # is, and the clock at the end.
+@export var form_arrives := "at # in"
+@export var form_gives_up := "after # gives up in"
+@export var form_delayed := "after # delayed"
+@export var form_wants := "{paper} takes %d of your %d"
+@export var form_took := "{paper} took %d"
 @export var form_advice := "He takes it at the door. Or lift him off the street."
-@export var form_watching := "Looking around, %s"
+@export var form_watching := "looks round #"
 @export var good_color := Color(0.75, 0.9, 1.0)
 @export var bad_color := Color(1.0, 0.4, 0.35)

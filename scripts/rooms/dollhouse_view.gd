@@ -131,6 +131,11 @@ func is_resting() -> bool:
 	return _fresh != null
 
 
+## The hand is off the room it has just placed: it took another one.
+func stir() -> void:
+	_fresh = null
+
+
 ## Look again for the places the room in the hand could go.
 func find_open() -> void:
 	_open.clear()
@@ -245,7 +250,7 @@ func _slot(cell: Vector2i) -> Rect2:
 
 
 func _draw() -> void:
-	if index < 0 or not rooms.districts.is_yours(index):
+	if index < 0 or not rooms.districts.plans(index):
 		return
 	var layout := rooms.layout_of(index)
 	_draw_shell(layout)
@@ -510,7 +515,7 @@ func _trouble_of(piece: BuildingLayout.Piece) -> String:
 		return "Closed"
 	if piece.lacking:
 		if _helps(piece):
-			return "%d → %d{person}" % [economy.housed_by(piece.kind, true), piece.kind.residents]
+			return "%d → %d{person}" % [Economy.housed_by(piece.kind, true), piece.kind.residents]
 		return "%d of %d: needs %s" % [piece.living, piece.kind.residents, economy.needs_of(index, piece.kind)]
 	return economy.workers_line(piece)
 
@@ -527,7 +532,7 @@ func _helps(piece: BuildingLayout.Piece) -> bool:
 func _work_of(piece: BuildingLayout.Piece) -> String:
 	if piece.kind.residents > 0 and not piece.is_full():
 		var whole := economy.points_of(piece)
-		return "{pull}+%d of %d" % [roundi(whole * piece.living / economy.housed_by(piece.kind, piece.lacking)),
+		return "{pull}+%d of %d" % [roundi(whole * piece.living / Economy.housed_by(piece.kind, piece.lacking)),
 				roundi(whole)]
 	if piece.course_left > 0.0:
 		return "Training: %d s" % ceili(piece.course_left)
@@ -584,7 +589,8 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		var stays := leaving.any(func(p: BuildingLayout.Piece) -> bool: return p.tenant)
 		_draw_note(about, [why if stays else "%s: %s" % [ghost.title, why]])
 		return
-	_draw_hot_strip(ghost, aim, ghost.title, economy.warning_for(index, ghost, leaving))
+	var warning := economy.warning_for(index, ghost, leaving)
+	_draw_hot_strip(ghost, aim, ghost.title, warning if warning != "" else economy.makes_line(index, ghost, leaving))
 
 
 ## What the hand is on: the room's name and work, or what taking it out gives back.

@@ -3,6 +3,21 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.8.0 (2026-12-23): sign for them, and one house asks you in
+What the players of 0.5.0 and 0.6.0 tripped over, and the answers.
+- **Sign for the next house.** Holding the hand over a house no longer makes it join faster. The petition has a yellow button instead: "Sign for Gil", 100 paperwork, and he joins at once. Not while an inspector watches, and not before the pull has reached him. With pull enough for the whole block the neighbours stand in line at his door.
+- **The tags over a building stay open** when you let go of the button. A click picks one, a click beside them puts them away. What can't be chosen is grey, with the reason in black.
+- **One house asks you in.** When a block comes over by itself its houses stay free, and one neighbour stands on the roof with a sign, "Would you do ours?". Plan it like your own; its homes pull for you.
+- **Your houses have numbers**, in gold on the roof. City Hall's slips say which one they mean.
+- **Bury a file from the dial.** Click the dial, or the button under the Fixer's cards when too many eyes stop him. Every file gets a small grave beside the headquarters.
+- **The third time you throw an inspector he goes home.** With every office won, the clock is gone too.
+- **The number strip starts short.** Pull, Reps and blocks drop onto it when they first mean something. It says what the next house costs, and paperwork turns red when it is running out.
+- The holiday pay is "City Hall's mistake" now. The Row Apartment opens with your first house. A Rep in the hand shows which house he would go to, and a tap on the Secretary says what to do next.
+- In the planner: the name of the house and the arrows are bigger, an inspector's card is there too, numbers change only with the hand over the house, and people keep their places when a room is swapped.
+- The rooms: two pictures and a coat rack by the Artist, nine rooms laid out again, and the right wall is no longer a dark strip.
+- Fixed: a room picked right after placing another, a script error when an inspector left while his slip was sliding away.
+- Try it: win a block with homes, press "Sign for" on the petition, then click "Would you do ours?".
+
 ## Trial 0.7.1 (2026-12-23): small fixes in the room builder
 - The piece in the hand is seen half there where it would stand, not as an empty outline. Pointing at the wall means the floor before it.
 - With a piece in the hand, a click on one that already stands there no longer picks that one up too.

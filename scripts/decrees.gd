@@ -60,7 +60,7 @@ func price(kind: StringName, building: Node3D) -> String:
 ## Sign the floors decree (`kind` &"floors") for `building`. False when it is not yours,
 ## is done already, or can't be paid for.
 func issue(kind: StringName, building: Node3D) -> bool:
-	if not districts.owns(building) or is_done(kind, building) or not can_afford(kind, building):
+	if not districts.plans(districts.index_of(building)) or is_done(kind, building) or not can_afford(kind, building):
 		return false
 	var money := money_cost(kind, building)
 	var paperwork := cost(kind, building)

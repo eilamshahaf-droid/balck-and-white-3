@@ -140,6 +140,18 @@
    "scale": 1.0
   },
   {
+   "model": "picture_landscape_gilt",
+   "cell": [
+    0,
+    1
+   ],
+   "x": 2.95,
+   "y": 2.0,
+   "z": -1.688,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
    "model": "plant_thimble",
    "cell": [
     0,

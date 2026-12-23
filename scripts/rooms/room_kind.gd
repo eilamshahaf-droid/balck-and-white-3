@@ -44,6 +44,8 @@ enum Ground { ANY, ON, OFF }
 
 @export_group("Where it fits")
 @export var where := Where.ANY
+## Its card is on offer in the other buildings too, pale, and says where it goes.
+@export var tell_elsewhere := false
 @export var ground := Ground.ANY
 ## Only one in a building.
 @export var one_each := false
@@ -54,6 +56,8 @@ enum Ground { ANY, ON, OFF }
 ## The kind that must have been built once before this one can be had (its id), and what its
 ## own parcel in the palette says until then.
 @export var after_room := &""
+## And only once so many houses are yours besides the headquarters.
+@export var after_houses := 0
 @export var locked_words := ""
 ## Free of paperwork while you have none: without an office there is no paperwork at all.
 @export var first_free := false

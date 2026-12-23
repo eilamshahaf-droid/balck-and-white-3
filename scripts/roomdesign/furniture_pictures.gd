@@ -1,8 +1,8 @@
 class_name FurniturePictures
 extends Node
 ## Photographs each piece of furniture for the room designer's catalogue, in a small world
-## of its own, from the front corner. One piece every few frames, in the order they are
-## asked for; until its turn a piece has the flat drawing that came with its kit.
+## of its own, from the front corner. One piece every few frames, those of the page that was
+## opened last first; until its turn a piece has the flat drawing that came with its kit.
 
 ## The picture of `model` is ready.
 signal taken(model: StringName)
@@ -14,6 +14,8 @@ var settings: RoomDesignerSettings
 
 var _pictures := {}   # model -> ImageTexture
 var _queue: Array[StringName] = []
+var _asked := 0         # of those waiting, so many were asked for in frame `_asked_in`
+var _asked_in := -1
 var _busy := false
 var _viewport := SubViewport.new()
 var _camera := Camera3D.new()
@@ -44,9 +46,13 @@ func _ready() -> void:
 func picture(model: StringName) -> Texture2D:
 	if _pictures.has(model):
 		return _pictures[model]
-	if not _queue.has(model):
-		_queue.append(model)
-		_work()
+	if _asked_in != Engine.get_process_frames():
+		_asked_in = Engine.get_process_frames()
+		_asked = 0
+	_queue.erase(model)
+	_queue.insert(mini(_asked, _queue.size()), model)
+	_asked += 1
+	_work()
 	return catalog.icon(model)
 
 
@@ -56,9 +62,8 @@ func _work() -> void:
 		return
 	_busy = true
 	while not _queue.is_empty():
-		var model := _queue[0]
+		var model: StringName = _queue.pop_front()
 		await _take(model)
-		_queue.pop_front()
 		taken.emit(model)
 		for i in FRAMES_BETWEEN:
 			await get_tree().process_frame

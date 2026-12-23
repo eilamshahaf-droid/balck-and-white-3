@@ -19,7 +19,8 @@ signal restored(index: int, piece: BuildingLayout.Piece)
 ## The player opened `piece` of building `index` again.
 signal room_reopened(index: int, piece: BuildingLayout.Piece)
 
-## New kinds of room can be had: another block was settled, or the first Secret Office built.
+## New kinds of room can be had: another block was settled, the first house came, or the first
+## Secret Office was built.
 signal kinds_opened
 
 ## Something there isn't enough for yet.
@@ -68,6 +69,7 @@ var _layouts: Dictionary[int, BuildingLayout] = {}   # building index -> its roo
 
 func _ready() -> void:
 	districts.building_changed.connect(_on_building_changed)
+	districts.house_asked.connect(func(index: int) -> void: changed.emit(index))
 	districts.block_changed.connect(func(_b: int, _s: Districts.State) -> void: _open_kinds())
 	decrees.decree_issued.connect(_on_decree_issued)
 	changed.connect(func(_i: int) -> void: _homes_asked = true)
@@ -108,14 +110,20 @@ func offers(index: int, kind: RoomKind) -> bool:
 	return true
 
 
-## Is `kind` still to be opened, by settling blocks or by building another kind.
+## Is `kind` still to be opened, by settling blocks, by the first houses or by building another kind.
 func is_locked(kind: RoomKind) -> bool:
-	return kind.after_blocks > reached or kind.after_room != &"" and not _built.has(kind.after_room)
+	return kind.after_blocks > reached or _houses() < kind.after_houses \
+			or kind.after_room != &"" and not _built.has(kind.after_room)
+
+
+## Houses of yours but for the headquarters.
+func _houses() -> int:
+	return districts.converted_buildings().size() - 1
 
 
 ## Why `kind` can't go at `origin` in building `index`; "" when it can.
 func why_not(index: int, kind: RoomKind, origin: Vector2i) -> String:
-	if not districts.is_yours(index):
+	if not districts.plans(index):
 		return "not your building"
 	if not offers(index, kind):
 		return "only in an office building" if kind.where == RoomKind.Where.OFFICE \
@@ -156,7 +164,7 @@ func why_not_leave(piece: BuildingLayout.Piece) -> String:
 ## `leaving` would make place for it and pay their share.
 func why_not_have(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> String:
 	if is_locked(kind):
-		return kind.locked_words if kind.after_room != &"" else "after your first block"
+		return kind.locked_words if kind.locked_words != "" else "after your first block"
 	if kind.one_each and layout_of(index).pieces.any(
 			func(p: BuildingLayout.Piece) -> bool: return p.kind == kind and not leaving.has(p)):
 		return "one in each building"
@@ -202,14 +210,14 @@ func has_place(index: int, kind: RoomKind) -> bool:
 	return first_place(index, kind).x >= 0
 
 
-## Does one more home fit in any house of yours, without a swap.
+## Does one more small home fit in any house you plan, without a swap.
 func has_home_place() -> bool:
 	if _homes_asked:
 		_homes_asked = false
-		_home_fits = districts.converted_buildings().any(func(b: Node3D) -> bool:
+		_home_fits = districts.planned_buildings().any(func(b: Node3D) -> bool:
 			var index := districts.index_of(b)
 			return settings.kinds.any(func(kind: RoomKind) -> bool:
-				return kind.sort == RoomKind.Sort.HOME and offers(index, kind) and not is_locked(kind) \
+				return kind.sort == RoomKind.Sort.HOME and kind.level == 1 and offers(index, kind) and not is_locked(kind) \
 						and has_place(index, kind)))
 	return _home_fits
 
@@ -264,18 +272,23 @@ func swap(index: int, kind: RoomKind, origin: Vector2i) -> bool:
 	edit.paperwork = paperwork_of(kind) - backs(edit.taken).y
 	for piece in edit.taken:
 		_take(index, piece)
-	edit.added = _fit(index, kind, origin)
+	edit.added = _fit(index, kind, origin, edit.taken.reduce(
+			func(n: int, p: BuildingLayout.Piece) -> int: return n + p.living, 0))
 	_last = edit
 	return true
 
 
-func _fit(index: int, kind: RoomKind, origin: Vector2i) -> BuildingLayout.Piece:
+## `living` people were there already: they stay in the home that takes the place of theirs.
+func _fit(index: int, kind: RoomKind, origin: Vector2i, living := 0) -> BuildingLayout.Piece:
 	var paperwork := paperwork_of(kind)
 	treasury.spend_money(kind.money)
 	faith.spend(paperwork, &"room")
 	var piece := layout_of(index).add(kind, origin)
 	piece.paid = kind.money
 	piece.paid_paperwork = paperwork
+	if kind.residents > 0 and living > 0:
+		var most := Economy.housed_by(kind, not layout_of(index).has_all(kind.needs))
+		piece.moved_in = minf((living + 0.01) / most, 1.0)
 	_count(index)
 	placed.emit(index, piece)
 	if not _built.has(kind.id):
@@ -434,6 +447,9 @@ func _on_building_changed(index: int, yours: bool) -> void:
 		var piece := layout_of(index).add(kind, first_place(index, kind))
 		piece.tenant = true
 		piece.moved_in = 1.0
+	if yours and index != districts.headquarters:
+		_announce(settings.kinds.filter(func(k: RoomKind) -> bool:
+			return k.after_houses > 0 and k.after_houses == _houses()))
 	changed.emit(index)
 
 

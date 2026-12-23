@@ -57,8 +57,9 @@ func _on_block_changed(block: int, state: Districts.State) -> void:
 			_flags.set_instance_transform(index, _hidden)
 
 
-func _raise_pennant(index: int) -> void:
-	var foot := Transform3D(Basis.IDENTITY, _roof_of(index))
+## The pennant of building `index`, `drop` metres under where its roof will be.
+func _raise_pennant(index: int, drop := 0.0) -> void:
+	var foot := Transform3D(Basis.IDENTITY, _roof_of(index) + Vector3.DOWN * drop)
 	_poles.set_instance_transform(index, foot.translated(Vector3.UP * S.pennant_pole / 2.0))
 	_flags.set_instance_transform(index, foot.translated(Vector3.UP * S.pennant_pole))
 	_flags.set_instance_color(index, S.free_color(index))
@@ -76,6 +77,8 @@ func _on_roof_moved(building: Node3D, drop: float) -> void:
 	var index := districts.index_of(building)
 	if index >= 0 and districts.is_office(index):
 		_crown(districts.block_of(index), drop)
+	if index >= 0 and districts.is_joined(index):
+		_raise_pennant(index, drop)
 
 
 func _roof_of(index: int) -> Vector3:

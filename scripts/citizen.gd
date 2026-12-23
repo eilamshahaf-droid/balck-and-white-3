@@ -7,6 +7,8 @@ extends CharacterBody3D
 
 ## Back on our feet after the hand dropped or threw us.
 signal set_down
+## The hand tapped him.
+signal tapped
 ## Picked up or done sitting in: no longer holds the place we were occupying.
 signal stopped_occupying
 
@@ -404,6 +406,7 @@ func on_grabbed() -> void:
 ## Tapped by the hand.
 func on_tapped(from: Vector3) -> void:
 	notice(from)
+	tapped.emit()
 
 
 ## Something happened at `from` (a tap, a knock, a car alarm): stop and look.

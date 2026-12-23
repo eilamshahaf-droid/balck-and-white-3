@@ -16,7 +16,7 @@ static func of(kind: RoomKind, plain: int, skilled: int, kinds: Array[RoomKind])
 		RoomKind.Sort.TRAINING:
 			return "+%d Rep%s{rep}" % [kind.reps, "" if kind.reps == 1 else "s"] if kind.reps > 0 \
 					else "+%d Fixer" % kind.fixers
-	return _workers(kind, plain, skilled) + _made(kind)
+	return _workers(kind, plain, skilled) + made(kind)
 
 
 ## The rooms that `needs` names and `there` lacks, as pictures.
@@ -43,9 +43,21 @@ static func _workers(kind: RoomKind, plain: int, skilled: int) -> String:
 			+ "{skilled}".repeat(skilled) + "{missing_skilled}".repeat(kind.skilled_workers - skilled) + " {arrow} "
 
 
-static func _made(kind: RoomKind) -> String:
-	return "+$%s/s" % String.num(kind.makes_money, 1).trim_suffix(".0") if kind.makes_money > 0.0 \
-			else "+%d/s{paper}" % roundi(kind.makes_paperwork)
+## What it makes a second with that `share` of its workers.
+static func made(kind: RoomKind, share := 1.0) -> String:
+	var paper := kind.makes_money <= 0.0
+	var line := String.num((kind.makes_paperwork if paper else kind.makes_money) * share, 1).trim_suffix(".0")
+	return "+%s/s{paper}" % line if paper else "+$%s/s" % line
+
+
+## Everybody it wants at work: "3{skilled}".
+static func wanted(kind: RoomKind) -> String:
+	var parts := PackedStringArray()
+	if kind.workers > 0:
+		parts.append("%d{person}" % kind.workers)
+	if kind.skilled_workers > 0:
+		parts.append("%d{skilled}" % kind.skilled_workers)
+	return " ".join(parts)
 
 
 static func _whose(kind: RoomKind, kinds: Array[RoomKind]) -> String:

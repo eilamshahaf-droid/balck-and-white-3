@@ -66,6 +66,15 @@ func progress_for(rank: Resident.Rank) -> float:
 	return best
 
 
+## Seconds until the first course for `rank` sends its people out; 0 when there is none.
+func seconds_for(rank: Resident.Rank) -> float:
+	var left := INF
+	for course in courses:
+		if course.rank() == rank:
+			left = minf(left, course.piece.course_left)
+	return left if left < INF else 0.0
+
+
 func _begin(index: int, piece: BuildingLayout.Piece) -> void:
 	if piece.kind.sort != RoomKind.Sort.TRAINING:
 		return

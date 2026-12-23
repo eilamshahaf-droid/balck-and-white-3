@@ -494,6 +494,9 @@ func _fit_screen() -> void:
 	get_window().content_scale_size = look.screen
 	_preview.touch = look.touch
 	_kind_menu.theme_type_variation = look.title_look
+	var list := _kind_menu.get_popup()
+	list.add_theme_constant_override(&"v_separation", look.menu_line
+			- roundi(list.get_theme_font(&"font").get_height(list.get_theme_font_size(&"font_size"))))
 	_tag.build(look)
 	_bar.build(look)
 	_page.build(look)

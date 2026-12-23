@@ -91,12 +91,12 @@ extends Resource
 		&"paper_stack", &"mannequin", &"board_lesson", &"shelf_paper",
 		&"clothesline", &"can_giant", &"table_disguise", &"press_stamp", &"booth_guard",
 		&"stove_iron", &"shelf_kitchen", &"clock_wall", &"tea_set", &"radio_old", &"suitcases",
-		&"lamp_table", &"rug_rag",
+		&"lamp_table", &"rug_rag", &"picture_oval", &"picture_landscape_gilt", &"rack_coats",
 ]
 ## The Artist's pieces not on offer: no longer, or only for the stairwell. A room that has one
 ## still shows it.
 @export var retired_models: Array[StringName] = [&"armchair", &"sofa_two", &"chair_plain",
-		&"stairs_flight"]
+		&"stairs_flight", &"picture_portrait", &"picture_landscape"]
 ## What a piece is called on screen, where its file's name doesn't read well.
 @export var shown_names := {
 	&"counter_straight": "Counter", &"counter_end_l": "Counter, left end",
@@ -126,6 +126,8 @@ extends Resource
 	&"can_giant": "Giant can", &"stove_iron": "Iron stove", &"shelf_kitchen": "Kitchen shelf",
 	&"clock_wall": "Old wall clock", &"tea_set": "Tea set", &"radio_old": "Old radio",
 	&"lamp_table": "Table lamp", &"rug_rag": "Rag rug",
+	&"picture_oval": "Portrait in a gold frame",
+	&"picture_landscape_gilt": "Landscape in a gold frame", &"rack_coats": "Coats on hooks",
 }
 ## The pieces made for this game, which come first in the drawer.
 @export var handmade := "^(bed_|sofa_(mustard|navy)|armchair_(red|cream)|chair_oak|table_marble|nightstand|dresser_" \
@@ -133,23 +135,24 @@ extends Resource
 		+ "|chair_barber|door_practice|board_secret|washer_front|shelf_goods_wood|shelf_files|rack_clothes|barrier_guard" \
 		+ "|desk_screens|parcel_pile|mirror_barber|typewriter|paper_stack|mannequin" \
 		+ "|board_lesson|shelf_paper|clothesline|can_giant|table_disguise|press_stamp|booth_guard" \
-		+ "|stove_iron|shelf_kitchen|clock_wall|tea_set|radio_old|suitcases|lamp_table|rug_rag)"
+		+ "|stove_iron|shelf_kitchen|clock_wall|tea_set|radio_old|suitcases|lamp_table|rug_rag" \
+		+ "|picture_(oval|landscape_gilt)|rack_coats)"
 ## What is only there to look nice: the Decor drawer. The rest is Furniture.
 @export var decor := "(?i)^(lamp|desk_lamp|floor_lamp|ceilingFan|plant|potted|vase|rug|pillow|bear$|books$" \
-		+ "|cardboard|picture|wall_clock|clock_wall|tea_set|suitcases|wastebin|trashcan|computer|laptop|radio|speaker|television" \
+		+ "|cardboard|picture|wall_clock|clock_wall|rack_coats|tea_set|suitcases|wastebin|trashcan|computer|laptop|radio|speaker|television" \
 		+ "|toaster|kitchen(Blender|Microwave|CoffeeMachine)|bathroomMirror|typewriter|paper_stack)"
 ## What goes in which sort of room: a regular expression on the model's name for each. A
 ## piece may be in several. The drawer opens on the room's own.
 @export var sets := {
 	"home": "(?i)^(bed|cabinet|sofa|armchair|lounge|nightstand|dresser|fridge|kitchen|bath|toilet|shower" \
-			+ "|table|chair(?!_barber|Desk)|side|bookcase|bench|stool_round|washer|dryer|hood|stairs|coat|clothesline" \
+			+ "|table|chair(?!_barber|Desk)|side|bookcase|bench|stool_round|washer|dryer|hood|stairs|coat|rack_coats|clothesline" \
 			+ "|mail_cabinet|parcel|lamp|floor_lamp|ceiling|plant|potted|vase|rug|pillow|bear|books|picture|wall_clock|clock_wall" \
 			+ "|stove|shelf_kitchen|tea_set|suitcases|radio|speaker|television|toaster|trashcan|wastebin|cardboard)",
-	"shop": "(?i)(counter|display|register|safe|shelf_(goods|paper)|barber|rack_clothes|mannequin|can_giant" \
+	"shop": "(?i)(counter|display|register|safe|shelf_(goods|paper)|barber|rack_c|mannequin|can_giant" \
 			+ "|parcel|kitchen(Bar|Fridge|CoffeeMachine)|stool|chair_oak|bench|washer|dryer|table_disguise|bathroomSink" \
 			+ "|lamp|ceiling|plant|potted|vase|rug|picture|clock|radio|cardboard|wastebin|trashcan|paper_stack)",
 	"office": "(?i)(desk|file|mail_cabinet|parcel|board_|door_practice|safe|press_stamp|booth|barrier|bookcase" \
-			+ "|chair(?!_barber)|bench|coat|table(?!Cloth)|typewriter|paper|computer|laptop|speaker|lamp|ceiling" \
+			+ "|chair(?!_barber)|bench|coat|rack_coats|table(?!Cloth)|typewriter|paper|computer|laptop|speaker|lamp|ceiling" \
 			+ "|plant|potted|rug|picture|clock|books|cardboard|wastebin|trashcan|kitchenCoffeeMachine)",
 	"all": ".",
 }

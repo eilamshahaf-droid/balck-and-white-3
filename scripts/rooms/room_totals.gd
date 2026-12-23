@@ -22,6 +22,8 @@ var treasury: Treasury
 var faith: Faith
 
 var _lines: Array[String] = []
+var _paper := ""       # the sheets there are, at the end of the last line
+var _is_red := false   # City Hall has just taken some
 
 @onready var _number: Font = get_theme_font(&"font", &"Number")
 
@@ -50,10 +52,20 @@ func refresh(index: int, change: Change) -> void:
 					change, PayScrap.pages_a_second)]
 	var money := floori(treasury.money)
 	var sheets := floori(faith.belief_pool)
-	_lines.append("{coin} $%s     {paper} %s" % [_to(money, money + roundi(change.money) if change else money),
-			_to(sheets, sheets + roundi(change.paperwork) if change else sheets)])
-	if _lines != before:
+	_lines.append("{coin} $%s     " % _to(money, money + roundi(change.money) if change else money))
+	var paper := "{paper} %s" % _to(sheets, sheets + roundi(change.paperwork) if change else sheets)
+	if _lines != before or paper != _paper:
+		_paper = paper
 		queue_redraw()
+
+
+## City Hall took paper: its number is red for a moment.
+func redden_paper() -> void:
+	_is_red = true
+	queue_redraw()
+	create_tween().tween_callback(func() -> void:
+		_is_red = false
+		queue_redraw()).set_delay(U.taken_seconds)
 
 
 ## `now`, and what it becomes.
@@ -78,3 +90,6 @@ func _draw() -> void:
 					settings.rule_red, 1.5)
 			y += 8.0
 		IconText.draw(self, Vector2(settings.card_left, y - 6.0), _lines[k], _number, settings.card_font, U.ink)
+		if last:
+			IconText.draw(self, Vector2(settings.card_left + IconText.width(_lines[k], _number, settings.card_font),
+					y - 6.0), _paper, _number, settings.card_font, U.red if _is_red else U.ink)

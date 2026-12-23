@@ -1,20 +1,19 @@
 class_name BuildingMenus
 extends Node
 ## What the tags over a building offer (HandTools draws them and reports the choice), and
-## carrying it out. On one of yours: its rooms (opens the editor), one floor more, and at
-## an office burying the file (opens a card, OfficeCards). On a neighbour of an open block:
-## have it join next, or send a Rep to its door. On a closed block: aim the homes' pull at
-## it, and on its office, as the other way to the same end, send the Fixer, or a Rep once he
-## has opened it. Where half of them have come over by themselves the first tag sends him to
+## carrying it out. On one of yours, or one that asked you: its rooms (opens the editor) and one floor more. On a
+## neighbour of an open block: have it join next, or send a Rep to its door. On a closed
+## block: aim the homes' pull at it (the one it leaves waits), on the next house to come over
+## sign for it, and on its office, as the other way to the same end, send the Fixer, or a Rep
+## once he has opened it. Where half of them have come over by themselves the first tag sends him to
 ## another office, and the one below sends him here anyway. Every tag says what it costs, or
 ## why it can't be had.
 
 ## The player asked to plan the rooms of `building`.
 signal rooms_requested(building: Node3D)
-## The card for &"bury" was asked for: nothing is spent yet.
-signal card_requested(id: StringName, building: Node3D)
 
 const D: DecreeSettings = preload("res://data/decrees.tres")
+const UI: UiSettings = preload("res://data/ui.tres")
 const PLAN := Color(0.6, 0.85, 1.0)
 const WORK := Color(0.95, 0.7, 0.35)
 const REP := Color(0.5, 0.75, 1.0)
@@ -23,16 +22,17 @@ const FREEDOM := Color(0.5, 0.9, 0.55)
 @export var districts: Districts
 @export var economy: Economy
 @export var decrees: Decrees
-@export var inspectors: Inspectors
 @export var campaigns: Campaigns
 @export var pull: Pull
 @export var breaches: Breaches
+@export var population: Population
+@export var training: Training
 
 
 ## The tags for `building`; none on a free one.
 func items(building: Node3D) -> Array[Dictionary]:
 	var i := districts.index_of(building)
-	if districts.is_yours(i):
+	if districts.plans(i):
 		return _own_items(building, i)
 	match districts.state_of(districts.block_of(i)):
 		Districts.State.CLOSED: return _closed_items(building, i)
@@ -50,9 +50,9 @@ func choose(id: StringName, building: Node3D) -> bool:
 	match id:
 		&"floors": return decrees.issue(&"floors", building)
 		&"rooms": rooms_requested.emit(building)
-		&"bury": card_requested.emit(id, building)
 		&"sign": return campaigns.put_first(i)
 		&"send": return campaigns.send(i)
+		&"form": return pull.fill_form()
 		&"win": return pull.aim(districts.block_of(i))
 		&"fixer", &"fixer_here": return breaches.send(building)
 		&"fixer_else": return breaches.send(breaches.other_than(building))
@@ -61,42 +61,55 @@ func choose(id: StringName, building: Node3D) -> bool:
 
 func _own_items(building: Node3D, i: int) -> Array[Dictionary]:
 	var sum := economy.sum_of(i)
-	var out: Array[Dictionary] = [
+	return [
 		_tag(&"rooms", "Rooms", PLAN, "", "%d residents" % sum.residents),
 		_tag(&"floors", "+%d Floor" % D.floors_per_decree, WORK, _why_not_floors(building),
 				decrees.price(&"floors", building)),
 	]
-	if districts.is_office(i):
-		out.append(_tag(&"bury", "Bury the File", Color(0.7, 0.7, 0.78), inspectors.why_not_bury(),
-				"%d paperwork" % roundi(inspectors.bury_cost()), "less exposure"))
-	return out
 
 
 func _closed_items(building: Node3D, i: int) -> Array[Dictionary]:
 	var block := districts.block_of(i)
 	var aimed := pull.target == block
 	var out: Array[Dictionary] = [_tag(&"win", "Stop winning them" if aimed else "Win them over",
-			FREEDOM, "" if aimed else pull.why_not(block), "{pull}" + pull.words(block))]
+			FREEDOM, "" if aimed else pull.why_not(block), "{pull}" + pull.words(block),
+			"" if aimed or pull.target < 0 else _who_waits(pull.target))]
+	if i == pull.next_building() and Pull.S.form_on:
+		out.push_front(_tag(&"form", Petition.sign_words(population.head_of(building), districts.is_key(i)),
+				FREEDOM, pull.why_not_form(), "{paper} %d" % roundi(Pull.S.form_paperwork)))
 	if not districts.is_key(i):
 		return out
-	if not aimed:
-		out[0].or_next = true
 	if districts.is_key_open(i):
 		out.append(_send_tag(i))
 	elif districts.joined_in(block) * 2 >= districts.block_members(block).size():
 		out.append_array(_fixer_tags(building))
 	else:
-		var why := breaches.why_not(building)
+		var why := _why_no_fixer(building)
 		out.append(_tag(&"fixer", "Send the Fixer", breaches.settings.line_color, why, "then Reps take it"))
 		if why == Breaches.NO_FIXER:   # the shape of the room that trains one
 			out[-1].shape = economy.rooms.settings.kind(&"secret")
 	return out
 
 
+## What happens to `block`, which the homes pull at now, when they turn to another.
+func _who_waits(block: int) -> String:
+	var joined := districts.joined_in(block)
+	return UI.waits_words % districts.block_name(block) + ("" if joined == 0
+			else UI.waits_stay % [joined, districts.block_members(block).size()])
+
+
+## Why no Fixer can go to `building`; the first one may still be in training.
+func _why_no_fixer(building: Node3D) -> String:
+	var why := breaches.why_not(building)
+	if why == Breaches.NO_FIXER and training.seconds_for(Resident.Rank.AGENT) > 0.0:
+		return "in training, %d s" % ceili(training.seconds_for(Resident.Rank.AGENT))
+	return why
+
+
 ## The Fixer isn't what a block that comes over by itself waits for: another office first.
 func _fixer_tags(building: Node3D) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var why := breaches.why_not(building)
+	var why := _why_no_fixer(building)
 	var other := breaches.other_than(building) if why == "" else null
 	if other:
 		out.append(_tag(&"fixer_else", "Send him to the\n%s" % districts.key_name(districts.index_of(other)),

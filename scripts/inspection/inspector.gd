@@ -9,6 +9,8 @@ extends RigidBody3D
 signal thrown
 ## He set out along a new way (InspectorTrails draws it).
 signal set_out
+## He lay there once too often: he goes back to his office.
+signal had_enough
 
 enum State { WALKING, HELD, FLYING }
 
@@ -27,6 +29,8 @@ var arrived := false
 var age := 0.0
 ## He was at a door and asked for his paperwork: he asks only once.
 var asked := false
+## And got so much of it.
+var took := 0.0
 ## Seconds he still has to look around at the door.
 var inspecting_left := I.inspect_seconds
 ## Fell off the world.
@@ -34,6 +38,7 @@ var lost := false
 
 var _state := State.WALKING
 var _throws := 0
+var _goes_home := false
 var _down := 0.0
 var _city: City
 var _goal := Vector3.ZERO
@@ -106,6 +111,12 @@ func head_for(city: City, goal: Vector3) -> void:
 	set_out.emit()
 
 
+## Back to his office at `door`, where he is seen no more.
+func go_home(city: City, door: Vector3) -> void:
+	_goes_home = true
+	head_for(city, door)
+
+
 func _physics_process(delta: float) -> void:
 	age += delta
 	match _state:
@@ -149,6 +160,8 @@ func aim_point() -> Vector3:
 func _walk(delta: float) -> void:
 	if _route.is_empty():
 		arrived = true
+		if _goes_home:
+			queue_free()
 		return
 	var to_point := _route[0] - global_position
 	to_point.y = 0.0
@@ -175,7 +188,10 @@ func _fly(delta: float) -> void:
 		return
 	freeze = true
 	global_position.y = 0.0
-	head_for(_city, _goal)
+	if I.throws_home > 0 and _throws >= I.throws_home:
+		had_enough.emit()
+	else:
+		head_for(_city, _goal)
 
 
 func _part(size: Vector3, at: Vector3, material: Material) -> void:
@@ -191,7 +207,7 @@ func _part(size: Vector3, at: Vector3, material: Material) -> void:
 ## on his feet again when it opens.
 func to_save() -> Dictionary:
 	return {"at": Vector2(global_position.x, global_position.z), "age": age, "throws": _throws,
-			"asked": asked, "inspecting_left": inspecting_left}
+			"asked": asked, "took": took, "inspecting_left": inspecting_left}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -199,5 +215,6 @@ func from_save(saved: Dictionary) -> void:
 	age = saved.age
 	_throws = saved.throws
 	asked = saved.asked
+	took = saved.get("took", 0.0)
 	inspecting_left = saved.inspecting_left
 	head_for(_city, _goal)

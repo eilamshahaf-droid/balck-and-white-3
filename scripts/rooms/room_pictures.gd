@@ -182,7 +182,9 @@ func _build(kind: RoomKind, finishes: RoomFinishes) -> Node3D:
 	stage.add_to_group(&"no_toon")
 	var design := _store.furnished(kind)
 	FurnitureSpots.bring_in(design, kind, _catalog)
-	stage.add_child(RoomShell.new(kind, design, finishes, _designer))
+	var shell := RoomShell.new(kind, design, finishes, _designer)
+	shell.lighten(1, settings.dark_wall_light)
+	stage.add_child(shell)
 	for o in design.items:
 		_stand(stage, o)
 	return stage

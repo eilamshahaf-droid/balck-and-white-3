@@ -81,7 +81,6 @@ func _read() -> void:
 		strip.building = districts.buildings[next]
 		strip.share = pull.progress_of(next)
 		strip.coming = true
-		strip.fast = pull.is_helped()
 		strip.line = S.strip_watched if inspectors.is_watching() \
 				else S.strip_joining % ceili((1.0 - strip.share) * pull.join_seconds())
 		_strips.append(strip)

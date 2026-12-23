@@ -57,6 +57,8 @@ extends Resource
 @export var name_look := &"PageName"
 @export var swatch_look := &"SwatchName"
 @export var title_look := &"MatMenu"
+## How high a line of its list is.
+@export var menu_line := 34
 @export var button_look := &"BarButton"
 @export var done_look := &"BarButtonMain"
 @export var tool_look := &"TagTool"

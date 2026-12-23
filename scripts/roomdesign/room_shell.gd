@@ -40,6 +40,20 @@ static func color_of(finish: RoomFinish, kind: RoomKind, s: RoomDesignerSettings
 	return finish.tint * kind.color.lerp(Color.WHITE, s.paper_light)
 
 
+## The side walls on the side `way` (-1 left, 1 right) shine by themselves, `share` of their
+## paper's colour: a second sun would shine on the other walls too.
+func lighten(way: int, share: float) -> void:
+	for wall: Node3D in sides:
+		if sides[wall] != way:
+			continue
+		var paper := (wall.get_child(-1) as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+		paper.emission_enabled = true
+		paper.emission = paper.albedo_color
+		paper.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		paper.emission_texture = paper.albedo_texture
+		paper.emission_energy_multiplier = share
+
+
 func _build_place(c: Vector2i, kind: RoomKind) -> void:
 	var bay := _settings.bay_width
 	var storey := _settings.floor_height

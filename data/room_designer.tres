@@ -36,6 +36,7 @@ group_look = &"PageTabSmall"
 name_look = &"PageNameSmall"
 swatch_look = &"SwatchNameSmall"
 title_look = &"MatMenuSmall"
+menu_line = 44
 
 [sub_resource type="Resource" id="standing"]
 script = ExtResource("2")
@@ -68,6 +69,7 @@ group_look = &"PageTabSmall"
 name_look = &"PageNameSmall"
 swatch_look = &"SwatchNameSmall"
 title_look = &"MatMenuTiny"
+menu_line = 44
 
 [resource]
 script = ExtResource("1")

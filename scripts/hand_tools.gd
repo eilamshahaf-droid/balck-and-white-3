@@ -2,9 +2,9 @@ class_name HandTools
 extends Node
 ## The god's tags, on top of the hand's movement (god_hand.gd). Hold the left button still
 ## over a building for a moment and what can be done there opens beside the hand
-## (BuildingMenus); at the office building the Fixer stands at, his cards (FixerCards). The
-## hand stays in the middle and points where the mouse goes; letting go picks the tag.
-## Dragging still moves the city.
+## (BuildingMenus); at the office building the Fixer stands at, his cards (FixerCards).
+## Sliding to one and letting go picks it; let go beside them and they stay, for a click to
+## pick one. A click elsewhere, Esc or moving the camera closes them.
 
 const Sfx = preload("res://scripts/sfx.gd")
 const UI: UiSettings = preload("res://data/ui.tres")
@@ -28,8 +28,8 @@ enum Mode { NONE, BUILDING, FIXER }
 
 var _wheel: ActionTags
 var _mode := Mode.NONE
-var _let_go := false       # the button that opened the Fixer's cards has come up
-var _target := {}          # the raycast hit the wheel was opened on
+var _target := {}              # the raycast hit the tags were opened on
+var _hung_at := Vector2.ZERO   # where its building was on screen then
 var _outline := StandardMaterial3D.new()
 
 
@@ -50,36 +50,63 @@ func _ready() -> void:
 	hand.long_pressed.connect(_open)
 	hand.paper_clicked.connect(_on_paper_clicked)
 	cards.gone.connect(_close)
+	set_process(false)
 
 
-## The window lost focus with a wheel open: its button-up will never come.
+## The camera moved on: the tags no longer hang beside their building.
+func _process(_delta: float) -> void:
+	if not is_instance_valid(_target.get("collider")) or _place_of(_target.collider).distance_to(_hung_at) > UI.tag_camera_px:
+		_close()
+
+
+## The window lost focus with the tags open: the button-up will never come.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _mode != Mode.NONE:
 		_close()
 
 
-## While a wheel is open it owns the mouse buttons, so the hand never sees the
-## release that picks a slice.
+## The tags own the mouse buttons while the hand is on them, so nothing under them sees the
+## click that picks one.
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel") and _mode != Mode.NONE:
+	if _mode == Mode.NONE:
+		return
+	if event.is_action_pressed(&"ui_cancel"):
 		_close()
 		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton:
+		_on_button(event as InputEventMouseButton)
+
+
+func _on_button(click: InputEventMouseButton) -> void:
+	if click.button_index == MOUSE_BUTTON_RIGHT and click.pressed:
+		_close()   # never mind
+		get_viewport().set_input_as_handled()
+	if click.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if _mode == Mode.NONE or not event is InputEventMouseButton:
+	# Where the button went, not where the mouse is a frame later.
+	var on_one := _point_at(click.position)
+	if click.pressed and not on_one:
+		_close()   # and the city gets this press, like any other
 		return
-	if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and _mode == Mode.FIXER:
-		cards.point_at(event.position)
+	get_viewport().set_input_as_handled()
+	if click.pressed:
+		return
+	if not on_one:
+		_wheel.stay()
+		Pointer.ask(self, true)   # the glove stays where it is, so something must show the mouse
+	elif _mode == Mode.FIXER:
 		_choose_card()
-		get_viewport().set_input_as_handled()
-	elif event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
-		_wheel.point_at(event.position)  # where the button came up, not where the mouse is a frame later
+	else:
 		_choose()
-		get_viewport().set_input_as_handled()
-	elif event.button_index == MOUSE_BUTTON_LEFT:
-		get_viewport().set_input_as_handled()  # the click that picks a card
-	elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-		_close()  # never mind
-		get_viewport().set_input_as_handled()
+
+
+## Is there a tag or a card at `at`.
+func _point_at(at: Vector2) -> bool:
+	if _mode == Mode.FIXER:
+		cards.point_at(at)
+		return cards.is_on_one()
+	_wheel.point_at(at)
+	return _wheel.highlighted >= 0
 
 
 func _open(hit: Dictionary, at: Vector2) -> void:
@@ -91,39 +118,35 @@ func _open(hit: Dictionary, at: Vector2) -> void:
 		told.emit(building, UI.free_line)
 		return
 	_target = hit
+	_hung_at = _place_of(building)
 	opened.emit()
 	hand.start_pointing(at)
 	_set_outline(building, true)
 	if breaches.has_fixer(building):
 		_mode = Mode.FIXER
-		_let_go = false
 		cards.open(building)
 	else:
 		_mode = Mode.BUILDING
 		_wheel.open(at, items)
+	set_process(true)
 
 
 ## A click on a paper: a sign over a house of yours opens its rooms, the Fixer's card his orders,
 ## and anything else is shown where it is.
 func _on_paper_clicked(what: Node3D) -> void:
-	if districts.owns(what):
+	if districts.plans(districts.index_of(what)):
 		menus.choose(&"rooms", what)
 	elif breaches.has_fixer(what) and cards.cases.takes_orders(what):
 		_open({"collider": what}, hand.get_viewport().get_mouse_position())
-		_let_go = true
+		Pointer.ask(self, true)
 	else:
 		hand.rig.fly_to(what.global_position, false)
 
 
-## The button came up with the Fixer's cards open. On a card, that is the choice; the
-## first time beside them it only ends the hold, so they can also be clicked.
 func _choose_card() -> void:
+	if cards.press_bury():
+		return   # the orders under it can be had again
 	var action := cards.picked()
-	if action == null:
-		if _let_go:
-			_close()
-		_let_go = true
-		return
 	var building := BuildingBox.building_of(_target.collider)
 	var why := breaches.why_not_act(building, action)
 	var done := breaches.act(building, action)
@@ -146,6 +169,8 @@ func _choose() -> void:
 
 
 func _close() -> void:
+	if _mode == Mode.NONE:
+		return
 	_wheel.visible = false
 	_wheel.set_process(false)
 	if _mode == Mode.FIXER:
@@ -154,7 +179,15 @@ func _close() -> void:
 		_set_outline(BuildingBox.building_of(_target.collider), false)
 	_target = {}
 	_mode = Mode.NONE
+	set_process(false)
+	Pointer.ask(self, false)
 	hand.stop_pointing()
+
+
+## Where building `what` is on screen.
+func _place_of(what: Node3D) -> Vector2:
+	var camera := get_viewport().get_camera_3d()
+	return Vector2.INF if camera.is_position_behind(what.global_position) else camera.unproject_position(what.global_position)
 
 
 func _set_outline(building: Node3D, on: bool) -> void:

@@ -10,6 +10,12 @@ extends Resource
 @export var card_width := 372.0
 @export var title_room := 118.0
 @export var hint_room := 96.0
+## The title: how far down its middle is, the arrows' side, the space between its parts, and
+## the room its number has.
+@export var title_middle := 50.0
+@export var title_arrow := 44.0
+@export var title_gap := 14.0
+@export var title_number := 44.0
 ## How far over the foot of the screen the strip with the hint begins.
 @export var hint_up := 60.0
 @export var gutter := 92.0
@@ -75,6 +81,11 @@ extends Resource
 @export_range(0.0, 1.0) var peg_height := 0.62
 @export var peg_width := 0.29
 @export var peg_step := 0.72
+## Without places of their own they spread over the room from this share of its width to as
+## far from its other end.
+@export_range(0.0, 0.5) var peg_ends := 0.12
+## Nobody stands nearer to the right wall than this share of a place.
+@export_range(0.0, 0.5) var peg_wall := 0.25
 ## The people, one a column: level 1, below him with the hat of level 2, and below that as one
 ## of the old tenants. The last column is somebody missing.
 @export var peg_sheet: Texture2D
@@ -132,6 +143,9 @@ extends Resource
 @export var sun := Color("ffeed2")
 @export var sun_energy := 0.28
 @export var sun_degrees := Vector2(-52, 16)
+## The sun never reaches the right side wall: so much of its own paper shines, or it is a
+## dark strip.
+@export_range(0.0, 1.0) var dark_wall_light := 0.6
 @export_range(0.0, 1.0) var sun_shadow := 0.6
 
 @export_group("Totals card")
@@ -188,6 +202,8 @@ extends Resource
 @export var paper_new := Color("fff6da")
 @export var new_word := "new"
 @export var price_paper := " · %d{paper}"
+## On the card of a room that goes only into the other sort of building.
+@export var elsewhere_words := "office buildings only"
 @export var card_most := 66.0
 @export var card_gap := 10.0
 ## The picked card slides this far to the side.

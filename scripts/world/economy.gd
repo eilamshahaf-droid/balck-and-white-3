@@ -145,12 +145,19 @@ func warning_for(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece
 		return "Needs %s: half empty without" % missing
 	if not leaving.is_empty() and plan(index, kind, leaving).homes_lacking > plan(index).homes_lacking:
 		return "Homes here still need what goes"
-	var hands := hands_for(index, kind, leaving)
-	if hands.all() >= kind.seats():
+	return ""
+
+
+## What `kind` in building `index` in the place of `leaving` would make with the people who
+## live there, and with all the workers it wants, in pictures: "+$0.6 now, $4.2 with 3{skilled}".
+func makes_line(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> String:
+	if kind.seats() == 0 or kind.makes_money + kind.makes_paperwork <= 0.0:
 		return ""
-	if hands.all() == 0:
-		return "Nobody here to work in it"
-	return "Only %s live here" % short_line(kind, hands.plain, hands.skilled)
+	var hands := hands_for(index, kind, leaving).all()
+	if hands >= kind.seats():
+		return RoomSigns.made(kind)
+	return S.makes_words % [RoomSigns.made(kind, float(hands) / kind.seats()).replace("/s", ""),
+			RoomSigns.made(kind).trim_prefix("+"), RoomSigns.wanted(kind)]
 
 
 ## The rooms `kind` needs that building `index` doesn't have open, in words; "" for none.
@@ -362,7 +369,7 @@ func _room_in(piece: BuildingLayout.Piece) -> int:
 
 
 ## How many `kind` holds: half when its needs are not met, but never nobody.
-func housed_by(kind: RoomKind, lacking: bool) -> int:
+static func housed_by(kind: RoomKind, lacking: bool) -> int:
 	if kind.residents == 0 or not lacking:
 		return kind.residents
 	return maxi(floori(kind.residents * S.lacking_share), 1)
@@ -389,7 +396,7 @@ func _recount() -> void:
 	money_rate = S.holiday_pay if is_paying() else 0.0
 	paperwork_rate = 0.0
 	for index in rooms.layouts():
-		if not districts.is_yours(index):
+		if not districts.plans(index):
 			continue
 		var sum := _count(index)
 		_sums[index] = sum

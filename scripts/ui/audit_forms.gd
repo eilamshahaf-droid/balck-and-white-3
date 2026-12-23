@@ -2,15 +2,22 @@ class_name AuditForms
 extends Control
 ## The audit notices under the exposure dial: one pink form per inspector out, the one
 ## who arrives first in full and the rest folded under it. A form slides in when he sets
-## out and slides away when he is paid, gives up or is gone.
+## out and slides away when he is paid, gives up or is gone. A click on one goes to him. The
+## room editor has a set of its own over its totals (`planner`), as it hides the city.
+
+## The player wants to see `inspector`.
+signal asked_for(inspector: Inspector)
 
 const S: UiSettings = preload("res://data/ui.tres")
 
 @export var inspectors: Inspectors
 @export var districts: Districts
 @export var faith: Faith
-@export var city: City
+@export var rig: GodCamera
 @export var dial: ExposureDial
+
+## These are the room editor's.
+var planner := false
 
 var _forms: Array[AuditForm] = []
 var _timer := 0.0
@@ -26,8 +33,12 @@ func _ready() -> void:
 
 func _on_sent(inspector: Inspector, _from: Node3D) -> void:
 	var i := districts.index_of(inspector.building)
-	var form := AuditForm.new(inspector,
-			districts.key_name(i) if districts.is_key(i) else city.address_of(i), _sent == 0)
+	var form := AuditForm.new(inspector, districts.number_of(i) if districts.is_yours(i) else 0,
+			districts.name_of(i), _sent == 0 and not planner, not planner)
+	form.pressed.connect(func() -> void:
+		if is_instance_valid(inspector):
+			asked_for.emit(inspector)
+			rig.fly_to(inspector.global_position, false))
 	_sent += 1
 	_forms.append(form)
 	add_child(form)
@@ -92,6 +103,8 @@ func foot() -> float:
 	return y
 
 
-## Under the dial.
+## Under the dial; in the room editor at the top.
 func _top() -> float:
+	if planner:
+		return S.form_planner_top
 	return dial.whole_rect().end.y + S.dial_margin

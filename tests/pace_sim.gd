@@ -9,7 +9,7 @@ extends Node
 ## carries off (each once), 0 for a player who ignores them. --seed for another run.
 ## It prints a line every two minutes, then the minute of each event (EventLog), the
 ## longest time with nothing bought, joined or started, and the share of the paperwork the
-## inspectors took. It never keeps its hand over a building.
+## inspectors took, and the forms and files it spent some on. It never keeps its hand over a building.
 
 const MAIN := preload("res://scenes/main.tscn")
 const SPEED := 8.0
@@ -46,6 +46,7 @@ var _longest := 0.0
 var _longest_at := 0.0
 var _paper_made := 0.0
 var _paper_taken := 0.0
+var _forms := 0
 var _saving := false   # what it wants next is dearer than what there is
 var _judged := {}   # inspectors it has decided about
 
@@ -102,9 +103,9 @@ func _physics_process(delta: float) -> void:
 			_population.missionary_count, _population.agent_count, roundi(_faith.exposure * 100.0)])
 	if _clock >= _minutes * 60.0 or _districts.settled_count() == _districts.keys.size():
 		_moved()
-		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork" % [
+		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried" % [
 				_districts.settled_count(), _districts.keys.size(), _clock / 60.0, roundi(_longest),
-				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0))])
+				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0)), _forms, _inspectors.buried])
 		get_tree().quit()
 
 
@@ -123,8 +124,20 @@ func _act() -> void:
 			if not piece.open and _economy.money_rate > piece.kind.upkeep:
 				_rooms.reopen(index, piece)
 	_saving = false
+	_paper_step()
 	while (_free_step() if _way == "free" else _take_step()) and not _saving:
 		pass
+
+
+## Paperwork to spare, once the next inspector has his: a form for the next house to come
+## over, and a file buried where the exposure stops the Fixer.
+func _paper_step() -> void:
+	var spare := _faith.belief_pool - _inspectors.demand_cost()
+	if _way == "free" and spare >= Pull.S.form_paperwork and _pull.fill_form():
+		_forms += 1
+	elif _way == "take" and _faith.exposure >= _breaches.settings.gate_exposure \
+			and spare >= Inspectors.I.bury_paperwork:
+		_inspectors.bury()
 
 
 func _free_step() -> bool:
@@ -171,7 +184,7 @@ func _take_step() -> bool:
 ## The next shop where there are hands for it, or the home (and mail room) that brings
 ## them, in the ordinary building nearest to being done.
 func _earn_step() -> bool:
-	for building in _districts.converted_buildings():
+	for building in _districts.planned_buildings():
 		var i := _districts.index_of(building)
 		if _districts.is_office(i):
 			continue
@@ -198,7 +211,7 @@ func _whole_price() -> float:
 ## has opened them.
 func _home_step() -> bool:
 	var better := not _rooms.is_locked(_rooms.settings.kind(&"cozy_apartment"))
-	for building in _districts.converted_buildings():
+	for building in _districts.planned_buildings():
 		var i := _districts.index_of(building)
 		if better and _rooms.has_place(i, _rooms.settings.kind(&"laundry")) \
 				and _count_in(i, &"laundry") == 0:
@@ -268,6 +281,8 @@ func _fix(office: Node3D) -> void:
 func _place(i: int, id: StringName) -> bool:
 	var kind := _rooms.settings.kind(id)
 	var layout := _rooms.layout_of(i)
+	if _rooms.is_locked(kind):
+		return false
 	if _rooms.has_place(i, kind) and _rooms.is_too_dear(kind):
 		_saving = true
 		return false

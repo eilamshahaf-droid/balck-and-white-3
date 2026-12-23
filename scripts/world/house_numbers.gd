@@ -1,0 +1,105 @@
+class_name HouseNumbers
+extends Node3D
+## The number of every house of yours (Districts.number_of), painted flat on its roof in gold
+## with a brown edge. It lies the way the roof does, and of its four sides on the one that is
+## read from where the camera is.
+
+const S: DistrictSettings = preload("res://data/districts.tres")
+const FONT: Font = preload("res://assets/fonts/PermanentMarker-Regular.woff2")
+const PIXELS := 96          # the font's size in the texture, whatever the number's in metres
+const CAPITAL := 0.72       # how much of that a digit is high
+const LIFT := 0.25          # over the gold leaf
+const QUARTER := PI / 2.0
+const KEEPS := 0.12         # so far past the corner, in radians, it stays as it lies
+
+@export var districts: Districts
+@export var decrees: Decrees
+@export var camera: Camera3D
+
+var _labels: Dictionary[int, Label3D] = {}   # building index -> its number
+var _side: Dictionary[int, int] = {}         # and on which side of the roof it is read, 0..3
+var _yaw := INF                              # the camera's, when they were turned last
+
+
+func _ready() -> void:
+	districts.building_changed.connect(_on_building_changed)
+	decrees.roof_moved.connect(_on_roof_moved)
+
+
+func _process(_delta: float) -> void:
+	var yaw := camera.global_rotation.y
+	if absf(angle_difference(yaw, _yaw)) < 0.02:
+		return
+	_yaw = yaw
+	for index in _labels:
+		_face(index, true)
+
+
+func _on_building_changed(index: int, yours: bool) -> void:
+	if yours and not _labels.has(index):
+		_labels[index] = _paint(districts.number_of(index))
+		_face(index, false)
+	elif not yours and _labels.has(index):
+		_labels[index].queue_free()
+		_labels.erase(index)
+		_side.erase(index)
+	if yours:
+		_lay(index)
+
+
+## A number that rides up with its roof while new floors push it.
+func _on_roof_moved(building: Node3D, drop: float) -> void:
+	var index := districts.index_of(building)
+	if _labels.has(index):
+		_lay(index, drop)
+
+
+func _paint(number: int) -> Label3D:
+	var label := Label3D.new()
+	label.text = str(number)
+	label.font = FONT
+	label.font_size = PIXELS
+	label.outline_size = roundi(PIXELS * S.number_edge)
+	label.modulate = S.number_color
+	label.outline_modulate = S.number_edge_color
+	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	label.shaded = false
+	label.double_sided = false
+	add_child(label)
+	return label
+
+
+## Put the number of house `index` on its roof, `drop` metres under where that will be.
+func _lay(index: int, drop := 0.0) -> void:
+	var building := districts.buildings[index]
+	var size := BuildingBox.size_of(building)
+	var label := _labels[index]
+	label.global_position = building.global_position \
+			+ Vector3.UP * (size.y / 2.0 + DistrictView.ROOF_LIFT + LIFT - drop)
+	var wide := FONT.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, PIXELS).x
+	var room := minf(size.x, size.z) - S.roof_edge * 2.0
+	label.pixel_size = minf(room * S.number_share / (PIXELS * CAPITAL), room * 0.9 / wide)
+
+
+## Turn the number of house `index` to the side of its roof that the camera is on.
+func _face(index: int, slowly: bool) -> void:
+	var base := districts.buildings[index].global_rotation.y
+	var off := wrapf(_yaw if _yaw < INF else camera.global_rotation.y, base, base + TAU) - base
+	if _side.has(index) and absf(angle_difference(off, _side[index] * QUARTER)) < QUARTER / 2.0 + KEEPS:
+		return
+	var side := roundi(off / QUARTER) % 4
+	var label := _labels[index]
+	var from: float = base + _side.get(index, side) * QUARTER
+	_side[index] = side
+	var to := base + side * QUARTER
+	if not slowly:
+		_turn(to, label)
+		return
+	create_tween().tween_method(_turn.bind(label), from, from + angle_difference(from, to), S.number_turn) \
+			.set_trans(Tween.TRANS_SINE)
+
+
+## Flat on the roof, its top away from who looks along `yaw`.
+func _turn(yaw: float, label: Label3D) -> void:
+	if is_instance_valid(label):
+		label.global_basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -PI / 2.0)

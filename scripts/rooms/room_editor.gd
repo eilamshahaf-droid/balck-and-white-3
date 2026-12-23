@@ -10,8 +10,9 @@ const Sfx := preload("res://scripts/sfx.gd")
 const THEME: Theme = preload("res://data/ui_theme.tres")
 const S: DollhouseSettings = preload("res://data/dollhouse.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
-const I: InspectorSettings = preload("res://data/inspectors.tres")
 const HINT := "LEFT CLICK place   ·   RIGHT CLICK put it down   ·   ESC back"
+const HINT_TOUCH := "TAP a card, then a place"
+const HINT_OUT_TOUCH := "TAP the room to take out"
 const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK stop   ·   ESC back"
 const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 24), Vector2(6, 18), Vector2(11, 28),
 		Vector2(15, 26), Vector2(10, 16), Vector2(18, 16)]
@@ -22,15 +23,17 @@ const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 24), Vector2(6, 18), 
 @export var economy: Economy
 @export var treasury: Treasury
 @export var faith: Faith
-@export var city: City
 @export var pull: Pull
 @export var inspectors: Inspectors
 @export var mission: MissionCard
+@export var rig: GodCamera
 
 var _board := CuttingMat.new()
 var _title := Label.new()
+var _number := Label.new()         # the house's own, as on its roof
+var _forms := AuditForms.new()     # City Hall's cards, as in the city
 var _hint := Label.new()
-var _notice := Label.new()   # what an inspector took meanwhile, in place of the hint
+var _touch := false   # the last thing on the screen was a finger
 var _view := DollhouseView.new()
 var _pictures := RoomPictures.new(S)
 var _palette := RoomPalette.new()
@@ -42,11 +45,11 @@ var _photos := TablePhotos.new()
 var _back := Button.new()
 var _pointer := Control.new()
 var _index := -1
+var _longest := 0.0                # the longest name in the city, in pixels
 var _wagging := 0.0                # runs down while the glove says no
 var _arrows: Array[Button] = []    # to the house of yours before and after this one
 var _shown: Array[RoomKind] = []   # the kinds on offer for this building, in palette order
 var _timer := 0.0
-var _notice_tween: Tween
 var _placed := 0   # rooms ever placed: after a few the hint has done its work
 
 
@@ -73,13 +76,14 @@ func _ready() -> void:
 		if visible:
 			_offer())
 	economy.changed.connect(_view.queue_redraw)
-	inspectors.papers_shown.connect(_on_papers_taken)
-	inspectors.short_taken.connect(_on_papers_taken)
+	inspectors.papers_shown.connect(func(_b: Node3D, _cost: float) -> void: _totals.redden_paper())
+	inspectors.short_taken.connect(func(_b: Node3D, _taken: float) -> void: _totals.redden_paper())
 	_lay_out()
 
 
 ## The numbers move while the game goes on behind the editor.
 func _process(delta: float) -> void:
+	_side.position.y = maxf(S.title_room - 14.0, _forms.foot())   # under City Hall's cards
 	_timer -= delta
 	if _timer <= 0.0:
 		_timer = S.refresh
@@ -98,16 +102,37 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		_pointer.position = (event as InputEventMouseMotion).position
+		if event.device != InputEvent.DEVICE_ID_EMULATION:
+			_by_touch(false)
+	elif event is InputEventScreenTouch:
+		_by_touch(true)
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		close()
 		get_viewport().set_input_as_handled()
 
 
+## He plays with a finger: no arrow, and the hint says so.
+func _by_touch(on: bool) -> void:
+	if on == _touch:
+		return
+	_touch = on
+	_pointer.modulate.a = 0.0 if on else 1.0
+	if _hint.visible:
+		_set_hint(_hint_out() if _view.taking_out else _hint_place())
+
+
+func _hint_place() -> String:
+	return HINT_TOUCH if _touch else HINT
+
+
+func _hint_out() -> String:
+	return HINT_OUT_TOUCH if _touch else HINT_OUT
+
+
 func open(building: Node3D) -> void:
 	_index = districts.index_of(building)
-	_title.text = _title_of(_index)
 	_view.index = _index
-	_place_arrows()
+	_write_title()
 	_photos.clear()
 	_view.point_to(Vector2(-1.0, -1.0))
 	_offer()
@@ -120,25 +145,35 @@ func open(building: Node3D) -> void:
 
 ## The house of yours after this one, or before it, in the order they became yours.
 func _open_next(step: int) -> void:
-	var all := districts.converted_buildings()
+	var all := districts.planned_buildings()
 	open(all[posmod(all.find(districts.buildings[_index]) + step, all.size())])
 
 
-## On both sides of the address, while there is another house to go to. They stand clear of the
-## longest one, so they stay under the hand from house to house.
-func _place_arrows() -> void:
+## The number and the name of the house, between two arrows to the next ones. The arrows stand
+## clear of the longest name in the city, so they are always in the same place.
+func _write_title() -> void:
+	var size_in := _title.get_theme_font_size(&"font_size")
 	var font := _title.get_theme_font(&"font")
-	var wide := 0.0
-	for house in districts.converted_buildings():
-		wide = maxf(wide, font.get_string_size(_title_of(districts.index_of(house)), HORIZONTAL_ALIGNMENT_LEFT,
-				-1.0, _title.get_theme_font_size(&"font_size")).x)
+	var number_wide := 0.0
+	if _index >= 0:
+		_title.text = districts.name_of(_index).to_upper()
+		_number.text = str(districts.number_of(_index))
+		_number.reset_size()
+		number_wide = _number.size.x + S.title_gap
+	_title.reset_size()
+	if _longest == 0.0:
+		for i in districts.buildings.size():
+			_longest = maxf(_longest, font.get_string_size(districts.name_of(i).to_upper(),
+					HORIZONTAL_ALIGNMENT_LEFT, -1.0, size_in).x)
+	var middle := Vector2(_view.position.x + _view.size.x / 2.0, S.title_middle)
+	var field := minf(_longest + S.title_number, _view.size.x - (S.title_arrow + S.title_gap) * 2.0)
+	_title.position = middle + Vector2((number_wide - _title.size.x) / 2.0, -_title.size.y / 2.0)
+	_number.position = Vector2(_title.position.x - number_wide, middle.y - _number.size.y / 2.0)
 	for k in _arrows.size():
 		var arrow := _arrows[k]
-		arrow.visible = _index >= 0 and districts.converted_buildings().size() > 1
-		arrow.reset_size()
-		arrow.position = Vector2(_title.position.x + _title.size.x / 2.0
-				+ (wide / 2.0 + 18.0 if k == 1 else -wide / 2.0 - 18.0 - arrow.size.x),
-				_title.position.y + (_title.size.y - arrow.size.y) / 2.0)
+		arrow.visible = _index >= 0 and districts.planned_buildings().size() > 1
+		arrow.position = middle + Vector2((field / 2.0 + S.title_gap) * (1.0 if k == 1 else -1.0)
+				- (0.0 if k == 1 else S.title_arrow), -S.title_arrow / 2.0)
 
 
 ## Put out the rooms this building can have; new ones come sliding in.
@@ -148,6 +183,8 @@ func _offer() -> void:
 	for kind in rooms.settings.kinds:
 		if rooms.offers(_index, kind):
 			(locked if rooms.is_locked(kind) else _shown).append(kind)
+		elif kind.tell_elsewhere and not rooms.is_locked(kind):
+			_shown.append(kind)
 	_palette.offer(_index, _shown, locked)
 	_palette.in_hand = _view.ghost
 	if not rooms.unseen.is_empty():
@@ -177,20 +214,10 @@ func _show(on: bool) -> void:
 	get_viewport().disable_3d = on
 
 
-func _title_of(index: int) -> String:
-	return "%s  ·  THE FRONT IS OFF" % _name_of(index).to_upper()
-
-
-func _name_of(index: int) -> String:
-	if index == districts.headquarters:
-		return "Headquarters, %s" % city.address_of(index)
-	return districts.key_name(index) if districts.is_key(index) else city.address_of(index)
-
-
 ## What a click would change now, or null: the room in the hand if it can be paid for, or
 ## the room the hand would take out.
 func _change() -> RoomTotals.Change:
-	if _view.is_resting():
+	if _view.is_resting() or _view.hover.x < 0:
 		return null   # the room just placed is counted already
 	var change := RoomTotals.Change.new()
 	if _view.ghost:
@@ -216,8 +243,10 @@ func _change() -> RoomTotals.Change:
 func _hold(kind: RoomKind) -> void:
 	_view.ghost = kind
 	_view.taking_out = false
+	if kind:
+		_view.stir()
 	_view.find_open()
-	_set_hint("" if _placed >= S.hint_rooms else HINT)
+	_set_hint("" if _placed >= S.hint_rooms else _hint_place())
 	_take_out.set_pressed_no_signal(false)
 	_palette.in_hand = kind
 	_refresh()
@@ -230,6 +259,9 @@ func _refresh() -> void:
 
 
 func _on_picked(kind: RoomKind) -> void:
+	if not rooms.offers(_index, kind):
+		Sfx.ui(get_tree(), &"error")
+		return
 	Sfx.ui(get_tree(), &"click")
 	_hold(kind)
 
@@ -237,13 +269,13 @@ func _on_picked(kind: RoomKind) -> void:
 func _on_take_out(on: bool) -> void:
 	_hold(null)
 	_view.taking_out = on
-	_set_hint(HINT_OUT if on else "")
+	_set_hint(_hint_out() if on else "")
 	_take_out.set_pressed_no_signal(on)
 
 
 func _set_hint(text: String) -> void:
 	_hint.text = text
-	_hint.visible = text != "" and not _notice.visible
+	_hint.visible = text != ""
 	_center(_hint)
 
 
@@ -252,24 +284,6 @@ func _center(label: Label) -> void:
 	label.reset_size()
 	label.position = Vector2(_view.position.x + (_view.size.x - label.size.x) / 2.0,
 			_board.size.y - S.hint_up)
-
-
-func _on_papers_taken(building: Node3D, taken: float) -> void:
-	if not visible:
-		return
-	_notice.text = I.away_note % [_name_of(districts.index_of(building)), roundi(taken)]
-	_notice.visible = true
-	_notice.modulate.a = 1.0
-	_set_hint(_hint.text)
-	_center(_notice)
-	if _notice_tween:
-		_notice_tween.kill()
-	_notice_tween = create_tween()
-	_notice_tween.tween_interval(I.away_seconds)
-	_notice_tween.tween_property(_notice, "modulate:a", 0.0, S.shake_seconds)
-	_notice_tween.tween_callback(func() -> void:
-		_notice.visible = false
-		_set_hint(_hint.text))
 
 
 func _on_rooms_changed(index: int) -> void:
@@ -336,9 +350,10 @@ func _on_undo() -> void:
 
 func _build_house() -> void:
 	_title.theme_type_variation = &"MatTitle"
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_board.add_child(_title)
+	_number.theme_type_variation = &"MatNumber"
+	for label: Label in [_number, _title]:
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_board.add_child(label)
 	_view.settings = S
 	_view.rooms = rooms
 	_view.economy = economy
@@ -349,6 +364,8 @@ func _build_house() -> void:
 		arrow.theme_type_variation = &"TapeButton"
 		arrow.text = "<" if step < 0 else ">"
 		arrow.focus_mode = Control.FOCUS_NONE
+		arrow.custom_minimum_size = Vector2.ONE * S.title_arrow
+		arrow.size = arrow.custom_minimum_size
 		arrow.pressed.connect(_open_next.bind(step))
 		_board.add_child(arrow)
 		_arrows.append(arrow)
@@ -361,10 +378,6 @@ func _build_house() -> void:
 	_hint.text = HINT
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_board.add_child(_hint)
-	_notice.theme_type_variation = &"PinkNote"
-	_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_notice.visible = false
-	_board.add_child(_notice)
 
 
 func _build_side() -> void:
@@ -396,6 +409,13 @@ func _build_side() -> void:
 	_side.add_child(_take_out)
 	# Always in the same corner, whatever the papers above it say.
 	_board.add_child(_back)
+	_forms.planner = true
+	_forms.inspectors = inspectors
+	_forms.districts = districts
+	_forms.faith = faith
+	_forms.rig = rig
+	_forms.asked_for.connect(func(_i: Inspector) -> void: close())
+	_board.add_child(_forms)
 	_photos.settings = S
 	_photos.rooms = rooms
 	_photos.view = _view
@@ -413,9 +433,7 @@ func _lay_out() -> void:
 	_palette.size = Vector2(S.palette_width, screen.y - S.title_room - 8.0)
 	_view.position = Vector2(left, S.title_room)
 	_view.size = Vector2(screen.x - left - right, screen.y - S.title_room - S.hint_room)
-	_title.position = Vector2(left, 30.0)
-	_title.size = Vector2(_view.size.x, 40.0)
-	_place_arrows()
+	_write_title()
 	_side.position = Vector2(screen.x - right, S.title_room - 14.0)
 	_side.size = Vector2(S.card_width, 0.0)
 	_back.reset_size()
