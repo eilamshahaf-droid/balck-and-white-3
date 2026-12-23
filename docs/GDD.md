@@ -116,10 +116,10 @@ Three of the eight blocks have an empty plot. If such a block becomes free, you 
 
 | Module | Bonus |
 | --- | --- |
-| Tool Library | Rooms cost 10% less |
-| Night School | Reps and the Fixer work 25% faster |
+| Tool Library | Rooms cost 30% less |
+| Night School | A building joins you in 45 seconds, not 50 |
 | Notice Board | Adds 100 points to your pull |
-| Spare Beds | Every lv.1 home holds one more resident |
+| Waiting Room | Inspectors sit here first, so each one inspects you for half as long. Opens in the Workers district |
 
 Each kind stands once in a building, and a second of the same kind in the district gives half.
 
@@ -135,7 +135,7 @@ A building comes with 2 lv.0 residents in each place. They only count; they do n
 
 - **Everyone works in the building he lives in.** A room with workers missing gives less in proportion.
 - **A higher resident can do a lower job,** never the other way round. The game places them by itself: utilities first, then the room that earns most.
-- **Unmet needs** halve a home's residents and its impressiveness, once however many are missing, and never below one resident. From lv.2 up they also work one level lower, so a fine shop can't run on one unhappy neighbour.
+- **Unmet needs** halve a home's residents and its impressiveness, once however many are missing, and never below one resident. From lv.2 up they also work one level lower, so a fine shop can't run on one unhappy neighbour (provisional since 2026-12-23, awaiting Eilam).
 - **The player sees what is missing.** In the planner a home says which room it wants, and a shop or an office shows how many workers it has out of how many. In the city a small paper flag stands on a building with something missing, and the tag under the hand says what.
 
 ### What goes where
@@ -176,7 +176,7 @@ PW is paperwork. A home on the top floor with its needs met is 10% more impressi
 | Big office lv.3 | `## / #. / #.` | $550, 200 PW | 2 lv.2, 2 lv.3 | 10 PW | $2.5 |
 | Top office lv.4 | `.# / ## / #.` | $1,000, 350 PW | 2 lv.2, 2 lv.3, 2 lv.4 | 15 PW | $5 |
 
-\* Provisional since 2026-12-23, awaiting Eilam, whose own numbers are $1.4, $6 and $8.2.
+\* In use since 2026-12-23. Eilam's document has $1.4, $6 and $8.2.
 
 ### Utilities
 
@@ -228,7 +228,11 @@ The one brake on the player, and the one way into a closed block by force.
 
 The Fixer's actions and taking an office building raise **exposure**, which fades. Signing over and freeing are quiet. **Inspectors** are City Hall clerks who come from closed blocks on a timer, the first after five minutes and then every two, and exposure decides how many come at once, from one to four. Each walks to one of your buildings and takes 45 paperwork plus 3 for every building you hold. He inspects for 45 seconds, paid or not. If you are short he takes what there is and leaves; he does not come back for the rest (provisional since 2026-12-22, awaiting Eilam). The hand can lift and throw an inspector; he gets up and walks again, and gives up after two and a half minutes. Fear rooms make his visits cheaper, and **Bury the File** at the headquarters spends paperwork to lower exposure, a little dearer each time. A settled block sends no more inspectors.
 
-From the second district on, three unpaid visits in a row close an office building for good. If it is the headquarters, another office building you hold takes its place.
+### City Hall appeals
+
+From the third settled block on, each time the player settles one, City Hall tries to get something back. A clerk with a suitcase leaves the nearest closed office and needs about two minutes. In a block you took he goes for the office building, in a block you freed for one building at its edge, and a red ribbon shows which. Carry him off to buy time, pay 100 paperwork at the door, or put a Rep there. In a free block enough pull does it too: the residents send him away themselves.
+
+If nobody answers, a taken block stops counting until the Fixer opens its office again, from a bar that starts half full, and the rooms wait inside. A free block loses that one building, and it can join again. In the first district he leaves the headquarters alone. Later he can go for it, and another office building you hold becomes the headquarters.
 
 ### The Fixer
 
@@ -249,7 +253,7 @@ Each office building has its own set of actions with their own jokes: at the lan
 | Sets a Rep down at a door | The bar there fills twice as fast |
 | Lifts an inspector | He is carried off or thrown |
 
-A ring on the ground shows the state of each block. A closed one has none; around the block being won it grows with every building that joins; it is gold for a taken block and many colours for a free one. The tag under the hand shows two numbers: your pull, and what the next building asks for.
+A ring on the ground shows the state of each block. A closed one has none; around the block being won there is blank tape, and a part of it turns to colour with every building that joins; a taken block has straight gold tape and a free one crooked strips in many colours. A block that is joining you is a petition to City Hall, which the neighbours sign one by one. The tag under the hand shows two numbers: your pull, and what the next building asks for.
 
 ## 6. Divine powers
 
@@ -276,7 +280,7 @@ One city, seven districts, each a stage, each harder than the last by its number
 | District | Who and what | Blocks | Best rooms | First ask |
 | --- | --- | --- | --- | --- |
 | Slums | Where the Committee starts. Cheap to win, poor in everything but time | 8 | Lv.2 | 40 |
-| Workers | Factory and shift workers with just enough to lose | 8 | Lv.2 | 60 |
+| Workers | Factory and shift workers with just enough to lose | 8 | Lv.2 | 50 |
 | Students | A university quarter. Curious, broke and hard to keep | 9 | Lv.3 | 80 |
 | Gentrification | Old tenants and new money share one street | 10 | Lv.3 | 110 |
 | Tourism and nightlife | Crowds that never sleep and never stay | 10 | Lv.3 | 140 |
