@@ -3,6 +3,9 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Design (2026-12-23): the new economy in the GDD
+- `docs/GDD.md` now describes the economy of Eilam's own document: blocks that are taken or freed, rooms with levels and needs, and a small income from the headquarters at the start. The game has not changed: it is first built as a separate trial, and section 14 still says what the live build does.
+
 ## Publishing (2026-12-23): room for a trial beside the Alpha
 - The page can now also carry the trial of the new economy, at `/trial/` under the Alpha's address, once there is one. The game itself has not changed, and a trial that fails to build can't stop the Alpha.
 
