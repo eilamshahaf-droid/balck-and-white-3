@@ -11,6 +11,10 @@ extends Resource
 @export var hill_rise := 900.0          # distance over which hills grow to full height
 @export var hill_frequency := 0.0016
 
+## The scenery is cut into squares this wide, so what is out of view (or out of the
+## shadows' reach) isn't drawn: smaller squares skip more but cost more draw calls.
+@export var piece := 550.0
+
 @export_group("River")
 @export var river_offset := 30.0        # from the city's east edge to the nearest bank
 @export var river_width := 150.0
