@@ -92,7 +92,7 @@ var _trail: Line2D
 
 func _ready() -> void:
 	# The hand replaces the mouse cursor; its index fingertip is the hotspot.
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	Pointer.refresh()
 	_visual = HandVisual.new()
 	_visual.scale = Vector3.ONE * S.hand_scale
 	_visual.position = HandVisual.FINGERTIP_OFFSET * S.hand_scale
@@ -203,7 +203,7 @@ func _physics_process(delta: float) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN and can_process():
-		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+		Pointer.refresh()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_PAUSED:
 		_let_go()
 

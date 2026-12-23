@@ -284,9 +284,8 @@ func _pull(minutes: float) -> void:
 
 
 ## Count the pool and hand out the roles. People work in the building they live in:
-## clerks first, at its desks, then sellers, one at a time to the shop where the next one
-## brings in the most, while that is worth the pay (or up to the number the player set
-## for that shop).
+## clerks first, at its desks, then sellers, to the shops where the next one brings in the
+## most, while that is worth the pay (or up to the number the player set for that shop).
 func _fill_roles() -> void:
 	total = 0
 	for i in _count.size():
@@ -300,23 +299,28 @@ func _fill_roles() -> void:
 	_staff.fill(0)
 	sellers = 0
 	money_rate = 0.0
-	while free > 0:
-		var best := -1
-		var best_net := -INF
-		for i in _count.size():
-			if _staff[i] >= sellers_possible(i):
-				continue
-			var net := next_seller_net(i)
-			var wanted := _staff[i] < _limit[i] if _limit[i] != AUTO else net >= 0.0
-			if wanted and net > best_net:
-				best_net = net
-				best = i
-		if best < 0:
-			break
-		_staff[best] += 1
+	# Each further seller of a shop brings less than the one before, so the best places of
+	# all the shops, sorted once, are the ones that would be picked one at a time.
+	var places := PackedVector2Array()   # what a seller brings; minus the shop, for ties
+	for i in _count.size():
+		var most := sellers_possible(i)
+		if _limit[i] != AUTO:
+			most = mini(most, _limit[i])
+		if most <= 0:
+			continue
+		var income := next_seller_net(i) + F.seller_pay
+		for k in most:
+			var net := income - F.seller_pay
+			if _limit[i] == AUTO and net < 0.0:
+				break
+			places.append(Vector2(net, -i))
+			income *= F.seller_falloff
+	places.sort()
+	for k in clampi(free, 0, places.size()):
+		var place := places[places.size() - 1 - k]
+		_staff[roundi(-place.y)] += 1
 		sellers += 1
-		free -= 1
-		money_rate += best_net
+		money_rate += place.x
 	paperwork_rate = clerks * F.clerk_paperwork
 	districts.reach = reach()
 

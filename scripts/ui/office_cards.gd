@@ -55,7 +55,7 @@ func open(id: StringName) -> void:
 	forms.visible = false
 	visible = true
 	set_process(true)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE   # the glove is under the paper
+	Pointer.ask(self, true)
 	Sfx.ui(get_tree(), &"open")
 
 
@@ -67,7 +67,7 @@ func close() -> void:
 	visible = false
 	set_process(false)
 	dial.foresee(-1.0)
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	Pointer.ask(self, false)
 
 
 func _drop() -> void:

@@ -7,6 +7,7 @@ extends Node
 ## Run headless:
 ##   godot --headless --debug --fixed-fps 60 --resolution 1280x720 --path . \
 ##       res://tests/monkey_test.tscn -- --seed=1 --steps=3000
+## Add --taken=80 for a city near its end (12 buildings without it).
 
 const SCREEN := Vector2(1280.0, 720.0)
 const PLENTY := 5000.0
@@ -19,6 +20,7 @@ var _rng := RandomNumberGenerator.new()
 var _at := SCREEN / 2.0
 var _city: Node
 var _differences := 0
+var _taken := 12
 
 
 func _ready() -> void:
@@ -30,6 +32,8 @@ func _ready() -> void:
 			seed(_rng.seed)
 		elif arg.begins_with("--steps="):
 			steps = int(arg.trim_prefix("--steps="))
+		elif arg.begins_with("--taken="):
+			_taken = int(arg.trim_prefix("--taken="))
 	StageScreens.set_seen(true)
 	# Quitting to the title changes the scene: this node has to outlive that.
 	await get_tree().process_frame
@@ -60,7 +64,7 @@ func _open() -> void:
 	await _frames(20)
 
 
-## Some way into the game: a dozen buildings, free Reps, the Fixer, inspectors about.
+## Some way into the game: buildings taken, free Reps, the Fixer, inspectors about.
 func _advance() -> void:
 	var districts: Districts = _city.get_node("Districts")
 	var population: Population = _city.get_node("Population")
@@ -71,7 +75,7 @@ func _advance() -> void:
 	followers._grow(5.0)
 	for id: StringName in [&"shop", &"desks", &"family", &"training", &"training"]:
 		rooms.place_anywhere(districts.headquarters, rooms.settings.kind(id))
-	for k in 12:
+	for k in _taken:
 		for i in districts.buildings.size():
 			if not districts.is_yours(i) and not districts.is_key(i) and districts.can_claim(i):
 				districts.add_meter(i, 1.0)

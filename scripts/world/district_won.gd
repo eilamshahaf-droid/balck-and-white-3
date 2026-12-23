@@ -37,7 +37,7 @@ func open(d: int) -> void:
 			S.won_freedom_seal if free else S.won_control_seal)
 	_minute.text = S.minute_for(d)
 	_screen.show()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Pointer.ask(self, true)
 	_certificate.play()
 	_dots.clear_of = Rect2(FOOT.position + (_dots.size - DESK) / 2.0, FOOT.size)
 	_dots.throw()
@@ -51,7 +51,7 @@ func open(d: int) -> void:
 
 func close() -> void:
 	_screen.hide()
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	Pointer.ask(self, false)
 
 
 func _unhandled_input(event: InputEvent) -> void:
