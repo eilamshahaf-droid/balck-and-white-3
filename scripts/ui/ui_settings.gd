@@ -134,6 +134,7 @@ extends Resource
 @export var case_width := 330.0
 @export var case_height := 116.0
 @export var case_joke := 76.0
+@export var case_joke_seconds := 6.0
 @export var case_gap := 14.0
 @export var case_top := 70.0
 

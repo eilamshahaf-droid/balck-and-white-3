@@ -9,6 +9,7 @@ const U: UnitSettings = preload("res://data/units.tres")
 @export var training: Training
 @export var districts: Districts
 @export var camera: Camera3D
+@export var petition: Petition
 
 var _shown := false
 
@@ -39,13 +40,13 @@ func _draw_ticket(office: Node3D, courses: Array) -> void:
 	if camera.is_position_behind(top):
 		return
 	var roof := camera.unproject_position(top)
+	if not get_rect().has_point(roof):
+		return
 	var part := S.ticket_size.y
 	var tall := part * courses.size()
-	var card := Rect2(roof - Vector2(S.ticket_size.x / 2.0, S.strip_string + tall),
-			Vector2(S.ticket_size.x, tall))
-	draw_line(Vector2(roof.x, card.end.y), roof, S.string_color, 2.0, true)
-	draw_circle(roof, 6.0, S.ink)
-	draw_circle(roof, 5.0, S.brass)
+	var card := Ink.whole(Rect2(roof - Vector2(S.ticket_size.x / 2.0, S.strip_string + tall),
+			Vector2(S.ticket_size.x, tall)), get_rect(), petition.get_rect() if petition.visible else Rect2())
+	Ink.tie(self, Vector2(card.get_center().x, card.end.y), roof)
 	draw_rect(Rect2(card.position + Vector2(2, 4), card.size), S.paper_shadow)
 	draw_rect(card, S.dial_face)
 	draw_rect(card, S.ink.lightened(0.4), false, 1.0)

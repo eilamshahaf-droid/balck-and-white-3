@@ -97,10 +97,16 @@ func _silhouette(building: Node3D) -> PackedVector2Array:
 
 
 func _draw_tack(building: Node3D) -> void:
-	var roof := building.global_position + Vector3.UP * BuildingBox.size_of(building).y / 2.0
-	if camera.is_position_behind(roof):
-		return
-	var at := camera.unproject_position(roof)
+	# At the end of the roof farther right on screen: its middle is for picket signs.
+	var half := BuildingBox.size_of(building) / 2.0
+	var at := Vector2(-INF, 0.0)
+	for side: float in [-1.0, 1.0]:
+		var end := building.global_transform * Vector3(half.x * side * 0.85, half.y, 0.0)
+		if camera.is_position_behind(end):
+			return
+		var seen := camera.unproject_position(end)
+		if seen.x > at.x:
+			at = seen
 	draw_texture_rect(S.target_texture,
 			Rect2(at - Vector2(S.target_size.x / 2.0, S.target_size.y), S.target_size), false)
 	var body := get_theme_font(&"font", &"Label")

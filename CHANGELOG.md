@@ -3,6 +3,10 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.1.3 (2026-12-23): no label over another
+- Labels in the city slide sideways until they are whole, clear of the petition and the screen's edge, and go when their building is off the screen. The tack on the building an inspector is after stands at the roof's edge, beside its picket sign.
+- The Fixer's joke is written on his pink card for a few seconds, not on a scrap behind it.
+
 ## Trial 0.1.2 (2026-12-23): easier to read
 Looks and words only, from the UI designer's list; the rules are the same.
 - A price is red only when a room would take you below zero; when it would leave little, its note says how much, in ink.

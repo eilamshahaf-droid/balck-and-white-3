@@ -34,8 +34,6 @@ func _ready() -> void:
 	districts.building_joined.connect(func(i: int) -> void:
 		_over(districts.buildings[i], "They came over!", FloatingNote.Look.GAIN))
 	districts.block_changed.connect(_on_block_changed)
-	breaches.action_started.connect(func(b: Node3D, action: FixerAction) -> void:
-		_over(b, "%s\n%s" % [action.title, action.joke]))
 	breaches.opened.connect(func(b: Node3D) -> void:
 		_over(b, breaches.settings.open_note))
 	inspectors.fixer_caught.connect(func(b: Node3D) -> void:

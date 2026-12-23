@@ -30,6 +30,7 @@ class Strip:
 @export var economy: Economy
 @export var inspectors: Inspectors
 @export var camera: Camera3D
+@export var petition: Petition
 
 var _strips: Array[Strip] = []
 var _timer := 0.0
@@ -112,7 +113,7 @@ func _draw() -> void:
 		if camera.is_position_behind(top):
 			continue
 		strip.roof = camera.unproject_position(top)
-		if not get_rect().grow(S.strip_tape.x).has_point(strip.roof):
+		if not get_rect().has_point(strip.roof):
 			continue
 		strip.near = strip.roof.distance_squared_to(mouse)
 		shown.append(strip)
@@ -132,20 +133,27 @@ func _draw() -> void:
 
 
 func _whole_rect(strip: Strip) -> Rect2:
+	var paper := petition.get_rect() if petition.visible else Rect2()
 	if strip.count_only:
-		return Rect2(strip.roof - Vector2(S.strip_tape.x / 2.0, S.strip_string + S.scrap_height),
-				Vector2(S.strip_tape.x, S.scrap_height))
+		var wide := _scrap_width(strip.line)
+		return Ink.whole(Rect2(strip.roof - Vector2(wide / 2.0, S.strip_string + S.scrap_height),
+				Vector2(wide, S.scrap_height)), get_rect(), paper)
 	var r := Rect2(strip.roof - Vector2(S.strip_tape.x / 2.0, S.strip_string + S.strip_tape.y), S.strip_tape)
 	if strip.fast or strip.line != "":
 		r.size.y += S.scrap_height
 		r.position.y -= S.scrap_height
-	return r
+	return Ink.whole(r, get_rect(), paper)
+
+
+func _scrap_width(line: String) -> float:
+	return get_theme_font(&"font", &"Label").get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 20.0
 
 
 func _draw_strip(strip: Strip) -> void:
 	var whole := _whole_rect(strip)
 	var tape := Rect2(whole.position, S.strip_tape)
-	Ink.tie(self, Vector2(strip.roof.x, whole.end.y), strip.roof)
+	var middle := whole.get_center().x
+	Ink.tie(self, Vector2(middle, whole.end.y), strip.roof)
 	if strip.fast:
 		draw_rect(tape.grow(3.0), S.yellow)
 	if not strip.count_only:
@@ -154,9 +162,9 @@ func _draw_strip(strip: Strip) -> void:
 	if line == "":
 		return
 	var body := get_theme_font(&"font", &"Label")
-	var wide := body.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 20.0
+	var wide := _scrap_width(line)
 	var top := whole.position.y if strip.count_only else tape.end.y + 1.0
-	var scrap := Rect2(strip.roof.x - wide / 2.0, top, wide, S.scrap_height)
+	var scrap := Rect2(middle - wide / 2.0, top, wide, S.scrap_height)
 	draw_rect(Rect2(scrap.position + Vector2(1, 3), scrap.size), S.paper_shadow)
 	draw_rect(scrap, S.yellow if strip.fast else S.tape_color)
 	draw_string(body, scrap.position + Vector2(10.0, 17.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)

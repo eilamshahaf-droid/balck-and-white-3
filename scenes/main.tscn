@@ -243,8 +243,9 @@ breaches = NodePath("../../../Breaches")
 population = NodePath("../../../Population")
 camera = NodePath("../../../CameraRig/Camera3D")
 
-[node name="Bars" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "campaigns", "pull", "economy", "inspectors", "camera")]
+[node name="Bars" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "campaigns", "pull", "economy", "inspectors", "camera", "petition")]
 script = ExtResource("92_bars")
+petition = NodePath("../Petition")
 districts = NodePath("../../../Districts")
 campaigns = NodePath("../../../Campaigns")
 pull = NodePath("../../../Pull")
@@ -252,8 +253,9 @@ economy = NodePath("../../../Economy")
 inspectors = NodePath("../../../Inspectors")
 camera = NodePath("../../../CameraRig/Camera3D")
 
-[node name="Ticket" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("training", "districts", "camera")]
+[node name="Ticket" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("training", "districts", "camera", "petition")]
 script = ExtResource("92_ticket")
+petition = NodePath("../Petition")
 training = NodePath("../../../Training")
 districts = NodePath("../../../Districts")
 camera = NodePath("../../../CameraRig/Camera3D")

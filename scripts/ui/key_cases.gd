@@ -22,6 +22,7 @@ var foreseen: FixerAction:
 ## His cards are open beside the building.
 var in_use: Node3D
 
+var _joking: Dictionary[Node3D, float] = {}   # seconds the joke of a new action still shows
 var _told: Array[Node3D] = []   # key buildings with something to say
 var _timer := 0.0
 var _seen := Transform3D()
@@ -32,6 +33,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	breaches.changed.connect(_look_at)
 	breaches.opened.connect(_look_at)
+	breaches.action_started.connect(_on_action_started)
 	districts.building_changed.connect(func(i: int, _yours: bool) -> void:
 		_look_at(districts.buildings[i]))
 
@@ -39,6 +41,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _told.is_empty():
 		return
+	for building: Node3D in _joking:
+		_joking[building] -= delta
 	_timer -= delta
 	if _timer <= 0.0 or camera.global_transform != _seen:
 		_timer = S.refresh
@@ -48,7 +52,7 @@ func _process(delta: float) -> void:
 ## The room the card over `building` takes on screen (FixerCards keeps clear of it).
 func card_of(building: Node3D) -> Rect2:
 	var box := marks.bounds_of(building)
-	var tall := S.case_height + (S.case_joke if in_use == building else 0.0)
+	var tall := S.case_height + (S.case_joke if _is_tall(building) else 0.0)
 	var at := Vector2(box.get_center().x - S.case_width / 2.0, box.position.y - S.case_gap - tall)
 	at.x = clampf(at.x, S.case_gap, size.x - S.case_width - S.case_gap)
 	at.y = maxf(at.y, S.case_top)
@@ -61,6 +65,15 @@ func _clear_of_pay(r: Rect2) -> Rect2:
 	if pay.has_area() and r.intersects(pay):
 		r.position.x = pay.end.x + S.case_gap
 	return r
+
+
+## Room under the bar for a joke: his cards are open, or he has just begun something.
+func _is_tall(building: Node3D) -> bool:
+	return in_use == building or breaches.doing_at(building) != null and _joking.get(building, 0.0) > 0.0
+
+
+func _on_action_started(building: Node3D, _action: FixerAction) -> void:
+	_joking[building] = S.case_joke_seconds
 
 
 func _look_at(building: Node3D) -> void:
@@ -140,16 +153,17 @@ func _draw_card(building: Node3D) -> void:
 		line = f.case_waiting % now
 	Ink.bar(self, Rect2(x, r.position.y + 63.0, wide, 16.0), bar, would)
 	_write(Vector2(x, r.position.y + 101.0), line, &"Label", 17)
-	if in_use != building:
+	if not _is_tall(building):
 		return
 	var low := breaches.lying_low()
-	var words := "\"%s\"" % foreseen.joke if foreseen else low
+	var said := foreseen if in_use == building else breaches.doing_at(building)
+	var words := "\"%s\"" % said.joke if said else low
 	if words == "":
 		return
 	draw_dashed_line(Vector2(x, r.position.y + 114.0), Vector2(x + wide, r.position.y + 114.0),
 			Color(S.red, 0.6), 1.5, 5.0)
 	draw_multiline_string(get_theme_font(&"font", &"Label"), Vector2(x, r.position.y + 136.0), words,
-			HORIZONTAL_ALIGNMENT_LEFT, wide, 17, 3, S.ink if foreseen else S.red)
+			HORIZONTAL_ALIGNMENT_LEFT, wide, 17, 3, S.ink if said else S.red)
 
 
 func _draw_label(building: Node3D, line: String) -> void:

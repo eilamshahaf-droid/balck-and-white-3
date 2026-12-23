@@ -2,7 +2,7 @@
 
 Kept by the Programmer. Read this first when you pick the code up again; update it when a round ships or the queue changes. What shipped is in `CHANGELOG.md`.
 
-**This branch: Trial 0.1.2** (2026-12-23), the new economy, built from `design/trial/trial-brief.md` in the project folder. It waits for Eilam to play it. Not in yet: the Artist's furniture for the new rooms (drafts stand in for it), and everything above level 1. Everything below is about `main` and `alpha`.
+**This branch: Trial 0.1.3** (2026-12-23), the new economy, built from `design/trial/trial-brief.md` in the project folder. It waits for Eilam to play it. Not in yet: the Artist's furniture for the new rooms (drafts stand in for it), and everything above level 1. Everything below is about `main` and `alpha`.
 
 **Now: Pre-Alpha 0.42.5** (2026-12-23): bugs and performance on top of 0.42.0 (one automatic save with Continue on the title screen). `main` and `alpha` hold the same game.
 
@@ -46,3 +46,5 @@ All five interface steps have shipped, 0.32.0 to 0.38.0.
 The craft-miniature districts, the interface mockups and the sound sources are in the project folder (`art/`, `ui/`, `sound/`), not here. The restore point does not cover them.
 
 One old branch was never merged: `claude/project-thread-dymbv0`, the local Map Lab checker (a tool, not part of the game).
+
+**When the new economy goes into the game** (Eilam agreed 2026-12-23, not for the trial): there is no Gentrification district; the city has six (Slums, Workers, Students, Nightlife, Financial, Old civic). Take the name out of `scripts/world/district_settings.gd` and `data/archetypes.tres` (Bohemians live in Students and Nightlife, Students only in Students). The Map Lab's "gentrifying" street style stays.
