@@ -19,6 +19,8 @@ def part(bm, mat, loc=(0, 0, 0), rot=(0, 0, 0), grain=None, bevel=0.008, seg=1, 
     if bevel:
         es = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(angle)]
         bmesh.ops.bevel(bm, geom=es, offset=bevel, segments=seg, profile=0.6, affect='EDGES', clamp_overlap=True)
+    big = [f for f in bm.faces if len(f.verts) > 6]      # an outline with hollows in it must be cut up here, not by the exporter
+    if big: bmesh.ops.triangulate(bm, faces=big, quad_method='BEAUTY', ngon_method='EAR_CLIP')
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     if bm.calc_volume(signed=True) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
     co = [v.co for v in bm.verts]
