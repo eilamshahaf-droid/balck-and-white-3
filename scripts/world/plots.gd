@@ -20,6 +20,7 @@ class Piece:
 	var order := 0      # the older ones fill first
 	var age := 0.0      # seconds it has stood
 	var visitors := 0
+	var paid := 0.0
 
 
 class Plot:
@@ -103,9 +104,9 @@ func free_place(k: int) -> int:
 
 # --- Building ---
 
-## What a piece of `kind` costs at `place` of plot `k`: what you got for it, if you have just taken it out.
+## What a piece of `kind` costs at `place` of plot `k`, more for each that stands there; or what you got for it, if you have just taken it out.
 func price_of(k: int, place: int, kind: PlotKind) -> float:
-	return _undo.money if is_undo(k, place, kind) else settings.price
+	return _undo.money if is_undo(k, place, kind) else settings.prices[mini(all[k].count(), PLACES - 1)]
 
 
 func is_undo(k: int, place: int, kind: PlotKind) -> bool:
@@ -124,11 +125,13 @@ func why_not(k: int, place: int, kind: PlotKind) -> String:
 
 
 func build(k: int, place: int, kind: PlotKind) -> bool:
-	if why_not(k, place, kind) != "" or not treasury.spend_money(price_of(k, place, kind)):
+	var price := price_of(k, place, kind)
+	if why_not(k, place, kind) != "" or not treasury.spend_money(price):
 		return false
+	var piece := Piece.new()
+	piece.paid = price
 	if is_undo(k, place, kind):
 		_undo.left = 0.0
-	var piece := Piece.new()
 	_built += 1
 	piece.order = _built
 	all[k].kind = kind
@@ -141,7 +144,8 @@ func build(k: int, place: int, kind: PlotKind) -> bool:
 
 ## What taking the piece at `place` of plot `k` out pays back: all of it at first, then half.
 func refund_of(k: int, place: int) -> float:
-	return settings.price * (1.0 if all[k].pieces[place].age <= rooms.settings.regret_seconds else 0.5)
+	var piece := all[k].pieces[place]
+	return piece.paid * (1.0 if piece.age <= rooms.settings.regret_seconds else 0.5)
 
 
 func take_out(k: int, place: int) -> bool:
@@ -306,7 +310,7 @@ func _on_block_changed(block: int, _state: Districts.State) -> void:
 func to_save() -> Dictionary:
 	return {"built": _built, "plots": all.map(func(plot: Plot) -> Dictionary: return {
 		"kind": plot.kind.id if plot.kind else &"",
-		"pieces": plot.pieces.map(func(p: Piece) -> Array: return [p.order, p.age] if p else []),
+		"pieces": plot.pieces.map(func(p: Piece) -> Array: return [p.order, p.age, p.paid] if p else []),
 	})}
 
 
@@ -323,4 +327,5 @@ func from_save(saved: Dictionary) -> void:
 			all[k].pieces[place] = Piece.new()
 			all[k].pieces[place].order = was[0]
 			all[k].pieces[place].age = was[1]
+			all[k].pieces[place].paid = was[2] if was.size() > 2 else settings.prices[0]
 		changed.emit(k)

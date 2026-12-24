@@ -340,10 +340,11 @@ func _draw_card(n: int) -> void:
 		var shops := economy.open_shops()
 		draw_string(_body, at + Vector2(0.0, s.tag_line * 2.0 - 3.0), kind.gain % [roundi(kind.step), shops, "" if shops == 1 else "s"],
 				HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, ink)
-	var last := s.a_piece % roundi(s.price)
+	var price := plots.price_of(_choosing, 0, kind)
+	var last := s.first_piece % roundi(price)
 	var why := plots.why_not(_choosing, 0, kind)
 	if why == s.too_dear:
-		last += "   " + _wait(s.price)
+		last = "$%d   %s" % [roundi(price), _wait(price)]
 	elif why != "":
 		last = why
 	draw_string(_body, at + Vector2(_early.shift() if hot else 0.0, s.tag_line * 3.0 - 3.0), last,

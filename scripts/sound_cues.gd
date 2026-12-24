@@ -39,7 +39,7 @@ func _ready() -> void:
 	tapes.taped.connect(func(i: int, _p: BuildingLayout.Piece) -> void: _at(i, &"tape_on"))
 	tapes.pulled.connect(func(i: int, _p: BuildingLayout.Piece) -> void:
 		_at(i, &"tape_off")
-		_ui(&"coins"))
+		get_tree().create_timer(_s.rip_seconds, false).timeout.connect(_ui.bind(&"coins")))
 	treasury.money_changed.connect(_on_money_changed)
 	economy.pay_noticed.connect(func(_seconds: float) -> void: _later(_s.notice_after, &"pay_notice"))
 	economy.pay_ended.connect(func() -> void: _on_beat(&"pay_ended"))

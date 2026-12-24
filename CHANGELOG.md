@@ -4,6 +4,8 @@ One entry per update, newest first. Each entry says what changed and how to try 
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
 ## Trial, next
+- **A lawn's first piece costs $200, the next 300, 400 and 500**, and pulls less: a park's 60 instead of 100, a mall's 4 for each shop instead of 8. Four parks used to win the last blocks by themselves.
+- **The red tape has the Sound Designer's sounds**: pressed on with a palm, and one long rip.
 - **The house that asks says hello.** The first time you open it its people stand with their backs to you, turn round, and one of them says why they stay, for three seconds. The owner of a shop or office there is always in now; there used to be only a dashed peg.
 
 ## Trial 0.22.0 (2026-12-24): red tape

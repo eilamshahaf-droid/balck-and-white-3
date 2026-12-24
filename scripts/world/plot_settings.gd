@@ -4,7 +4,8 @@ extends Resource
 ## data/plots.tres in Godot and change values in the Inspector.
 
 @export var kinds: Array[PlotKind] = []
-@export var price := 200.0
+## What the first piece on a plot costs, the second, and so on.
+@export var prices: Array[float] = [200.0, 300.0, 400.0, 500.0]
 ## Visitors one piece needs; with fewer it gives that share.
 @export var visitors := 80
 
@@ -64,7 +65,7 @@ extends Resource
 @export var card_gap := 16.0
 @export var card_paper := Color("fffdf4")
 @export var cards_up := 66.0
-@export var a_piece := "$%d a piece"
+@export var first_piece := "$%d, the next cost more"
 @export var have_one := "You have one"
 @export var too_dear := "Not enough money yet"
 ## How near the camera comes for the cards, and how far below the middle of the screen the

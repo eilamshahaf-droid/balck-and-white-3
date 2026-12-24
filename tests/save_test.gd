@@ -167,7 +167,7 @@ func _go_on(before: Dictionary) -> void:
 			"the house City Hall got back is still theirs")
 	_check(districts.asks(_asked) and not districts.is_yours(_asked), "the house that asked is still theirs")
 	var plots: Plots = _main.get_node("Plots")
-	_check(plots.all[1].kind.id == &"park" and plots.all[1].count() == 2 and plots.gain_of(1) == 200.0,
+	_check(plots.all[1].kind.id == &"park" and plots.all[1].count() == 2 and plots.gain_of(1) == 120.0,
 			"the park is there, and visited")
 	var tapes: Tapes = _main.get_node("Tapes")
 	_check(tapes.on.has(_taken) and not tapes.on[_taken].piece.runs() and tapes.on[_taken].piece.taped > 60.0,

@@ -1113,19 +1113,22 @@ func _test_plots() -> void:
 		idle += _economy.living_in(i)
 	var pull := _economy.points
 	var money := _treasury.money
-	_check(plots.gain_to_be(0, park) == 100.0 and plots.build(0, 0, park), "the first piece of a park")
-	_check(is_equal_approx(_economy.points, pull + 100.0) and is_equal_approx(_treasury.money, money - 200.0),
-			"costs $200 and pulls 100")
+	_check(plots.gain_to_be(0, park) == 60.0 and plots.build(0, 0, park), "the first piece of a park")
+	_check(is_equal_approx(_economy.points, pull + 60.0) and is_equal_approx(_treasury.money, money - 200.0),
+			"costs $200 and pulls 60")
 	_check(plots.why_not(0, 1, mall) != "" and plots.why_not(0, 0, park) != "", "one kind on a plot, a piece in a place")
+	_treasury.money = 1200.0
 	for place in [2, 1, 3]:
 		plots.build(0, place, park)
+	_check(is_zero_approx(_treasury.money), "the next cost 300, 400 and 500")
+	_rich()
 	var visitors := plots.all[0].pieces.map(func(p: Plots.Piece) -> int: return p.visitors)
 	_check(visitors[0] == 80 and visitors[2] == 80 and visitors[1] == mini(idle - 160, 80)
 			and visitors.reduce(func(a: int, b: int) -> int: return a + b, 0) == mini(idle, 320), "the older pieces fill first")
-	_check(is_equal_approx(plots.gain_of(0), 100.0 * mini(idle, 320) / 80.0), "and each gives as much as it is full")
+	_check(is_equal_approx(plots.gain_of(0), 60.0 * mini(idle, 320) / 80.0), "and each gives as much as it is full")
 	_free(0)
 	_economy.recount()
-	_check(is_equal_approx(plots.gain_of(0), 400.0), "people of another free block come too")
+	_check(is_equal_approx(plots.gain_of(0), 240.0), "people of another free block come too")
 	# The second block is taken: only its own people.
 	var office := _districts.office_of(plots.all[1].block)
 	_districts.open_key(office)
@@ -1154,13 +1157,13 @@ func _test_plots() -> void:
 func _test_mall(plots: Plots, mall: PlotKind) -> void:
 	for place in Plots.PLACES:
 		plots.take_out(0, place)
-	_check(plots.build(0, 0, mall) and plots.gain_of(0) == 8.0 * _economy.open_shops(), "a mall pulls with every shop")
+	_check(plots.build(0, 0, mall) and plots.gain_of(0) == 4.0 * _economy.open_shops(), "a mall pulls with every shop")
 	var house := _plain_building()
 	_districts.take(house)
 	var before := _economy.open_shops()
 	for id: StringName in [&"mail", &"small_apartment", &"corner"]:
 		_check(_rooms.place_anywhere(house, _kind(id)), "%s in house %d" % [id, house])
-	_check(_economy.open_shops() == before + 1 and plots.gain_of(0) == 8.0 * (before + 1), "one more shop, 8 more")
+	_check(_economy.open_shops() == before + 1 and plots.gain_of(0) == 4.0 * (before + 1), "one more shop, 4 more")
 
 
 func _test_end() -> void:

@@ -54,6 +54,8 @@ extends Resource
 @export var stamp_after := 1.5
 @export var freed_after := 1.0
 @export var notice_after := 5.0
+## The coin comes when the rip of the tape is over.
+@export var rip_seconds := 0.6
 @export var need_every := 10.0
 ## The clerk's bell, so that it doesn't fall on the tune of a block.
 @export var appeal_after := 6.0
