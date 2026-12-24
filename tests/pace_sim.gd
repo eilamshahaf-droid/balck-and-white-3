@@ -134,7 +134,7 @@ func _physics_process(delta: float) -> void:
 	if _clock >= _minutes * 60.0 or _districts.is_won():
 		_moved()
 		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried; %d rooms taped; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots" % [
-				_districts.settled_count(), Districts.S.blocks_to_win, _clock / 60.0, roundi(_longest),
+				_districts.settled_count(), StageProfile.now().blocks_to_win, _clock / 60.0, roundi(_longest),
 				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0)), _forms, _inspectors.buried, _tapes.count,
 				_answers[Appeals.How.PAID], _answers[Appeals.How.HOMES], _losses,
 				_plots.all.reduce(func(n: int, plot: Plots.Plot) -> int: return n + plot.count(), 0)])

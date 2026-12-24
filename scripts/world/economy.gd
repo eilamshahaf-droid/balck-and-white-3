@@ -333,7 +333,7 @@ func next_to_plan() -> int:
 
 
 ## What building `index` is missing but for its homes' needs, in words, the worst first; empty
-## when all is well.
+## when all is well. City Hall's tape has a scrap of its own (TapeScraps).
 func missing_in(index: int) -> PackedStringArray:
 	var out := PackedStringArray()
 	var layout := rooms.layout_of(index)
@@ -342,8 +342,6 @@ func missing_in(index: int) -> PackedStringArray:
 	for piece in layout.pieces:
 		if not piece.open:
 			out.append("%s closed: open it again" % piece.kind.title)
-		elif piece.taped > 0.0:
-			out.append(S.taped_words % piece.kind.title)
 		var missing := _short_of(index, piece)
 		short += missing
 		short_skilled += mini(missing, piece.kind.skilled_workers - piece.skilled)

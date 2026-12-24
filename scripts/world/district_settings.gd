@@ -17,17 +17,7 @@ extends Resource
 @export var own_block := "Your block"
 
 @export_group("Key buildings")
-## The names on the offices of the closed blocks, in map order.
-@export var key_names := PackedStringArray(["Bureau of Forms", "Permit Office",
-		"Licence Desk", "Zoning Board", "Records Annex", "Noise Bureau", "Stamp Office",
-		"Queue Management", "Parking Authority", "Department of Departments"])
-## What each of them holds until its block is won, in the same order: the id of a kind of room,
-## the Fixer's envelope, or nothing. (The empty ones: the two big blocks' plots.)
-@export var holds := PackedStringArray(["cozy_apartment", "stationery", "medium_office", "", "",
-		"clothing", "envelope"])
 @export var held_line := "Held here: %s"
-## With so many blocks won they let go of every room; the envelope stays where it is.
-@export var holds_until := 4
 @export var key_board_color := Color(0.45, 0.12, 0.12)
 @export var key_board_width := 14.0
 @export var key_board_height := 2.6
@@ -86,7 +76,6 @@ extends Resource
 @export var mission_asked_hint := "Click WOULD YOU DO OURS?"
 @export var mission_furnish := "%s new houses. Furnish one."
 @export var mission_furnish_hint := "Its office is yours already. The rest sign over."
-@export var mission_blocks := "Win six blocks"
 @export var mission_last := "One more block and City Hall gives up."
 ## The offices let go of every room; it stays for so many seconds.
 @export var mission_lost := "City Hall has lost the list."
@@ -103,9 +92,8 @@ extends Resource
 @export var mission_full_better := "No room left. A laundry, then a better flat. Or add a floor."
 ## Seconds the Secretary says what is on the slip, when touched.
 @export var mission_spoken := 5.0
-## What they say by themselves, once: when there are Reps, and when the first block is won.
+## What they say by themselves, once: when there are Reps (after the first block it is StageProfile.goal_news).
 @export var rep_news := "Two Reps at an open door, and the office is ours."
-@export var goal_news := "One. At six, City Hall gives up."
 ## What the Secretary has to say after what is on the slip, a line for every further click, in turn.
 @export var secretary_news: Array[String] = [
 	"Someone asked what we believe in. I said: lunch.",
@@ -136,13 +124,6 @@ extends Resource
 @export var mission_two := "Win two blocks at once"
 @export var mission_two_hint := "Your homes can pull at a second block now."
 @export var mission_two_seconds := 90.0
-
-@export_group("The end")
-## Blocks that must be won before the last one gives up, and how many free or taken ones make
-## the ending certain (Freedom or Control).
-@export var blocks_to_win := 6
-@export var free_to_win := 4
-@export var taken_to_win := 3
 
 @export_group("Look")
 @export var tooltip_interval := 0.1                        # seconds between looks under the cursor
@@ -207,15 +188,6 @@ extends Resource
 func wealth_of_kind(kind: String) -> float:
 	var d := kinds.find(kind)
 	return wealth[d] if d >= 0 and d < wealth.size() else 1.0
-
-
-func key_name(k: int) -> String:
-	return key_names[k % key_names.size()] if k >= 0 else ""
-
-
-## The id of the kind of room office `k` holds; empty for none.
-func held_by(k: int) -> StringName:
-	return StringName(holds[k]) if k >= 0 and k < holds.size() else &""
 
 
 func free_color(k: int) -> Color:

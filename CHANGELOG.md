@@ -3,9 +3,13 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
-## Trial, next
+## Trial 0.23.0 (2026-12-24): a lawn worth its money
 - **A lawn's first piece costs $200, the next 300, 400 and 500**, and pulls less: a park's 60 instead of 100, a mall's 4 for each shop instead of 8. Four parks used to win the last blocks by themselves.
-- **The red tape has the Sound Designer's sounds**: pressed on with a palm, and one long rip.
+- **Every block you free makes the next one's houses ask 25 pull more**, not 15. The bot now frees the district in 36 to 38 minutes; with 15, and all else the same, it took 30. Taking is as before, 28 to 32 (three games each).
+- **The red tape has the Sound Designer's sounds**: pressed on with a palm, and one long rip. The coin falls when the rip is over.
+- **The red cross can be seen from up there**: it is never smaller than two and a half windows and two floors, and its strips are as broad as the loose end. While the hand is at it the house's own tag stays away, two scraps leave a finger between them, and no tape runs over a scrap.
+- In the cellar the name of the room in your hand hangs under it.
+- For later districts: everything that makes this one this one (map, prices, how strict City Hall is, who lives where) is in one file, `data/stages/slums.tres`. Moving them there changes nothing in play.
 - **The house that asks says hello.** The first time you open it its people stand with their backs to you, turn round, and one of them says why they stay, for three seconds. The owner of a shop or office there is always in now; there used to be only a dashed peg.
 
 ## Trial 0.22.0 (2026-12-24): red tape

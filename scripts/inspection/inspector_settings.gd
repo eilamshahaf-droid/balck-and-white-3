@@ -13,10 +13,8 @@ extends Resource
 @export var satisfied_exposure := 0.12
 
 @export_group("Sending inspectors")
-## A clerk of City Hall on a timer: the first comes this many seconds in, then one every
-## interval_seconds; exposure sends more at once (1 + floor(exposure x per_exposure)).
-@export var first_seconds := 210.0
-@export var interval_seconds := 120.0
+## When they come and how many is the district's (StageProfile); exposure sends more at once,
+## floor(exposure x per_exposure).
 @export var per_exposure := 3.0
 
 @export_group("The inspector")
@@ -72,12 +70,7 @@ extends Resource
 @export var trail_lift := 0.12
 @export var trail_color := Color("b3261e")
 
-@export_group("What he demands")
-## Paperwork he takes at a building of yours: this much, and this much more for every
-## building you hold.
-@export var demand_paperwork := 45.0
-@export var demand_per_building := 3.0
-
+@export_group("At the door")
 ## Seconds he then looks around at the door, paid or not (0: he leaves at once).
 @export var inspect_seconds := 45.0
 
@@ -108,7 +101,9 @@ extends Resource
 @export var tape_home_share := 0.001
 ## In metres: how wide a strip is, how far off the wall, how far over the room; the yellow line
 ## round the room under the hand; how far a corner hangs when it falls. Seconds a strip takes.
-@export var tape_width := 1.1
+@export var tape_width := 1.7
+## The least the cross takes of the front, in windows and floors: a room may be smaller than its door.
+@export var tape_least := Vector2(2.6, 2.0)
 @export var tape_off := 0.75
 @export var tape_over := 0.3
 @export var tape_edge := 0.28

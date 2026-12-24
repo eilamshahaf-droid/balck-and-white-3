@@ -541,8 +541,9 @@ script = ExtResource("5_help")
 tools = NodePath("../../../HandTools")
 hand = NodePath("../../../GodHand")
 
-[node name="Tooltip" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("frame", "held", "districts", "economy", "pull", "camera", "hand", "note", "forms", "campaigns", "breaches", "rooms", "line")]
+[node name="Tooltip" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("scraps", "frame", "held", "districts", "economy", "pull", "camera", "hand", "note", "forms", "campaigns", "breaches", "rooms", "line")]
 script = ExtResource("22_tooltip")
+scraps = NodePath("../Tape")
 frame = NodePath("../Frame")
 rooms = NodePath("../../../Rooms")
 districts = NodePath("../../../Districts")

@@ -154,6 +154,7 @@ func _open_settings() -> void:
 
 func _continue() -> void:
 	Saving.wanted = true
+	StageProfile.choose(_saved.stage)
 	LoadingScreen.go(get_tree(), GAME)
 
 
@@ -165,6 +166,7 @@ func _ask_new_game() -> void:
 
 func _new_game() -> void:
 	Saving.set_aside()
+	StageProfile.choose(StageProfile.FIRST)
 	LoadingScreen.go(get_tree(), GAME)
 
 

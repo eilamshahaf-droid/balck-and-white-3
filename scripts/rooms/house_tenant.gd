@@ -2,7 +2,7 @@ class_name HouseTenant
 extends Resource
 ## Neighbours whose room was in a house long before you and stays: the ones of 1961 in your
 ## own block, and in every other block the house that asks you in, with a trade and a sign of
-## its own. RoomSettings.tenants says which house has whom.
+## its own. StageProfile.tenants says which house has whom.
 
 ## Their kind of room, and the place of its first corner in the house's grid.
 @export var kind: StringName

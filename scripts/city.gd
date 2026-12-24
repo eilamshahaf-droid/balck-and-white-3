@@ -39,7 +39,7 @@ var _addresses := {}   # building index -> its address, once asked for
 
 func _ready() -> void:
 	rng.seed = 3
-	plan = CityPlan.load_file(S.map_path)
+	plan = CityPlan.load_file(StageProfile.now().map_path)
 	half_size = plan.size / 2.0
 	add_child(MeshBatches.new())
 	_build_environment()

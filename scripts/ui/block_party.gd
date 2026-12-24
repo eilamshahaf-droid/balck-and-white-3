@@ -164,7 +164,7 @@ func _draw_banner() -> void:
 	var title := (S.party_free if state == Districts.State.FREE else S.party_taken) \
 			% districts.block_name(_banner_block)
 	_centred(title, &"Heading", 36, -4.0)
-	_centred(S.party_line % S.number_word(D.blocks_to_win - districts.settled_count()), &"Label", 20, 32.0)
+	_centred(S.party_line % S.number_word(StageProfile.now().blocks_to_win - districts.settled_count()), &"Label", 20, 32.0)
 	_sheet.draw_set_transform(Vector2.ZERO)
 
 

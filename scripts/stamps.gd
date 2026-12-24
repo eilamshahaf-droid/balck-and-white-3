@@ -92,8 +92,8 @@ func housed() -> int:
 ## Has this city earned `stamp`, once it is won.
 func is_earned(stamp: Stamp) -> bool:
 	match stamp:
-		Stamp.ALL_FREE: return districts.freed_count() >= D.blocks_to_win
-		Stamp.ALL_OURS: return districts.settled_count() - districts.freed_count() >= D.blocks_to_win
+		Stamp.ALL_FREE: return districts.freed_count() >= StageProfile.now().blocks_to_win
+		Stamp.ALL_OURS: return districts.settled_count() - districts.freed_count() >= StageProfile.now().blocks_to_win
 		Stamp.PAPERLESS: return not _paid
 		Stamp.TWO_AT_ONCE: return _two
 		Stamp.BEFORE_LUNCH: return won_at >= 0.0 and won_at <= F.lunch_at

@@ -76,7 +76,7 @@ func _ready() -> void:
 	lawns.plots.taken_out.connect(func(k: int, _p: int) -> void: _near(lawns.lawns[k], &"room_removed"))
 	districts.building_joined.connect(_on_joined)
 	districts.block_changed.connect(func(_b: int, state: Districts.State) -> void:
-		if districts.settled_count() >= Districts.S.blocks_to_win:
+		if districts.settled_count() >= StageProfile.now().blocks_to_win:
 			pass   # the last office gives up: Farewell has the tune for it
 		elif state == Districts.State.TAKEN:
 			_on_beat(&"block_taken")

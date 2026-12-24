@@ -196,10 +196,10 @@ func _process(delta: float) -> void:
 		_two -= UI.refresh
 		_show(TWO, S.mission_two, S.mission_two_hint, 0.0)
 	else:
-		if won == S.blocks_to_win - 1:   # with nothing under it
+		if won == StageProfile.now().blocks_to_win - 1:   # with nothing under it
 			_show(BLOCKS, S.mission_last, "", 0.0)
 		else:
-			_show(BLOCKS, S.mission_blocks, _full_line() if _full_line() != "" else _other_way(), 0.0)
+			_show(BLOCKS, StageProfile.now().goal, _full_line() if _full_line() != "" else _other_way(), 0.0)
 	_row.show_wanted_back(districts)
 	_row.visible = _item == BLOCKS
 	_show_ways()
@@ -228,7 +228,7 @@ func _tell_news() -> void:
 		news.tell(population.priest.body, S.rep_news)
 	elif not _told_goal and districts.settled_count() == 1:
 		_told_goal = true
-		news.tell(population.priest.body, S.goal_news)
+		news.tell(population.priest.body, StageProfile.now().goal_news)
 
 
 ## The house the step is about, or null.
@@ -273,7 +273,7 @@ func _open_office() -> int:
 ## A taken office stands open, there is money, and one Secret Office at most: worth saying for
 ## a while, and then never again.
 func _is_room_for_second() -> bool:
-	if _second <= 0.0 or districts.settled_count() >= S.blocks_to_win or _second == S.mission_second_seconds and treasury.money < S.mission_second_from:
+	if _second <= 0.0 or districts.settled_count() >= StageProfile.now().blocks_to_win or _second == S.mission_second_seconds and treasury.money < S.mission_second_from:
 		return false
 	var secret := int(_has_secret(districts.headquarters))
 	var place := false

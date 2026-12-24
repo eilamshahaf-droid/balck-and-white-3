@@ -70,7 +70,7 @@ var _layouts: Dictionary[int, BuildingLayout] = {}   # building index -> its roo
 
 func _ready() -> void:
 	districts.building_changed.connect(_on_building_changed)
-	districts.hosts = PackedInt32Array(settings.tenants.keys())
+	districts.hosts = PackedInt32Array(StageProfile.now().tenants.keys())
 	districts.house_asked.connect(func(index: int) -> void:
 		_let_tenants_stay(index)
 		_count(index))
@@ -120,8 +120,10 @@ func offers(index: int, kind: RoomKind) -> bool:
 ## Is `kind` still to be opened, by settling blocks, by the first houses, by building another kind
 ## or by winning the office that holds it.
 func is_locked(kind: RoomKind) -> bool:
-	return holder_of(kind) >= 0 or kind.after_blocks > reached or _houses() < kind.after_houses \
-			or kind.after_room != &"" and not _built.has(kind.after_room)
+	if holder_of(kind) >= 0:
+		return true
+	return not kind.id in StageProfile.now().open_rooms and (kind.after_blocks > reached
+			or _houses() < kind.after_houses or kind.after_room != &"" and not _built.has(kind.after_room))
 
 
 ## The office of City Hall's that holds `kind`, or -1; what was let go of once stays yours.
@@ -489,7 +491,7 @@ func _on_block_changed(block: int, state: Districts.State) -> void:
 	if state == Districts.State.CLOSED:
 		return
 	var settled := districts.settled_count()
-	var held := Districts.S.held_by(districts.keys.find(districts.office_of(block)))
+	var held := StageProfile.now().held_by(districts.keys.find(districts.office_of(block)))
 	var fresh := settings.kinds.filter(func(k: RoomKind) -> bool:
 		return k.id == held and not _let_go.has(held) or k.after_blocks > reached and k.after_blocks <= settled)
 	if held != &"":
@@ -502,7 +504,7 @@ func _on_block_changed(block: int, state: Districts.State) -> void:
 func _on_list_lost() -> void:
 	var fresh: Array[RoomKind] = []
 	for office in districts.keys:
-		var id := Districts.S.held_by(districts.keys.find(office))
+		var id := StageProfile.now().held_by(districts.keys.find(office))
 		if id != &"" and id != Districts.ENVELOPE and not _let_go.has(id):
 			_let_go[id] = true
 			fresh.append(settings.kind(id))
@@ -518,7 +520,7 @@ func _announce(fresh: Array[RoomKind]) -> void:
 
 ## Who had a room in building `index` before you, or null.
 func tenant_of(index: int) -> HouseTenant:
-	return settings.tenants.get(index)
+	return StageProfile.now().tenants.get(index)
 
 
 ## A building that signs over or asks you in may have tenants who stay.

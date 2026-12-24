@@ -101,7 +101,7 @@ func show_wanted_back(districts: Districts) -> void:
 
 
 func _slots() -> int:
-	return maxi(D.blocks_to_win, _free + _taken)
+	return maxi(StageProfile.now().blocks_to_win, _free + _taken)
 
 
 func _slot() -> Vector2:
@@ -110,7 +110,7 @@ func _slot() -> Vector2:
 
 func _get_minimum_size() -> Vector2:
 	var step := _slot().x + tall * S.row_gap
-	return Vector2(_slots() * step + (tall * 2.6 if D.free_to_win > 0 else 0.0), tall * 2.1)
+	return Vector2(_slots() * step + (tall * 2.6 if StageProfile.now().free_to_win > 0 else 0.0), tall * 2.1)
 
 
 func _draw() -> void:
@@ -144,7 +144,7 @@ func _draw() -> void:
 			draw_line(Vector2(r.position.x - 3.0, mid.y), Vector2(r.end.x + 3.0, mid.y), S.red, tall * 0.3)
 	if shows_key:
 		UiIcon.draw_on(self, UiIcon.Kind.KEY, Rect2(slots * step, 0.0, size.x - slots * step, size.y))
-	elif D.free_to_win > 0:
+	elif StageProfile.now().free_to_win > 0:
 		_draw_seal(Vector2(slots * step + tall * 1.3, size.y / 2.0))
 
 
@@ -190,12 +190,12 @@ func _dash_key(mid: Vector2) -> void:
 ## A dashed key until one side has enough: then the coloured seal of Freedom, or the gold one of Control.
 func _draw_seal(mid: Vector2) -> void:
 	var r := tall * 0.95
-	if _free >= D.free_to_win:
+	if _free >= StageProfile.now().free_to_win:
 		for k in 12:
 			draw_set_transform(mid, TAU * k / 12.0)
 			draw_rect(Rect2(-r * 0.28, -r * 1.1, r * 0.56, r), S.free_colors[k % S.free_colors.size()])
 		draw_set_transform(Vector2.ZERO)
-	elif _taken >= D.taken_to_win:
+	elif _taken >= StageProfile.now().taken_to_win:
 		for k in 6:
 			draw_set_transform(mid, TAU * k / 24.0)
 			draw_rect(Rect2(-Vector2.ONE * r * 0.8, Vector2.ONE * r * 1.6), S.taken_gold.darkened(0.2))
@@ -210,19 +210,20 @@ func _draw_seal(mid: Vector2) -> void:
 ## The words for the hand at `at` on the screen: over the seal, who leads.
 func words_at(at: Vector2, free: int, taken: int) -> String:
 	var slots := _slots() * (_slot().x + tall * S.row_gap)
-	if at.x - global_position.x > slots and free != taken and free < D.free_to_win and taken < D.taken_to_win:
+	var stage := StageProfile.now()
+	if at.x - global_position.x > slots and free != taken and free < stage.free_to_win and taken < stage.taken_to_win:
 		return S.row_leads_free if free > taken else S.row_leads_taken
 	return words(free, taken)
 
 
 ## What the row says in words, under the hand and when a block changes.
 static func words(free: int, taken: int) -> String:
-	var to_go := maxi(D.blocks_to_win - free - taken, 0)
-	if D.free_to_win > 0 and free >= D.free_to_win:
+	var to_go := maxi(StageProfile.now().blocks_to_win - free - taken, 0)
+	if StageProfile.now().free_to_win > 0 and free >= StageProfile.now().free_to_win:
 		return S.row_free_all if to_go == 0 else S.row_free_sure % [S.number_word(free), S.number_word(to_go)]
-	if D.free_to_win > 0 and taken >= D.taken_to_win:
+	if StageProfile.now().free_to_win > 0 and taken >= StageProfile.now().taken_to_win:
 		return S.row_taken_all if to_go == 0 else S.row_taken_sure % [S.number_word(taken), S.number_word(to_go)]
-	if D.free_to_win > 0 and taken == D.taken_to_win - 1:
+	if StageProfile.now().free_to_win > 0 and taken == StageProfile.now().taken_to_win - 1:
 		return S.row_taken_near
 	var line := S.row_words % [free, taken, to_go]
-	return line + S.row_goal if D.free_to_win > 0 else line
+	return line + S.row_goal if StageProfile.now().free_to_win > 0 else line

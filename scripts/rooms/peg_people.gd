@@ -109,5 +109,8 @@ static func _draw_one(on: CanvasItem, foot: Vector2, tall: float, who: Vector2i,
 			Rect2(-Vector2(size.x / 2.0, size.y * s.peg_foot), size),
 			Rect2(one * Vector2(column, row), one), Color(1, 1, 1, 1.0 - pale.a))
 	if manner and manner.away > 0.5 and who.x > 0:
-		on.draw_circle(Vector2(0.0, -tall * s.back_at), tall * s.back_wide, s.back_color, true, -1.0, true)
+		var back := Vector2(0.0, -tall * s.back_at)
+		on.draw_circle(back, tall * s.back_wide, s.back_color, true, -1.0, true)
+		on.draw_circle(back - Vector2.ONE * tall * s.back_wide * 0.22, tall * s.back_wide * 0.62,
+				s.back_color.lightened(0.35), true, -1.0, true)
 	on.draw_set_transform_matrix(base)

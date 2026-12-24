@@ -12,7 +12,6 @@ extends Node
 ## as buildings are kept by their number. A new build alone never costs anyone a city.
 
 const S: SavingSettings = preload("res://data/saving.tres")
-const C: CitySettings = preload("res://data/city.tres")
 const Sfx := preload("res://scripts/sfx.gd")
 ## Not the Alpha's file: in the browser both games keep theirs in one place.
 const PATH := "user://trial.save"
@@ -164,7 +163,10 @@ static func look(path := PATH) -> Dictionary:
 	var header: Variant = file.get_var()
 	if not header is Dictionary or not (header as Dictionary).has("format"):
 		return {}
-	header.fits = header.format == FORMAT and header.map == _map_mark()
+	var stage: StringName = header.get("stage", StageProfile.FIRST)
+	header.stage = stage
+	header.fits = header.format == FORMAT and StageProfile.exists(stage) \
+			and header.map == _map_mark(StageProfile.of(stage))
 	return header
 
 
@@ -191,15 +193,15 @@ static func take_back() -> void:
 
 
 func _header() -> Dictionary:
-	return {"format": FORMAT, "map": _map_mark(),
+	return {"format": FORMAT, "stage": StageProfile.now().id, "map": _map_mark(StageProfile.now()),
 			"version": ProjectSettings.get_setting("application/config/version"),
 			"free": districts.freed_count(), "taken": districts.settled_count() - districts.freed_count(),
 			"minutes": floori(played / 60.0)}
 
 
 ## Which map a city stands on: buildings are kept by their number on it.
-static func _map_mark() -> String:
-	return FileAccess.get_md5(C.map_path)
+static func _map_mark(stage: StageProfile) -> String:
+	return FileAccess.get_md5(stage.map_path)
 
 
 func _on_cult_founded(_office: Node3D) -> void:

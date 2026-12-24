@@ -212,7 +212,7 @@ extends Resource
 @export var turn_seconds := 0.7
 @export var back_at := 0.83
 @export var back_wide := 0.115
-@export var back_color := Color("e9e4d8")
+@export var back_color := Color("d9cba6")
 @export var greet_seconds := 3.0
 ## What they say when somebody tries to take their room: letters, room around them, tilt.
 @export var tenant_font := 30

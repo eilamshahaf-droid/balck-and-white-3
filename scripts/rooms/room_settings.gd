@@ -41,11 +41,6 @@ extends Resource
 @export var builders_leave := Vector2(100, 30)
 @export var pencil_full := "%d rooms are waiting already"
 
-@export_group("Tenants")
-## Who has a room in a building from the moment it signs over or asks you in, and stays: by the
-## building's index in the stage map.
-@export var tenants: Dictionary[int, HouseTenant] = {}
-
 @export_group("Opening a closed room")
 ## There must be enough for its upkeep for this many seconds.
 @export var reopen_seconds := 20.0

@@ -747,6 +747,8 @@ func _write_strip(r: Rect2, title: String, brief: String, matters: bool, ink := 
 ## The strip under the room at `origin`, yellow, as long as `title` and `more` need.
 func _draw_hot_strip(kind: RoomKind, origin: Vector2i, title: String, more: String) -> void:
 	var row := name_row(kind)
+	if origin.y < 0:   # no wood between the cellar's rows: under all of it
+		row = Vector3i(0, 0, RoomPictures.box_of(kind).x)
 	_hot_strip(_strip_rect(origin + Vector2i(row.x, row.y), row.z), title, more)
 
 

@@ -6,11 +6,7 @@ extends Resource
 @export var tick := 0.25                 # seconds between steps
 
 @export_group("What a building asks")
-## The first building of a block asks this many points, the second twice as many, and so
-## on; every block freed before raises it by price_step.
-@export var price := 40.0
-@export var price_step := 15.0
-## In a block with an empty plot (Plots) each asks only this share of it: they'd like something there.
+## In a block with an empty plot (Plots) each asks only this share of the price (StageProfile): they'd like something there.
 @export var plot_share := 0.75
 ## With so many blocks settled the homes can pull at two at once.
 @export var two_from := 2

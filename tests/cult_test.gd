@@ -326,8 +326,8 @@ func _test_pencil() -> void:
 
 func _test_tenants() -> void:
 	_rich()
-	for i: int in _rooms.settings.tenants:
-		var who := _rooms.settings.tenants[i]
+	for i: int in StageProfile.now().tenants:
+		var who := StageProfile.now().tenants[i]
 		var kind := _kind(who.kind)
 		var layout := _rooms.layout_of(i)
 		_check(layout.stands_right(kind, who.at) and kind.cells.all(func(c: Vector2i) -> bool:
@@ -448,7 +448,7 @@ func _test_pull() -> void:
 			and _rooms.place_anywhere(asking[0], _kind(&"mail")), "rooms fit in it")
 	_run(_economy, 1.0)
 	_check(_economy.points_to_be > pull, "and its homes pull for you")
-	_check(is_equal_approx(_pull.price(), 55.0), "the next block asks 15 more a building")
+	_check(is_equal_approx(_pull.price(), 65.0), "the next block asks 25 more a building")
 	_check(_menus.items(_districts.buildings[_districts.keys[0]]).is_empty(), "a free block has nothing to run")
 
 
@@ -503,7 +503,7 @@ func _test_plans() -> void:
 		_free(k)
 	for i in _districts.buildings.size():
 		var layout := _rooms.layout_of(i)
-		if layout.columns == 4 and layout.rows == 4 and not _districts.is_office(i) and not _rooms.settings.tenants.has(i):
+		if layout.columns == 4 and layout.rows == 4 and not _districts.is_office(i) and not StageProfile.now().tenants.has(i):
 			_districts.take(i)
 			alike.append(i)
 	var from := alike[0]
@@ -792,7 +792,7 @@ func _test_tape() -> void:
 	_rooms.remove(plain, tapes.on[plain].piece.cells()[0])
 	_check(tapes.on.is_empty(), "a room taken out takes its tape along")
 	_check(tapes.choose(plain).kind.residents > 0, "where nothing earns he would shut a home")
-	var tenants: int = _rooms.settings.tenants.keys()[0]
+	var tenants: int = StageProfile.now().tenants.keys()[0]
 	_districts.take(tenants)
 	for piece in _rooms.layout_of(tenants).pieces:
 		piece.moved_in = 1.0
@@ -1102,7 +1102,7 @@ func _test_plots() -> void:
 	var held: HeldCards = _main.get_node("HUD/Desk/Held")
 	_check(held.title_at(_districts.office_of(plots.all[0].block)) == HeldCards.S.held_lawn,
 			"its office shows the empty lawn")
-	var price := Pull.S.price + Pull.S.price_step * _districts.freed_count()
+	var price := _pull.full_price()
 	_check(is_equal_approx(_pull.price(plots.all[0].block), price * Pull.S.plot_share)
 			and is_equal_approx(_pull.price(_districts.block_of(_districts.keys[0])), price),
 			"a house there asks less, for the lawn")
@@ -1259,7 +1259,7 @@ func _free(k: int) -> void:
 ## An ordinary building of your block that isn't yours yet, and has no tenants.
 func _plain_building() -> int:
 	for i in _districts.block_members(_districts.block_of(_hq)):
-		if not _districts.is_yours(i) and not _rooms.settings.tenants.has(i):
+		if not _districts.is_yours(i) and not StageProfile.now().tenants.has(i):
 			return i
 	return -1
 

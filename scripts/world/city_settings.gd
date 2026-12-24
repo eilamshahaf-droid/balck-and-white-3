@@ -1,10 +1,8 @@
 class_name CitySettings
 extends Resource
-## The city built from a stage's map (CityPlan): which map, how tall a floor stands,
+## The city built from a stage's map (CityPlan; StageProfile says which): how tall a floor stands,
 ## street colours and how much life is scattered on it.
 
-## The stage's map, written by tools/maplab/export_map.js.
-@export_file("*.json") var map_path := "res://data/maps/trial/map.json"
 ## Game metres per Map Lab storey metre: the map is squeezed sideways (its scale), not upward.
 @export var vertical_scale := 1.0
 ## Map Lab building kinds built as glass curtain walls; the rest are stone and brick.

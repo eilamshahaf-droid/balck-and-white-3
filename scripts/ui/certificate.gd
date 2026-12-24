@@ -32,7 +32,7 @@ func _init(district: String, free: int, taken: int, played: String, before: Arra
 	pivot_offset = size / 2.0
 	rotation_degrees = F.sheet_tilt
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_is_free = D.free_to_win > 0 and free >= D.free_to_win
+	_is_free = StageProfile.now().free_to_win > 0 and free >= StageProfile.now().free_to_win
 	_shade(_paper, [F.paper, F.paper_edge])
 	_shade(_gold, [Color("fff0b0"), Color("e0ad3c"), Color("9a6a14")])
 	_line(48.0, &"CertHeader", F.header)

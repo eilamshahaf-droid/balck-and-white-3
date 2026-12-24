@@ -681,6 +681,9 @@ extends Resource
 ## glove, the name, and what stands before the loss.
 @export var tape_tall := 62.0
 @export var tape_up := 58.0
+## Between two scraps (pixels), and how long after the hand has let a tape go the house's own tag stays away.
+@export var tape_between := 12.0
+@export var tape_rest := 1.0
 @export var tape_aside := 96.0
 @export var tape_hand := 34.0
 @export var tape_name_font := 19

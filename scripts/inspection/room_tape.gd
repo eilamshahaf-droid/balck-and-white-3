@@ -23,6 +23,7 @@ var _pane := MeshInstance3D.new()    # the dark windows
 var _edge := Node3D.new()            # the yellow line round them
 var _strips: Array[MeshInstance3D] = []   # the two, and the end up the wall
 var _room := Rect2()                 # on the front, metres: x to the right as seen from the street, y up
+var _cross := Rect2()                # and what the strips cross, over the neighbour's wall if they must
 var _half := Vector3.ZERO
 static var _paint: StandardMaterial3D
 static var _shade: StandardMaterial3D
@@ -52,7 +53,10 @@ func lay() -> void:
 	var place := Vector2(_half.x * 2.0 / _layout.columns, _half.y * 2.0 / _layout.rows)
 	var cells := cells_of(piece.kind)
 	_room = Rect2(Vector2(piece.origin + cells.position) * place - Vector2(_half.x, _half.y), Vector2(cells.size) * place)
-	_pane.mesh = _quad(_room.size - Vector2.ONE * I.tape_width * 0.5, _shade)
+	var least := (I.tape_least * place).min(Vector2(_half.x, _half.y) * 2.0).max(_room.size)
+	_cross = Rect2(_room.get_center() - least / 2.0, least)
+	_cross.position = _cross.position.clamp(-Vector2(_half.x, _half.y), Vector2(_half.x, _half.y) - least)
+	_pane.mesh = _quad(_room.size, _shade)
 	_pane.position = Vector3(_room.get_center().x, _room.get_center().y, _half.z + I.tape_off)
 	for child in _edge.get_children():
 		child.queue_free()
@@ -86,7 +90,7 @@ func loosen(far: float) -> void:
 	var ends := _ends()
 	for k in 2:
 		_strips[k].rotation.z = (ends[k * 2 + 1] - ends[k * 2]).angle() + sin(far * (9.0 + k * 4.0)) * far * I.tape_droop
-		_strips[k].position.y = _room.get_center().y - far * I.tape_droop
+		_strips[k].position.y = _cross.get_center().y - far * I.tape_droop
 
 
 ## Off: the light behind it goes on again.
@@ -132,14 +136,14 @@ static func cells_of(kind: RoomKind) -> Rect2i:
 
 ## The ends of the two strips and of the one up the wall, on the front.
 func _ends() -> PackedVector2Array:
-	var r := _room.grow(I.tape_over)
+	var r := _cross.grow(I.tape_over)
 	var up := _riser_x()
 	return [r.position, r.end, Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y),
-			Vector2(up, _room.end.y), Vector2(up, _half.y + I.tape_width * 0.5)]
+			Vector2(up, _cross.end.y), Vector2(up, _half.y + I.tape_width * 0.5)]
 
 
 func _riser_x() -> float:
-	return minf(_room.end.x, _half.x - I.tape_width)
+	return minf(_cross.end.x, _half.x - I.tape_width)
 
 
 static func _quad(size: Vector2, paint: Material) -> QuadMesh:

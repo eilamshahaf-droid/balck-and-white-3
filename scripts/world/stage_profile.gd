@@ -1,0 +1,98 @@
+class_name StageProfile
+extends Resource
+## What makes one district another one: its map, its prices, how strict City Hall is, which rooms
+## there are and what the slip says. Everything that is the same in every district stays in the
+## settings of its system. One file per district in data/stages/, load()ed: `tenants` holds a
+## custom class. `now()` is the one being played; the title screen, Continue and "Next district"
+## choose it before the city is made.
+
+const FOLDER := "res://data/stages/%s.tres"
+const FIRST := &"slums"
+
+static var _now: StageProfile
+
+@export var id := FIRST
+@export var title := "The Slums"
+## Its map, written by tools/maplab/export_map.js.
+@export_file("*.json") var map_path := "res://data/maps/trial/map.json"
+
+@export_group("Its offices")
+## The names on the offices of the closed blocks, in map order.
+@export var key_names := PackedStringArray()
+## What each of them holds until its block is won, in the same order: the id of a kind of room,
+## the Fixer's envelope, or nothing. (The empty ones: the two big blocks' plots.)
+@export var holds := PackedStringArray()
+## With so many blocks won they let go of every room; the envelope stays where it is.
+@export var holds_until := 4
+
+@export_group("Freeing a block")
+## The first building of a block asks this many points, the second twice as many, and so
+## on; every block freed before raises it by price_step.
+@export var price := 40.0
+@export var price_step := 25.0
+
+@export_group("The Fixer")
+## Share of an office's bar one action fills.
+@export_range(0.0, 1.0) var quiet_fills := 0.25
+@export_range(0.0, 1.0) var loud_fills := 0.45
+@export_range(0.0, 1.0) var envelope_fills := 0.3
+
+@export_group("City Hall")
+## The first inspectors come so many seconds in, the next so many after the last: so many at once,
+## and more with exposure (InspectorSettings.per_exposure). With one_to_office the first of
+## them always goes to an office building.
+@export var first_visit := 210.0
+@export var next_visit := 120.0
+@export var at_once := 1
+@export var one_to_office := false
+## Paperwork each takes at the door: this much, and so much more for every building you hold.
+@export var demand := 45.0
+@export var demand_per_building := 3.0
+
+@export_group("Rooms")
+## Kinds that are open from the start, whatever they wait for elsewhere (RoomKind.after_blocks and the like).
+@export var open_rooms: Array[StringName] = []
+## Who has a room in a building from the moment it signs over or asks you in, and stays: by the
+## building's index in the map.
+@export var tenants: Dictionary[int, HouseTenant] = {}
+
+@export_group("The end")
+## Blocks that must be won before the last one gives up, and how many free or taken ones make
+## the ending certain (Freedom or Control).
+@export var blocks_to_win := 6
+@export var free_to_win := 4
+@export var taken_to_win := 3
+
+@export_group("What is said about it")
+## On the slip while blocks are being won, and by the Secretary after the first.
+@export var goal := "Win six blocks"
+@export var goal_news := "One. At six, City Hall gives up."
+
+
+## The district being played.
+static func now() -> StageProfile:
+	if _now == null:
+		choose(FIRST)
+	return _now
+
+
+## The next city opened is district `which`; the first one when there is none of that name.
+static func choose(which: StringName) -> void:
+	_now = of(which if exists(which) else FIRST)
+
+
+static func of(which: StringName) -> StageProfile:
+	return load(FOLDER % which)
+
+
+static func exists(which: StringName) -> bool:
+	return which != &"" and ResourceLoader.exists(FOLDER % which)
+
+
+func key_name(k: int) -> String:
+	return key_names[k % key_names.size()] if k >= 0 else ""
+
+
+## The id of the kind of room office `k` holds; empty for none.
+func held_by(k: int) -> StringName:
+	return StringName(holds[k]) if k >= 0 and k < holds.size() else &""

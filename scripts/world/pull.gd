@@ -199,9 +199,14 @@ func order_of(block: int) -> Array[int]:
 	return out
 
 
+## Points a building asks now where there is no lawn to win.
+func full_price() -> float:
+	return StageProfile.now().price + StageProfile.now().price_step * districts.freed_count()
+
+
 ## Points one building more of `block` asks now.
 func price(block := target) -> float:
-	var whole := S.price + S.price_step * districts.freed_count()
+	var whole := full_price()
 	return whole * S.plot_share if block >= 0 and districts.has_plot(block) else whole
 
 

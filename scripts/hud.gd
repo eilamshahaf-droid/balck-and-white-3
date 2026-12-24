@@ -127,7 +127,7 @@ func _ready() -> void:
 	treasury.spent.connect(_show_spent.bind(Item.MONEY))
 	districts.block_changed.connect(func(_block: int, state: Districts.State) -> void:
 		if state == Districts.State.FREE and not FloatingNote.quiet and districts.has_closed():
-			_dearer += Pull.S.price_step
+			_dearer += StageProfile.now().price_step
 			_dearer_left = S.dearer_seconds)
 	inspectors.papers_shown.connect(func(_b: Node3D, _cost: float) -> void: _redden_paper())
 	tapes.taped.connect(func(_index: int, piece: BuildingLayout.Piece) -> void: _show_shut(piece))
@@ -186,7 +186,7 @@ func _process(delta: float) -> void:
 	_show(Item.REPS, "%d" % population.missionary_count, "", 0.0)
 	var won := districts.settled_count()
 	_row.show_wanted_back(districts)
-	var needed := Districts.S.blocks_to_win
+	var needed := StageProfile.now().blocks_to_win
 	_to_go.text = S.strip_to_go % [won, needed] if won < needed else ""
 	_put_out(true)
 	_explain()
@@ -281,7 +281,7 @@ func _next_line() -> String:
 	if _dearer > 0.0:
 		_dearer_left -= S.refresh
 		if _dearer_left > 0.0:
-			var whole := Pull.S.price + Pull.S.price_step * districts.freed_count()
+			var whole := pull.full_price()
 			return S.pull_dearer % [roundi(next * (whole - _dearer) / whole), roundi(next)]
 		_dearer = 0.0
 	return S.pull_next % roundi(next)

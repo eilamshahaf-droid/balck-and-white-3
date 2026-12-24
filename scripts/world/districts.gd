@@ -357,20 +357,20 @@ func open_key(index: int) -> void:
 
 ## The name on key building `index`'s sign.
 func key_name(index: int) -> String:
-	return S.key_name(keys.find(index))
+	return StageProfile.now().key_name(keys.find(index))
 
 
 ## The office that holds the kind of room `id`, or the ENVELOPE, until its block is won, or -1.
 func holder_of(id: StringName) -> int:
 	for k in keys.size():
-		if S.held_by(k) == id and held_at(keys[k]) != &"":
+		if StageProfile.now().held_by(k) == id and held_at(keys[k]) != &"":
 			return keys[k]
 	return -1
 
 
 ## The kind of room the office `index` still holds, or the ENVELOPE; empty for none.
 func held_at(index: int) -> StringName:
-	var held := S.held_by(keys.find(index))
+	var held := StageProfile.now().held_by(keys.find(index))
 	return held if _was_won[block_of(index)] == 0 and (held == ENVELOPE or not _list_lost) else &""
 
 
@@ -383,10 +383,10 @@ func _set_state(block: int, state: State) -> void:
 	_state[block] = state
 	_was_won[block] = 1
 	block_changed.emit(block, state)
-	if not _list_lost and settled_count() >= S.holds_until:
+	if not _list_lost and settled_count() >= StageProfile.now().holds_until:
 		_list_lost = true
 		list_lost.emit()
-	if state != State.LEFT and settled_count() >= S.blocks_to_win:
+	if state != State.LEFT and settled_count() >= StageProfile.now().blocks_to_win:
 		for other in _state.size():
 			if _state[other] == State.CLOSED:
 				_set_state(other, State.LEFT)
@@ -436,7 +436,7 @@ func from_save(saved: Dictionary) -> void:
 	for block in _state.size():
 		_was_won[block] = int(_state[block] != State.CLOSED and _state[block] != State.OPEN)
 	_was_won = saved.get("was_won", _was_won)
-	_list_lost = saved.get("list_lost", settled_count() >= S.holds_until)
+	_list_lost = saved.get("list_lost", settled_count() >= StageProfile.now().holds_until)
 	for i in buildings.size():
 		if _yours[i] == 1:
 			_count_in(i)

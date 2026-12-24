@@ -1,7 +1,7 @@
 class_name Inspectors
 extends Node3D
-## City Hall's answer: a clerk on a timer. The first walks out at first_seconds, then one
-## every interval_seconds, more at once the higher the exposure (the Fixer's actions and
+## City Hall's answer: a clerk on a timer. The first walks out at first_visit, then one
+## every next_visit seconds (StageProfile), more at once the higher the exposure (the Fixer's actions and
 ## an office taken raise it). Each walks from the nearest office of a closed block to a
 ## building of yours and takes the paperwork he demands; with too little he takes what
 ## there is, and either way looks around for inspect_seconds, during which nobody comes
@@ -44,7 +44,7 @@ const I: InspectorSettings = preload("res://data/inspectors.tres")
 ## The inspectors out now.
 var out: Array[Inspector] = []
 ## Seconds until the next inspectors walk out.
-var next_in := I.first_seconds
+var next_in := StageProfile.now().first_visit
 
 ## Files buried so far (Graves).
 var buried := 0
@@ -72,11 +72,14 @@ func _physics_process(delta: float) -> void:
 	if districts.has_closed():
 		next_in -= I.tick
 	if next_in <= 0.0:
-		next_in = I.interval_seconds
+		next_in = StageProfile.now().next_visit
 		for n in at_once():
 			var targets := _targets()
 			if targets.is_empty():
 				break
+			if n == 0 and StageProfile.now().one_to_office:
+				var offices := targets.filter(func(b: Node3D) -> bool: return districts.is_office(districts.index_of(b)))
+				targets.assign(offices if not offices.is_empty() else targets)
 			send_to(targets[randi() % targets.size()])
 	for inspector in out.duplicate():
 		if inspector.arrived:
@@ -88,12 +91,12 @@ func _physics_process(delta: float) -> void:
 
 ## How many inspectors walk out together at the exposure there is now.
 func at_once() -> int:
-	return 1 + floori(faith.exposure * I.per_exposure)
+	return StageProfile.now().at_once + floori(faith.exposure * I.per_exposure)
 
 
 ## Paperwork an inspector asks for: more for every building you hold.
 func demand_cost() -> float:
-	return I.demand_paperwork + I.demand_per_building * districts.converted_buildings().size()
+	return StageProfile.now().demand + StageProfile.now().demand_per_building * districts.converted_buildings().size()
 
 
 ## Why the file can't be buried now; "" when it can.

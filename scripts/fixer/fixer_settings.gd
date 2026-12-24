@@ -11,8 +11,6 @@ extends Resource
 @export var quiet_paperwork := 15.0
 @export var quiet_money := 30.0
 @export var quiet_exposure := 0.0
-## Share of the key building's bar one action fills.
-@export_range(0.0, 1.0) var quiet_progress := 0.25
 @export var quiet_seconds := 50.0
 
 @export_group("Loud actions")
@@ -20,15 +18,13 @@ extends Resource
 @export var loud_paperwork := 60.0
 @export var loud_money := 60.0
 @export var loud_exposure := 0.12
-@export_range(0.0, 1.0) var loud_progress := 0.45
 @export var loud_seconds := 30.0
 
 @export_group("The envelope")
-## A fourth action at every office, once the block whose office holds it (DistrictSettings.holds)
+## A fourth action at every office, once the block whose office holds it (StageProfile.holds)
 ## is won: for much money and nothing else.
 @export var envelope: FixerAction
 @export var envelope_money := 600.0
-@export_range(0.0, 1.0) var envelope_progress := 0.3
 @export var envelope_seconds := 30.0
 
 @export_group("Lying low")
@@ -88,10 +84,12 @@ func exposure(a: FixerAction) -> float:
 	return loud_exposure if a.loud else quiet_exposure
 
 
+## Share of the key building's bar `a` fills.
 func progress(a: FixerAction) -> float:
+	var stage := StageProfile.now()
 	if a == envelope:
-		return envelope_progress
-	return loud_progress if a.loud else quiet_progress
+		return stage.envelope_fills
+	return stage.loud_fills if a.loud else stage.quiet_fills
 
 
 func seconds(a: FixerAction) -> float:
