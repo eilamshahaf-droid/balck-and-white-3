@@ -130,7 +130,7 @@ static func cells_of(kind: RoomKind) -> Rect2i:
 	var box := RoomPictures.box_of(kind)
 	if box.x * box.y == kind.cells.size():
 		return Rect2i(Vector2i.ZERO, box)
-	var row := DollhouseView.name_row(kind)
+	var row := FloorStrips.name_row(kind)
 	return Rect2i(row.x, row.y, row.z, 1)
 
 

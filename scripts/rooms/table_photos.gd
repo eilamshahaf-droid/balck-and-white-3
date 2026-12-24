@@ -130,7 +130,7 @@ func _draw() -> void:
 ## table, `aside` pixels off it.
 func _photo(piece: BuildingLayout.Piece, k: int, count: int, lift: float, far: float, aside := 0.0) -> void:
 	var box := Vector2(RoomPictures.box_of(piece.kind))
-	var from := view.box_rect(piece)
+	var from := view.shape.room_box(piece)
 	from.position += view.position
 	var most := settings.photo_most * (settings.photo_many if count > 2 else 1.0)
 	var small := minf(1.0, minf(most.x / from.size.x, most.y / from.size.y))

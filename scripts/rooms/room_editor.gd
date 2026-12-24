@@ -435,7 +435,7 @@ func _on_gui_input(event: InputEvent) -> void:
 				if _likes.visible and not _likes.is_aside:
 					_likes.is_aside = true
 					_lay_out()
-				_click(_view.cell_at(event.position - _view.position))
+				_click(_view.shape.cell_at(event.position - _view.position))
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			if _view.draft_under() and _view.ghost == null:
 				_rub_out()
@@ -731,7 +731,7 @@ func _lay_out() -> void:
 	_take_out.position = _back.position + Vector2(_back.size.x - _take_out.size.x, -S.button_gap - _take_out.size.y)
 	var buttons := _take_out.position.y if _take_out.visible else _back.position.y
 	if _index >= 0 and _likes.visible:
-		_likes.lie(Rect2(_view.position + _view.house_rect().position, _view.house_rect().size),
+		_likes.lie(Rect2(_view.position + _view.shape.house().position, _view.shape.house().size),
 				Vector2(_side.position.x, buttons - S.button_gap - _likes.tall()), _view.ghost != null)
 	var foot := _side.position.y + _side.get_combined_minimum_size().y + S.margin
 	_last.corner = Vector2(_back.position.x + _back.size.x, buttons - S.button_gap)
