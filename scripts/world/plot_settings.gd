@@ -99,13 +99,16 @@ extends Resource
 @export var people_line := "%d of %d people"
 ## What a piece brings today, and with those who are still missing.
 @export var brings_now := "%s now"
+## On the foot of that tag: what a click on the lawn does, or how long the money still takes.
+@export var buy_now := "Buy now, {coin}$%d"
+@export var short_of := "{coin}$%d %s"
 @export var with_more := "%s with{missing}%d more visitors"
 @export var from_free := "From %d free block%s"
 @export var from_taken := "From this block"
 @export var stands_still := "Win this block back first"
 @export var take_out := "Take it out: $%d back"
 @export var paid_back := "$%d back"
-@export var undo := "Undo %d"
+@export var undo := "Undo %d s"
 
 
 func kind(id: StringName) -> PlotKind:

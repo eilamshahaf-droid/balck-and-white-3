@@ -719,10 +719,30 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		there.kind = ghost
 		there.origin = aim
 		_drafts.draw_ghost_ticket(there)
+	_notes.offer(shape.box(cells), _offer(in_pencil), not in_pencil)
 	var warning := economy.warning_for(index, ghost, leaving)
 	if hover.y == 0 and aim.y > 0 and ghost.ground == RoomKind.Ground.OFF:   # it stands over the hand
 		_notes.say(shape.box(cells), [settings.off_ground])
 	_strips.draw_hot(ghost, aim, ghost.title, warning if warning != "" else economy.makes_line(index, ghost, leaving))
+
+
+## What a click with the room in the hand would do.
+func _offer(in_pencil: bool) -> String:
+	if in_pencil:
+		return "{pencil} " + settings.draw_words
+	var back := rooms.backs(leaving)
+	var money := roundi(rooms.money_of(ghost) - back.x)
+	var paper := roundi(rooms.paperwork_of(ghost) - back.y)
+	if money < 0:
+		return settings.buy_back % -money
+	if money == 0 and paper <= 0:
+		return settings.buy_given
+	var sums := PackedStringArray()
+	if money > 0:
+		sums.append("{coin}$%d" % money)
+	if paper > 0:
+		sums.append("%d{paper}" % paper)
+	return settings.buy_words + " ".join(sums)
 
 
 ## A frame round every place the room in the hand could take.

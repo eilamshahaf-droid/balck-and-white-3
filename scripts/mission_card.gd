@@ -42,6 +42,7 @@ signal gift_asked
 @export var shrine: Shrine
 @export var yawns: Yawns
 @export var help: WishHelp
+@export var wish_cards: WishCards
 @export var economy: Economy
 @export var inspectors: Inspectors
 @export var breaches: Breaches
@@ -79,6 +80,7 @@ var _second_at := -1      # the office of yours a second Secret Office fits into
 var _bar := ProgressBar.new()
 var _row := BlockRow.new()
 var _ways := TwoWays.new()
+var _wanted := WishRow.new()
 var _folded := false
 var _aside := false       # another paper needs the room under it
 var _fold_in := 0.0
@@ -179,6 +181,11 @@ func _ready() -> void:
 	_bar.show_percentage = false
 	_bar.custom_minimum_size.y = 6.0
 	box.add_child(_bar)
+	_wanted.wishes = wishes
+	_wanted.cards = wish_cards
+	_wanted.visible = false
+	_wanted.asked.connect(func(block: int) -> void: show_asked.emit(districts.buildings[districts.office_of(block)]))
+	box.add_child(_wanted)
 	box.add_child(_row)
 	box.add_child(_ways)
 
@@ -303,9 +310,7 @@ func _process(delta: float) -> void:
 		_show(GRANT, S.mission_grant, "", 0.0)
 	elif not wishes.all.is_empty() and _wishes > 0.0:
 		_wishes -= UI.refresh
-		var n := wishes.all.size()
-		_show(WISHES, S.mission_wishes % [UI.number_word(n), UI.number_word(n).to_lower()],
-				S.mission_wishes_hint % UI.number_word(StageProfile.now().blocks_to_win - won), 0.0)
+		_show(WISHES, _blocks_to_go(won), S.mission_wishes_hint, 0.0)
 	elif _waits >= 0:
 		_show(WISHES, S.mission_waits % [districts.joined_in(_waits), districts.block_members(_waits).size()],
 				S.mission_waits_hint % wishes.says(_waits).wanted, 0.0)
@@ -319,16 +324,30 @@ func _process(delta: float) -> void:
 		_two -= UI.refresh
 		_show(TWO, S.mission_two, S.mission_two_both if pull.targets.size() > 1 else S.mission_two_hint, 0.0)
 	else:
-		if won == StageProfile.now().blocks_to_win - 1:   # with nothing under it
+		if not wishes.all.is_empty():
+			_show(BLOCKS, _blocks_to_go(won), S.mission_wishes_hint, 0.0)
+		elif won == StageProfile.now().blocks_to_win - 1:   # with nothing under it
 			_show(BLOCKS, S.mission_last, _look.again(), 0.0)
 		else:
 			_show(BLOCKS, StageProfile.now().goal, _look.full_line() if _look.full_line() != "" else _look.other_way(), 0.0)
 	_row.show_wanted_back(appeals)
 	_row.visible = _item in [BLOCKS, WISHES]
+	var shows := _hint.text == S.mission_wishes_hint and not _aside
+	if shows:
+		_wanted.refresh()
+	if shows != _wanted.visible:
+		_wanted.visible = shows
+		reset_size.call_deferred()
 	_show_ways()
 	_offer_to_show()
 	_show_uses()
 	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, WISHES, PLOT, GRANT, FAVOUR, GIFT, YAWN, IDLE]
+
+
+## How many blocks are still needed.
+func _blocks_to_go(won: int) -> String:
+	var n := StageProfile.now().blocks_to_win - won
+	return S.mission_last if n == 1 else S.mission_wishes % UI.number_word(n)
 
 
 func _show_uses() -> void:

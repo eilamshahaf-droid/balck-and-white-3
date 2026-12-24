@@ -592,6 +592,10 @@ extends Resource
 @export var fold_height := 26.0
 @export var fold_string := 22.0
 
+@export_group("The wishes on the minutes")
+@export var wish_row_card := Vector2(84, 80)
+@export var wish_row_gap := 6.0
+
 @export_group("One post on every roof")
 ## Between two boards on it (pixels); a board the hand is so near stands still; and so many seconds a click on
 ## the place one has left still means it.

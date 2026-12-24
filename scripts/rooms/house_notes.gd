@@ -35,6 +35,15 @@ func say(about: Rect2, lines: Array[String]) -> void:
 	_write(note, lines)
 
 
+## On the upper edge of `about`: what a click there does, yellow when it pays at once.
+func offer(about: Rect2, words: String, pays: bool) -> void:
+	var paper := Rect2(Vector2.ZERO, Vector2(IconText.width(words, body, settings.offer_font) + 28.0, settings.offer_font + 18.0))
+	paper.position = Vector2(about.get_center().x - paper.size.x / 2.0, about.position.y - paper.size.y * 0.8)
+	paper.position.x = clampf(paper.position.x, 0.0, maxf(_on.size.x - paper.size.x, 0.0))
+	Ink.button(_on, paper, U.yellow if pays else U.note_paper.lightened(0.5), false)
+	IconText.draw(_on, paper.position + Vector2(14.0, settings.offer_font + 6.0), words, body, settings.offer_font, U.ink)
+
+
 ## What the tenants say to somebody who tries to take their room, by hand on a scrap over
 ## it (under it on the top floor), `off` to the side while it shakes. `whose` room it is.
 func answer(whose: BuildingLayout.Piece, off := 0.0) -> void:

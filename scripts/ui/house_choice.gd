@@ -174,9 +174,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_end()
 
 
-func _on_click(_building: Node3D) -> void:
+func _on_click(building: Node3D) -> void:
 	var at := get_global_mouse_position()
 	var index := _under(at)
+	if not _can.has(index) and building:
+		index = districts.index_of(building)
 	if not _can.has(index) and _over >= 0 and _is_near(at):   # it hangs over where it stood
 		index = _over
 	if _is_leaving:

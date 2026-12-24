@@ -125,6 +125,16 @@ func left_at(there: Vector2) -> Node3D:
 	return null
 
 
+## Board `r` of something that stands in the street, lifted over the boards on roofs it would lie on.
+func clear(r: Rect2) -> Rect2:
+	for house in _hung:
+		for rank: Rank in _hung[house]:
+			var board: Rect2 = _hung[house][rank]
+			if board.intersects(r):
+				r.position.y = board.position.y - S.post_gap * 2.0 - r.size.y
+	return r
+
+
 func _is_near(board: Rect2) -> bool:
 	return board.grow(S.post_near).has_point(frame.outline.get_local_mouse_position())
 

@@ -447,6 +447,11 @@ func undo_rooms(index: int) -> Array[BuildingLayout.Piece]:
 	return _last.taken if undo_left(index) > 0.0 else ([] as Array[BuildingLayout.Piece])
 
 
+## The room that took their place, or null where they were only taken out.
+func undone_by(index: int) -> BuildingLayout.Piece:
+	return _last.added if undo_left(index) > 0.0 else null
+
+
 ## The last swap stays as it is.
 func end_undo() -> void:
 	_last = null

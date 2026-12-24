@@ -15,6 +15,8 @@ enum Sort { ROOMS, FULL_HOUSE, LAWN, WORD }
 @export_group("Its words")
 ## On its card, at most four words.
 @export var title := ""
+## The same in one or two words, on the minutes.
+@export var short := ""
 ## What the houses that wait say on the petition, in two lines.
 @export_multiline var asks := ""
 ## After "The others want" and "waits for".

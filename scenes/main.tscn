@@ -724,7 +724,7 @@ economy = NodePath("../../../Economy")
 faith = NodePath("../../../Faith")
 inspectors = NodePath("../../../Inspectors")
 
-[node name="Mission" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("surprise", "yawns", "shrine", "favour", "grants", "quiet", "wishes", "help", "party", "camera", "marks", "frame", "said", "appeals", "treasury", "districts", "campaigns", "pull", "economy", "inspectors", "breaches", "rooms", "population")]
+[node name="Mission" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("wish_cards", "surprise", "yawns", "shrine", "favour", "grants", "quiet", "wishes", "help", "party", "camera", "marks", "frame", "said", "appeals", "treasury", "districts", "campaigns", "pull", "economy", "inspectors", "breaches", "rooms", "population")]
 offset_left = 16.0
 offset_top = 86.0
 script = ExtResource("5_mission")
@@ -735,6 +735,7 @@ favour = NodePath("../../../Favour")
 grants = NodePath("../../../Grants")
 quiet = NodePath("../Quiet")
 wishes = NodePath("../../../Wishes")
+wish_cards = NodePath("../Wishes")
 help = NodePath("../WishHelp")
 party = NodePath("../../../BlockParty")
 camera = NodePath("../../../CameraRig/Camera3D")

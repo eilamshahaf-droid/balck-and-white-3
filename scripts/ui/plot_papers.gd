@@ -6,7 +6,7 @@ extends Control
 ## on a free part puts up the next piece, with a small tag that says what it would really give.
 ## The tag of the plot shows who comes: a square for each piece, filled by its visitors. A click
 ## on a piece keeps that tag open, with a button to take the piece out; its photograph then lies
-## beside the lawn, with Undo, for as long as everything comes back.
+## in its place, with Undo, for as long as everything comes back.
 
 signal opened
 
@@ -339,12 +339,12 @@ func _draw() -> void:
 	if not economy.in_city or not visible:
 		return
 	for lawn in lawns.lawns:
-		if plots.asks(lawn.k) and lawn.k != _choosing:
+		if plots.undo_left(lawn.k) > 0.0 and lawn.k != _choosing:
+			_draw_photo(lawn)
+		elif plots.asks(lawn.k) and lawn.k != _choosing:
 			for kind in s.kinds:   # taken now, so that no card comes without its picture
 				pictures.picture(kind)
 			_draw_sign(lawn, s.asks_wanted if wishes.wants_lawn() else s.asks)
-		elif plots.undo_left(lawn.k) > 0.0:
-			_draw_photo(lawn)
 		elif districts.is_won() and lawn.k != _choosing and plots.is_open(lawn.k) and lawn != _over and plots.all[lawn.k].pieces.has(null):   # what is left to do
 			_draw_sign(lawn, plots.all[lawn.k].kind.title)
 	if _choosing >= 0:
@@ -368,6 +368,7 @@ func _draw_sign(lawn: PlotLawn, words: String) -> void:
 	var room := s.asks_card if lawn == _over else HandSign.line_size(self, words)   # one line until the hand is there
 	var card := Rect2(camera.unproject_position(top) - Vector2(room.x / 2.0, room.y), room)
 	card.position.y = minf(card.position.y, foot.y - room.y - 24.0)   # from far away the post still shows
+	card = frame.posts.clear(card)
 	if not get_rect().intersects(card) or frame.is_covered(card, null) \
 			or petition.visible and petition.get_rect().intersects(card):
 		return
@@ -484,16 +485,16 @@ func _draw_offer(lawn: PlotLawn, place: int) -> void:
 	var price := plots.price_of(lawn.k, place, kind)
 	var more := _more(kind, s.visitors - plots.left_for(lawn.k))
 	var gain := plots.words(kind, plots.gain_to_be(lawn.k, kind))
-	var words := "$%d   %s" % [roundi(price), gain if more == "" else s.brings_now % gain]
-	if why == s.too_dear:
-		words += "   " + _wait(price)
+	var words := s.brings_now % gain
+	var pays := s.buy_now % roundi(price) if why == "" else s.short_of % [roundi(price), _wait(price)] if why == s.too_dear else why
 	var wide := maxf(maxf(_head.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE).x,
-			IconText.width(words, _number, TEXT + 1)), IconText.width(more, _body, TEXT))
-	var r := _kraft(_bounds(lawn.corners(place)), Vector2(wide + s.tag_inset + 20.0, 72.0 if more == "" else 72.0 + s.tag_line))
+			IconText.width(words, _number, TEXT + 1)), maxf(IconText.width(more, _body, TEXT), IconText.width(pays, _body, PayButton.TEXT_SIZE) + 24.0))
+	var r := _kraft(_bounds(lawn.corners(place)), Vector2(wide + s.tag_inset + 20.0,
+			(72.0 if more == "" else 72.0 + s.tag_line) + s.button + 6.0))
 	var at := r.position + Vector2(s.tag_inset, 30.0)
 	draw_string(_head, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE, U.ink)
-	IconText.draw(self, at + Vector2(_early.shift(), s.tag_line + 2.0), words, _number, TEXT + 1,
-			U.ink if why == "" else U.muted.darkened(0.3))
+	IconText.draw(self, at + Vector2(0.0, s.tag_line + 2.0), words, _number, TEXT + 1, U.ink)
+	PayButton.draw(self, Rect2(at.x + _early.shift(), r.end.y - s.button - 12.0, r.end.x - at.x - 14.0, s.button), pays, why == "", why == "")
 	if more != "":
 		IconText.draw(self, at + Vector2(0.0, s.tag_line * 2.0 + 2.0), more, _body, TEXT, U.ink)
 
@@ -597,13 +598,13 @@ func _draw_square(k: int, place: int) -> void:
 			TEXT, U.ink)
 
 
-## The piece just taken out, as a photograph beside the lawn, and Undo.
+## The piece just taken out, as a photograph over the place it stood on, and Undo.
 func _draw_photo(lawn: PlotLawn) -> void:
 	var about := _bounds(lawn.corners())
 	if not about.has_area() or not get_rect().intersects(about) or _open == lawn:
 		return
-	_photo = frame.inside(Rect2(Vector2(about.position.x - s.tag_beside - s.photo.x, about.get_center().y - s.photo.y / 2.0),
-			s.photo), -Vector2.ONE * 1000.0)
+	var place := _bounds(lawn.corners(plots.undo_place())).get_center()
+	_photo = frame.inside(Rect2(place - Vector2(s.photo.x / 2.0, s.photo.y), s.photo), -Vector2.ONE * 1000.0)
 	Ink.paper(self, _photo, s.card_paper, U.ink)
 	var inner := Rect2(_photo.position + Vector2.ONE * 8.0, Vector2(s.photo.x - 16.0, s.photo.y - 78.0))
 	draw_picture(self, inner, plots.undo_kind(), plots.undo_place())

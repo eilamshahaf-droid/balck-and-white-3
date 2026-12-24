@@ -69,7 +69,7 @@ func look(index: int) -> void:
 	_built = pencil.built_in(index)
 	var layout := rooms.layout_of(index)
 	if rooms.reached >= rooms.settings.plans_from and layout.is_untouched() and layout.drawings.is_empty() \
-			and rooms.undo_rooms(index).is_empty():   # those lie in the same place
+			and rooms.undo_rooms(index).is_empty():   # first what was taken out can come back
 		_plans = HousePlan.all_for(index, rooms, economy)
 	_stop.visible = _built.y > 0
 	_stop.position = Vector2((size.x - _stop.get_combined_minimum_size().x) / 2.0, TITLE + 8.0)

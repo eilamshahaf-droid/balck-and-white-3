@@ -297,7 +297,7 @@ extends Resource
 @export var photo_lift := 0.1
 @export var photo_slide := 0.2
 @export var photo_grow := 0.04
-## Seconds for the last way, off the table.
+## Seconds in which one goes home again, or is gone for good.
 @export var photo_off := 0.35
 ## The biggest one on the table, and how much smaller each is when there are three or more.
 @export var photo_most := Vector2(290, 150)
@@ -307,6 +307,13 @@ extends Resource
 @export var photo_back_paper := "{coin}$%d and %d{paper} back"
 @export var undo_texture: Texture2D
 @export var undo_words := "Undo  %d s"
+## Clipped to the corner of the room that took their place: the biggest, where its middle is from that
+## corner, and the next one from there; and how large one lies in the hole it left.
+@export var clip_most := Vector2(112, 72)
+@export var clip_at := Vector2(-22, 6)
+@export var clip_color := Color("8b9095")
+@export var clip_step := Vector2(-30, -10)
+@export var photo_in_hole := 0.78
 
 @export_group("Like another house (PlanPhotos)")
 @export var plan_title := "Like one of these?"
@@ -394,6 +401,11 @@ func plan_tilt(k: int) -> float:
 @export var wait_words_long := "in %d min"
 ## On a card that can't be paid yet, until the player has drawn a room.
 @export var draw_words := "Draw, pay later"
+## Over the room in the hand, what a click does: it pays, it is given, or old rooms bring more than it costs.
+@export var offer_font := 20
+@export var buy_words := "Buy now, "
+@export var buy_given := "Put it here, free"
+@export var buy_back := "Swap, {coin}$%d back"
 ## The price and the line of a room that is given (RoomKind.first_given).
 @export var given_price := "Free"
 @export var given_words := "with your Fixer"
