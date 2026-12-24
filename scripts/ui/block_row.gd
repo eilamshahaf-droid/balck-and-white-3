@@ -148,6 +148,14 @@ func _draw_seal(mid: Vector2) -> void:
 	draw_circle(mid, r * 0.62, S.taken_edge, false, 1.2, true)
 
 
+## The words for the hand at `at` on the screen: over the seal, who leads.
+func words_at(at: Vector2, free: int, taken: int) -> String:
+	var slots := _slots() * (_slot().x + tall * S.row_gap)
+	if at.x - global_position.x > slots and free != taken and free < D.free_to_win and taken < D.taken_to_win:
+		return S.row_leads_free if free > taken else S.row_leads_taken
+	return words(free, taken)
+
+
 ## What the row says in words, under the hand and when a block changes.
 static func words(free: int, taken: int) -> String:
 	if D.free_to_win > 0 and free >= D.free_to_win:

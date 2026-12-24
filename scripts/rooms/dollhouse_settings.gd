@@ -53,6 +53,7 @@ extends Resource
 ## The staircase is quieter than the rooms beside it.
 @export_range(0.0, 1.0) var stairs_alpha := 0.85
 @export var number_radius := 15.0
+@export var number_small := 11.0   # the 1 on the card of a room that must stand on that floor
 ## A room closed for want of upkeep has its lights out.
 @export var closed_shade := Color(0.13, 0.11, 0.1, 0.62)
 
@@ -301,9 +302,11 @@ func plan_tilt(k: int) -> float:
 ## Under a price there isn't enough for: a coin that fills up, and how long it still takes.
 @export var wait_words := "in %d s"
 @export var wait_words_long := "in %d min"
-@export var wait_coin := 19.0
-## A shop's little house with its ground floor yellow: how high, and how far from the edge.
-@export var ground_sign := 26.0
+## On a card that can't be paid yet, until the player has drawn a room.
+@export var draw_words := "Draw, pay later"
+## The price and the line of a room that is given (RoomKind.first_given).
+@export var given_price := "Free"
+@export var given_words := "with your Fixer"
 ## The cards of rooms that can't be had yet: how high, where the lock is and its size, what
 ## the tape leaves out of RoomKind.locked_words; and how the lock drops off.
 @export var closed_card := 50.0

@@ -22,6 +22,7 @@ const NAME_GAP := 14.0   # round a name
 
 var _hung := {}      # office index -> the RoomKind on its card; null: the envelope
 var _shown := {}     # and those on the screen: office index -> Rect2
+var _in_sight: Dictionary[int, bool] = {}   # and those that would hang if nothing more urgent did
 var _falling := {}   # and those coming down: office index -> 0..1
 var _timer := 0.0
 var _seen := Transform3D()
@@ -35,7 +36,11 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	districts.layout_ready.connect(_hang)
-	districts.block_changed.connect(_on_block_changed)
+	districts.block_changed.connect(func(block: int, _state: Districts.State) -> void: _let_go(districts.office_of(block)))
+	districts.list_lost.connect(func() -> void:
+		for office: int in _hung.keys():
+			if _hung[office]:
+				_let_go(office))
 	hand.papers.append(_building_at)
 
 
@@ -49,7 +54,7 @@ func _process(delta: float) -> void:
 		if _falling[office] >= 1.0:
 			_falling.erase(office)
 			_hung.erase(office)
-			_clear_desk(false)
+			_clear_desk(not _falling.is_empty())
 	queue_redraw()
 
 
@@ -105,11 +110,11 @@ static func _box_of(kind: RoomKind) -> Vector2i:
 	return RoomPictures.box_of(kind) if kind else Vector2i.ONE
 
 
-func _on_block_changed(block: int, _state: Districts.State) -> void:
-	var office := districts.office_of(block)
+## The card of `office` comes down, if there is one.
+func _let_go(office: int) -> void:
 	if not _hung.has(office) or _falling.has(office):
 		return
-	if FloatingNote.quiet or not _shown.has(office):   # a city filed after that, or out of sight
+	if FloatingNote.quiet or not _in_sight.has(office):   # a city filed after that, or out of sight
 		_hung.erase(office)
 		queue_redraw()
 	else:
@@ -120,11 +125,12 @@ func _on_block_changed(block: int, _state: Districts.State) -> void:
 func _draw() -> void:
 	_seen = camera.global_transform
 	_shown.clear()
+	_in_sight.clear()
 	if not mission.asks_for_block():
 		return
 	for office: int in _hung:
 		var building := districts.buildings[office]
-		if breaches.has_fixer(building):   # the pink card over it says more
+		if breaches.has_fixer(building) or frame.is_quiet(building):   # the card or the ribbon there says more
 			continue
 		var edge := edge_of(building)
 		if edge.is_empty():
@@ -132,6 +138,9 @@ func _draw() -> void:
 		var r := _card_at(edge, office)
 		if not get_rect().intersects(r) or not _falling.has(office) and (frame.is_covered(r, null)
 				or petition.visible and petition.get_rect().intersects(r)):
+			continue
+		_in_sight[office] = true
+		if frame.bars.is_over(building) and not _falling.has(office):   # the strip there comes first
 			continue
 		_shown[office] = r
 		_draw_card(r, edge, office, _falling.get(office, 0.0))

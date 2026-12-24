@@ -3,7 +3,9 @@ extends Node
 ## Where on the screen a label pinned to a building may be: under the number strip, off the
 ## left and the lower edge, and left of the dial and City Hall's cards. A label at the edge
 ## stays whole; its string gets longer, or turns when the label stands beside its roof. What
-## the player opened himself comes first: a label of another building under it goes away.
+## the player opened himself comes first: a label of another building under it goes away. A
+## house has one label at a time, the most urgent: City Hall's appeal (its whole block has no
+## other), the Fixer's card, the strip over it, what its office holds, "inspected next".
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -11,6 +13,11 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var petition: Petition
 @export var tools: HandTools
 @export var held: HeldCards
+@export var appeals: Appeals
+@export var breaches: Breaches
+@export var bars: TakeoverBars
+@export var flags: NeedFlags
+@export var appeal_label: AppealLabel
 
 
 ## Label `r` moved so that all of it is inside, off the petition, and off `roof`, the place on
@@ -35,9 +42,24 @@ func inside(r: Rect2, roof: Vector2) -> Rect2:
 	return r
 
 
-## Does label `r` of `building` lie under something the player opened over another one.
+## Does label `r` of `building` lie under something the player opened over another one, or
+## under City Hall's appeal, or under the sign the hand is on.
 func is_covered(r: Rect2, building: Node3D) -> bool:
-	return tools.covers(r, building)
+	return tools.covers(r, building) or appeal_label.rect().intersects(r) and building != appeals.building() \
+			or flags.covers(r, building)
+
+
+## Does `building` stand in the block City Hall appeals for: nothing else is said there.
+func is_quiet(building: Node3D) -> bool:
+	var districts := appeals.districts
+	return districts.appealed >= 0 \
+			and districts.block_of(districts.index_of(building)) == districts.block_of(districts.appealed)
+
+
+## Has `building` a more urgent label than "inspected next".
+func has_label(building: Node3D) -> bool:
+	return is_quiet(building) or breaches.has_fixer(building) or bars.is_over(building) or flags.is_flagged(building) \
+			or held.rect_of(appeals.districts.index_of(building)).has_area()
 
 
 ## The string from label `r` to `roof`: from the middle of the edge that faces it.

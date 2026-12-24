@@ -198,7 +198,7 @@ func _take_step() -> bool:
 		return _rooms.place(hq, _rooms.settings.kind(&"secret"), HQ_SECRET)
 	if _count_in(hq, &"rep_center") == 0:
 		return _rooms.place(hq, _rooms.settings.kind(&"rep_center"), HQ_REP)
-	if _economy.paperwork_rate < PAPER + PAPER_MORE * _districts.settled_count():
+	if _districts.settled_count() > 0 and _economy.paperwork_rate < PAPER + PAPER_MORE * _districts.settled_count():
 		var done := _desk_step()
 		if done or _saving:
 			return done
@@ -335,7 +335,7 @@ func _place(i: int, id: StringName) -> bool:
 	if _rooms.is_locked(kind):
 		return false
 	var orders := ORDERS if _way == "take" and _population.agent_count > 0 else 0.0
-	if _rooms.has_place(i, kind) and (_rooms.is_too_dear(kind) or _treasury.money < kind.money + orders):
+	if _rooms.has_place(i, kind) and (_rooms.is_too_dear(kind) or _treasury.money < _rooms.money_of(kind) + orders):
 		_saving = true
 		return false
 	var rows := range(layout.rows)

@@ -378,9 +378,8 @@ func _draw_shell(layout: BuildingLayout) -> void:
 	for y in layout.rows:
 		var at := Vector2(frame.position.x - settings.number_radius - 8.0,
 				_slot(Vector2i(0, y)).get_center().y)
-		draw_circle(at, settings.number_radius, U.ink)
-		draw_circle(at, settings.number_radius - 1.5, settings.slab)
-		_text_centred(_head, at, str(y + 1), U.ink)
+		var wanted := y == 0 and ghost != null and ghost.ground == RoomKind.Ground.ON
+		FloorNumber.draw(self, at, y + 1, settings.number_radius, U.yellow if wanted else settings.slab, _head)
 
 
 ## A free place: a wall, its skirting and the floor.
@@ -523,7 +522,7 @@ func _draw_strips(layout: BuildingLayout) -> void:
 ## goes under another floor of the room where the two have no place side by side.
 func _write_draft_strip(r: Rect2, draft: BuildingLayout.Piece, row: int) -> void:
 	var kind := draft.kind
-	var price := "$%d" % roundi(kind.money)
+	var price := "$%d" % roundi(rooms.money_of(kind))
 	var name_row := _name_row(kind)
 	var room := _strip_rect(draft.origin + Vector2i(name_row.x, name_row.y), name_row.z).size.x - PAD * 3.0
 	var price_row := name_row.y
@@ -834,8 +833,3 @@ func _box(cells: Array[Vector2i]) -> Rect2:
 
 func _wide(font: Font, line: String) -> float:
 	return IconText.width(line, font, TEXT)
-
-
-func _text_centred(font: Font, at: Vector2, line: String, color: Color) -> void:
-	draw_string(font, at + Vector2(-_wide(font, line) / 2.0, TEXT * 0.36), line,
-			HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, color)

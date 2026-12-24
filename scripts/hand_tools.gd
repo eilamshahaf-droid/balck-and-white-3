@@ -27,6 +27,10 @@ enum Mode { NONE, BUILDING, FIXER }
 @export var cards: FixerCards
 ## What City Hall holds: a click on such a card is one on its office.
 @export var held: HeldCards
+## What can be done about City Hall's appeal: every click on that building or its clerk opens it.
+@export var answers: AppealAnswers
+## Its two ways to win a block are buttons.
+@export var mission: MissionCard
 
 @onready var hand: GodHand = get_node("../GodHand")
 
@@ -48,7 +52,13 @@ func _ready() -> void:
 	_wheel = ActionTags.new()
 	layer.add_child(_wheel)
 	hand.building_clicked.connect(_on_building_clicked)
-	hand.own_building_clicked.connect(func(b: Node3D) -> void: menus.choose(&"rooms", b))
+	hand.own_building_clicked.connect(func(b: Node3D) -> void:
+		if not _answers_appeal(b):
+			menus.choose(&"rooms", b))
+	hand.tapped.connect(func(body: Node3D) -> void:
+		if body is Clerk:
+			answers.open())
+	mission.way_asked.connect(_show_tags)
 
 	_outline.albedo_color = Color(1.0, 0.9, 0.5)
 	_outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -113,8 +123,7 @@ func _on_button(click: InputEventMouseButton) -> void:
 	# Where the button went, not where the mouse is a frame later.
 	var on_one := _point_at(click.position)
 	if click.pressed and not on_one:
-		_close()
-		hand.only_drag()   # the city gets this press, but it is no click
+		_close()   # and the city gets the click
 		return
 	get_viewport().set_input_as_handled()
 	if click.pressed:
@@ -145,9 +154,29 @@ func _on_long_pressed(hit: Dictionary, at: Vector2) -> void:
 
 ## A click opens what holding the button does, and it stays.
 func _on_building_clicked(hit: Dictionary, at: Vector2) -> void:
+	if _answers_appeal(BuildingBox.building_of(hit.collider)):
+		return
 	_open(hit, at)
 	if _mode != Mode.NONE:
 		_stay()
+
+
+## A click on `building`: is it one in the block City Hall appeals for? Then that is what it is
+## about, but for the houses there that you plan.
+func _answers_appeal(building: Node3D) -> bool:
+	if building == null or not cards.cases.frame.is_quiet(building) or districts.plans(districts.index_of(building)) \
+			and districts.index_of(building) != districts.appealed:
+		return false
+	answers.open()
+	return true
+
+
+## Go to `building` and open its tags.
+func _show_tags(building: Node3D) -> void:
+	hand.rig.fly_to(building.global_position, false)
+	while hand.rig.is_flying():
+		await get_tree().process_frame
+	_on_building_clicked({"collider": building}, _place_of(building))
 
 
 ## Is there a tag or a card at `at`.
@@ -186,6 +215,8 @@ func _open(hit: Dictionary, at: Vector2) -> void:
 func _on_paper_clicked(what: Node3D) -> void:
 	if EdgeLabel.is_out(hand.rig.get_viewport().get_camera_3d(), what.global_position):
 		hand.rig.fly_to(what.global_position, false)
+	elif _answers_appeal(what):
+		return
 	elif districts.plans(districts.index_of(what)):
 		menus.choose(&"rooms", what)
 	elif breaches.has_fixer(what) and cards.cases.takes_orders(what) \

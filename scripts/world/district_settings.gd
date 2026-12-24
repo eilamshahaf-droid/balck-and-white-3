@@ -26,6 +26,8 @@ extends Resource
 @export var holds := PackedStringArray(["cozy_apartment", "stationery", "medium_office", "", "",
 		"clothing", "envelope"])
 @export var held_line := "Held here: %s"
+## With so many blocks won they let go of every room; the envelope stays where it is.
+@export var holds_until := 4
 @export var key_board_color := Color(0.45, 0.12, 0.12)
 @export var key_board_width := 14.0
 @export var key_board_height := 2.6
@@ -85,6 +87,11 @@ extends Resource
 @export var mission_furnish := "%s new houses. Furnish one."
 @export var mission_furnish_hint := "Its office is yours already. The rest sign over."
 @export var mission_blocks := "Win six blocks"
+@export var mission_last := "One more block and City Hall gives up"
+## The offices let go of every room; it stays for so many seconds.
+@export var mission_lost := "City Hall has lost the list."
+@export var mission_lost_hint := "Everything is out."
+@export var mission_lost_seconds := 25.0
 ## While only one of the two ways is going on.
 @export var mission_appeal := "City Hall appeals. Answer the clerk."
 @export var mission_appeal_hint := "Click the red ribbon."

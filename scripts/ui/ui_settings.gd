@@ -72,6 +72,9 @@ extends Resource
 ## Between two slots, for a slot's height.
 @export var row_gap := 0.5
 @export var row_words := "%d free, %d taken, %d to go."
+## On the seal, while nothing is certain.
+@export var row_leads_free := "Free so far."
+@export var row_leads_taken := "Ours so far."
 @export var row_goal := " Four free: Freedom."
 @export var row_taken_near := "2 taken. One more and it is Control."
 @export var row_free_sure := "Four free: it is Freedom."
@@ -116,7 +119,7 @@ extends Resource
 @export_group("Help (H)")
 @export var help_click := "CLICK a building"
 @export var help_lift := "LIFT Reps and inspectors"
-@export var help_more := "H your hand"
+@export var help_more := "H help"
 @export var help_size := Vector2(740, 300)
 @export var help_margin := 90.0
 @export var help_paper := Color(0.98, 0.955, 0.905)
@@ -164,6 +167,11 @@ extends Resource
 ## The scrap hanging under the money: while it runs, when City Hall notices, the clock
 ## with what comes in now and after, and when it is over.
 @export var pull_next := "next {house} at %d"
+## A freed block makes the next houses dearer: "+15" jumps so many pixels down out of the
+## number, this large, for so long (seconds).
+@export var dearer_jump := 62.0
+@export var dearer_scale := 1.5
+@export var dearer_seconds := 3.0
 @export var pay_runs := "City Hall's mistake +$%.2f/s"
 @export var pay_header := "CITY HALL · PINK SLIP"
 @export var pay_notice := "Somebody has noticed our mistake. It ends in %s."
@@ -364,7 +372,8 @@ extends Resource
 ## joke, how far over the building, and how high on the screen it may go.
 @export var case_width := 330.0
 @export var case_height := 116.0
-@export var case_joke := 76.0
+## Room round the joke under the bar, on top of its lines.
+@export var case_joke := 18.0
 @export var case_joke_seconds := 6.0
 @export var case_gap := 14.0
 @export var case_top := 72.0

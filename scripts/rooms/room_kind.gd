@@ -61,6 +61,8 @@ enum Ground { ANY, ON, OFF }
 @export var locked_words := "Opens with your first block"
 ## Free of paperwork while you have none: without an office there is no paperwork at all.
 @export var first_free := false
+## The very first one costs nothing at all: it comes with what opened it.
+@export var first_given := false
 
 
 ## Everybody who works here.

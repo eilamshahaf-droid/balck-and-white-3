@@ -126,7 +126,8 @@ func restore(saved: Dictionary) -> void:
 	districts.from_save(saved.districts)
 	decrees.from_save(saved.decrees)
 	rooms.from_save(saved.rooms)
-	pencil.from_save(saved.get("pencil", []))
+	var pencilled: Variant = saved.get("pencil", {})
+	pencil.from_save(pencilled if pencilled is Dictionary else {"line": pencilled, "drawn": true})   # a list until 0.15
 	economy.from_save(saved.economy)
 	population.from_save(saved.population)
 	training.from_save(saved.training)

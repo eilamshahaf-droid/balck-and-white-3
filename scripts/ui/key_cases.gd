@@ -17,6 +17,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var marks: WorldMarks
 @export var hud: Hud
 @export var forms: AuditForms
+@export var frame: DeskFrame
 
 ## What the hand points at on the Fixer's cards, or null.
 var foreseen: FixerAction:
@@ -72,6 +73,7 @@ func is_in_sight(building: Node3D) -> bool:
 
 ## A card for every closed office out of sight where the Fixer or a Rep is, one under another.
 func _lay_edges() -> void:
+	var before := _edges.duplicate()
 	_edges.clear()
 	var y := forms.foot()
 	for index in districts.keys:
@@ -81,6 +83,8 @@ func _lay_edges() -> void:
 				or districts.is_yours(index):
 			continue
 		var tall := S.edge_height if fixer else S.edge_height_reps
+		if building == _held and before.has(building):   # not while the hand is about to click it
+			y = before[building].position.y
 		_edges[building] = Rect2(size.x - S.dial_margin - S.form_width, y, S.form_width, tall)
 		y += tall + S.form_gap
 
@@ -90,7 +94,7 @@ func card_of(building: Node3D) -> Rect2:
 	if _edges.has(building):
 		return _edges[building]
 	var box := marks.bounds_of(building)
-	var tall := S.case_height + (S.case_joke if _is_tall(building) else 0.0)
+	var tall := S.case_height + _joke_height(building)
 	var at := Vector2(box.get_center().x - S.case_width / 2.0, box.position.y - S.case_gap - tall)
 	at.y = maxf(at.y, S.case_top)
 	if building == _held and camera.global_transform == _seen:
@@ -118,9 +122,20 @@ func _clear_of_pay(r: Rect2) -> Rect2:
 	return r
 
 
-## Room under the bar for a joke: his cards are open, or he has just begun something.
-func _is_tall(building: Node3D) -> bool:
-	return in_use == building and breaches.is_at(building) or breaches.doing_at(building) != null and _joking.get(building, 0.0) > 0.0
+## The action whose joke stands under the bar: the one under the hand on his cards, or the one
+## he has just begun; or null.
+func _joke_of(building: Node3D) -> FixerAction:
+	if in_use == building:
+		return foreseen
+	return breaches.doing_at(building) if _joking.get(building, 0.0) > 0.0 else null
+
+
+func _joke_height(building: Node3D) -> float:
+	var action := _joke_of(building)
+	if action == null:
+		return 0.0
+	return S.case_joke + get_theme_font(&"font", &"Label").get_multiline_string_size("\"%s\"" % action.joke,
+			HORIZONTAL_ALIGNMENT_LEFT, S.case_width - 36.0, 17, 3).y
 
 
 func _on_action_started(building: Node3D, _action: FixerAction) -> void:
@@ -256,9 +271,7 @@ func _draw_card(building: Node3D) -> void:
 		wide -= S.case_button.x + 12.0
 	Ink.bar(self, Rect2(x, r.position.y + 63.0, wide, 16.0), bar, would)
 	_write(Vector2(x, r.position.y + 101.0), line, &"Label", 17)
-	if not _is_tall(building):
-		return
-	var said := foreseen if in_use == building else breaches.doing_at(building)
+	var said := _joke_of(building)
 	if said == null:
 		return
 	draw_dashed_line(Vector2(x, r.position.y + 114.0), Vector2(x + wide, r.position.y + 114.0),

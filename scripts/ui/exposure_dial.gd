@@ -112,12 +112,16 @@ func _process(delta: float) -> void:
 	if not inspectors.districts.has_closed():   # said once, and gone
 		_farewell -= S.refresh
 		line = S.dial_nobody if _farewell > 0.0 else ""
+	visible = inspectors.districts.has_closed() or _farewell > 0.0
+	if not visible:   # nobody is left to send
+		_offer(false)
+		return
 	if not is_equal_approx(share, _share) or line != _line or _clock_only == faith.ever_exposed:
 		_clock_only = not faith.ever_exposed
 		_share = share
 		_line = line
 		queue_redraw()
-	_say(_is_on_ring(get_global_mouse_position()))
+	_say(inspectors.districts.has_closed() and _is_on_ring(get_global_mouse_position()))
 
 
 ## The tag beside the dial while the hand is on it.

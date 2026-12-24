@@ -191,9 +191,10 @@ func _draw() -> void:
 			_write(Vector2(x, y), why, &"Label", 17, S.ink)
 		else:
 			if f.exposure(action) > 0.0:
-				_write(Vector2(x, y), f.card_exposure % roundi(f.exposure(action) * 100.0), &"Number", 19, S.red)
+				IconText.draw(self, Vector2(x, y), f.card_exposure % roundi(f.exposure(action) * 100.0),
+						get_theme_font(&"font", &"Number"), 19, S.red)
 			else:
-				_write(Vector2(x, y), f.card_clean, &"Label", 17, ink)
+				IconText.draw(self, Vector2(x, y), f.card_clean, get_theme_font(&"font", &"Number"), 19, ink)
 			if paper > 0.0:
 				_right(r, y, f.card_money % roundi(f.money(action)), ink)
 

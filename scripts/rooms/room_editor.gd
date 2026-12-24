@@ -157,9 +157,12 @@ func open(building: Node3D) -> void:
 	_pointer.position = _board.get_local_mouse_position()
 
 
-## The house of yours after this one, or before it, in the order they became yours.
+## The house of yours after this one, or before it, by their numbers; one that has none yet
+## (it only asked) comes last.
 func _open_next(step: int) -> void:
 	var all := districts.planned_buildings()
+	var place := func(b: Node3D) -> int: return posmod(districts.number_of(districts.index_of(b)) - 1, 1000)
+	all.sort_custom(func(a: Node3D, b: Node3D) -> bool: return place.call(a) < place.call(b))
 	open(all[posmod(all.find(districts.buildings[_index]) + step, all.size())])
 
 
@@ -252,7 +255,7 @@ func _change() -> RoomTotals.Change:
 		change.leaving = _view.leaving
 		if rooms.why_not_have(_index, _view.ghost, change.leaving) == "":
 			var backs := rooms.backs(change.leaving)
-			change.money = backs.x - _view.ghost.money
+			change.money = backs.x - rooms.money_of(_view.ghost)
 			change.paperwork = backs.y - rooms.paperwork_of(_view.ghost)
 		return change
 	var piece := rooms.layout_of(_index).piece_at(_view.hover) if _view.taking_out else null

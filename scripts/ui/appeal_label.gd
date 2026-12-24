@@ -3,7 +3,7 @@ extends Control
 ## The label on the ribbon round the building City Hall wants back (Appeals): in how long it has
 ## it, on City Hall's pink; or on cream, with a tick, that your homes or the Rep at the door will
 ## answer. When the building is out of sight it hangs at that edge of the screen, and a click on
-## it flies there.
+## it flies there; else a click on it, or on the ring over that block's office, gives the answers.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const A: AppealSettings = preload("res://data/appeals.tres")
@@ -16,10 +16,12 @@ const POINT := 14.0   # its pointed end
 @export var hand: GodHand
 @export var frame: DeskFrame
 @export var answers: AppealAnswers
+@export var rings: BlockMarks
 
 var _timer := 0.0
 var _seen := Transform3D()
 var _blank := true
+var _shown := Rect2()   # where it hangs; empty while something else lies there
 
 @onready var _face: Font = get_theme_font(&"font", &"FormHeader")
 @onready var _number: Font = get_theme_font(&"font", &"Number")
@@ -29,7 +31,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hand.papers.append(func(at: Vector2) -> Node3D:
-		return appeals.building() if is_far() and _rect().has_point(at) else null)
+		return appeals.building() if _is_at(at) else null)
 
 
 func _process(delta: float) -> void:
@@ -38,6 +40,18 @@ func _process(delta: float) -> void:
 		return
 	_timer = S.refresh
 	queue_redraw()
+
+
+func _is_at(at: Vector2) -> bool:
+	if appeals.clerk == null or not ribbon.visible:
+		return false
+	return _shown.has_point(at) \
+			or not is_far() and rings.is_ring_at(appeals.districts.block_of(appeals.districts.appealed), camera, at)
+
+
+## Where it hangs on the screen; empty when it doesn't.
+func rect() -> Rect2:
+	return _shown
 
 
 ## Is the building he is after out of sight.
@@ -57,12 +71,14 @@ func _rect() -> Rect2:
 func _draw() -> void:
 	_seen = camera.global_transform
 	_blank = appeals.clerk == null or not ribbon.visible
+	_shown = Rect2()
 	if _blank:
 		return
 	var r := _rect()
 	var far := is_far()
 	if not far and (frame.is_covered(r, appeals.building()) or answers.visible and answers.get_rect().intersects(r)):
 		return
+	_shown = r
 	if not far:
 		draw_line(r.get_center() + Vector2(r.size.x * 0.3, 0.0), camera.unproject_position(ribbon.knot()), S.string_color, 2.0, true)
 	var well: Array[String] = A.label_homes if appeals.homes_answer() else A.label_rep if appeals.has_rep() else ([] as Array[String])

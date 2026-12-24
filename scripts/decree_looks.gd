@@ -51,6 +51,13 @@ static func _raise(building: Node3D, floors: int) -> Vector3:
 	return old
 
 
+## Its shop sign goes for a while, or comes back.
+static func show_signs(building: Node3D, on: bool) -> void:
+	for child in building.get_children():
+		if child.is_in_group(DECOR):
+			(child as Node3D).visible = on
+
+
 ## Rebuild every decree's look on `building` from its metas.
 static func redecorate(building: Node3D) -> void:
 	for child in building.get_children():

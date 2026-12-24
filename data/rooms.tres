@@ -117,6 +117,7 @@ reps = 2
 where = 2
 after_room = &"secret"
 locked_words = "Opens with your first Fixer"
+first_given = true
 
 [sub_resource type="Resource" id="secret"]
 script = ExtResource("2")

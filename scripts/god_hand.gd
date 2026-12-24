@@ -40,6 +40,8 @@ signal right_clicked
 signal own_building_clicked(building: Node3D)
 ## A short click on the paper that stands for `what` (`papers`).
 signal paper_clicked(what: Node3D)
+## A click on something the hand could lift.
+signal tapped(body: Node3D)
 ## A click on a building that isn't yours: `hit` is what the ray met, at `screen_pos`.
 signal building_clicked(hit: Dictionary, screen_pos: Vector2)
 const RAY_LENGTH := 3000.0
@@ -549,6 +551,7 @@ func _tap(obj: Node3D) -> void:
 		obj.apply_central_impulse((away.normalized() * 0.5 + Vector3.UP * 0.6) * S.tap_impulse * obj.mass)
 	if obj.has_method("on_tapped"):
 		obj.on_tapped(global_position)
+	tapped.emit(obj)
 
 
 ## A tap on a wall or the street: the nearest door swings open and people nearby look.

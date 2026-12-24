@@ -7,8 +7,8 @@ extends Control
 ## god's hand, where that counts, it is edged in yellow. Where two would overlap the one
 ## farther from the hand has just its bar. A scrap at the office of the block being won
 ## counts who has joined, and while nobody is joining says what the pull lacks; the office of
-## the closed block under the hand says its name. On a building with City Hall's ribbon (Appeals)
-## no other one's words lie.
+## the closed block under the hand says its name. In the block
+## City Hall appeals for (Appeals) there are none, and none lies over the building it wants.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -66,14 +66,25 @@ func _process(delta: float) -> void:
 func _watch_press() -> void:
 	if _pressed >= S.strip_rest_after:
 		_rest_left -= S.refresh
-	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) 			and _strips.any(func(strip: Strip) -> bool: return strip.fast):
+	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
+			and _strips.any(func(strip: Strip) -> bool: return strip.fast):
 		_pressed += S.refresh
 	else:
 		_pressed = 0.0
 
 
+## Is there a strip over `building`.
+func is_over(building: Node3D) -> bool:
+	return _strips.any(func(strip: Strip) -> bool: return strip.building == building)
+
+
 ## Which buildings have a strip and what it says.
 func _read() -> void:
+	_read_all()
+	_strips = _strips.filter(func(strip: Strip) -> bool: return not frame.is_quiet(strip.building))
+
+
+func _read_all() -> void:
 	_strips.clear()
 	for block in districts.block_count():
 		if campaigns.next_in(block) >= 0:
@@ -173,7 +184,7 @@ func _draw() -> void:
 	for strip in shown:
 		var whole := _whole_rect(strip)
 		strip.folded = taken.any(func(r: Rect2) -> bool: return r.intersects(whole)) \
-				or strip.building != ribboned and keep_off.intersects(whole)
+				or keep_off.intersects(whole)
 		if not strip.folded:
 			taken.append(whole)
 	# The nearest last, so it lies on top.

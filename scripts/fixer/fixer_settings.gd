@@ -7,13 +7,13 @@ extends Resource
 @export var tick := 1.0
 
 @export_group("Quiet actions")
-## Small cost, small progress: done again and again, with the action's time as the break.
-@export var quiet_paperwork := 20.0
-@export var quiet_money := 20.0
-@export var quiet_exposure := 0.03
+## Slow, and nobody ever notices.
+@export var quiet_paperwork := 15.0
+@export var quiet_money := 30.0
+@export var quiet_exposure := 0.0
 ## Share of the key building's bar one action fills.
-@export_range(0.0, 1.0) var quiet_progress := 0.15
-@export var quiet_seconds := 30.0
+@export_range(0.0, 1.0) var quiet_progress := 0.25
+@export var quiet_seconds := 50.0
 
 @export_group("Loud actions")
 ## Big cost, big progress, and an inspector is sent to the Fixer's door.
@@ -30,7 +30,6 @@ extends Resource
 @export var envelope_money := 600.0
 @export_range(0.0, 1.0) var envelope_progress := 0.3
 @export var envelope_seconds := 30.0
-@export var card_clean := "Nobody notices"
 
 @export_group("Lying low")
 ## From this exposure on the Fixer starts nothing until it fades.
@@ -62,7 +61,9 @@ extends Resource
 @export var loud_flag := "LOUD"
 @export var card_opens := "Opens %d%%"
 @export var card_paperwork := "-%d paperwork"
-@export var card_exposure := "Exposure +%d%%"
+## What the action does to the exposure: an open eye, or a closed one for nothing.
+@export var card_exposure := "{eye} +%d%%"
+@export var card_clean := "{shut_eye}"
 @export var card_money := "-$%d"
 @export var card_inspector := "Brings an inspector here"
 

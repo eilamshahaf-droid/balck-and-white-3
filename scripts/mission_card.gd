@@ -13,8 +13,12 @@ const WIN := 5   # the step that stays open until the player acts on it
 const SECOND := 7   # room for a second Fixer: said once
 const BLOCKS := 8   # the way to the end: it shows the row of blocks
 const TWO := 9      # the homes can win two blocks at once: said once, on the way
+const LOST := 10    # the offices hold no room any more: said once
 const S: DistrictSettings = preload("res://data/districts.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
+
+## A click on one of the two ways to win a block: it goes on at `building`.
+signal way_asked(building: Node3D)
 
 @export var districts: Districts
 @export var campaigns: Campaigns
@@ -55,6 +59,7 @@ var _furnished := false   # a room in a house of a block that was won
 var _second := S.mission_second_seconds   # seconds the hint about a second Fixer still has
 var _two := S.mission_two_seconds         # and the one about two blocks at once
 var _two_done := false
+var _lost := 0.0          # and the one that City Hall has lost the list
 var _second_done := false # it was trained, not put off
 var _began := false       # a home or a Secret Office since a block was chosen
 var _open_for := {}       # office index -> seconds the slip has said that it is open
@@ -67,6 +72,8 @@ func _ready() -> void:
 	campaigns.taken.connect(func(_b: Node3D) -> void: _signed = true)
 	inspectors.thrown.connect(func(_i: Inspector) -> void: _threw = true)
 	population.secretary_asked.connect(_on_secretary_asked)
+	districts.list_lost.connect(func() -> void: _lost = S.mission_lost_seconds)
+	_ways.asked.connect(func(way: int) -> void: way_asked.emit(_place_for(way)))
 	rooms.placed.connect(func(i: int, piece: BuildingLayout.Piece) -> void:
 		_furnished = _furnished or districts.state_of(districts.block_of(i)) != Districts.State.OPEN
 		_began = _began or _item == WIN and (piece.kind.sort == RoomKind.Sort.HOME or piece.kind.fixers > 0))
@@ -166,6 +173,9 @@ func _process(delta: float) -> void:
 			_show(6, S.mission_asked, S.mission_asked_hint, 0.0)
 		else:
 			_show(6, S.mission_furnish % UI.number_word(_taken_size()), S.mission_furnish_hint, 0.0)
+	elif _lost > 0.0:
+		_lost -= UI.refresh
+		_show(LOST, S.mission_lost, S.mission_lost_hint, 0.0)
 	elif _is_room_for_second():
 		_second -= UI.refresh
 		_show(SECOND, S.mission_second, S.mission_second_hint, 0.0)
@@ -173,14 +183,14 @@ func _process(delta: float) -> void:
 		_two -= UI.refresh
 		_show(TWO, S.mission_two, S.mission_two_hint, 0.0)
 	else:
-		_show(BLOCKS, S.mission_blocks, _full_line() if _full_line() != "" else _other_way(), 0.0)
+		_show(BLOCKS, S.mission_last if won == S.blocks_to_win - 1 else S.mission_blocks, _full_line() if _full_line() != "" else _other_way(), 0.0)
 	_row.show_wanted_back(districts)
 	if _ways.visible != (_item == WIN):   # it was laid out with them, or without
 		reset_size.call_deferred()
 	_row.visible = _item == BLOCKS
 	_ways.visible = _item == WIN
 	custom_minimum_size.x = UI.ways_width if _item == WIN else S.mission_width
-	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO]
+	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, LOST]
 
 
 ## The Secretary was touched: what is on the slip, and once that is said, news.
@@ -288,6 +298,22 @@ func _best_fitted() -> Array:
 	return best
 
 
+## Where `way` to win a block (TwoWays) goes on, or the nearest office where it can begin.
+func _place_for(way: int) -> Node3D:
+	if way == 0 and pull.target >= 0:
+		return districts.buildings[districts.office_of(pull.target)]
+	if way == 1 and not breaches.targets().is_empty():
+		return breaches.targets()[0]
+	var from := districts.start_building().global_position
+	var best: Node3D = null
+	for index in districts.keys:
+		var office := districts.buildings[index]
+		if pull.why_not(districts.block_of(index)) == "" and (best == null
+				or office.global_position.distance_squared_to(from) < best.global_position.distance_squared_to(from)):
+			best = office
+	return best
+
+
 ## The houses in the block being won: the one the homes pull at, or else the Fixer's.
 func _block_size() -> int:
 	var block := pull.target
@@ -317,7 +343,7 @@ func _forced(soon := false) -> float:
 func _show(item: int, title: String, hint: String, value: float, done: Array = []) -> void:
 	if _task != title:
 		if item == 0 or _item == 0 and not _threw or _item == SECOND and not _second_done \
-				or _item == TWO and not _two_done:   # put off, not done
+				or _item == TWO and not _two_done or _item in [BLOCKS, LOST]:   # put off, not done
 			_done.text = ""
 		elif _task != "":
 			_done.text = _task.replace("[", "").replace("]", "")
@@ -385,7 +411,7 @@ func to_save() -> Dictionary:
 			"signed": _signed,
 			"shop": _shop, "shops": _shops, "chose": _chose, "threw": _threw, "began": _began,
 			"appeal": _was_appeal, "appealed": _appealed, "furnished": _furnished, "second": _second,
-			"news": _news, "two": _two}
+			"news": _news, "two": _two, "lost": _lost}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -405,3 +431,4 @@ func from_save(saved: Dictionary) -> void:
 	_second = saved.get("second", _second)
 	_news = saved.get("news", 0)
 	_two = saved.get("two", _two)
+	_lost = saved.get("lost", 0.0)

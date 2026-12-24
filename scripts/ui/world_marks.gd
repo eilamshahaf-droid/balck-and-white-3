@@ -5,7 +5,7 @@ extends Control
 ## in a red dashed outline, and for every inspector out a sign over his head, a white ring on
 ## the ground round him and a named brass tack on the roof he is after (red push pins are Reps
 ## only; his way there is InspectorTrails). The sign is a handle: the hand on it lifts him. The
-## clerk who appeals has one too, in grey. One who passes for a neighbour has nothing of all that
+## clerk who appeals has one too, with his own hat and suitcase. One who passes for a neighbour has nothing of all that
 ## until he stands at the door: only, under the hand, his name, and that is typed.
 ## One Control draws them all over the city and under the paper, and draws again only
 ## while something moves.
@@ -144,6 +144,8 @@ func _draw_tack(building: Node3D) -> void:
 		return
 	draw_texture_rect(S.target_texture,
 			Rect2(at - Vector2(S.target_size.x / 2.0, S.target_size.y), S.target_size), false)
+	if frame.has_label(building):
+		return
 	var body := get_theme_font(&"font", &"Label")
 	var wide := body.get_string_size(S.target_note, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 16.0
 	var scrap := frame.inside(Rect2(at + Vector2(S.target_size.x / 2.0, -S.target_size.y),

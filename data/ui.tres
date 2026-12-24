@@ -18,10 +18,11 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/arrow.svg" id="i_arrow"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/house.svg" id="i_house"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/fixer.svg" id="i_fixer"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/ground.svg" id="i_ground"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/pencil.svg" id="i_pencil"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/tick.svg" id="i_tick"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/hand.svg" id="i_hand"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/eye.svg" id="i_eye"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/shut_eye.svg" id="i_shut_eye"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/lock.svg" id="i_lock"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/key.svg" id="i_key"]
 [ext_resource type="Texture2D" path="res://assets/ui/lift_sign.svg" id="10"]
@@ -35,7 +36,7 @@ peg_texture = ExtResource("5")
 tag_texture = ExtResource("6")
 target_texture = ExtResource("7")
 kraft_texture = ExtResource("8")
-icon_pictures = Array[Texture2D]([ExtResource("i_sheet"), ExtResource("2"), ExtResource("3"), ExtResource("i_pull"), ExtResource("i_person"), ExtResource("i_person_skilled"), ExtResource("i_missing"), ExtResource("i_missing_skilled"), ExtResource("i_post"), ExtResource("i_laundry"), ExtResource("i_arrow"), ExtResource("i_house"), ExtResource("i_fixer"), ExtResource("i_ground"), ExtResource("i_tick"), ExtResource("i_hand"), ExtResource("i_eye"), ExtResource("i_lock"), ExtResource("i_key")])
+icon_pictures = Array[Texture2D]([ExtResource("i_sheet"), ExtResource("2"), ExtResource("3"), ExtResource("i_pull"), ExtResource("i_person"), ExtResource("i_person_skilled"), ExtResource("i_missing"), ExtResource("i_missing_skilled"), ExtResource("i_post"), ExtResource("i_laundry"), ExtResource("i_arrow"), ExtResource("i_house"), ExtResource("i_fixer"), ExtResource("i_pencil"), ExtResource("i_tick"), ExtResource("i_hand"), ExtResource("i_eye"), ExtResource("i_lock"), ExtResource("i_key"), ExtResource("i_shut_eye")])
 alert_texture = ExtResource("10")
 clerk_texture = ExtResource("10_clerk")
 glove_texture = ExtResource("11")

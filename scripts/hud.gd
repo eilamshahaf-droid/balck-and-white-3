@@ -40,6 +40,8 @@ var _saving := SavingBar.new()          # what the money is for, in the same pla
 var _spent: Array[Label] = []           # paperwork and money: the amount just paid
 var _spent_sum := PackedFloat32Array([0.0, 0.0])
 var _spent_left := PackedFloat32Array([0.0, 0.0])
+var _dearer := 0.0                      # how much more the next houses ask, still to be shown
+var _dearer_in := 0.0                   # and in how many seconds: first the party
 
 
 func _ready() -> void:
@@ -103,6 +105,10 @@ func _ready() -> void:
 	faith.spent.connect(func(amount: float, _use: StringName) -> void:
 		_show_spent(amount, Item.PAPERWORK))
 	treasury.spent.connect(_show_spent.bind(Item.MONEY))
+	districts.block_changed.connect(func(_block: int, state: Districts.State) -> void:
+		if state == Districts.State.FREE and not FloatingNote.quiet and districts.has_closed():
+			_dearer += Pull.S.price_step
+			_dearer_in = S.party_row_seconds)
 	inspectors.papers_shown.connect(func(_b: Node3D, _cost: float) -> void: _redden_paper())
 	inspectors.short_taken.connect(func(_b: Node3D, _taken: float) -> void: _redden_paper())
 
@@ -111,6 +117,28 @@ func _add(row: Container, item: Control) -> void:
 	var slot := StripSlot.new(item)
 	row.add_child(slot)
 	_items.append(slot)
+
+
+## `words` jump out of the number of the pull and fall back onto it: the next houses ask more.
+func _jump_out(words: String) -> void:
+	var note := Label.new()
+	note.theme_type_variation = &"YellowNote"
+	note.text = words
+	note.top_level = true
+	add_child(note)
+	note.reset_size()
+	var from := (_next.get_global_rect() if _next.visible else _numbers[Item.PULL].get_global_rect()).get_center() - note.size / 2.0
+	note.global_position = from
+	note.pivot_offset = note.size / 2.0
+	note.scale = Vector2.ONE * 0.4
+	var jump := create_tween()
+	jump.tween_property(note, ^"global_position", from + Vector2(0.0, S.dearer_jump), S.dearer_seconds * 0.15) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	jump.parallel().tween_property(note, ^"scale", Vector2.ONE * S.dearer_scale, S.dearer_seconds * 0.15) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	jump.tween_interval(S.dearer_seconds * 0.7)
+	jump.tween_property(note, ^"modulate:a", 0.0, S.dearer_seconds * 0.15)
+	jump.tween_callback(note.queue_free)
 
 
 ## City Hall took some paperwork: the number is red for a moment.
@@ -160,6 +188,10 @@ func _process(delta: float) -> void:
 	var needed := Districts.S.blocks_to_win
 	_to_go.text = S.strip_to_go % [won, needed] if won < needed else ""
 	_put_out(true)
+	_dearer_in -= S.refresh
+	if _dearer > 0.0 and _dearer_in <= 0.0 and economy.in_city:
+		_jump_out("+%d" % roundi(_dearer))
+		_dearer = 0.0
 	_explain()
 	_saving.refresh()
 	var under := Vector2(maxf(_rates[Item.MONEY].global_position.x + S.pay_shift, S.pay_left), S.strip_position.y + size.y)
@@ -203,7 +235,7 @@ func _explain() -> void:
 	match over:
 		Item.PAPERWORK: _words.text = S.words_for(over) % roundi(Economy.S.paperwork_cap)
 		Item.MONEY: _words.text = S.words_for(over) % roundi(Economy.S.money_cap)
-		Item.BLOCKS: _words.text = BlockRow.words(free, districts.settled_count() - free)
+		Item.BLOCKS: _words.text = _row.words_at(get_global_mouse_position(), free, districts.settled_count() - free)
 		_: _words.text = S.words_for(over)
 	_words.reset_size()
 	_words.global_position = Vector2(_items[over].global_position.x, S.strip_position.y + size.y + 8.0)

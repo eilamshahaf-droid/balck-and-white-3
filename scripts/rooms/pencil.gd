@@ -31,6 +31,8 @@ class Plan:
 
 ## Who waits, the next to be built first.
 var line: Array[Plan] = []
+## The player knows how: they have put a room down in pencil before.
+var has_drawn := false
 
 var _houses: Dictionary[int, int] = {}   # building the builders are at -> how many rooms it will have
 var _rest := 0.0   # seconds until the next can be built
@@ -68,6 +70,7 @@ func draw(index: int, kind: RoomKind, origin: Vector2i) -> BuildingLayout.Piece:
 		return null
 	var drawing := rooms.layout_of(index).draw_in(kind, origin)
 	line.append(Plan.new(index, drawing))
+	has_drawn = true
 	_tell(index)
 	return drawing
 
@@ -142,7 +145,7 @@ func place_of(drawing: BuildingLayout.Piece) -> int:
 ## leave you.
 func price() -> Vector2:
 	var kind := line[0].drawing.kind
-	var cost := Vector2(kind.money, rooms.paperwork_of(kind))
+	var cost := Vector2(rooms.money_of(kind), rooms.paperwork_of(kind))
 	return cost + rooms.settings.builders_leave if line[0].by_builders else cost
 
 
@@ -187,19 +190,20 @@ func _on_building_lost(index: int) -> void:
 
 
 ## What a saved city keeps of this (Saving).
-func to_save() -> Array[Dictionary]:
+func to_save() -> Dictionary:
 	var out: Array[Dictionary] = []
 	for plan in line:
 		out.append({"building": plan.index, "kind": plan.drawing.kind.id, "origin": plan.drawing.origin,
 				"of": _houses[plan.index] if plan.by_builders else 0})   # of so many rooms in the house
-	return out
+	return {"line": out, "drawn": has_drawn}
 
 
 ## Back to a saved city, after Rooms.
-func from_save(saved: Array) -> void:
+func from_save(saved: Dictionary) -> void:
+	has_drawn = saved.get("drawn", false)
 	while not line.is_empty():
 		_drop(line[-1])
-	for room: Dictionary in saved:
+	for room: Dictionary in saved.get("line", []):
 		var kind := rooms.settings.kind(room.kind)
 		if kind and rooms.why_not_stand(room.building, kind, room.origin) == "":
 			var of: int = room.get("of", 0)

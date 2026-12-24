@@ -1,10 +1,11 @@
 class_name AppealRibbon
 extends Node3D
 ## City Hall's red ribbon round the building a clerk is after (Appeals), tied both ways like a
-## file: it crosses at a corner of the roof, in a flat knot, and the house's number is gone
-## meanwhile. It is thin while your homes would answer him anyway, and goes
+## file: it crosses at a corner of the roof, in a flat knot, and the house's number and
+## the block's shop signs are gone meanwhile. It is thin while your homes would answer him anyway, and goes
 ## with him.
 
+const DecreeLooks := preload("res://scripts/decree_looks.gd")
 const S: AppealSettings = preload("res://data/appeals.tres")
 const THICK := 0.3
 
@@ -44,14 +45,21 @@ func _process(delta: float) -> void:
 		return
 	if building != _on:
 		if _on:
-			numbers.cover(appeals.districts.index_of(_on), false)
+			_hush(appeals.districts.index_of(_on), false)
 		if building:
-			numbers.cover(appeals.districts.index_of(building), true)
+			_hush(appeals.districts.index_of(building), true)
 	_on = building
 	_is_thin = thin
 	visible = building != null
 	if visible:
 		_tie()
+
+
+## The number of building `index` and the shop signs of its block go, or come back.
+func _hush(index: int, on: bool) -> void:
+	numbers.cover(index, on)
+	for i in appeals.districts.block_members(appeals.districts.block_of(index)):
+		DecreeLooks.show_signs(appeals.districts.buildings[i], not on)
 
 
 ## Where the string of its label begins: at the knot.

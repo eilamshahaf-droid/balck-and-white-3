@@ -3,7 +3,10 @@ extends Control
 ## The two ways to win a block, on the minutes: two white cards with a plus between them,
 ## each with its own bar. Both may fill at once; the first full one wins. Under each way is a small
 ## picture of what it leaves you with, with as many houses as the block really has: neighbours
-## who stay free, with their pennants and crooked strips, or gold roofs and straight tape.
+## who stay free, with their pennants and crooked strips, or gold roofs and straight tape. A
+## click on one goes where it goes on.
+
+signal asked(way: int)
 
 const S: UiSettings = preload("res://data/ui.tres")
 const PICTURE_SIZE := 30
@@ -17,11 +20,32 @@ const MARGIN := 12.0
 var _done := PackedFloat32Array([0.0, 0.0])
 var _would := PackedFloat32Array([0.0, 0.0])
 var _houses := 0
+var _hot := -1   # the card under the hand
 
 
 func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_PASS   # the slip opens under the hand
 	custom_minimum_size.y = S.ways_height
+	mouse_exited.connect(_point.bind(-1))
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		_point(0 if _card(0).has_point(event.position) else (1 if _card(1).has_point(event.position) else -1))
+	if _hot >= 0 and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		asked.emit(_hot)
+
+
+func _point(way: int) -> void:
+	if way != _hot:
+		_hot = way
+		queue_redraw()
+
+
+func _card(way: int) -> Rect2:
+	var wide := (size.x - S.ways_gap) / 2.0
+	return Rect2(way * (wide + S.ways_gap), 2.0, wide, S.ways_height - 8.0)
 
 
 ## How far each way is (the neighbours, the Fixer), and how far it will get by itself, in a
@@ -35,9 +59,8 @@ func refresh(done: PackedFloat32Array, would: PackedFloat32Array, houses: int) -
 
 
 func _draw() -> void:
-	var wide := (size.x - S.ways_gap) / 2.0
 	for i in 2:
-		_draw_card(i, Rect2(i * (wide + S.ways_gap), 2.0, wide, S.ways_height - 8.0))
+		_draw_card(i, _card(i))
 	var mid := Vector2(size.x / 2.0, S.ways_upper / 2.0)
 	var arm := S.ways_plus_size * 0.6
 	draw_circle(mid, S.ways_plus_size, Color.WHITE, true, -1.0, true)
@@ -47,7 +70,7 @@ func _draw() -> void:
 
 
 func _draw_card(i: int, r: Rect2) -> void:
-	Ink.paper(self, r, Color.WHITE, S.ink)
+	Ink.paper(self, r, S.yellow if i == _hot else Color.WHITE, S.ink)
 	var head := get_theme_font(&"font", &"Heading")
 	var body := get_theme_font(&"font", &"Label")
 	_centred(r, 38.0, S.way_picture(i), body, PICTURE_SIZE)

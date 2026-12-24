@@ -79,6 +79,15 @@ func _crown(block: int, drop := 0.0) -> void:
 			_roof_of(districts.office_of(block)) + Vector3.UP * (S.halo_lift - drop)))
 
 
+## Is the ring of `block` at `at` on the screen of `camera`.
+func is_ring_at(block: int, camera: Camera3D, at: Vector2) -> bool:
+	var middle := _roof_of(districts.office_of(block)) + Vector3.UP * S.halo_lift
+	if camera.is_position_behind(middle):
+		return false
+	var seen := camera.unproject_position(middle)
+	return at.distance_to(seen) < seen.distance_to(camera.unproject_position(middle + camera.global_basis.x * S.halo_radius)) * 1.2
+
+
 func _on_roof_moved(building: Node3D, drop: float) -> void:
 	var index := districts.index_of(building)
 	if index >= 0 and districts.is_office(index):

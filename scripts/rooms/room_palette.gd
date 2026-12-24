@@ -2,10 +2,9 @@ class_name RoomPalette
 extends Control
 ## The rooms on offer in the room editor, a paper card each: its shape, name, price and, in
 ## little pictures (RoomSigns), what it gives and who it needs; the words are on a yellow note
-## under the hand. A card that is only too dear still says all that: its price is red, and a
-## coin beside it fills up while the money comes in, or, with rooms in the line for theirs
-## already (Pencil), it says which place it would get. One that can't be had for another reason
-## is paler and says why; when nothing fits any more, one line over the cards says so for all.
+## under the hand. A card that is only too dear offers the pencil (Pencil): a small one before its
+## price, and until the player has drawn a room the words for it. One that can't be had for
+## another reason is paler and says why.
 ## The rooms that can't be had yet are low cards with a lock under these (ClosedRooms); the
 ## first time they can be had they slide in, and each has a scrap "new" on it until the hand
 ## has been there.
@@ -126,7 +125,7 @@ func _why_no_place(kind: RoomKind) -> String:
 	match kind.ground:
 		RoomKind.Ground.ON: return "no place on the ground floor"
 		RoomKind.Ground.OFF: return "no place off the ground floor"
-	return "no place for it here"
+	return "no place for this shape"
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -216,31 +215,33 @@ func _draw_card(card: int) -> void:
 	draw_string(_head, Vector2(x, top), kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE, U.ink)
 	var line := Vector2(x, top + 25.0)
 	var poor := economy.runs_dry(_index, kind)
+	var given := rooms.is_given(kind)
+	var full := waits and pencil.why_not_wait() != ""
 	if goes:
 		var hands := economy.hands_for(_index, kind)
 		var signs := RoomSigns.of(kind, hands.plain, hands.skilled, _cards)
-		var room := r.end.x
-		if can:
-			IconText.draw_back(self, Vector2(r.end.x - 10.0, line.y), _upkeep_of(kind), _number, TEXT_SIZE,
-					U.red if poor or economy.leaves_little(_index, kind) else U.muted.darkened(0.25))
-		else:
-			room = _draw_wait(kind, Vector2(r.end.x - 10.0, line.y)) - 8.0
-			if x + IconText.width(signs, _number, TEXT_SIZE) > room:   # what it makes can wait
-				signs = signs.get_slice("{arrow}", 0)
+		var words := settings.line_full if full else (settings.draw_words if waits and not pencil.has_drawn else "")
+		if given:
+			words = settings.given_words
+		var costly := words == "" and (poor or economy.leaves_little(_index, kind))
+		var from := IconText.draw_back(self, Vector2(r.end.x - 10.0, line.y), words if words != "" else _upkeep_of(kind),
+				_number, TEXT_SIZE, U.red if costly else U.muted.darkened(0.25))
+		if words != "" and x + IconText.width(signs, _number, TEXT_SIZE) > from - 8.0:   # what it makes can wait, or who runs it
+			signs = signs.get_slice("{arrow}", int(kind.sort == RoomKind.Sort.UTILITY)).strip_edges()
 		IconText.draw(self, line, signs, _number, TEXT_SIZE, U.ink)
 	else:
 		draw_string(_body, line, _why[card], HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE, U.muted.darkened(0.25))
 	if kind.ground == RoomKind.Ground.ON:
-		UiIcon.draw_on(self, UiIcon.Kind.GROUND, Rect2(
-				x + _head.get_string_size(kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE).x + 8.0,
-				top + 5.0 - settings.ground_sign, settings.ground_sign, settings.ground_sign))
+		FloorNumber.draw(self, Vector2(x + _head.get_string_size(kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE).x
+				+ settings.number_small + 7.0, top - 6.0), 1, settings.number_small, settings.slab, _head)
 	var paperwork := roundi(rooms.paperwork_of(kind))
 	if not rooms.offers(_index, kind):
 		return
 	var jump := sin(_jumping * TAU * 2.0) * settings.price_jump if kind == in_hand else 0.0
-	IconText.draw_back(self, Vector2(r.end.x - 10.0 + jump, top), "$%d" % roundi(kind.money)
+	IconText.draw_back(self, Vector2(r.end.x - 10.0 + jump, top),
+			settings.given_price if given else ("{pencil}" if waits and not full else "") + "$%d" % roundi(kind.money)
 			+ (settings.price_paper % paperwork if paperwork > 0 else ""), _number, NAME_SIZE,
-			U.red if _dear[card] else U.ink)
+			U.red if full else U.ink)
 	if fresh:
 		draw_set_transform(r.position + Vector2(-24.0, 2.0), deg_to_rad(-7.0))
 		var scrap := Rect2(0.0, -8.0, 50.0, 23.0)
@@ -248,33 +249,6 @@ func _draw_card(card: int) -> void:
 		draw_rect(scrap, U.tape_color)
 		draw_string(_body, Vector2(9.0, 9.0), settings.new_word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE, U.ink)
 		draw_set_transform(Vector2.ZERO)
-
-
-## Under a price there isn't enough for: a coin (or a sheet) as full as what there is, and
-## how long the rest still takes at what comes in now; without words when nothing does.
-## Returns where it begins.
-func _draw_wait(kind: RoomKind, at: Vector2) -> float:
-	if not pencil.line.is_empty():
-		if kind != in_hand and not (_hover >= 0 and _cards[_hover] == kind):
-			return at.x   # the same place on every card is only noise
-		var full := pencil.why_not_wait() != ""
-		return IconText.draw_back(self, at, settings.line_full if full else Pencil.ordinal(pencil.line.size()), _number,
-				TEXT_SIZE, U.muted.darkened(0.25))
-	var wait := rooms.wait_for(kind, economy.money_rate, economy.paperwork_rate)
-	if wait.seconds < INF:
-		at.x = IconText.draw_back(self, at, settings.wait_text(wait.seconds), _number, TEXT_SIZE, U.muted.darkened(0.25)) - 5.0
-	var picture := U.icon(UiIcon.Kind.PAPERWORK if wait.for_paper else UiIcon.Kind.MONEY)
-	var shape := picture.get_size()
-	if kind == in_hand and _jumping > 0.0:   # a click too early: it blinks once
-		draw_circle(Vector2(at.x - shape.x / shape.y * settings.wait_coin / 2.0, at.y - 5.0), settings.wait_coin * 0.7,
-				Color(U.red, sin(_jumping * PI) * 0.6))
-	var box := Rect2(Vector2(at.x, at.y - 5.0) - Vector2(shape.x / shape.y, 0.5) * settings.wait_coin,
-			Vector2(shape.x / shape.y, 1.0) * settings.wait_coin)
-	draw_texture_rect(picture, box, false, Color(1.0, 1.0, 1.0, 0.3))
-	var part := Vector2(1.0, wait.share)
-	draw_texture_rect_region(picture, Rect2(box.position + box.size * (Vector2(0.0, 1.0 - wait.share)), box.size * part),
-			Rect2(shape * Vector2(0.0, 1.0 - wait.share), shape * part))
-	return box.position.x
 
 
 ## What it costs a second.

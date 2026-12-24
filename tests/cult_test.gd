@@ -270,7 +270,9 @@ func _test_pencil() -> void:
 	var mail := _kind(&"mail")
 	var spot := _rooms.first_place(i, flat)
 	_check(not _rooms.place(i, flat, spot), "sixty dollars don't pay a flat")
+	_check(not pencil.has_drawn, "the cards still say how")
 	var first := pencil.draw(i, flat, spot)
+	_check(pencil.has_drawn, "and know that it was done once")
 	_check(first != null and _treasury.money == 60.0, "it is pencilled in for nothing")
 	_check(not _rooms.layout_of(i).is_free(spot) and _rooms.first_place(i, flat) != spot, "and takes its places")
 	_check(pencil.draw(i, flat, spot) == null, "nothing goes over a drawing")
@@ -546,7 +548,15 @@ func _test_taking() -> void:
 	_check(_breaches.why_not(office) == Breaches.NO_FIXER, "no Fixer yet")
 	_check(not _rooms.place(_hq, _kind(&"rep_center"), Vector2i(0, 3)), "a Rep Center waits for the first Fixer")
 	_rooms.place(_hq, _kind(&"secret"), Vector2i(0, 1))
-	_rooms.place(_hq, _kind(&"rep_center"), Vector2i(0, 3))
+	var reps := _kind(&"rep_center")
+	var had := _treasury.money
+	_check(_rooms.is_given(reps) and _rooms.place(_hq, reps, Vector2i(0, 3)) and _treasury.money == had,
+			"the first Rep Center comes with him, for nothing")
+	_check(_rooms.money_of(reps) == reps.money, "the next one costs what it costs")
+	_rooms.remove(_hq, Vector2i(0, 3))
+	_check(_treasury.money == had and _rooms.is_given(reps), "put in the wrong place it is given again")
+	_rooms.undo(_hq)
+	_check(not _rooms.is_given(reps) and _rooms.layout_of(_hq).has_open(&"rep_center"), "but not on top of itself")
 	_check(_population.agent_count == 0, "they are trained first")
 	_run(_training, 29.0)
 	_check(_population.agent_count == 0, "for thirty seconds")
@@ -866,6 +876,16 @@ func _test_appeal_taken() -> void:
 	_check(is_equal_approx(_appeals.seconds_left(), 150.0) or _appeals.seconds_left() > 150.0,
 			"he will be in 150 seconds on")
 	_check(not _appeals.is_free() and _appeals.why_not_pay() != "", "he isn't paid before he is at the door")
+	var frame: DeskFrame = _main.get_node("HUD/Desk/Frame")
+	_check(frame.is_quiet(building) and not frame.is_quiet(_districts.start_building()), "his block has no other label")
+	var answers: AppealAnswers = _main.get_node("HUD/Desk/AppealAnswers")
+	var tools: HandTools = _main.get_node("HandTools")
+	tools._on_building_clicked({"collider": building}, Vector2.ZERO)
+	_check(answers._opened and tools._mode == HandTools.Mode.NONE, "a click there gives the answers")
+	answers._opened = false
+	tools._on_building_clicked({"collider": _districts.buildings[_districts.keys[3]]}, Vector2.ZERO)
+	_check(not answers._opened, "one elsewhere doesn't")
+	_check(_rooms.settings.kinds.any(func(k: RoomKind) -> bool: return _rooms.holder_of(k) >= 0), "offices hold rooms")
 	# A Rep answers him.
 	for id: StringName in [&"mail", &"secret", &"rep_center"]:
 		_rooms.place_anywhere(_hq, _kind(id))
@@ -887,6 +907,9 @@ func _test_appeal_taken() -> void:
 	var plain := _district_house(office)
 	_districts.take(plain)
 	_districts.take(_districts.keys[3])
+	_check(not _rooms.settings.kinds.any(func(k: RoomKind) -> bool: return _rooms.holder_of(k) >= 0)
+			and _rooms.unseen.has(_kind(&"clothing")), "after the fourth block City Hall has lost the list")
+	_check(_districts.holder_of(Districts.ENVELOPE) >= 0, "but for the envelope")
 	_run(_training, 90.0)
 	await _frames(2)
 	_check(_population.agent_count == 2, "a second Fixer from that office")

@@ -59,6 +59,12 @@ func is_flagged(building: Node3D) -> bool:
 	return _lacks.has(building)
 
 
+## Does the sign under the hand lie over label `r` of another building than its own.
+func covers(r: Rect2, building: Node3D) -> bool:
+	return is_instance_valid(_hot) and _hot != building and _lacks.has(_hot) \
+			and _hot_card(camera.unproject_position(_foot_of(_hot))).intersects(r)
+
+
 ## The building whose sign is at `at`, or null: the one under the hand is bigger, and first.
 func _building_at(at: Vector2) -> Node3D:
 	if is_instance_valid(_hot) and _lacks.has(_hot):
@@ -134,12 +140,12 @@ func _look() -> void:
 	var to_plan := economy.next_to_plan()
 	for building in districts.planned_buildings():
 		var index := districts.index_of(building)
-		if pencil.has_builders(index):
+		if pencil.has_builders(index) and not frame.is_quiet(building):
 			_lacks[building] = BUILDERS
 			continue
 		var lack := Economy.Lack.ROOMS if index == to_plan else economy.lack_of(index)
-		if districts.asks(index) and (party.is_on() or index == districts.appealed):
-			continue   # first the party, or City Hall's ribbon, then the question
+		if districts.asks(index) and party.is_on() or frame.is_quiet(building):
+			continue   # first the party, or City Hall's appeal, then the question
 		if lack != Economy.Lack.NONE and (lack != Economy.Lack.ROOMS or index == to_plan or districts.asks(index)):
 			_lacks[building] = lack
 			if before.get(building, Economy.Lack.NONE) != lack:

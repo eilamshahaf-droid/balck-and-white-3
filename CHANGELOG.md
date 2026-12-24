@@ -3,6 +3,20 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.16.0 (2026-12-24): one house, one label
+- **Can't pay? The card offers the pencil.** A small pencil beside the price and "Draw, pay later"; after your first drawing only the pencil stays. The price is black, because red would say no.
+- **The first Rep Center is free, with your first Fixer.** One purchase and the whole second way is open.
+- **Quiet orders are really quiet.** 25% of the bar in 50 seconds for 15 paperwork and $30, and nobody ever notices: a closed eye on the card. A loud one has an open eye and +12%.
+- **After the fourth block City Hall loses the list.** Every office lets go of the room it holds. Only the envelope stays where it is.
+- **One house, one label.** The most urgent wins: City Hall's appeal, the Fixer's card, who is joining, what the office holds, "inspected next". The rest comes back when it goes. A block City Hall appeals for says nothing else at all, not even SHOP.
+- **Every click there gives the answers**: the pink label, the ribbon, the ring, the house, the clerk. The clerk's sign is white, with a hat and a brown suitcase of his own.
+- The two ways on the slip are buttons: "Send the Fixer" flies to the office and opens its tags. With five blocks won it says "One more block and City Hall gives up".
+- A freed block makes the next houses dearer, and now it shows: "+15" jumps out of the pull.
+- In the planner the arrows go by the houses' numbers, and a room for the ground floor has the same 1 in a circle as the floor.
+- A click that closes a card also does what it was aimed at. The Fixer's card at the edge stays put under the hand. The card over his building is only as high as its words. Two photographs that say the same are one. When nobody is left at City Hall, the dial goes.
+- The bot wins the district in 34 minutes free and 32 taking (0.15.0: 34 and 34); the longest wait with nothing to pay for is under two minutes.
+- Try it: win two blocks and buy a Secret Office at the headquarters.
+
 ## Trial 0.15.0 (2026-12-24): two at once, and builders
 - **An empty house offers what worked before.** "Like one of these?" lies beside it in the planner, with up to three photographs of houses you planned: the one that earns the most, the one that pulls the most and the last one. Hold the hand over one and its rooms stand in this house in pencil, with the price, and with whatever the staircase or a tenant is in the way of crossed out.
 - **Click it and the builders come.** They put the rooms up one by one as money comes, mail room first, then homes, and never spend your last $100 and 30 paperwork. A sign on the roof says "3 of 9" and what the next room waits for. "Stop the builders" sends them home; what is built stays.

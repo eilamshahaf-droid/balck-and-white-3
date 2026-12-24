@@ -50,7 +50,12 @@ static func all_for(index: int, rooms: Rooms, economy: Economy) -> Array[HousePl
 		if best and not out.has(best) and (best_at == Why.LAST or best._worth(best_at) > 0.0):
 			best.why = best_at
 			out.append(best)
-	return out
+	if out.is_empty():
+		return out
+	var last: HousePlan = out.reduce(func(a: HousePlan, b: HousePlan) -> HousePlan: return b if b.stood < a.stood else a)
+	return out.filter(func(plan: HousePlan) -> bool:   # one that brings just the same as the last says nothing
+		return plan == last or not is_equal_approx(plan.earns(), last.earns()) \
+				or not is_equal_approx(plan.sum.points, last.sum.points))
 
 
 func _worth(at: Why) -> float:
@@ -65,7 +70,7 @@ func _worth(at: Why) -> float:
 func built_now(has_money: float, has_paperwork: float, leave: Vector2, rooms_of: Rooms) -> int:
 	var n := 0
 	for room in to_build():
-		has_money -= room.kind.money
+		has_money -= rooms_of.money_of(room.kind)
 		has_paperwork -= rooms_of.paperwork_of(room.kind)
 		if has_money < leave.x or has_paperwork < leave.y:
 			break
@@ -113,7 +118,7 @@ static func _repeat(from: int, index: int, rooms: Rooms, economy: Economy) -> Ho
 			plan.blocked.append(piece)
 			continue
 		plan.layout.draw_in(kind, piece.origin)
-		plan.money += kind.money
+		plan.money += rooms.money_of(kind)
 		plan.paperwork += rooms.paperwork_of(kind)
 	var kinds: Array[RoomKind] = []
 	kinds.assign((plan.layout.pieces + plan.layout.drawings).map(func(p: BuildingLayout.Piece) -> RoomKind: return p.kind))

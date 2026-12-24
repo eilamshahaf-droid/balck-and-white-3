@@ -76,6 +76,7 @@ func _ready() -> void:
 		_count(index))
 	districts.building_lost.connect(func(index: int) -> void: changed.emit(index))
 	districts.block_changed.connect(_on_block_changed)
+	districts.list_lost.connect(_on_list_lost)
 	decrees.decree_issued.connect(_on_decree_issued)
 	changed.connect(func(_i: int) -> void: _homes_asked = true)
 	kinds_opened.connect(func() -> void: _homes_asked = true)
@@ -196,7 +197,7 @@ func _why_not_another(index: int, kind: RoomKind, leaving: Array[BuildingLayout.
 
 ## What is missing to pay for `kind`, with what the rooms `leaving` pay back; "" when nothing is.
 func _short_of(kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> String:
-	var money := kind.money - backs(leaving).x
+	var money := money_of(kind) - backs(leaving).x
 	var paperwork := paperwork_of(kind) - backs(leaving).y
 	if not treasury.can_afford(money):
 		return "$%d short" % ceili(money - treasury.money)
@@ -207,21 +208,26 @@ func _short_of(kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> Str
 
 ## Is there too little money or paperwork for `kind` now.
 func is_too_dear(kind: RoomKind) -> bool:
-	return not treasury.can_afford(kind.money) or faith.belief_pool < paperwork_of(kind)
+	return not treasury.can_afford(money_of(kind)) or faith.belief_pool < paperwork_of(kind)
 
 
-## What is saved up for `kind` when so much comes in a second: whichever of its money and its
-## paperwork takes longer.
-func wait_for(kind: RoomKind, money_rate: float, paperwork_rate: float) -> Wait:
-	return wait_of(kind.money, paperwork_of(kind), money_rate, paperwork_rate)
-
-
-## The same for a price of `cost` money and `sheets` of paperwork.
+## What is saved up for a price of `cost` money and `sheets` of paperwork when so much comes
+## in a second: whichever of the two takes longer.
 func wait_of(cost: float, sheets: float, money_rate: float, paperwork_rate: float) -> Wait:
 	var money := Wait.new(treasury.money, cost, money_rate)
 	var paper := Wait.new(faith.belief_pool, sheets, paperwork_rate)
 	paper.for_paper = true
 	return paper if paper.seconds > money.seconds else money
+
+
+## Is the next room of `kind` the one that is given.
+func is_given(kind: RoomKind) -> bool:
+	return kind.first_given and not _built.has(kind.id)
+
+
+## The money `kind` costs now.
+func money_of(kind: RoomKind) -> float:
+	return 0.0 if is_given(kind) else kind.money
 
 
 ## The paperwork `kind` costs now: the first office is free, or there would never be any.
@@ -301,7 +307,7 @@ func swap(index: int, kind: RoomKind, origin: Vector2i) -> bool:
 	var edit := Edit.new()
 	edit.index = index
 	edit.taken = layout_of(index).touched(kind, origin)
-	edit.money = kind.money - backs(edit.taken).x
+	edit.money = money_of(kind) - backs(edit.taken).x
 	edit.paperwork = paperwork_of(kind) - backs(edit.taken).y
 	for piece in edit.taken:
 		_take(index, piece)
@@ -314,10 +320,11 @@ func swap(index: int, kind: RoomKind, origin: Vector2i) -> bool:
 ## `living` people were there already: they stay in the home that takes the place of theirs.
 func _fit(index: int, kind: RoomKind, origin: Vector2i, living := 0) -> BuildingLayout.Piece:
 	var paperwork := paperwork_of(kind)
-	treasury.spend_money(kind.money)
+	var money := money_of(kind)
+	treasury.spend_money(money)
 	faith.spend(paperwork, &"room")
 	var piece := layout_of(index).add(kind, origin)
-	piece.paid = kind.money
+	piece.paid = money
 	piece.paid_paperwork = paperwork
 	if kind.residents > 0 and living > 0:
 		var most := Economy.housed_by(kind, not layout_of(index).has_all(kind.needs))
@@ -370,8 +377,15 @@ func _take(index: int, piece: BuildingLayout.Piece) -> void:
 	treasury.add_money(money_back(piece))
 	faith.give(paperwork_back(piece))
 	layout_of(index).pieces.erase(piece)
+	_give_again(piece)
 	_count(index)
 	removed.emit(index, piece)
+
+
+## A room that was given is there to be had again if it was only put in the wrong place.
+func _give_again(piece: BuildingLayout.Piece) -> void:
+	if piece.kind.first_given and piece.paid <= 0.0 and is_fresh(piece):
+		_built.erase(piece.kind.id)
 
 
 ## The money (x) and paperwork (y) that taking out all of `leaving` pays back.
@@ -421,9 +435,11 @@ func undo(index: int) -> bool:
 	faith.belief_pool += edit.paperwork
 	if edit.added:
 		layout_of(index).pieces.erase(edit.added)
+		_give_again(edit.added)
 		removed.emit(index, edit.added)
 	for piece in edit.taken:
 		layout_of(index).pieces.append(piece)
+		_built[piece.kind.id] = true
 		restored.emit(index, piece)
 	_count(index)
 	return true
@@ -468,6 +484,17 @@ func _on_block_changed(block: int, state: Districts.State) -> void:
 	if held != &"":
 		_let_go[held] = true
 	reached = maxi(reached, settled)
+	_announce(fresh)
+
+
+## No office holds a kind of room any more.
+func _on_list_lost() -> void:
+	var fresh: Array[RoomKind] = []
+	for office in districts.keys:
+		var id := Districts.S.held_by(districts.keys.find(office))
+		if id != &"" and id != Districts.ENVELOPE and not _let_go.has(id):
+			_let_go[id] = true
+			fresh.append(settings.kind(id))
 	_announce(fresh)
 
 

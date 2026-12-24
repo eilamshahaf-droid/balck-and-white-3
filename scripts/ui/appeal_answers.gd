@@ -3,7 +3,8 @@ extends Control
 ## The kraft tag that opens under the hand on the building City Hall wants back, or on its clerk:
 ## a picture and a verb for each answer (Appeals). White ones can be done now, grey ones say what
 ## they wait for. A click sends a Rep, pays him at the door or shows him to the hand that is to
-## carry him off; the homes that pull need none. It waits a moment for the hand on its way to it.
+## carry him off; the homes that pull need none. It waits a moment for the hand on its way to it,
+## and after a click there until one elsewhere (`open`).
 
 const Sfx := preload("res://scripts/sfx.gd")
 const S: UiSettings = preload("res://data/ui.tres")
@@ -24,7 +25,8 @@ enum Answer { CARRY, REP, PAY, HOMES }
 @export var frame: DeskFrame
 @export var camera: Camera3D
 
-var _pointed := false
+var _pointed: Node3D   # the building under the hand
+var _opened := false   # by a click
 var _stays := 0.0
 var _timer := 0.0
 var _hot := -1
@@ -36,17 +38,28 @@ var _hot := -1
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
-	tooltip.pointed.connect(func(building: Node3D) -> void:
-		_pointed = building != null and building == appeals.building())
+	tooltip.pointed.connect(func(building: Node3D) -> void: _pointed = building)
+
+
+## A click on the building, its label or the clerk: it stays until one elsewhere.
+func open() -> void:
+	_opened = true
+
+
+func _input(event: InputEvent) -> void:
+	if _opened and event is InputEventMouseButton and event.pressed \
+			and not get_rect().has_point((event as InputEventMouseButton).position):
+		_opened = false
 
 
 func _process(delta: float) -> void:
 	var on_him := appeals.clerk != null and hand.hovered == appeals.clerk
 	if appeals.clerk == null or hand.held != null or hand.is_pointing():
+		_opened = false
 		_show(false)
 		return
 	var under := visible and get_rect().has_point(get_global_mouse_position())
-	if _pointed or on_him or under:
+	if _opened or on_him or under or appeals.building() in [_pointed, hand.paper_at(get_global_mouse_position())]:
 		_stays = A.tag_stays
 		if not visible:
 			size = Vector2(A.tag_inset.x + 16.0 + _count() * (A.cell.x + A.cell_gap) - A.cell_gap,
@@ -86,6 +99,7 @@ func _gui_input(event: InputEvent) -> void:
 			Sfx.ui(get_tree(), &"choose")
 			hand.rig.fly_to(appeals.clerk.global_position, true)
 			_stays = 0.0
+			_opened = false
 			_show(false)
 		Answer.REP: Sfx.ui(get_tree(), &"choose" if _can(Answer.REP) and campaigns.send(_index()) else &"error")
 		Answer.PAY: Sfx.ui(get_tree(), &"choose" if appeals.pay() else &"error")

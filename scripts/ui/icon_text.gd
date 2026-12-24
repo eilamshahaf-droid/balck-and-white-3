@@ -9,8 +9,9 @@ const PICTURES := {
 	"pull": UiIcon.Kind.PULL, "person": UiIcon.Kind.PERSON, "skilled": UiIcon.Kind.SKILLED,
 	"missing": UiIcon.Kind.MISSING, "missing_skilled": UiIcon.Kind.MISSING_SKILLED,
 	"post": UiIcon.Kind.POST, "laundry": UiIcon.Kind.LAUNDRY, "arrow": UiIcon.Kind.ARROW,
-	"house": UiIcon.Kind.HOUSE, "fixer": UiIcon.Kind.FIXER, "ground": UiIcon.Kind.GROUND, "tick": UiIcon.Kind.TICK,
+	"house": UiIcon.Kind.HOUSE, "fixer": UiIcon.Kind.FIXER, "pencil": UiIcon.Kind.PENCIL, "tick": UiIcon.Kind.TICK,
 	"hand": UiIcon.Kind.HAND, "eye": UiIcon.Kind.EYE,
+	"shut_eye": UiIcon.Kind.SHUT_EYE,
 }
 const PHOTOS: Array[UiIcon.Kind] = [UiIcon.Kind.MONEY, UiIcon.Kind.REP]
 

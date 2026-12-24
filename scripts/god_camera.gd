@@ -144,6 +144,10 @@ func fly_to(point: Vector3, close: bool, to_distance := -1.0) -> void:
 		_fly_to_distance = to_distance
 
 
+func is_flying() -> bool:
+	return _flying
+
+
 ## Whatever hides `building` goes nearly away, however far it is, until this is called with
 ## null (the end of the district).
 func look_through_to(building: Node3D) -> void:
