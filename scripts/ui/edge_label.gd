@@ -29,7 +29,13 @@ static func place(camera: Camera3D, frame: DeskFrame, size: Vector2, point: Vect
 	r = frame.inside(r, -Vector2.ONE * screen.length())
 	var slip := frame.mission.get_global_rect()
 	if frame.mission.visible and r.intersects(slip):   # the slip says what to do about it
-		r.position.y = slip.end.y + S.frame_gap
+		r.position.y = frame.mission.foot() + S.frame_gap
+	if frame.is_on_paper(r):   # never over a button: the first side that is free
+		var low := maxf(frame.mission.foot() + S.frame_gap, S.edge_head)
+		for corner: Vector2 in [Vector2(S.frame_edge, low), Vector2(frame.forms.clear_to(low, low + size.y) - S.frame_edge - size.x,
+				screen.y * 0.4), Vector2(S.frame_edge, screen.y * 0.6), Vector2((screen.x - size.x) / 2.0, S.edge_head)]:
+			if not frame.is_on_paper(Rect2(corner, size)):
+				return Rect2(corner, size)
 	return r
 
 

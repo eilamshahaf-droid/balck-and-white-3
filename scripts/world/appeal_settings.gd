@@ -42,7 +42,7 @@ extends Resource
 @export var cell_rep_none: Array[String] = ["a Rep:", "none free"]
 @export var cell_pay: Array[String] = ["pay %d", "now"]
 @export var cell_pay_later: Array[String] = ["pay %d,", "when he's here"]
-@export var cell_pay_short: Array[String] = ["pay %d", "%d short"]
+@export var cell_pay_short: Array[String] = ["pay %d,", "you have %d"]
 @export var cell_homes: Array[String] = ["%d of %d", "they answer"]
 @export var cell_homes_short: Array[String] = ["%d of %d", "%d more home%s"]
 
@@ -76,14 +76,12 @@ extends Resource
 @export var label_size := Vector2(236.0, 58.0)
 @export var label_string := 46.0
 @export var cream := Color("f8f0dc")
-@export var cell := Vector2(118.0, 96.0)
+@export var cell := Vector2(130.0, 96.0)
 @export var cell_gap := 6.0
 @export var cell_icon := 34.0
 @export var tag_inset := Vector2(48.0, 14.0)
 @export var tag_head := 34.0
 @export var tag_beside := 18.0
-## Seconds the tag waits for the hand on its way to it.
-@export var tag_stays := 1.6
 
 
 ## Is `settled` one of the blocks City Hall appeals after.

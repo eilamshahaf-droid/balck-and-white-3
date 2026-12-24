@@ -3,6 +3,23 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.20.0 (2026-12-24): one paper open at a time
+- **One open paper on the desk.** Whatever you open (the tags of a building, the petition, an appeal's answers, the lawn's cards, H) is the only one. Everything else folds on its own house to one short line: "1 missing", a magnet with "8%", a strip of red tape for what City Hall holds. An appeal opens nothing by itself any more: click its house, its label or the clerk.
+- **City Hall's mistake ends in one line.** The pink slip says why, for six seconds; after that an arrow stands behind the money: "→ -$1.9/s in 1:23". The hand on it says why again.
+- **"next at 255 → 270"** for five seconds after a block is freed, in place of the "+15" that jumped out of the number.
+- **A room just placed stays in your hand**: the next one hangs at the pointer at once, and the places it could take stay green. No place left, or a right click, and it is gone.
+- **Training is a small ring over the office**, no panel. The hand over it says "Training a Rep, 12 s".
+- The Secretary says two things by themselves, once each: what two Reps are for, and with the first block "One. At six, City Hall gives up."
+- **The strip counts "2 of 6 blocks"**, and a click on one of its stripes flies to that block. The key 1 flies home, and H says so.
+- **The lawn's cards say what a piece gives today**: "+120, 8 for each of your 15 shops".
+- The big slip with the two ways to win a block folds after twelve seconds. No slip lies on the house it is about: it moves to the bottom of the screen.
+- Nobody in a block of yours signs either while an inspector looks around.
+- A house the camera looks through takes its laundry, air conditioners and roof things along. They used to hang in the air in the last flight.
+- A click on the Fixer in the street opens what the slip's "Send the Fixer" opens; a click on the name of anybody of yours is a click on them.
+- From the UI designer's list: two inspectors on one spot have their signs side by side, a won block waits with its strip until the planner is closed, the planner's card has no lines with a zero, nothing looks out from under the slip.
+- The bot wins the district in 28 minutes free and 32 taking, as before.
+- Try it: open any building's tags once the city is full of signs, and see them fold.
+
 ## Trial 0.19.0 (2026-12-24): signs that wear a hat, and a pencil with an eraser
 - **The sign over an inspector wears what he wears.** From up there a man is five pixels, so the sign has his head: a hat, a helmet, the helmet cracked after one throw, bare while he lies in the street. When the hat flies off his head it falls off the sign too, and when he gives up the sign falls over. At a door he stands in a dark doorway, and you can still take him off it. The clerk has a sign of his own.
 - **The sign is the man**: press on it, or on the ring round his feet, and the hand has him, whatever stands behind. A quick click puts him back and doesn't count as a throw.

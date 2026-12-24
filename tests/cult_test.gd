@@ -676,6 +676,10 @@ func _test_inspectors() -> void:
 	_run(_pull, 10.0)
 	_check(_inspectors.is_watching() and is_equal_approx(_pull.progress_of(_pull.next_building()), before),
 			"nobody signs while he looks around")
+	var signing: Campaigns = _main.get_node("Campaigns")
+	_run(signing, 1.0)
+	_check(is_zero_approx(signing.speed_of(signing.next_in(_districts.block_of(_districts.headquarters)))),
+			"nor in a block of yours")
 	inspector.on_grabbed()
 	_run(_pull, 5.0)
 	_check(_pull.progress_of(_pull.next_building()) > before, "lifted off the door, they go on")
@@ -896,10 +900,10 @@ func _test_appeal_taken() -> void:
 	var answers: AppealAnswers = _main.get_node("HUD/Desk/AppealAnswers")
 	var tools: HandTools = _main.get_node("HandTools")
 	tools._on_building_clicked({"collider": building}, Vector2.ZERO)
-	_check(answers._opened and tools._mode == HandTools.Mode.NONE, "a click there gives the answers")
-	answers._opened = false
+	_check(answers.visible and tools._mode == HandTools.Mode.NONE, "a click there gives the answers")
+	answers.put_away()
 	tools._on_building_clicked({"collider": _districts.buildings[_districts.keys[3]]}, Vector2.ZERO)
-	_check(not answers._opened, "one elsewhere doesn't")
+	_check(not answers.visible, "one elsewhere doesn't")
 	_check(_rooms.settings.kinds.any(func(k: RoomKind) -> bool: return _rooms.holder_of(k) >= 0), "offices hold rooms")
 	# A Rep answers him.
 	for id: StringName in [&"mail", &"secret", &"rep_center"]:

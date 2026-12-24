@@ -2,7 +2,7 @@ class_name PeopleMarks
 extends Control
 ## Marks over the people who matter out in the street: a red push pin over every Rep (it
 ## never means anything else), a scrap of tape with a name over the Fixer and the
-## Secretary.
+## Secretary, by which the hand can take them.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const U: UnitSettings = preload("res://data/units.tres")
@@ -11,14 +11,17 @@ const CHEST := 1.2
 @export var population: Population
 @export var camera: Camera3D
 @export var breaches: Breaches
+@export var hand: GodHand
 
 var _marked: Array[Resident] = []
+var _names: Dictionary[Resident, Rect2] = {}   # where they lie on the screen
 var _timer := 0.0
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hand.handles.append(_named_at)
 
 
 func _process(delta: float) -> void:
@@ -47,15 +50,25 @@ func _look() -> void:
 		_marked.append(r)
 
 
+## Whose name is at `at`.
+func _named_at(at: Vector2) -> Node3D:
+	for r in _names:
+		if _names[r].has_point(at) and is_instance_valid(r.body):
+			return r.body
+	return null
+
+
 func _head(r: Resident) -> Vector3:
 	return r.body.global_position + Vector3.UP * U.mark_lift
 
 
 func _draw() -> void:
 	var scraps: Array[Rect2] = []
+	_names.clear()
 	for r in _marked:
 		if is_instance_valid(r.body) and r.rank != Resident.Rank.MISSIONARY and _on_screen(r.body.global_position):
 			scraps.append(_draw_scrap(camera.unproject_position(r.body.global_position), U.title(r.rank), scraps))
+			_names[r] = scraps[-1]
 	var pin := S.pin_texture.get_size() * (S.head_pin / S.pin_texture.get_width())
 	for r in _marked:
 		if not is_instance_valid(r.body) or r.rank != Resident.Rank.MISSIONARY or not _on_screen(_head(r)):

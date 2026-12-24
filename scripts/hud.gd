@@ -39,13 +39,14 @@ var _spill_in := PackedFloat32Array([0.0, 0.0])   # seconds until the next falls
 var _red := 0.0                         # seconds the paperwork is still red
 var _words := Label.new()               # what the thing under the hand is
 var _pay := PayScrap.new()              # the holiday pay, hanging under the money
+var _after := Label.new()               # what comes in once it ends, and when
 var _saving := SavingBar.new()          # what the player saves for, in the same place
 var _gauges: Array[Control] = []         # paperwork and money: how far that is
 var _spent: Array[Label] = []           # paperwork and money: the amount just paid
 var _spent_sum := PackedFloat32Array([0.0, 0.0])
 var _spent_left := PackedFloat32Array([0.0, 0.0])
-var _dearer := 0.0                      # how much more the next houses ask, still to be shown
-var _dearer_in := 0.0                   # and in how many seconds: first the party
+var _dearer := 0.0                      # how much more a house asks, still to be shown
+var _dearer_left := 0.0                 # and for how many seconds
 
 
 func _ready() -> void:
@@ -94,6 +95,12 @@ func _ready() -> void:
 	_next.theme_type_variation = &"Rate"
 	_next.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_rates[Item.PULL].add_sibling(_next)
+	_after.theme_type_variation = &"Rate"
+	_after.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_after.visible = false
+	_rates[Item.MONEY].add_sibling(_after)
+	_row.take_clicks()
+	_row.pressed.connect(_fly_to_slot)
 	var blocks := HBoxContainer.new()
 	blocks.add_child(_row)
 	blocks.add_child(_gap())
@@ -120,7 +127,7 @@ func _ready() -> void:
 	districts.block_changed.connect(func(_block: int, state: Districts.State) -> void:
 		if state == Districts.State.FREE and not FloatingNote.quiet and districts.has_closed():
 			_dearer += Pull.S.price_step
-			_dearer_in = S.party_row_seconds)
+			_dearer_left = S.dearer_seconds)
 	inspectors.papers_shown.connect(func(_b: Node3D, _cost: float) -> void: _redden_paper())
 	inspectors.short_taken.connect(func(_b: Node3D, _taken: float) -> void: _redden_paper())
 
@@ -129,28 +136,6 @@ func _add(row: Container, item: Control) -> void:
 	var slot := StripSlot.new(item)
 	row.add_child(slot)
 	_items.append(slot)
-
-
-## `words` jump out of the number of the pull and fall back onto it: the next houses ask more.
-func _jump_out(words: String) -> void:
-	var note := Label.new()
-	note.theme_type_variation = &"YellowNote"
-	note.text = words
-	note.top_level = true
-	add_child(note)
-	note.reset_size()
-	var from := (_next.get_global_rect() if _next.visible else _numbers[Item.PULL].get_global_rect()).get_center() - note.size / 2.0
-	note.global_position = from
-	note.pivot_offset = note.size / 2.0
-	note.scale = Vector2.ONE * 0.4
-	var jump := create_tween()
-	jump.tween_property(note, ^"global_position", from + Vector2(0.0, S.dearer_jump), S.dearer_seconds * 0.15) \
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	jump.parallel().tween_property(note, ^"scale", Vector2.ONE * S.dearer_scale, S.dearer_seconds * 0.15) \
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	jump.tween_interval(S.dearer_seconds * 0.7)
-	jump.tween_property(note, ^"modulate:a", 0.0, S.dearer_seconds * 0.15)
-	jump.tween_callback(note.queue_free)
 
 
 ## City Hall took some paperwork: the number is red for a moment.
@@ -191,6 +176,7 @@ func _process(delta: float) -> void:
 	_show_cap(Item.PAPERWORK, Economy.S.paperwork_cap, faith.belief_pool, economy.paperwork_rate)
 	_show(Item.MONEY, "$%d" % floori(treasury.money), PayScrap.money_a_second(economy.money_rate), economy.money_rate)
 	_show_cap(Item.MONEY, Economy.S.money_cap, treasury.money, economy.money_rate)
+	_show_after()
 	_show_saving()
 	_show(Item.PULL, "%d" % roundi(economy.points), "", 0.0)
 	_next.text = _next_line()
@@ -201,10 +187,6 @@ func _process(delta: float) -> void:
 	var needed := Districts.S.blocks_to_win
 	_to_go.text = S.strip_to_go % [won, needed] if won < needed else ""
 	_put_out(true)
-	_dearer_in -= S.refresh
-	if _dearer > 0.0 and _dearer_in <= 0.0 and economy.in_city:
-		_jump_out("+%d" % roundi(_dearer))
-		_dearer = 0.0
 	_explain()
 	_saving.refresh()
 	var under := Vector2(maxf(_numbers[Item.MONEY].get_global_rect().end.x + S.number_gap + S.pay_shift, S.pay_left), S.strip_position.y + size.y)
@@ -247,7 +229,9 @@ func _explain() -> void:
 	var free := districts.freed_count()
 	match over:
 		Item.PAPERWORK: _words.text = S.words_for(over) % roundi(Economy.S.paperwork_cap)
-		Item.MONEY: _words.text = S.words_for(over) % roundi(Economy.S.money_cap)
+		Item.MONEY:
+			_words.text = S.pay_why % [Economy.S.holiday_pay, economy.headquarters_bills()] if _after.visible \
+					else S.words_for(over) % roundi(Economy.S.money_cap)
 		Item.BLOCKS: _words.text = _row.words_at(get_global_mouse_position(), free, districts.settled_count() - free)
 		_: _words.text = S.words_for(over)
 	_words.reset_size()
@@ -259,13 +243,46 @@ func pay_rect() -> Rect2:
 	return _pay.get_global_rect() if _pay.visible else Rect2()
 
 
+## What comes in once City Hall's mistake ends, and in how long: from when somebody notices.
+func _show_after() -> void:
+	_after.visible = economy.is_paying() and economy.pay_left < INF and pencil.saving_for == null
+	if not _after.visible:
+		return
+	if _rates[Item.MONEY].visible:   # not full
+		_caps[Item.MONEY].text = ""
+	var then := economy.money_rate - Economy.S.holiday_pay - economy.headquarters_bills()
+	var left := ceili(economy.pay_left)
+	_after.text = S.pay_after % [PayScrap.money_a_second(then), floori(left / 60.0), left % 60]
+	_after.theme_type_variation = &"RateDown" if then < 0.0 else &"Rate"
+
+
+## A click on slot `slot` of the row: that block, or the one that is being won now.
+func _fly_to_slot(slot: int) -> void:
+	var block := _row.block_of(slot, districts)
+	if block < 0 and not breaches.targets().is_empty():
+		block = districts.block_of(districts.index_of(breaches.targets()[0]))
+	if pull.target >= 0 and _row.block_of(slot, districts) < 0:
+		block = pull.target
+	if block >= 0:
+		rig.fly_to(districts.buildings[districts.office_of(block)].global_position, false)
+
+
 ## The words after the pull: what the next house of the block being won asks, while there is
-## one that doesn't come yet. Of two blocks each office says it.
+## one that doesn't come yet; right after a block was freed also what it was before. Of two
+## blocks each office says it.
 func _next_line() -> String:
 	if pull.targets.size() != 1:
 		return ""
 	var next := pull.next_price()
-	return S.pull_next % roundi(next) if next > 0.0 else ""
+	if next <= 0.0:
+		return ""
+	if _dearer > 0.0:
+		_dearer_left -= S.refresh
+		if _dearer_left > 0.0:
+			var whole := Pull.S.price + Pull.S.price_step * districts.freed_count()
+			return S.pull_dearer % [roundi(next * (whole - _dearer) / whole), roundi(next)]
+		_dearer = 0.0
+	return S.pull_next % roundi(next)
 
 
 ## Item `i` reads `number` and `rate`; a rate in green when `trend` is above 0, red below.

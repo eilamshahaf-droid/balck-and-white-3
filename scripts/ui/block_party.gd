@@ -1,8 +1,8 @@
 class_name BlockParty
 extends CanvasLayer
-## A block is won: its slot in the row of blocks fills, large, over whatever is open, and
-## confetti falls over the city. The first one also gets a paper banner on two strings from
-## the halo of its office. A banner won inside the planner waits until the city is back.
+## A block is won: its slot in the row of blocks fills, large, and confetti falls over the city.
+## The first one also gets a paper banner on two strings from the halo of its office. What is won
+## while the planner is open waits until the city is back.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const D: DistrictSettings = preload("res://data/districts.tres")
@@ -61,10 +61,7 @@ func _on_block_changed(block: int, state: Districts.State) -> void:
 	_row.newest_free = _was_free
 	_row.show_blocks(free, won - free)
 	_row.arrival = 0.0
-	create_tween().tween_property(_row, ^"arrival", 1.0, S.party_fall_seconds) \
-			.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	_row_left = S.party_row_seconds
-	_tape.visible = true
 	_waiting = S.party_scraps_later
 	if won == 1:
 		_banner_block = block
@@ -93,8 +90,13 @@ func _process(delta: float) -> void:
 	_sheet.visible = not held.is_falling()   # what the block held has the word first
 	if not _sheet.visible:
 		return
-	_row_left -= delta
-	_tape.visible = _row_left > 0.0
+	if economy.in_city:   # over the planner it would lie on the roof that is being planned
+		if _row.arrival == 0.0 and _row_left > 0.0:
+			create_tween().tween_property(_row, ^"arrival", 1.0, S.party_fall_seconds) \
+					.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			_row.arrival = 0.001
+		_row_left -= delta
+	_tape.visible = _row_left > 0.0 and economy.in_city
 	if _tape.visible:
 		_tape.reset_size()
 		_tape.position = Vector2((_sheet.size.x - _tape.size.x) / 2.0, S.party_row_top)

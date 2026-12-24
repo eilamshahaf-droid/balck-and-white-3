@@ -4,7 +4,8 @@ extends Control
 ## is, what he is doing and, while one of his cards is under the hand (FixerCards), what
 ## that would add and its joke. The hand on the card is the hand on the building; while he
 ## waits, a click on it opens his cards (HandTools). One he has left has a small pink label;
-## one that is open has TakeoverBars' strip. Those out of sight have a card at the right edge,
+## one that is open has TakeoverBars' strip. While another paper is open his card is folded to
+## such a label too (DeskFrame). Those out of sight have a card at the right edge,
 ## under the audit forms, that flies there. One Control draws them all.
 
 const S: UiSettings = preload("res://data/ui.tres")
@@ -41,6 +42,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hand.papers.append(_building_at)
 	breaches.changed.connect(_look_at)
+	frame.turned.connect(queue_redraw)
 	breaches.opened.connect(_look_at)
 	breaches.action_started.connect(_on_action_started)
 	districts.building_changed.connect(func(i: int, _yours: bool) -> void:
@@ -93,6 +95,8 @@ func _lay_edges() -> void:
 func card_of(building: Node3D) -> Rect2:
 	if _edges.has(building):
 		return _edges[building]
+	if _is_folded(building):
+		return _label_rect(building, _small_line(building))
 	var box := marks.bounds_of(building)
 	var tall := S.case_height + _joke_height(building)
 	var at := Vector2(box.get_center().x - S.case_width / 2.0, box.position.y - S.case_gap - tall)
@@ -101,6 +105,10 @@ func card_of(building: Node3D) -> Rect2:
 		return Rect2(_held_foot - Vector2(0.0, tall), Vector2(S.case_width, tall))
 	at.x = clampf(at.x, S.case_gap, forms.clear_to(at.y, at.y + tall) - S.case_width - S.case_gap)
 	return _clear_of_pay(Rect2(at, Vector2(S.case_width, tall)))
+
+
+func _is_folded(building: Node3D) -> bool:
+	return frame.is_open() and in_use != building
 
 
 ## The building whose card is at `at`, or null.
@@ -165,7 +173,7 @@ func _draw() -> void:
 	var taken: Array[Rect2] = []
 	for building: Node3D in at_work:
 		var r := card_of(building)
-		if taken.any(func(other: Rect2) -> bool: return other.intersects(r)):
+		if _is_folded(building) or taken.any(func(other: Rect2) -> bool: return other.intersects(r)):
 			_draw_label(building, _small_line(building))
 		else:
 			taken.append(r)
@@ -280,10 +288,11 @@ func _draw_card(building: Node3D) -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, wide, 17, 3, S.ink)
 
 
-func _draw_label(building: Node3D, line: String) -> void:
+## Where the small label of `building` lies that says `line`; empty when there is no room for it.
+func _label_rect(building: Node3D, line: String) -> Rect2:
 	var top := building.global_position + Vector3.UP * BuildingBox.size_of(building).y / 2.0
 	if camera.is_position_behind(top):
-		return
+		return Rect2()
 	var roof := camera.unproject_position(top)
 	var title := districts.key_name(districts.index_of(building))
 	var wide := maxf(get_theme_font(&"font", &"Heading").get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18).x,
@@ -291,9 +300,18 @@ func _draw_label(building: Node3D, line: String) -> void:
 	var r := Rect2(roof - Vector2(wide / 2.0, S.strip_string + 66.0), Vector2(wide, 66.0))
 	r.position.y = maxf(r.position.y, S.case_top)   # under the numbers strip
 	if r.end.y > roof.y:
-		return
+		return Rect2()
 	r.position.x = minf(r.position.x, forms.clear_to(r.position.y, r.end.y) - wide - S.case_gap)
-	r = _clear_of_pay(r)
+	return _clear_of_pay(r)
+
+
+func _draw_label(building: Node3D, line: String) -> void:
+	var r := _label_rect(building, line)
+	if not r.has_area() or frame.is_covered(r, building):
+		return
+	var roof := camera.unproject_position(building.global_position + Vector3.UP * BuildingBox.size_of(building).y / 2.0)
+	var wide := r.size.x
+	var title := districts.key_name(districts.index_of(building))
 	Ink.tie(self, Vector2(roof.x, r.end.y), roof)
 	Ink.paper(self, r, S.pink, Color(S.red, 0.5))
 	_write(r.position + Vector2(12.0, 23.0), title, &"Heading", 18)

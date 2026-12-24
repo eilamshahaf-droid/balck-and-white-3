@@ -8,10 +8,14 @@ extends Node3D
 ## Input only changes the target pose; the rendered pose glides toward it, so
 ## the response is instant while the motion stays smooth.
 
+## `building` is in the way and nearly gone, or it is back: what hangs on it goes and comes with it.
+signal seen_through(building: Node3D, on: bool)
+
 const S = preload("res://data/hand_settings.tres")
 const LAYER_WORLD := 1
 const NEAREST := 0.05          # the near plane when right up against something
 const RAY_LENGTH := 3000.0
+const PROPS_GO := 0.5          # so far faded a building loses what hangs on it
 const MIN_RAY_DOWN := 0.12      # ignore drag rays this close to the horizon: they jump wildly
 
 @onready var camera: Camera3D = $Camera3D
@@ -339,7 +343,10 @@ func _update_fade(delta: float) -> void:
 			_fade.erase(body)
 			continue
 		var goal: float = 1.0 if _in_the_way.has(body) else 0.0
-		_fade[body] = lerpf(_fade[body], goal, w)
+		var before: float = _fade[body]
+		_fade[body] = lerpf(before, goal, w)
+		if (before > PROPS_GO) != (_fade[body] > PROPS_GO):
+			seen_through.emit(BuildingBox.building_of(body), _fade[body] > PROPS_GO)
 		var done: bool = goal == 0.0 and _fade[body] < 0.01
 		for mesh in body.find_children("*", "MeshInstance3D", false, false):
 			_set_ghost(mesh, 0.0 if done else _fade[body] * (S.fade_shown if _shown else S.fade_amount))

@@ -24,6 +24,7 @@ const SETTINGS_PATH := "res://data/city_props.tres"
 var _s: CityPropsSettings
 var _pools := {}      # [PropKind, Vector2i chunk] -> Pool
 var _dressed := {}    # building (Node3D) -> Array[Pool] it has props in
+var _bare := {}       # buildings the camera looks through (used as a set)
 
 
 ## One kind of prop in one chunk of town.
@@ -37,6 +38,7 @@ func _ready() -> void:
 	_s = load(SETTINGS_PATH)
 	await city_props.dressed
 	districts.building_changed.connect(_on_building_changed)
+	city_props.rig.seen_through.connect(_on_seen_through)
 	if decrees:
 		decrees.roof_moved.connect(_on_roof_moved)
 	var touched := {}
@@ -58,6 +60,15 @@ func _on_building_changed(index: int, _yours: bool) -> void:
 	var building := districts.buildings[index]
 	if building:
 		refresh(building)
+
+
+## A building the camera looks through is bare meanwhile.
+func _on_seen_through(building: Node3D, on: bool) -> void:
+	if on:
+		_bare[building] = true
+	else:
+		_bare.erase(building)
+	refresh(building)
 
 
 ## The flag and the banner under the roof ride up with it while new floors push it; once
@@ -90,6 +101,8 @@ func _on_building_gone(building: Node3D) -> void:
 
 func _dress(building: Node3D, touched: Dictionary) -> void:
 	_undress(building, touched)
+	if _bare.has(building):
+		return
 	var size := BuildingBox.size_of(building)
 	var wealth := districts.wealth_at(building.global_position)
 	# The same building always draws the same windows.

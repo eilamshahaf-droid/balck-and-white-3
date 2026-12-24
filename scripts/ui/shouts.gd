@@ -3,7 +3,7 @@ extends Control
 ## What somebody the hand throws shouts: a torn scrap of paper that flies along with him and
 ## is gone when he lands; pink for City Hall, plain for ours. One at a time, never the same
 ## line twice in a row nor twice from the same person, and never over something the hand can
-## press. An inspector who has had enough says his last word here too.
+## press, nor while a paper is open on the desk. An inspector who has had enough says his last word here too.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const I: InspectorSettings = preload("res://data/inspectors.tres")
@@ -131,7 +131,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if _speaker == null:
+	if _speaker == null or frame.is_open():
 		return
 	var head := _speaker.global_position + Vector3.UP * S.speech_lift
 	if camera.is_position_behind(head):

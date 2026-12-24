@@ -21,6 +21,7 @@ const E: EconomySettings = preload("res://data/economy.tres")
 @export var population: Population
 @export var hand: GodHand
 @export var plots: Plots
+@export var inspectors: Inspectors
 
 var _done: Dictionary[int, float] = {}    # building -> how much of its bar is full, 0..1
 var _next: Dictionary[int, int] = {}      # open block -> the building that signs now
@@ -85,7 +86,7 @@ func speed_of(index: int) -> float:
 	var speed := 0.0
 	if districts.is_key(index):
 		speed = mini(crew_at(index), S.office_reps) * plots.taking()
-	elif next_in(districts.block_of(index)) == index:
+	elif next_in(districts.block_of(index)) == index and not inspectors.is_watching():   # nobody signs under his eyes
 		speed = S.rep_speed if crew_at(index) > 0 else 1.0
 	return speed * plots.haste() * (E.attention if is_watched(index) else 1.0)
 

@@ -29,12 +29,13 @@ class Falling:
 var _wore := {}   # Inspector -> Inspector.Wear when last seen
 var _falling: Array[Falling] = []
 var _blank := true
+var _spots: Dictionary[Inspector, Rect2] = {}   # where their signs stand now
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hand.handle_at = _man_at
+	hand.handles.append(_man_at)
 	hand.papers.append(_far_inspector_at)
 	inspectors.sent_home.connect(_on_sent_home)
 
@@ -57,6 +58,7 @@ func _process(delta: float) -> void:
 	if not busy:
 		_wore.clear()
 	if busy or not _blank:
+		_place_signs()
 		queue_redraw()
 
 
@@ -91,7 +93,18 @@ func _draw_man(inspector: Inspector, texture: Texture2D) -> void:
 		draw_set_transform(Vector2.ZERO)
 	else:
 		r = _edge_sign_of(inspector)
-	if hand.hovered == inspector or _far_inspector_at(get_local_mouse_position()) == inspector:
+	var hot: bool = hand.hovered == inspector or _far_inspector_at(get_local_mouse_position()) == inspector
+	var foot := _foot_of(inspector)
+	if r.has_area() and _sign_of(inspector).has_area() and absf(r.get_center().x - foot.x) > 1.0:   # beside another
+		var from := Vector2(r.get_center().x, r.position.y + S.alert_grab.y - 4.0)
+		draw_line(from, foot, S.ink, S.alert_pole + 3.0, true)
+		draw_line(from, foot, S.sign_pole, S.alert_pole, true)
+		if hot:
+			draw_rect(Rect2(r.position, S.alert_grab).grow(4.0), S.yellow)
+		var part := texture.get_size() * Vector2(1.0, S.alert_grab.y / S.alert_size.y)
+		draw_texture_rect_region(texture, Rect2(r.position, S.alert_grab), Rect2(Vector2.ZERO, part))
+		return
+	if hot:
 		draw_rect(Rect2(r.position, S.alert_grab).grow(4.0), S.yellow)
 	draw_texture_rect(texture, r, false)
 
@@ -172,7 +185,7 @@ func _edge_sign_of(inspector: Inspector) -> Rect2:
 	var edge := S.alert_size / 2.0 + Vector2.ONE * S.alert_edge
 	var r := Rect2(at.clamp(edge, size - edge) - S.alert_size / 2.0, S.alert_size)
 	if mission.visible and r.intersects(mission.get_global_rect()):
-		r.position.y = mission.get_global_rect().end.y + S.frame_gap
+		r.position.y = mission.foot() + S.frame_gap
 	return r
 
 
@@ -180,8 +193,36 @@ func _edge_sign_of(inspector: Inspector) -> Rect2:
 func _sign_of(inspector: Inspector) -> Rect2:
 	if not _is_seen(inspector):
 		return Rect2()
-	var foot := camera.unproject_position(inspector.global_position + HEAD) - Vector2(0.0, S.alert_above)
-	return Rect2(foot - Vector2(S.alert_size.x / 2.0, S.alert_size.y), S.alert_size)
+	return _spots.get(inspector, Rect2(_foot_of(inspector) - Vector2(S.alert_size.x / 2.0, S.alert_size.y), S.alert_size))
+
+
+## The foot of the sign over him, on the screen.
+func _foot_of(inspector: Inspector) -> Vector2:
+	return camera.unproject_position(inspector.global_position + HEAD) - Vector2(0.0, S.alert_above)
+
+
+## Signs that would lie on each other stand side by side, each next one half a sign higher.
+func _place_signs() -> void:
+	_spots.clear()
+	for inspector in inspectors.out:
+		if not inspector.is_hiding():
+			_place_sign(inspector)
+	if appeals.clerk:
+		_place_sign(appeals.clerk)
+
+
+func _place_sign(inspector: Inspector) -> void:
+	var r := _sign_of(inspector)
+	if not r.has_area():
+		return
+	var over := true
+	while over:
+		over = false
+		for other: Rect2 in _spots.values():
+			if Rect2(r.position, S.alert_grab).intersects(Rect2(other.position, S.alert_grab)):
+				r.position = Vector2(other.end.x + S.frame_gap, other.position.y - S.alert_grab.y / 2.0)
+				over = true
+	_spots[inspector] = r
 
 
 func _is_seen(inspector: Inspector) -> bool:

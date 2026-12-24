@@ -2,8 +2,9 @@ class_name AppealLabel
 extends Control
 ## The label on the ribbon round the building City Hall wants back (Appeals): in how long it has
 ## it, on City Hall's pink; or on cream, with a tick, that your homes or the Rep at the door will
-## answer. When the building is out of sight it hangs at that edge of the screen, and a click on
-## it flies there; else a click on it, or on the ring over that block's office, gives the answers.
+## answer. When the building is out of sight the pink one hangs at that edge of the screen, and a
+## click on it flies there; else a click on it, or on the ring over that block's office, gives the
+## answers.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const A: AppealSettings = preload("res://data/appeals.tres")
@@ -54,9 +55,14 @@ func rect() -> Rect2:
 	return _shown
 
 
-## Is the building he is after out of sight.
+## Does it hang at the edge: the building he is after is out of sight, and nobody answers yet.
 func is_far() -> bool:
-	return appeals.clerk != null and ribbon.visible and EdgeLabel.is_out(camera, ribbon.knot())
+	return appeals.clerk != null and ribbon.visible and _well().is_empty() and EdgeLabel.is_out(camera, ribbon.knot())
+
+
+## What it says when somebody will answer; nothing while nobody does.
+func _well() -> Array[String]:
+	return A.label_homes if appeals.homes_answer() else A.label_rep if appeals.has_rep() else ([] as Array[String])
 
 
 ## Where it hangs: up beside the knot, or at the edge.
@@ -74,18 +80,20 @@ func _draw() -> void:
 	_shown = Rect2()
 	if _blank:
 		return
-	var r := _rect()
 	var far := is_far()
+	var well := _well()
+	if not far and EdgeLabel.is_out(camera, ribbon.knot()):   # it asks for nothing
+		return
+	var r := _rect()
 	if not far and (frame.is_covered(r, appeals.building()) or answers.visible and answers.get_rect().intersects(r)):
 		return
 	_shown = r
 	if not far:
 		draw_line(r.get_center() + Vector2(r.size.x * 0.3, 0.0), camera.unproject_position(ribbon.knot()), S.string_color, 2.0, true)
-	var well: Array[String] = A.label_homes if appeals.homes_answer() else A.label_rep if appeals.has_rep() else ([] as Array[String])
 	var middle := r.get_center().y
 	var shape := PackedVector2Array([Vector2(r.position.x, middle), Vector2(r.position.x + POINT, r.position.y),
 			Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x + POINT, r.end.y)])
-	if far and r.has_point(get_local_mouse_position()):
+	if r.has_point(get_local_mouse_position()):
 		draw_rect(r.grow(4.0), S.yellow)
 	draw_colored_polygon(Transform2D(0.0, Vector2(2.0, 4.0)) * shape, S.paper_shadow)
 	draw_colored_polygon(shape, S.pink if well.is_empty() else A.cream)

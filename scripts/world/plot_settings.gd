@@ -59,7 +59,7 @@ extends Resource
 @export var asks_font := 36
 @export var asks_high := 5.2   # metres over the lawn
 ## The four cards: one, the gap, and their distance from the lower edge.
-@export var card := Vector2(206, 208)
+@export var card := Vector2(250, 234)
 @export var card_picture := 112.0
 @export var card_gap := 16.0
 @export var card_paper := Color("fffdf4")

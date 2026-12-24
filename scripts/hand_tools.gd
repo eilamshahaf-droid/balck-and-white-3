@@ -58,7 +58,9 @@ func _ready() -> void:
 			menus.choose(&"rooms", b))
 	hand.tapped.connect(func(body: Node3D) -> void:
 		if body is Clerk:
-			answers.open())
+			answers.open()
+		elif body is Citizen and (body as Citizen).resident.rank == Resident.Rank.AGENT:
+			_show_tags(mission.fixer_place()))
 	mission.way_asked.connect(_show_tags)
 
 	_outline.albedo_color = Color(1.0, 0.9, 0.5)
@@ -101,6 +103,12 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
 		_on_button(event as InputEventMouseButton)
+
+
+## The key that finds the way back.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_1:
+		hand.rig.fly_to(districts.buildings[districts.headquarters].global_position, false)
 
 
 ## A second click on what was just chosen does nothing.
@@ -174,10 +182,21 @@ func _answers_appeal(building: Node3D) -> bool:
 
 ## Go to `building` and open its tags.
 func _show_tags(building: Node3D) -> void:
+	if building == null:
+		return
 	hand.rig.fly_to(building.global_position, false)
 	while hand.rig.is_flying():
 		await get_tree().process_frame
 	_on_building_clicked({"collider": building}, _place_of(building))
+
+
+## Are tags or cards open.
+func is_open() -> bool:
+	return _mode != Mode.NONE
+
+
+func put_away() -> void:
+	_close()
 
 
 ## Is there a tag or a card at `at`.

@@ -4,6 +4,8 @@ extends Label
 ## the player has done what it says; "H" stays, and opens the card with four pictures
 ## (HelpCard). H or Esc puts the card away.
 
+signal opened
+
 const S: UiSettings = preload("res://data/ui.tres")
 
 @export var tools: HandTools
@@ -34,11 +36,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func is_open() -> bool:
+	return _card.visible
+
+
+func put_away() -> void:
+	show_card(false)
+
+
 func show_card(on: bool) -> void:
 	_card.visible = on
 	self_modulate.a = 0.0 if on else 1.0
 	var screen := get_viewport_rect().size
 	_card.position = Vector2((screen.x - _card.size.x) / 2.0, screen.y - _card.size.y - S.help_margin)
+	if on:
+		opened.emit()
 
 
 func _done(part: String) -> void:

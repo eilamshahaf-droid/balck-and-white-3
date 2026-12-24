@@ -3,7 +3,8 @@ extends Node3D
 ## One special plot in the city (Plots): four parts of a lawn with a cream path round and between
 ## them, the post that says "Reserved" until its block is won, the pieces that stand on it, a
 ## piece or a whole kind that is only tried out, and the edge of the parts that are free. In its
-## own frame the street is at -z; place 0 is at the back on the left, as seen from there.
+## own frame the street is at -z; place 0 is at the back on the left, as seen from there. The
+## pieces turn their front to where the game begins.
 
 static var _cream: StandardMaterial3D
 static var _hot_paint: StandardMaterial3D
@@ -12,6 +13,7 @@ var k := -1
 var plots: Plots
 var s: PlotSettings
 
+var _home := Vector3.ZERO
 var _pieces: Array[MeshInstance3D] = []
 var _edges: Array[MeshInstance3D] = []
 var _hot := MeshInstance3D.new()
@@ -20,8 +22,10 @@ var _tried: PlotKind
 var _tried_at := -1   # one place, or -1 for all of them
 
 
-func _init(number: int, of: Plots) -> void:
+## Plot `number`; the game begins with the camera over `home`, looking into the city.
+func _init(number: int, of: Plots, home: Vector3) -> void:
 	k = number
+	_home = home
 	plots = of
 	s = of.settings
 
@@ -35,9 +39,11 @@ func _ready() -> void:
 	_lay(path_mesh(plot.size, s), s.path_color)
 	_raise_post(plot.size)
 	var part := part_size()
+	var turn := 0.0 if (-basis.z).dot(_home) >= 0.0 else PI
 	for place in Plots.PLACES:
 		var piece := MeshInstance3D.new()
 		piece.position = part_middle(place)
+		piece.rotation.y = turn
 		add_child(piece)
 		_pieces.append(piece)
 		var edge := MeshInstance3D.new()

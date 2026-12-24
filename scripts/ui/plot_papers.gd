@@ -8,6 +8,8 @@ extends Control
 ## on a piece keeps that tag open, with a button to take the piece out; its photograph then lies
 ## beside the lawn, with Undo, for as long as everything comes back.
 
+signal opened
+
 const Sfx := preload("res://scripts/sfx.gd")
 const U: UiSettings = preload("res://data/ui.tres")
 const NONE := -1
@@ -61,6 +63,16 @@ func _ready() -> void:
 			_close_tag())
 
 
+## Are the four cards out, or the tag of a piece that was clicked.
+func is_open() -> bool:
+	return _choosing >= 0 or _piece >= 0
+
+
+func put_away() -> void:
+	_choose_for(NONE)
+	_close_tag()
+
+
 # --- What the hand is on ---
 
 func _has_point(at: Vector2) -> bool:
@@ -81,6 +93,11 @@ func covers(r: Rect2) -> bool:
 	return _signs.values().any(func(card: Rect2) -> bool: return card.intersects(r))
 
 
+## Does one of the four cards lie over `r`.
+func covers_with_cards(r: Rect2) -> bool:
+	return _choosing >= 0 and _card_rect(0).merge(_card_rect(s.kinds.size() - 1)).intersects(r)
+
+
 ## A click on `lawn` (HandTools).
 func press(lawn: PlotLawn) -> void:
 	var k := lawn.k
@@ -92,6 +109,7 @@ func press(lawn: PlotLawn) -> void:
 	if plots.all[k].pieces[place]:
 		_open = lawn
 		_piece = place
+		opened.emit()
 		Sfx.ui(get_tree(), &"click")
 	else:
 		_buy(k, place, plots.all[k].kind)
@@ -108,9 +126,8 @@ func _buy(k: int, place: int, kind: PlotKind) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel") and (_choosing >= 0 or _piece >= 0):
-		_choose_for(NONE)
-		_close_tag()
+	if event.is_action_pressed(&"ui_cancel") and is_open():
+		put_away()
 		get_viewport().set_input_as_handled()
 
 
@@ -161,6 +178,7 @@ func _choose_for(k: int) -> void:
 	help.modulate.a = 0.0 if k >= 0 else 1.0
 	if k >= 0:
 		_look_at(lawns.lawns[k])
+		opened.emit()
 
 
 ## The camera comes near and round to where nothing hides `lawn`, which comes to lie over the cards.
@@ -265,6 +283,8 @@ func _draw() -> void:
 		return
 	for lawn in lawns.lawns:
 		if plots.asks(lawn.k) and lawn.k != _choosing:
+			for kind in s.kinds:   # taken now, so that no card comes without its picture
+				pictures.picture(kind)
 			_draw_sign(lawn)
 		elif plots.undo_left(lawn.k) > 0.0:
 			_draw_photo(lawn)
@@ -282,7 +302,7 @@ func _draw() -> void:
 ## "What goes here?" on a post in the middle of the lawn.
 func _draw_sign(lawn: PlotLawn) -> void:
 	var top := lawn.global_position + Vector3.UP * s.asks_high
-	if camera.is_position_behind(top) or party.is_on() or held.is_falling() \
+	if camera.is_position_behind(top) or party.is_on() or held.is_falling() or frame.is_open() \
 			or frame.is_quiet(districts.buildings[districts.office_of(plots.all[lawn.k].block)]):
 		return
 	var foot := camera.unproject_position(lawn.global_position)
@@ -313,14 +333,20 @@ func _draw_card(n: int) -> void:
 	draw_picture(self, inner, kind, PlotPictures.ALL, Color(1.0, 1.0, 1.0, 0.45 if elsewhere else 1.0))
 	var at := Vector2(inner.position.x + 3.0, inner.end.y + 26.0)
 	draw_string(_head, at, kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE, U.muted if elsewhere else U.ink)
-	_write(at + Vector2(0.0, s.tag_line), kind.gain, inner.size.x - 3.0, U.muted if elsewhere else U.ink)
+	var ink := U.muted if elsewhere else U.ink
+	_write(at + Vector2(0.0, s.tag_line), plots.words(kind, plots.step_of(kind)) if kind.is_pull() else kind.gain,
+			inner.size.x - 3.0, ink)
+	if kind.gives == PlotKind.Gives.SHOP_PULL:
+		var shops := economy.open_shops()
+		draw_string(_body, at + Vector2(0.0, s.tag_line * 2.0 - 3.0), kind.gain % [roundi(kind.step), shops, "" if shops == 1 else "s"],
+				HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, ink)
 	var last := s.a_piece % roundi(s.price)
 	var why := plots.why_not(_choosing, 0, kind)
 	if why == s.too_dear:
 		last += "   " + _wait(s.price)
 	elif why != "":
 		last = why
-	draw_string(_body, at + Vector2(_early.shift() if hot else 0.0, s.tag_line * 2.0 - 1.0), last,
+	draw_string(_body, at + Vector2(_early.shift() if hot else 0.0, s.tag_line * 3.0 - 3.0), last,
 			HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, U.ink if elsewhere or why == "" else U.muted)
 
 
@@ -426,6 +452,8 @@ func _lines_of(k: int) -> PackedStringArray:
 	if not plots.is_open(k):
 		return PackedStringArray([s.stands_still])
 	var lines := PackedStringArray()
+	if plot.kind.what != "":
+		lines.append(plot.kind.what)
 	var filling: Plots.Piece = null   # the oldest that isn't full: the next to come go there
 	for piece in plot.pieces:
 		if piece and piece.visitors < s.visitors and (filling == null or piece.order < filling.order):

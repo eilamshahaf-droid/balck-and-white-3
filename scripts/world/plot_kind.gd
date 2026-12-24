@@ -14,10 +14,13 @@ enum Gives {
 @export var title := ""
 @export var gives := Gives.PULL
 @export var step := 0.0
-## What one piece gives, on the card (IconText).
+## What one piece gives, on the card (IconText); for a sum by shops how it comes about: how many
+## points for each of how many shops.
 @export var gain := ""
 ## The same as a sum on the tag, with a number in it: the points, or the percent.
 @export var sum := "{pull}+%d"
+## And what goes faster, on a line of its own.
+@export var what := ""
 ## The longer sentence on the note under the hand.
 @export var note := ""
 ## The names of its four pieces, by their place on the plot.

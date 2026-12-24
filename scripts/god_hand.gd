@@ -75,7 +75,7 @@ var pointed_part: Node3D = null
 var carrying_tool := false
 ## Whose sign is at a place on the screen (Vector2 -> Node3D or null): grabbing the sign grabs
 ## whoever is under it. Set by whoever draws the signs (InspectorSigns).
-var handle_at := Callable()
+var handles: Array[Callable] = []
 ## Papers that stand for a building or an inspector (Vector2 on the screen -> Node3D or null): a press on one
 ## is a press on that. Whoever draws them adds how to find them.
 var papers: Array[Callable] = []
@@ -326,11 +326,20 @@ func _finish_gesture() -> void:
 
 # --- Press handling: drag the city, pick up, tap, or fly ---
 
+## Whose handle is at `at` on the screen, or null.
+func _by_handle(at: Vector2) -> Node3D:
+	for handle in handles:
+		var who: Node3D = handle.call(at)
+		if who:
+			return who
+	return null
+
+
 ## The hand has whoever's sign is under the press, whatever is behind it. False without one.
 func _take_by_sign(at: Vector2) -> bool:
-	if carrying_tool or get_tree().paused or not handle_at.is_valid():
+	if carrying_tool or get_tree().paused:
 		return false
-	var who: Node3D = handle_at.call(at)
+	var who := _by_handle(at)
 	if who == null:
 		return false
 	_press_yours = null
@@ -530,7 +539,9 @@ func _release(allow_throw := true) -> void:
 func _put_back() -> void:
 	var who := held as Inspector
 	if who == null:
+		var other := held
 		_release(false)
+		tapped.emit(other)
 		return
 	who.gravity_scale = 1.0
 	who.angular_damp = 0.0
@@ -659,7 +670,7 @@ func wind_strength(p: Vector3) -> float:
 func _pick_target(hit: Dictionary) -> Node3D:
 	var camera := get_viewport().get_camera_3d()
 	var mouse := get_viewport().get_mouse_position()
-	var signed: Node3D = handle_at.call(mouse) if handle_at.is_valid() else null
+	var signed := _by_handle(mouse)
 	if signed:
 		return signed
 	var under: Node3D = hit.collider if hit and _is_grabbable(hit.collider) else null

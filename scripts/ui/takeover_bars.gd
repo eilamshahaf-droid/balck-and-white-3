@@ -7,7 +7,8 @@ extends Control
 ## god's hand, where that counts, it is edged in yellow. Where two would overlap the one
 ## farther from the hand has just its bar. A scrap at the office of the block being won
 ## counts who has joined, and while nobody is joining says what the pull lacks; the office of
-## the closed block under the hand says its name. In the block
+## the closed block under the hand says its name. While a paper is open on the desk only how far
+## each house is stays, "8%" (DeskFrame). In the block
 ## City Hall appeals for (Appeals) there are none, and none lies over the building it wants.
 
 const S: UiSettings = preload("res://data/ui.tres")
@@ -155,7 +156,8 @@ func _add(index: int, line: String) -> void:
 	strip.coming_pins = campaigns.crew_sent(index) - strip.pins
 	strip.fast = campaigns.is_at_work(index) and campaigns.is_watched(index)
 	strip.line = line % ceili(campaigns.seconds_left(index)) if campaigns.is_at_work(index) \
-			else (S.strip_rep_comes if strip.coming_pins > 0 else S.strip_rep)
+			else S.strip_watched if not districts.is_key(index) and inspectors.is_watching() \
+			else S.strip_rep_comes if strip.coming_pins > 0 else S.strip_rep
 	_strips.append(strip)
 
 
@@ -163,8 +165,9 @@ func _draw() -> void:
 	_seen = camera.global_transform
 	var mouse := get_local_mouse_position()
 	var shown: Array[Strip] = []
+	var fold := frame.is_open()
 	for strip in _strips:
-		if not is_instance_valid(strip.building):
+		if not is_instance_valid(strip.building) or fold and strip.count_only:
 			continue
 		var top := strip.building.global_position \
 				+ Vector3.UP * BuildingBox.size_of(strip.building).y / 2.0
@@ -172,6 +175,9 @@ func _draw() -> void:
 			continue
 		strip.roof = camera.unproject_position(top)
 		if not get_rect().has_point(strip.roof):
+			continue
+		if fold:
+			_draw_folded(strip)
 			continue
 		if frame.is_covered(_whole_rect(strip), strip.building):
 			continue
@@ -193,6 +199,14 @@ func _draw() -> void:
 			_draw_bar_alone(shown[k])
 		elif not shown[k].folded:
 			_draw_strip(shown[k])
+
+
+## How far it is, with a magnet when it comes over by itself or a pin when it is taken.
+func _draw_folded(strip: Strip) -> void:
+	var words := "%s%d%%" % ["{pull}" if strip.coming else ("{rep}" if strip.pins > 0 else ""), floori(strip.share * 100.0)]
+	var r := frame.fold(words, strip.roof)
+	if not frame.is_covered(r, strip.building):
+		DeskFrame.draw_fold(self, r, words, strip.roof, strip.fast)
 
 
 func _whole_rect(strip: Strip) -> Rect2:

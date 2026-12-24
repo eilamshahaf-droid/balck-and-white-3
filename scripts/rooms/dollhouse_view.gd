@@ -51,6 +51,7 @@ var _drafts: DraftPainter
 var _spot := Vector2.ZERO   # the hand, in places from the house's bottom left corner
 var _origins: Array[Vector2i] = []   # where the corner of the room in the hand could go
 var _fresh: BuildingLayout.Piece   # the room just placed, while the hand is still on it
+var _next_at := Vector2.ZERO        # and where the pointer is meanwhile
 var _tick_left := 0.0
 var _open := {}   # places the room in the hand could cover (used as a set)
 var _swaps := {}   # and those it could take from other rooms
@@ -169,6 +170,9 @@ func point_to(at: Vector2) -> bool:
 		_take_aim()
 	if _fresh and not _fresh.cells().has(hover):
 		_fresh = null
+	elif _fresh and ghost:
+		_next_at = at
+		queue_redraw()
 	var is_new := _drafts.point_to(null if _fresh or hover.x < 0 else rooms.layout_of(index).drawing_at(hover), at)
 	if hover == before and aim == aimed and not is_new:
 		return false
@@ -193,7 +197,8 @@ func box_rect(piece: BuildingLayout.Piece) -> Rect2:
 	return Rect2(whole.get_center() - shape / 2.0, shape)
 
 
-## The hand has not left the room it has just placed: another click there does nothing.
+## The hand has not left the room it has just placed: another click there does nothing, and the
+## next one of its kind hangs beside the pointer (_draw_next).
 func is_resting() -> bool:
 	return _fresh != null
 
@@ -340,13 +345,16 @@ func _draw() -> void:
 		if not away.has(piece):
 			_draw_room(piece)
 	_drafts.draw_pictures(layout)
-	if ghost and _fresh == null and draft_under() == null:
+	if ghost and (_fresh or draft_under() == null):
 		_dim_closed(layout)
 	_draw_people(layout)
 	_draw_strips(layout)
 	_drafts.draw_tickets(layout)
 	if plan:
 		_draw_blocked()
+	elif _fresh and ghost:
+		_draw_open()
+		_draw_next()
 	elif draft_under():
 		_draw_draft_hover(draft_under())
 	elif _fresh == null and ghost:
@@ -648,7 +656,7 @@ func _dim_closed(layout: BuildingLayout) -> void:
 		for x in layout.columns:
 			var cell := Vector2i(x, y)
 			var piece := layout.piece_at(cell)
-			if not _open.has(cell) and not _swaps.has(cell) and not (piece and _helps(piece)):
+			if not _open.has(cell) and not _swaps.has(cell) and not (piece and (piece == _fresh or _helps(piece))):
 				draw_rect(_rect(cell), settings.closed_place)
 
 
@@ -656,9 +664,7 @@ func _dim_closed(layout: BuildingLayout) -> void:
 ## where it doesn't, with the reason beside it. The places that could take it stand out
 ## and the rest of the house is dimmed.
 func _draw_ghost(layout: BuildingLayout) -> void:
-	for cell: Vector2i in _open:
-		draw_rect(_rect(cell).grow(-settings.slab_width / 2.0 - settings.open_width / 2.0), U.good,
-				false, settings.open_width)
+	_draw_open()
 	if hover.x < 0:
 		return
 	var why := rooms.why_not(index, ghost, aim) if leaving.is_empty() \
@@ -704,6 +710,29 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		_drafts.draw_ghost_ticket(there)
 	var warning := economy.warning_for(index, ghost, leaving)
 	_draw_hot_strip(ghost, aim, ghost.title, warning if warning != "" else economy.makes_line(index, ghost, leaving))
+
+
+## A frame round every place the room in the hand could take.
+func _draw_open() -> void:
+	for cell: Vector2i in _open:
+		draw_rect(_rect(cell).grow(-settings.slab_width / 2.0 - settings.open_width / 2.0), U.good,
+				false, settings.open_width)
+
+
+## The room in the hand, while the hand is still on the one it has just placed: it is there to
+## be placed again.
+func _draw_next() -> void:
+	var box := Vector2(RoomPictures.box_of(ghost))
+	var r := Rect2(_next_at + settings.next_beside, _bay() * box * settings.next_scale)
+	var tint := Color(1.0, 1.0, 1.0, settings.next_alpha)
+	var picture := pictures.picture(ghost)
+	if picture:
+		draw_texture_rect(picture, r, false, tint)
+	else:
+		for c in ghost.cells:
+			var place := r.size / box
+			draw_rect(Rect2(r.position + Vector2(c.x, box.y - 1.0 - c.y) * place, place), ghost.color * tint)
+	draw_rect(r, Color(U.good, settings.next_alpha), false, settings.open_width)
 
 
 ## What the staircase, or somebody who lived here before, is in the way of: crossed out.

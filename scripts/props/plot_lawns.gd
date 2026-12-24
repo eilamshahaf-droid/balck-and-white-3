@@ -16,7 +16,7 @@ func _ready() -> void:
 	# Plots finds them at the same signal, and stands before this in the scene.
 	districts.layout_ready.connect(func() -> void:
 		for k in plots.all.size():
-			var lawn := PlotLawn.new(k, plots)
+			var lawn := PlotLawn.new(k, plots, districts.start_building().global_position)
 			add_child(lawn)
 			lawns.append(lawn)
 			var visitors := PlotVisitors.new(lawn, districts)

@@ -4,7 +4,7 @@ extends Control
 ## the player (or the Fixer's envelope, or the empty lawn of its block, Plots) hangs its picture and its
 ## name, with a strip of City Hall's printed red tape across it, until the Fixer has opened it. They go up when the player is to choose a block. When the block is won the tape
 ## tears and the card falls, while the desk's other papers step back (Rooms has the kind from
-## then on).
+## then on). While a paper is open on the desk only the strips of tape are left (DeskFrame).
 
 const S: UiSettings = preload("res://data/ui.tres")
 const NAME_GAP := 14.0   # round a name
@@ -152,7 +152,10 @@ func _draw() -> void:
 		var edge := edge_of(building)
 		if edge.is_empty():
 			continue
-		var r := _aside(_card_at(edge, office))
+		var folded := frame.is_open() and not _falling.has(office)
+		if folded and districts.is_key_open(office):   # it has no strip any more
+			continue
+		var r := _aside(_strip_at(edge) if folded else _card_at(edge, office))
 		if not get_rect().intersects(r) or not _falling.has(office) and (frame.is_covered(r, null) or plot_papers.covers(r)
 				or petition.visible and petition.get_rect().intersects(r)):
 			continue
@@ -160,7 +163,13 @@ func _draw() -> void:
 		if frame.bars.is_over(building) and not _falling.has(office):   # the strip there comes first
 			continue
 		_shown[office] = r
-		_draw_card(r, edge, office, _falling.get(office, 0.0))
+		if folded:
+			_draw_strings(r, edge)
+			draw_set_transform(r.get_center())
+			_draw_tape(Rect2(-r.size / 2.0, r.size), r.size.x >= S.held_words_from, 0.0)
+			draw_set_transform(Vector2.ZERO)
+		else:
+			_draw_card(r, edge, office, _falling.get(office, 0.0))
 
 
 ## The offices with a card, the widest wall first: that one stays where it hangs.
@@ -216,6 +225,13 @@ func _card_at(edge: PackedVector2Array, office: int) -> Rect2:
 	return Rect2(edge[0] + Vector2(-wide / 2.0, S.held_string), Vector2(wide, tall))
 
 
+## The strip of tape alone, under the roof.
+func _strip_at(edge: PackedVector2Array) -> Rect2:
+	var wide := clampf(absf(edge[2].x - edge[1].x) * S.held_share, S.held_least, S.held_most)
+	return Rect2(edge[0] + Vector2(-wide / 2.0, S.held_string),
+			Vector2(wide, S.held_tape if wide >= S.held_words_from else S.held_tape_small))
+
+
 func _picture_size(what: StringName, wide: float) -> Vector2:
 	var box := Vector2(_box_of(what))
 	var across := wide - S.held_edge * 2.0
@@ -255,10 +271,7 @@ func _draw_card(r: Rect2, edge: PackedVector2Array, office: int, fallen: float) 
 	var drop := Vector2(0.0, S.held_drop * fallen * fallen)
 	var turn := deg_to_rad(S.held_turn) * fallen
 	if fallen == 0.0:
-		for side: float in [0.25, 0.75]:
-			var foot := Vector2(r.position.x + r.size.x * side, r.position.y)
-			var from := edge[1].lerp(edge[2], 0.5 + (side - 0.5) * 0.5)
-			draw_line(from if absf(r.get_center().x - edge[0].x) > 1.0 else Vector2(foot.x, from.y), foot, S.string_color, 2.0, true)
+		_draw_strings(r, edge)
 	var clear := Color(1.0, 1.0, 1.0, 1.0 - smoothstep(0.6, 1.0, fallen))
 	draw_set_transform(r.get_center() + drop, turn)
 	var card := Rect2(-r.size / 2.0, r.size)
@@ -290,6 +303,14 @@ func _draw_card(r: Rect2, edge: PackedVector2Array, office: int, fallen: float) 
 	if tape > 0.0:
 		_draw_tape(Rect2(-r.size.x / 2.0, y - 2.0, r.size.x, tape), words, fallen)
 	draw_set_transform(Vector2.ZERO)
+
+
+## The two it hangs on.
+func _draw_strings(r: Rect2, edge: PackedVector2Array) -> void:
+	for side: float in [0.25, 0.75]:
+		var foot := Vector2(r.position.x + r.size.x * side, r.position.y)
+		var from := edge[1].lerp(edge[2], 0.5 + (side - 0.5) * 0.5)
+		draw_line(from if absf(r.get_center().x - edge[0].x) > 1.0 else Vector2(foot.x, from.y), foot, S.string_color, 2.0, true)
 
 
 ## A fat brown envelope, shut, over `room`.

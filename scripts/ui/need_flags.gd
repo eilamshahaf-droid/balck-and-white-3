@@ -9,7 +9,8 @@ extends Control
 ## has a written sign over the neighbour on its roof (Askers) until a room stands in it: one of
 ## its own if it has a character (HouseTenant), from far away only the drawing on it, and small
 ## while a later one asks too or City Hall appeals. Where builders repeat a plan (Pencil) it says
-## how many rooms are up, and what the next one waits for.
+## how many rooms are up, and what the next one waits for. While a paper is open on the desk a
+## sign is folded to one short line (DeskFrame).
 
 ## A sign went up over `building`, or the one there says something else now.
 signal raised(building: Node3D, lack: Economy.Lack)
@@ -41,6 +42,7 @@ func _ready() -> void:
 	districts.house_asked.connect(func(index: int) -> void: _asked_last = districts.buildings[index])
 	hand.papers.append(_building_at)
 	pencil.changed.connect(_look)
+	frame.turned.connect(queue_redraw)
 
 
 func _process(_delta: float) -> void:
@@ -114,6 +116,11 @@ func _foot_of(building: Node3D) -> Vector3:
 ## The card of the sign on `building`, from its `foot` on the screen: lower on its stick, or
 ## hanging to one side, where the whole of it wouldn't show.
 func _card_of(building: Node3D, foot: Vector2) -> Rect2:
+	if frame.is_open():
+		if not get_rect().has_point(foot):
+			return Rect2()
+		var folded := frame.fold(_fold_words(building), foot)
+		return Rect2(folded.position - foot, folded.size)
 	var r := Rect2(Vector2(-S.picket_card.x / 2.0, -S.picket_stick - 6.0), S.picket_card)
 	if _is_asking(building):
 		var card := _sign_size(building)
@@ -130,6 +137,22 @@ func _card_of(building: Node3D, foot: Vector2) -> Rect2:
 	var clear := Vector2(foot.x, maxf(foot.y, r.end.y + foot.y + S.frame_gap + 1.0))
 	var kept := frame.inside(Rect2(r.position + foot, r.size), clear)
 	return Rect2(kept.position - foot, r.size)
+
+
+## What the sign on `building` says when it is folded.
+func _fold_words(building: Node3D) -> String:
+	var index := districts.index_of(building)
+	match _lacks[building]:
+		BUILDERS:
+			return S.picket_rooms % _pair(pencil.built_in(index))
+		Economy.Lack.WORKERS:
+			return S.picket_missing % economy.short_count(index)
+		Economy.Lack.NEEDS:
+			return " ".join(economy.missing_pictures(index).map(func(kind: UiIcon.Kind) -> String:
+				return "{no_%s}" % IconText.PICTURES.find_key(kind)))
+		Economy.Lack.ROOMS:
+			return S.ask_fold if districts.asks(index) else S.picket_empty
+	return S.picket_closed
 
 
 func _look() -> void:
@@ -168,6 +191,12 @@ func _is_covered(building: Node3D, foot: Vector2) -> bool:
 
 
 func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
+	if frame.is_open():
+		var r := _card_of(building, foot)
+		if not r.has_area():
+			return
+		DeskFrame.draw_fold(self, Rect2(r.position + foot, r.size), _fold_words(building), foot)
+		return
 	if _is_asking(building):
 		draw_set_transform(foot, deg_to_rad(S.picket_tilt))
 		_draw_asking(_card_of(building, foot), S.picket_paper, building)

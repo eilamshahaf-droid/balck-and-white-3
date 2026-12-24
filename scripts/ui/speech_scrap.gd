@@ -1,9 +1,12 @@
 class_name SpeechScrap
 extends Label
 ## What somebody in the street says, on a small scrap over their head that goes with
-## them. Where another scrap already hangs nobody speaks, so a crowd's lines stay readable.
+## them. Where another scrap already hangs nobody speaks, so a crowd's lines stay readable. While
+## a paper is open on the desk (`hushed`, DeskFrame) none of it shows.
 
 const S: UiSettings = preload("res://data/ui.tres")
+
+static var hushed := false
 
 var _speaker: Node3D
 var _left := 0.0
@@ -45,6 +48,6 @@ func _process(delta: float) -> void:
 func _follow() -> void:
 	var camera := get_viewport().get_camera_3d()
 	var head := _speaker.global_position + Vector3.UP * S.speech_lift
-	visible = camera != null and not camera.is_position_behind(head)
+	visible = camera != null and not hushed and not camera.is_position_behind(head)
 	if visible:
 		position = camera.unproject_position(head) - Vector2(size.x / 2.0, size.y + S.speech_gap)

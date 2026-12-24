@@ -1,10 +1,11 @@
 class_name AppealAnswers
 extends Control
-## The kraft tag that opens under the hand on the building City Hall wants back, or on its clerk:
+## The kraft tag that a click opens on the building City Hall wants back, its label or its clerk:
 ## a picture and a verb for each answer (Appeals). White ones can be done now, grey ones say what
 ## they wait for. A click sends a Rep, pays him at the door or shows him to the hand that is to
-## carry him off; the homes that pull need none. It waits a moment for the hand on its way to it,
-## and after a click there until one elsewhere (`open`).
+## carry him off; the homes that pull need none. It stays until a click elsewhere.
+
+signal opened
 
 const Sfx := preload("res://scripts/sfx.gd")
 const S: UiSettings = preload("res://data/ui.tres")
@@ -15,7 +16,6 @@ const ICONS: Array[UiIcon.Kind] = [UiIcon.Kind.HAND, UiIcon.Kind.REP, UiIcon.Kin
 enum Answer { CARRY, REP, PAY, HOMES }
 
 @export var appeals: Appeals
-@export var tooltip: BuildingTooltip
 @export var campaigns: Campaigns
 @export var economy: Economy
 @export var faith: Faith
@@ -25,9 +25,6 @@ enum Answer { CARRY, REP, PAY, HOMES }
 @export var frame: DeskFrame
 @export var camera: Camera3D
 
-var _pointed: Node3D   # the building under the hand
-var _opened := false   # by a click
-var _stays := 0.0
 var _timer := 0.0
 var _hot := -1
 
@@ -38,41 +35,42 @@ var _hot := -1
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
-	tooltip.pointed.connect(func(building: Node3D) -> void: _pointed = building)
 
 
-## A click on the building, its label or the clerk: it stays until one elsewhere.
+## A click on the building, its label or the clerk.
 func open() -> void:
-	_opened = true
+	if appeals.clerk == null or visible:
+		return
+	size = Vector2(A.tag_inset.x + 16.0 + _count() * (A.cell.x + A.cell_gap) - A.cell_gap,
+			A.tag_inset.y * 2.0 + A.tag_head + A.cell.y)
+	position = _beside(hand.hovered == appeals.clerk)
+	_show(true)
+	opened.emit()
+
+
+func put_away() -> void:
+	_show(false)
 
 
 func _input(event: InputEvent) -> void:
-	if _opened and event is InputEventMouseButton and event.pressed \
+	if visible and event is InputEventMouseButton and event.pressed \
 			and not get_rect().has_point((event as InputEventMouseButton).position):
-		_opened = false
+		_show(false)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed(&"ui_cancel"):
+		_show(false)
+		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
-	var on_him := appeals.clerk != null and hand.hovered == appeals.clerk
-	if appeals.clerk == null or hand.held != null or hand.is_pointing():
-		_opened = false
-		_show(false)
-		return
-	var under := visible and get_rect().has_point(get_global_mouse_position())
-	if _opened or on_him or under or appeals.building() in [_pointed, hand.paper_at(get_global_mouse_position())]:
-		_stays = A.tag_stays
-		if not visible:
-			size = Vector2(A.tag_inset.x + 16.0 + _count() * (A.cell.x + A.cell_gap) - A.cell_gap,
-					A.tag_inset.y * 2.0 + A.tag_head + A.cell.y)
-			position = _beside(on_him)
-			_show(true)
-	else:
-		_stays -= delta
-		if _stays <= 0.0:
-			_show(false)
 	if not visible:
 		return
-	Pointer.ask(self, under)
+	if appeals.clerk == null or hand.held != null:
+		_show(false)
+		return
+	Pointer.ask(self, get_rect().has_point(get_global_mouse_position()))
 	var hot := _cell_at(get_local_mouse_position())
 	_timer -= delta
 	if _timer <= 0.0 or hot != _hot:
@@ -98,8 +96,6 @@ func _gui_input(event: InputEvent) -> void:
 		Answer.CARRY:
 			Sfx.ui(get_tree(), &"choose")
 			hand.rig.fly_to(appeals.clerk.global_position, true)
-			_stays = 0.0
-			_opened = false
 			_show(false)
 		Answer.REP: Sfx.ui(get_tree(), &"choose" if _can(Answer.REP) and campaigns.send(_index()) else &"error")
 		Answer.PAY: Sfx.ui(get_tree(), &"choose" if appeals.pay() else &"error")
@@ -155,9 +151,8 @@ func _words(k: Answer) -> Array[String]:
 			var price := roundi(A.paperwork)
 			if not appeals.is_at_door():
 				return [A.cell_pay_later[0] % price, A.cell_pay_later[1]]
-			var short := ceili(A.paperwork - faith.belief_pool)
-			if short > 0:
-				return [A.cell_pay_short[0] % price, A.cell_pay_short[1] % short]
+			if faith.belief_pool < A.paperwork:
+				return [A.cell_pay_short[0] % price, A.cell_pay_short[1] % floori(faith.belief_pool)]
 			return [A.cell_pay[0] % price, A.cell_pay[1]]
 		Answer.HOMES:
 			var needed := appeals.points_needed()

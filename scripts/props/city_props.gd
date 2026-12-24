@@ -28,6 +28,8 @@ const HIDDEN := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vec
 @export var decrees: Decrees
 ## Says how poor each district is, for the sidewalks.
 @export var districts: Districts
+## It looks through buildings.
+@export var rig: GodCamera
 
 var _s: CityPropsSettings
 var _rng := RandomNumberGenerator.new()
@@ -60,6 +62,7 @@ func _ready() -> void:
 		decrees.roof_moved.connect(_on_roof_moved)
 	await city.ready
 	_dress()
+	rig.seen_through.connect(_on_seen_through)
 
 
 func _dress() -> void:
@@ -180,6 +183,14 @@ func _on_roof_moved(building: Node3D, drop: float) -> void:
 	var frame := _roof_frame(building, BuildingBox.size_of(building)).translated(Vector3.DOWN * drop)
 	for p: Placement in _roofs[building]:
 		p.multimesh.set_instance_transform(p.index, frame * p.local)
+
+
+## A building the camera looks through is bare meanwhile.
+func _on_seen_through(building: Node3D, on: bool) -> void:
+	for p: Placement in _on_building.get(building, []):
+		p.multimesh.set_instance_transform(p.index, HIDDEN if on else p.transform)
+	if not on:
+		_on_roof_moved(building, 0.0)
 
 
 func _on_building_gone(building: Node3D) -> void:

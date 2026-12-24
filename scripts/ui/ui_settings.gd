@@ -35,7 +35,7 @@ extends Resource
 @export var dial_nobody := "Nobody left to send"
 @export var dial_nobody_seconds := 8.0
 ## After the row of blocks: how many are won of those needed.
-@export var strip_to_go := "%d of %d"
+@export var strip_to_go := "%d of %d blocks"
 ## A new thing drops onto the strip: from how high, how far it swings (degrees), the seconds,
 ## and those its place is yellow.
 @export var slot_drop := 34.0
@@ -86,8 +86,11 @@ extends Resource
 @export var row_leads_taken := "Ours so far."
 @export var row_goal := " Four free: Freedom."
 @export var row_taken_near := "2 taken. One more and it is Control."
-@export var row_free_sure := "Four free: it is Freedom."
-@export var row_taken_sure := "Three taken: it is Control."
+## One side has enough: which ending it is is certain, and what is still to be won; or nothing.
+@export var row_free_sure := "%s free. %s more to go."
+@export var row_free_all := "All of them. It is Freedom."
+@export var row_taken_sure := "%s taken. %s more to go."
+@export var row_taken_all := "All of them. It is Control."
 
 ## A block just won falls into its slot from this many times its size.
 @export var row_falls_from := 3.0
@@ -129,7 +132,7 @@ extends Resource
 @export var help_click := "CLICK a building"
 @export var help_lift := "LIFT Reps and inspectors"
 @export var help_more := "H help"
-@export var help_size := Vector2(740, 300)
+@export var help_size := Vector2(740, 334)
 @export var help_margin := 90.0
 @export var help_paper := Color(0.98, 0.955, 0.905)
 @export var help_ruled := Color(0.55, 0.68, 0.88, 0.45)
@@ -139,8 +142,9 @@ extends Resource
 @export var help_lines: Array[String] = ["inspectors, as far\nas you can", "click, then choose\nwhat happens",
 		"click: its rooms\nhold: a floor more", "and work goes\ntwice as fast"]
 @export var help_tags: Array[String] = ["Rooms", "Send", "+ Floor"]
-## A key and what it does, by turns.
-@export var help_keys: Array[String] = ["drag", "move the city", "wheel", "zoom", "SPACE", "pause", "ESC", "menu"]
+## A key and what it does, by turns; and what the last one on the first row does.
+@export var help_keys: Array[String] = ["drag", "or", "W A S D", "move the city", "wheel", "zoom", "1", "home", "SPACE", "pause", "ESC", "menu"]
+@export var help_home := "home"
 @export var help_suit := Color(0.23, 0.29, 0.42)
 @export var help_skin := Color(0.96, 0.78, 0.58)
 @export var help_kraft := Color(0.79, 0.63, 0.44)
@@ -176,18 +180,16 @@ extends Resource
 ## The scrap hanging under the money: while it runs, when City Hall notices, the clock
 ## with what comes in now and after, and when it is over.
 @export var pull_next := "next {house} at %d"
-## A freed block makes the next houses dearer: "+15" jumps so many pixels down out of the
-## number, this large, for so long (seconds).
-@export var dearer_jump := 62.0
-@export var dearer_scale := 1.5
-@export var dearer_seconds := 3.0
+## A freed block makes the next houses dearer: for so many seconds it says from what to what.
+@export var pull_dearer := "next {house} at %d → %d"
+@export var dearer_seconds := 5.0
 @export var pay_runs := "City Hall's mistake +$%.2f/s"
 @export var pay_header := "CITY HALL · PINK SLIP"
-@export var pay_notice := "Somebody has noticed our mistake. It ends in %s."
-@export var pay_ends := "The mistake ends in %s"
-@export var pay_sum := "mistake −$%.2f, bills −$%.2f"
-@export var pay_over := "We found our mistake. The headquarters pays its own bills now."
-@export var pay_notice_seconds := 8.0
+@export var pay_notice := "Somebody has noticed our mistake. Soon the headquarters pays its own bills."
+## After it: what comes in then, and in how long; and why, under the hand.
+@export var pay_after := "→ %s in %d:%02d"
+@export var pay_why := "City Hall's mistake ends: −$%.1f. The headquarters pays its bills: −$%.1f."
+@export var pay_notice_seconds := 6.0
 @export var pay_slip_width := 400.0
 @export var pay_string := 10.0
 ## Pixels right of the money, so it hangs clear of the minutes slip.
@@ -350,7 +352,7 @@ extends Resource
 @export var free_line := "Free. They run it themselves."
 ## A building of the block that gave up.
 @export var left_line := "Closed for good. Nobody misses it."
-@export var asks_line := "Still theirs"
+@export var asks_line := "Their house, your rooms."
 ## On the tag that turns the homes to another block: what the one they leave does, and how
 ## many of it stay with you.
 @export var waits_words := "%s waits"
@@ -471,6 +473,10 @@ extends Resource
 ## The pin of a Rep who is still on his way is this solid.
 @export_range(0.0, 1.0) var strip_coming := 0.4
 @export var scrap_height := 24.0
+## A label folded to one short line while a paper is open on the desk.
+@export var fold_font := 16
+@export var fold_height := 26.0
+@export var fold_string := 22.0
 @export var strip_fast := "twice as fast"
 ## Once in a game, when the button has been held on such a house for so many seconds, for how
 ## long it stays up.
@@ -533,7 +539,6 @@ extends Resource
 ## Seconds it stays when the hand leaves the block, so it can be reached.
 @export var petition_stays := 1.6
 @export var petition_more := "{pull}%d: %d more home%s"
-@export var petition_turn := "waits its turn"
 ## The picket sign on a building with something missing (pixels): its card, how far that
 ## is tilted, and its stick.
 @export var picket_card := Vector2(82, 46)
@@ -563,6 +568,7 @@ extends Resource
 @export var sign_words_until := 120.0
 @export var sign_grip := 0.09
 ## On the sign of a house with something missing, under the hand.
+@export var ask_fold := "a question"   # on a sign that asks you in, folded
 @export var picket_look := "LOOK INSIDE"
 ## The one of a room with too few workers: its card, its words, and a place of the room's shape.
 ## Where builders are at work: how large it is and what it says.
@@ -573,9 +579,11 @@ extends Resource
 @export var picket_short := Vector2(104, 66)
 @export var picket_missing := "%d missing"
 @export var picket_shape := 13.0
-@export var ticket_size := Vector2(206, 82)
-@export var ticket_title := "Training a %s"
-@export var ticket_line := "%d%% · %d s left"
+@export var ring_radius := 21.0
+@export var ring_width := 5.0
+@export var ring_gap := 6.0
+@export var ring_string := 14.0
+@export var ring_words := "Training a %s, %d s"
 ## The push pin over a Rep's head (pixels wide).
 @export var head_pin := 20.0
 ## A name lies this far under its owner's feet (pixels).
@@ -645,6 +653,9 @@ extends Resource
 @export var alert_size := Vector2(77, 109)
 @export var alert_grab := Vector2(77, 77)
 @export var alert_above := 4.0
+## The pole of a sign that stands beside another.
+@export var alert_pole := 5.0
+@export var sign_pole := Color("f4f1e8")
 @export var alert_edge := 40.0
 ## The white ring on the ground round him: how wide in pixels, and its line.
 @export var alert_ring := 34.0
@@ -714,6 +725,10 @@ extends Resource
 @export var strike_seconds := 0.5
 ## Seconds after a new step before the slip folds back to one line.
 @export var collapse_seconds := 6.0
+## The slip makes way for the house it is about: how fast, and how far from the bottom it stands then.
+@export var slip_speed := 7.0
+@export var slip_foot := 60.0
+@export var ways_seconds := 12.0   # and the one with the two ways to win a block
 
 
 ## What is saved up for, in words: "saving for an Office".

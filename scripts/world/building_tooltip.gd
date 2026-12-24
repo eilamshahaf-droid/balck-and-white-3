@@ -26,6 +26,7 @@ const RAY_LENGTH := 2000.0
 @export var rooms: Rooms
 @export var line: SigningLine
 @export var held: HeldCards
+@export var frame: DeskFrame
 
 var _over: Node3D
 var _layout: BuildingLayout   # of the house of yours under the hand
@@ -49,7 +50,7 @@ func _process(delta: float) -> void:
 		return
 	_timer = S.tooltip_interval
 	var building := _building_under(mouse)
-	if building == null or get_viewport().gui_get_hovered_control() or hand.is_pointing() or note.visible \
+	if building == null or get_viewport().gui_get_hovered_control() or frame.is_taken() or note.visible \
 			or breaches.has_fixer(building) or hand.paper_at(mouse):   # City Hall's pink card or a sign says it all
 		building = null
 	var in_line := line.is_under(camera, mouse, UI.cuff_line_reach)

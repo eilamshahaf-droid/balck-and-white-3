@@ -9,7 +9,7 @@ extends PanelContainer
 ## and, once done, never comes back. Texts are in data/districts.tres ("Missions").
 
 const FIRST_FIT := 3   # what a new building has first: a mail room, a home, a shop
-const WIN := 5   # the step that stays open until the player acts on it
+const WIN := 5   # the two ways to win a block
 const SECOND := 7   # room for a second Fixer: said once
 const BLOCKS := 8   # the way to the end: it shows the row of blocks
 const TWO := 9      # the homes can win two blocks at once: said once, on the way
@@ -32,6 +32,8 @@ signal way_asked(building: Node3D)
 @export var treasury: Treasury
 @export var appeals: Appeals
 @export var news: NewsCard
+@export var frame: DeskFrame
+@export var marks: WorldMarks
 
 var _timer := 0.0
 var _item := 0
@@ -63,22 +65,25 @@ var _two_done := false
 var _plot := S.mission_plot_seconds       # and the one about the empty lawn
 var _lost := 0.0          # and the one that City Hall has lost the list
 var _second_done := false # it was trained, not put off
-var _began := false       # a home or a Secret Office since a block was chosen
 var _open_for := {}       # office index -> seconds the slip has said that it is open
 var _said := ""           # the task the Secretary told last
 var _scrap: SpeechScrap   # and what they said it on
 var _news := 0            # the next of their news
+var _told_reps := false   # what a Rep is: said once
+var _told_goal := false   # and how many blocks it takes
+var _makes_way := false   # it would lie on the house it is about
+var _home := 0.0          # where its top is otherwise
 
 
 func _ready() -> void:
+	_home = position.y
 	campaigns.taken.connect(func(_b: Node3D) -> void: _signed = true)
 	inspectors.thrown.connect(func(_i: Inspector) -> void: _threw = true)
 	population.secretary_asked.connect(_on_secretary_asked)
 	districts.list_lost.connect(func() -> void: _lost = S.mission_lost_seconds)
 	_ways.asked.connect(func(way: int) -> void: way_asked.emit(_place_for(way)))
-	rooms.placed.connect(func(i: int, piece: BuildingLayout.Piece) -> void:
-		_furnished = _furnished or districts.state_of(districts.block_of(i)) != Districts.State.OPEN
-		_began = _began or _item == WIN and (piece.kind.sort == RoomKind.Sort.HOME or piece.kind.fixers > 0))
+	rooms.placed.connect(func(i: int, _piece: BuildingLayout.Piece) -> void:
+		_furnished = _furnished or districts.state_of(districts.block_of(i)) != Districts.State.OPEN)
 	theme_type_variation = &"Slip"
 	_before.show_behind_parent = true
 	_before.visible = false
@@ -129,13 +134,16 @@ func _draw_before() -> void:
 
 
 func _process(delta: float) -> void:
+	position.y = lerpf(position.y, _below() if _makes_way else _home, 1.0 - exp(-UI.slip_speed * delta))
 	_fold_in -= delta
-	if not _folded and not _aside and _fold_in <= 0.0 and not _rect_has_mouse() and (_item != WIN or _began):
+	if not _folded and not _aside and _fold_in <= 0.0 and not _rect_has_mouse():
 		_fold(true)
 	_timer -= delta
 	if _timer > 0.0 or districts.buildings.is_empty():
 		return
 	_timer = UI.refresh
+	_tell_news()
+	_makes_way = _lies_on(_house_meant())
 	_appealed = _appealed or _was_appeal and appeals.clerk == null
 	var office := districts.headquarters
 	var first := economy.has_kinds(office, economy.S.first_rooms)
@@ -193,11 +201,8 @@ func _process(delta: float) -> void:
 		else:
 			_show(BLOCKS, S.mission_blocks, _full_line() if _full_line() != "" else _other_way(), 0.0)
 	_row.show_wanted_back(districts)
-	if _ways.visible != (_item == WIN):   # it was laid out with them, or without
-		reset_size.call_deferred()
 	_row.visible = _item == BLOCKS
-	_ways.visible = _item == WIN
-	custom_minimum_size.x = UI.ways_width if _item == WIN else S.mission_width
+	_show_ways()
 	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, LOST, PLOT]
 
 
@@ -213,6 +218,48 @@ func _on_secretary_asked() -> void:
 	_news += 1
 
 
+## What the Secretary says once by themselves: what the first Reps are for, and with the first
+## block won how many it takes.
+func _tell_news() -> void:
+	if not economy.in_city or frame.is_open() or news.visible or not is_instance_valid(population.priest.body):
+		return
+	if not _told_reps and population.missionary_count > 0:
+		_told_reps = true
+		news.tell(population.priest.body, S.rep_news)
+	elif not _told_goal and districts.settled_count() == 1:
+		_told_goal = true
+		news.tell(population.priest.body, S.goal_news)
+
+
+## The house the step is about, or null.
+func _house_meant() -> Node3D:
+	if _task == S.mission_sign:
+		var next := campaigns.next_in(districts.block_of(districts.headquarters))
+		return districts.buildings[next] if next >= 0 else null
+	if _task == S.mission_asked:
+		for index in districts.buildings.size():
+			if districts.asks(index):
+				return districts.buildings[index]
+	if _open_office() >= 0:
+		return districts.buildings[_open_office()]
+	return appeals.building() if appeals.clerk else null
+
+
+func _lies_on(house: Node3D) -> bool:
+	return house != null and Rect2(Vector2(position.x, _home), size).intersects(
+			marks.bounds_of(house).grow_individual(0.0, UI.strip_string, 0.0, 0.0))   # with what hangs over it
+
+
+## Where the screen is free under it.
+func foot() -> float:
+	return _home if _makes_way else get_rect().end.y
+
+
+## Its other place: at the bottom of the screen, over the strip with the keys.
+func _below() -> float:
+	return get_viewport_rect().size.y - size.y - UI.slip_foot
+
+
 ## An office the Fixer has opened and nobody was sent to yet, while the slip says so; or -1.
 func _open_office() -> int:
 	for index in districts.keys:
@@ -226,7 +273,7 @@ func _open_office() -> int:
 ## A taken office stands open, there is money, and one Secret Office at most: worth saying for
 ## a while, and then never again.
 func _is_room_for_second() -> bool:
-	if _second <= 0.0 or _second == S.mission_second_seconds and treasury.money < S.mission_second_from:
+	if _second <= 0.0 or districts.settled_count() >= S.blocks_to_win or _second == S.mission_second_seconds and treasury.money < S.mission_second_from:
 		return false
 	var secret := int(_has_secret(districts.headquarters))
 	var place := false
@@ -344,6 +391,11 @@ func _place_for(way: int) -> Node3D:
 	return best
 
 
+## Where the Fixer goes on, or the office he could begin at; null when none is left.
+func fixer_place() -> Node3D:
+	return _place_for(1)
+
+
 ## The houses in the block being won: the one the homes pull at, or else the Fixer's.
 func _block_size() -> int:
 	var block := pull.target
@@ -408,7 +460,7 @@ func _write(title: String, done: Array) -> void:
 
 ## Open the slip again for a while: the step done, the hint.
 func _unfold() -> void:
-	_fold_in = UI.collapse_seconds
+	_fold_in = UI.ways_seconds if _item == WIN else UI.collapse_seconds
 	_fold(false)
 
 
@@ -428,7 +480,17 @@ func _lay_out() -> void:
 	var small := _folded or _aside
 	_done.visible = not small and _done.text != ""
 	_hint.visible = not _aside and _hint.text != ""   # it stays until the step is done
+	_show_ways()
 	reset_size()
+
+
+## The two ways, while the slip is open; folded it is as narrow as ever.
+func _show_ways() -> void:
+	var on := _item == WIN and not (_folded or _aside)
+	if on != _ways.visible:
+		_ways.visible = on
+		reset_size.call_deferred()
+	custom_minimum_size.x = UI.ways_width if on else S.mission_width
 
 
 func _rect_has_mouse() -> bool:
@@ -439,9 +501,9 @@ func _rect_has_mouse() -> bool:
 func to_save() -> Dictionary:
 	return {"item": _item, "title": _task,
 			"signed": _signed,
-			"shop": _shop, "shops": _shops, "chose": _chose, "threw": _threw, "began": _began,
+			"shop": _shop, "shops": _shops, "chose": _chose, "threw": _threw,
 			"appeal": _was_appeal, "appealed": _appealed, "furnished": _furnished, "second": _second,
-			"news": _news, "two": _two, "lost": _lost, "plot": _plot}
+			"news": _news, "told_reps": _told_reps, "told_goal": _told_goal, "two": _two, "lost": _lost, "plot": _plot}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -454,12 +516,13 @@ func from_save(saved: Dictionary) -> void:
 	_shop = saved.get("shop", _shops)
 	_chose = saved.chose
 	_threw = saved.threw
-	_began = saved.began
 	_furnished = saved.get("furnished", false)
 	_was_appeal = saved.get("appeal", false)
 	_appealed = saved.get("appealed", false)
 	_second = saved.get("second", _second)
 	_news = saved.get("news", 0)
+	_told_reps = saved.get("told_reps", population.missionary_count > 0)
+	_told_goal = saved.get("told_goal", districts.settled_count() > 0)
 	_two = saved.get("two", _two)
 	_lost = saved.get("lost", 0.0)
 	_plot = saved.get("plot", _plot)

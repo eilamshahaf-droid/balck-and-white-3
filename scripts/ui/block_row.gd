@@ -6,6 +6,9 @@ extends Control
 ## end is still to be had, until a seal shows which ending is certain. On the number strip, on
 ## Continue, on the certificate.
 
+## A click on slot `slot`.
+signal pressed(slot: int)
+
 const S: UiSettings = preload("res://data/ui.tres")
 const D: DistrictSettings = preload("res://data/districts.tres")
 
@@ -49,6 +52,45 @@ func show_blocks(free: int, taken: int, tied_free := 0, tied_taken := 0) -> void
 	queue_redraw()
 
 
+## Its slots are buttons.
+func take_clicks() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_exited.connect(queue_redraw)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		queue_redraw()
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		if _slot_at(event.position) >= 0:
+			pressed.emit(_slot_at(event.position))
+
+
+## The slot at `at`, -1 for none.
+func _slot_at(at: Vector2) -> int:
+	var slot := floori(at.x / (_slot().x + tall * S.row_gap))
+	return slot if slot < _slots() else -1
+
+
+## The block of `districts` that slot `slot` stands for: a won one, tied ones as they are drawn;
+## -1 for one still to be won.
+func block_of(slot: int, districts: Districts) -> int:
+	for state: Districts.State in [Districts.State.FREE, Districts.State.TAKEN]:
+		var blocks := range(districts.block_count()).filter(func(b: int) -> bool: return districts.state_of(b) == state)
+		var wanted := districts.block_of(districts.appealed) if districts.appealed >= 0 else -1
+		if blocks.has(wanted):
+			blocks.erase(wanted)
+			if state == Districts.State.FREE:
+				blocks.append(wanted)
+			else:
+				blocks.push_front(wanted)
+		var k := slot if state == Districts.State.FREE else slot - _slots() + blocks.size()
+		if k >= 0 and k < blocks.size():
+			return blocks[k]
+	return -1
+
+
 ## How `districts` stands now, with the block City Hall appeals for tied up.
 func show_wanted_back(districts: Districts) -> void:
 	var free := districts.freed_count()
@@ -76,6 +118,10 @@ func _draw() -> void:
 	var box := _slot()
 	var step := box.x + tall * S.row_gap
 	var top := (size.y - box.y) / 2.0
+	var hot := _slot_at(get_local_mouse_position()) if mouse_filter == Control.MOUSE_FILTER_STOP \
+			and Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position()) else -1
+	if hot >= 0:
+		draw_rect(Rect2(Vector2(hot * step, top), box).grow(3.0), S.yellow)
 	for k in slots:
 		var r := Rect2(Vector2(k * step, top), box)
 		if arrival < 1.0 and k == (_free - 1 if newest_free else slots - _taken):
@@ -171,11 +217,12 @@ func words_at(at: Vector2, free: int, taken: int) -> String:
 
 ## What the row says in words, under the hand and when a block changes.
 static func words(free: int, taken: int) -> String:
+	var to_go := maxi(D.blocks_to_win - free - taken, 0)
 	if D.free_to_win > 0 and free >= D.free_to_win:
-		return S.row_free_sure
+		return S.row_free_all if to_go == 0 else S.row_free_sure % [S.number_word(free), S.number_word(to_go)]
 	if D.free_to_win > 0 and taken >= D.taken_to_win:
-		return S.row_taken_sure
+		return S.row_taken_all if to_go == 0 else S.row_taken_sure % [S.number_word(taken), S.number_word(to_go)]
 	if D.free_to_win > 0 and taken == D.taken_to_win - 1:
 		return S.row_taken_near
-	var line := S.row_words % [free, taken, maxi(D.blocks_to_win - free - taken, 0)]
+	var line := S.row_words % [free, taken, to_go]
 	return line + S.row_goal if D.free_to_win > 0 else line

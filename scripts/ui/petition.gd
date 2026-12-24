@@ -5,7 +5,8 @@ extends Control
 ## Who has joined has signed; the one joining now writes its name as it goes, with the time it
 ## still takes; the first line the pull doesn't reach says what is missing and what would
 ## bring it. Under the next line is the button to sign for them: the glove writes the rest of
-## the name, and that house joins at once. It stays while the hand is on its way to it.
+## the name, and that house joins at once. It stays while the hand is on its way to it. It gives
+## way to whatever the player opens (DeskFrame), and a block that waits its turn has none.
 
 const Sfx := preload("res://scripts/sfx.gd")
 const S: UiSettings = preload("res://data/ui.tres")
@@ -23,6 +24,7 @@ const LINE_SIZE := 16
 @export var mission: MissionCard
 @export var cases: KeyCases
 @export var breaches: Breaches
+@export var frame: DeskFrame
 
 var _building: Node3D   # the one under the hand, or the last that was, in a block being won
 var _block := -1         # that block
@@ -69,7 +71,7 @@ func _sign() -> void:
 
 
 func _on_pointed(building: Node3D) -> void:
-	_pointed = building != null and pull.targets.has(districts.block_of(districts.index_of(building)))
+	_pointed = building != null and not frame.is_taken() and _is_signed(districts.block_of(districts.index_of(building)))
 	if _pointed:
 		_block = districts.block_of(districts.index_of(building))
 		_building = building
@@ -77,6 +79,11 @@ func _on_pointed(building: Node3D) -> void:
 		if not visible:
 			_on_left = marks.bounds_of(building).get_center().x > _screen().x / 2.0
 			_show(true)
+
+
+## Is `block` one whose houses sign now.
+func _is_signed(block: int) -> bool:
+	return pull.targets.has(block) and not pull.is_waiting(block)
 
 
 func _show(on: bool) -> void:
@@ -94,7 +101,7 @@ func _process(delta: float) -> void:
 		_stays = S.petition_stays
 	elif not _pointed:
 		_stays -= delta
-	if not pull.targets.has(_block) or _stays <= 0.0 or tooltip.hand.is_pointing() and not under:   # signed, left, or a tag is being picked
+	if not _is_signed(_block) or _stays <= 0.0 or frame.is_taken():
 		_show(false)
 		return
 	Pointer.ask(self, under)
@@ -128,7 +135,7 @@ func _covers(left: bool) -> int:
 
 
 func _corner(left: bool) -> Vector2:
-	var under := mission.get_rect().end.y + S.petition_gap if left else 0.0
+	var under := mission.foot() + S.petition_gap if left else 0.0
 	var top := minf(maxf(S.petition_top, under), _screen().y - S.petition_margin - size.y)
 	return Vector2(S.petition_margin if left
 			else forms.clear_to(top, top + size.y) - S.petition_margin - size.x, top)
@@ -242,9 +249,6 @@ func _draw_line(k: int, index: int, joined: int) -> void:
 		elif not pull.is_signing(_block):
 			_write_back(_number, Vector2(to, y - 8.0), S.petition_time % ceili(
 					(1.0 - pull.progress_of(index)) * pull.join_seconds(_block)), 20)
-	elif pull.is_waiting(_block):
-		if k == joined:
-			_write_back(_body, Vector2(to, y - 8.0), S.petition_turn, LINE_SIZE)
 	elif pull.price(_block) * (k + 1) > _pull_here() and (k == joined or pull.price(_block) * k <= _pull_here()):
 		var more := pull.price(_block) * (k + 1) - _pull_here()
 		var homes := ceili(more / rooms.settings.home_points())

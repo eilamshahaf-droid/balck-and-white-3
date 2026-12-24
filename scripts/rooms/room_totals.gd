@@ -2,8 +2,8 @@ class_name RoomTotals
 extends Control
 ## The index card in the room editor: who lives and works in this building and what it brings
 ## a second; under the line what the Committee has. With a room in the hand, or one about to
-## be taken out, each number shows what it would become. At its foot, what the player saves up
-## for (SavingBar).
+## be taken out, each number shows what it would become. A line is there once it has something to
+## say. At the foot, what the player saves up for in another house (SavingBar).
 
 ## Show the house `index`, where the room that is saved for is.
 signal asked(index: int)
@@ -39,19 +39,15 @@ func _ready() -> void:
 	_saving.on_tape = false
 	_saving.pencil = pencil
 	_saving.asked.connect(asked.emit)
-	_saving.position = Vector2(settings.card_left - SavingBar.PAD, _own_height() - 10.0)
 	add_child(_saving)
-	custom_minimum_size.y = _own_height()
 
 
 func _own_height() -> float:
-	return settings.card_top + settings.card_lines * settings.line_height + settings.card_foot
+	return settings.card_top + _lines.size() * settings.line_height + settings.card_foot
 
 
 ## Write the card for building `index`, with `change` (or null) under the hand.
 func refresh(index: int, change: Change) -> void:
-	_saving.refresh()
-	custom_minimum_size.y = _own_height() + (_saving.size.y - 6.0 if _saving.visible else 0.0)
 	var sum := economy.sum_of(index)
 	var now := economy.plan(index)
 	var then := now
@@ -66,10 +62,16 @@ func refresh(index: int, change: Change) -> void:
 	# Who is still on the way isn't at work yet.
 	var working := _to(now.working, then.working) if change or sum.working == now.working \
 			else "%d of %d" % [sum.working, now.working]
-	_lines = [people, settings.card_working % working,
-			"{coin} " + _rates(sum.money - sum.upkeep, then.money - then.upkeep, change, PayScrap.money_a_second),
-			"{paper} " + _rates(sum.paperwork - sum.upkeep_paperwork, then.paperwork - then.upkeep_paperwork,
-					change, PayScrap.pages_a_second)]
+	_lines = []
+	if now.residents + then.residents > 0:
+		_lines.append(people)
+	if now.working + then.working > 0:
+		_lines.append(settings.card_working % working)
+	if sum.money + sum.upkeep + then.money + then.upkeep > 0.0:
+		_lines.append("{coin} " + _rates(sum.money - sum.upkeep, then.money - then.upkeep, change, PayScrap.money_a_second))
+	if sum.paperwork + sum.upkeep_paperwork + then.paperwork + then.upkeep_paperwork > 0.0:
+		_lines.append("{paper} " + _rates(sum.paperwork - sum.upkeep_paperwork,
+				then.paperwork - then.upkeep_paperwork, change, PayScrap.pages_a_second))
 	var money := floori(treasury.money)
 	var sheets := floori(faith.belief_pool)
 	_lines.append("{coin} $%s     " % _to(money, money + roundi(change.money) if change else money))
@@ -77,6 +79,10 @@ func refresh(index: int, change: Change) -> void:
 	if _lines != before or paper != _paper:
 		_paper = paper
 		queue_redraw()
+	_saving.refresh()
+	_saving.visible = _saving.visible and pencil.saving_for.index != index   # here the room itself says it
+	_saving.position = Vector2(settings.card_left - SavingBar.PAD, _own_height() - 10.0)
+	custom_minimum_size.y = _own_height() + (_saving.size.y - 6.0 if _saving.visible else 0.0)
 
 
 ## City Hall took paper: its number is red for a moment.

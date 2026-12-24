@@ -6,6 +6,13 @@ extends Node
 ## the player opened himself comes first: a label of another building under it goes away. A
 ## house has one label at a time, the most urgent: City Hall's appeal (its whole block has no
 ## other), the Fixer's card, the strip over it, what its office holds, "inspected next".
+##
+## The desk holds one open paper: what the hand opened last (the answers to City Hall, a building's
+## tags or the Fixer's cards, the plot's cards, the help, the petition). Opening one puts the
+## others away, and while one is open everything pinned to other buildings folds to one short line.
+
+## A paper was opened, or the last one was put away.
+signal turned
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -19,6 +26,54 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var bars: TakeoverBars
 @export var flags: NeedFlags
 @export var appeal_label: AppealLabel
+@export var answers: AppealAnswers
+@export var plots: PlotPapers
+@export var help: HelpLabel
+
+var _open := false
+
+
+func _ready() -> void:
+	tools.opened.connect(_put_away_but.bind(tools))
+	for paper: Control in [answers, plots, help]:
+		paper.connect(&"opened", _put_away_but.bind(paper))
+
+
+func _process(_delta: float) -> void:
+	if is_open() != _open:
+		_open = not _open
+		SpeechScrap.hushed = _open
+		turned.emit()
+
+
+## Is a paper open: then the others are folded.
+func is_open() -> bool:
+	return petition.visible or is_taken()
+
+
+## Did the player open one with a click or a key: the petition, which comes by itself, waits.
+func is_taken() -> bool:
+	return tools.is_open() or answers.visible or plots.is_open() or help.is_open()
+
+
+## Where the short line `words` lies that a label over `roof` folds to while a paper is open.
+func fold(words: String, roof: Vector2) -> Rect2:
+	var wide := IconText.width(words, forms.get_theme_font(&"font", &"Number"), S.fold_font) + 16.0
+	return inside(Rect2(roof - Vector2(wide / 2.0, S.fold_string + S.fold_height), Vector2(wide, S.fold_height)), roof)
+
+
+## Draw it, on a scrap of tape; yellow when the hand is `hot` on what it is about.
+static func draw_fold(on: Control, r: Rect2, words: String, roof: Vector2, hot := false) -> void:
+	tie(on, r, roof)
+	Ink.paper(on, r, S.yellow if hot else S.tape_color, S.kraft_edge)
+	IconText.draw(on, Vector2(r.position.x + 8.0, r.get_center().y + 6.0), words, on.get_theme_font(&"font", &"Number"),
+			S.fold_font, S.ink)
+
+
+func _put_away_but(paper: Node) -> void:
+	for other: Node in [tools, answers, plots, help]:
+		if other != paper:
+			other.call(&"put_away")
 
 
 ## Label `r` moved so that all of it is inside, off the petition, and off `roof`, the place on
@@ -43,11 +98,18 @@ func inside(r: Rect2, roof: Vector2) -> Rect2:
 	return r
 
 
-## Does label `r` of `building` lie under something the player opened over another one, or
-## under City Hall's appeal, or under the sign the hand is on.
+## Does label `r` of `building` lie under something the player opened over another one, under the
+## slip, under City Hall's appeal, or under the sign the hand is on.
 func is_covered(r: Rect2, building: Node3D) -> bool:
-	return tools.covers(r, building) or appeal_label.rect().intersects(r) and building != appeals.building() \
+	return tools.covers(r, building) or mission.visible and mission.get_global_rect().intersects(r) \
+			or appeal_label.rect().intersects(r) and building != appeals.building() \
 			or flags.covers(r, building)
+
+
+## Does `r` lie on the paper that is open.
+func is_on_paper(r: Rect2) -> bool:
+	return petition.visible and petition.get_rect().intersects(r) or answers.visible and answers.get_rect().intersects(r) \
+			or tools.covers(r, null) or plots.covers_with_cards(r)
 
 
 ## Does `building` stand in the block City Hall appeals for: nothing else is said there.

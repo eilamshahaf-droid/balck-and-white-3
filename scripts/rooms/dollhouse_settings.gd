@@ -189,6 +189,10 @@ extends Resource
 @export var wag_angle := 0.3
 @export var shake_px := 14.0
 @export var shake_seconds := 0.4
+## The next room of the same kind, beside the pointer (pixels), smaller and see-through.
+@export var next_beside := Vector2(18, 20)
+@export var next_scale := 0.7
+@export_range(0.0, 1.0) var next_alpha := 0.85
 @export var placed_seconds := 1.0
 @export var note_pad := Vector2(12, 8)
 @export var note_line := 22.0
@@ -214,7 +218,6 @@ extends Resource
 @export var card := Color("f8f3e6")
 @export var rule_red := Color("e2655a")
 @export var line_height := 31.0
-@export var card_lines := 5
 @export var card_font := 18
 @export var card_working := "at work %s"
 ## From the card's top to its first line, under its last, and to where the writing starts.

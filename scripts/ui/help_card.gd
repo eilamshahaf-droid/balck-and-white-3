@@ -40,7 +40,9 @@ func _draw() -> void:
 		var lines := S.help_line(k).split("\n")
 		for n in lines.size():
 			_centred(r.get_center().x, r.position.y + 170.0 + n * 18.0, lines[n], &"Label", LINE_SIZE)
-	_draw_keys(size.y - 28.0)
+	var last := S.help_keys.find(S.help_home) + 1   # the keys that move the view come first
+	_draw_keys(S.help_keys.slice(0, last), size.y - 62.0)
+	_draw_keys(S.help_keys.slice(last), size.y - 28.0)
 
 
 ## Somebody in a suit flying off the fingertip.
@@ -123,8 +125,8 @@ func _draw_glove(tip: Vector2, turn: float) -> void:
 	draw_set_transform(_panel)
 
 
-func _draw_keys(y: float) -> void:
-	var keys := S.help_keys
+## A row of `keys`, each with what it does.
+func _draw_keys(keys: Array[String], y: float) -> void:
 	var font := get_theme_font(&"font", &"FormHeader")
 	var body := get_theme_font(&"font", &"Label")
 	var gap := 18.0

@@ -103,7 +103,10 @@ extends Resource
 @export var mission_full_better := "No room left. A laundry, then a better flat. Or add a floor."
 ## Seconds the Secretary says what is on the slip, when touched.
 @export var mission_spoken := 5.0
-## What the Secretary has to say after that, a line for every further click, in turn.
+## What they say by themselves, once: when there are Reps, and when the first block is won.
+@export var rep_news := "Two Reps at an open door, and the office is ours."
+@export var goal_news := "One. At six, City Hall gives up."
+## What the Secretary has to say after what is on the slip, a line for every further click, in turn.
 @export var secretary_news: Array[String] = [
 	"Someone asked what we believe in. I said: lunch.",
 	"The pigeons have applied for a licence. We are against it.",
