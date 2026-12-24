@@ -195,7 +195,7 @@ def plain(name, colour, fibre=0.18, scale=60, strength=0.25, crevice='#2a1a10', 
 
 
 # ---------------------------------------------------------------- joining, hidden faces, unwrap, bake
-def join(back=0.45):
+def join(back=0.45, keep=False):
     ctx = bpy.context; bpy.ops.object.select_all(action='DESELECT')
     for o in PARTS: o.select_set(True)
     ctx.view_layer.objects.active = PARTS[0]; bpy.ops.object.join(); o = ctx.active_object
@@ -212,7 +212,7 @@ def join(back=0.45):
         if f.normal.z < -0.9 and c.z < 0.004: gone.append(f); continue
         if not any(d.dot(f.normal) > 0.05 and p.z + d.z > -0.2 and tree.ray_cast(p + f.normal * 0.0008, d)[0] is None for p in pts for d in dirs): gone.append(f)
     bmesh.ops.delete(bm, geom=gone, context='FACES'); bm.to_mesh(o.data); bm.free()
-    w = o.modifiers.new('w', 'WEIGHTED_NORMAL'); w.keep_sharp = False; w.weight = 60; bpy.ops.object.modifier_apply(modifier='w')
+    w = o.modifiers.new('w', 'WEIGHTED_NORMAL'); w.keep_sharp = keep; w.weight = 60; bpy.ops.object.modifier_apply(modifier='w')
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.002, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
     uv = o.data.uv_layers.active.data      # what stands against a wall gets fewer pixels
     for p in o.data.polygons:

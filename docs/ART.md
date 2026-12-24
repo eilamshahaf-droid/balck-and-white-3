@@ -483,6 +483,24 @@ more made for them (`tools/blender/craft_pieces3.py`): `parcel_pile`, `mirror_ba
   had the project's notes, which name some of the room kinds. After the tomato tin the Corner Shop is read at once; the
   Guard Room (booth, cap, barrier) is still a guess.
 
+### The special plot's sixteen pieces (2026-12-24, in the trial build only, waiting for Eilam's eye)
+
+Every building of the special plot (GDD, Eilam's own design) is a household thing as large as a house: a department
+store of gift boxes, a clinic in a first-aid box, a library of five books, hot tubs that are teacups. Models, pictures
+and the hookup are in the project files, `art/plot-pieces/`.
+
+- **How:** `tools/blender/plot_pieces.py <piece> <outdir>`, with `craft_kit.py`: plain solid parts, 700 to 2,700
+  triangles, one picture of 512 px with no normal map (nothing finer shows from the city's camera).
+- **Say it with the outline.** From above at 45 degrees, only the silhouette and two or three big areas of colour
+  arrive. The ice cream tub, books and gift boxes were named at once by a reviewer who had seen nothing else. What
+  failed had small things on a flat sheet; it got one large thing instead (one fat duck in a pie dish, four thick
+  plasters, eight big plants for sixteen).
+- **A household thing in every piece.** The ball court had none and was only a court until it lay on a clipboard.
+- **Few, large windows,** never on a ribbon or a book's spine: they are for the size, and they hide what the thing is.
+- **Darker than it should be:** the city's sun burns pale colours to white, so the pictures are baked at 0.72 of their
+  brightness (`TONE`). Judge them in the game, not in Blender.
+- **Water is blue and nothing else is** beside it; the fountain's tiers are white china for that reason.
+
 ### Proportions, wallpapers and floors (2026-12-23, in the trial build only, waiting for Eilam's eye)
 
 Eilam: the room builder looked badly out of proportion, and they want wallpapers and floors to choose from.

@@ -3,6 +3,10 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Art (2026-12-24): sixteen buildings for the special plot
+- `tools/blender/plot_pieces.py` builds the park, mall, health centre and school out of household things as large as houses (a clinic in a first-aid box, a library of five books, teacups for hot tubs). They go to the separate trial only, until Eilam has seen them; the game has not changed.
+- `docs/ART.md`: how they are made and what makes a building readable from the city's camera.
+
 ## Art (2026-12-23): pictures and coats for the walls of the rooms
 - Two pictures in gold frames and a rack of coats for the trial's rooms, in place of most of the repeated clocks. The game has not changed.
 - `tools/blender/sculpt_kit.py` no longer cuts away a face that can be seen only past a thin bar (it left a black hole in the radio's cloth).
