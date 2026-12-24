@@ -12,6 +12,7 @@ extends Node3D
 ## Held things hang from the hand on a damped spring, so heavy things lag and
 ## swing. Throw speed is the hand's motion averaged over the last moments.
 
+const FLOATS := 25.0
 const S: HandSettings = preload("res://data/hand_settings.tres")
 const Sfx = preload("res://scripts/sfx.gd")
 const HandVisual = preload("res://scripts/hand_visual.gd")
@@ -65,6 +66,8 @@ var hovered: Node3D = null
 var carried: Node3D = null
 ## While that hangs there a drag doesn't move the city.
 var keeps_map := false
+## So many metres before what it points at it floats at most, however flat the view is.
+var floats := FLOATS
 ## Smoothed hand velocity; drives wind and throws.
 var hand_velocity := Vector3.ZERO
 ## The one building under the cursor, or whose paper is, not its whole unit (kept solid by the camera).
@@ -148,7 +151,7 @@ func _physics_process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	var ray_dir := camera.project_ray_normal(get_viewport().get_mouse_position())
 	var lift: float = S.hold_height if held else S.hover_height
-	var goal := _surface - ray_dir * clampf(lift / maxf(-ray_dir.y, 0.15), 0.0, 25.0)
+	var goal := _surface - ray_dir * clampf(lift / maxf(-ray_dir.y, 0.15), 0.0, floats)
 	if target and (not hit or hit.collider != target):
 		# Lean gently toward a nearby target without jumping onto it.
 		goal += (_aim_point(target) - _surface) * S.magnet_strength

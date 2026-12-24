@@ -72,6 +72,7 @@ class Hands:
 @export var treasury: Treasury
 @export var faith: Faith
 @export var plots: Plots
+@export var sills: Sills
 
 ## Money and paperwork a second, net of upkeep; the points of all homes, now and once
 ## everybody has moved in.
@@ -232,7 +233,7 @@ func more_line(index: int, piece: BuildingLayout.Piece) -> String:
 func earns_with(index: int, piece: BuildingLayout.Piece, working: int) -> String:
 	var share := float(working) / maxi(piece.kind.seats(), 1)
 	if piece.kind.makes_money > 0.0:
-		return "$%.1f/s" % maxf(piece.kind.makes_money * share - bill_of(index, piece), 0.0)
+		return "$%.1f/s" % maxf(piece.kind.makes_money * (1.0 + sills.share_of(index, &"air")) * share - bill_of(index, piece), 0.0)
 	return "%.1f{paper}/s" % (piece.kind.makes_paperwork * share) if piece.kind.makes_paperwork > 0.0 else ""
 
 
@@ -253,6 +254,7 @@ func plan(index: int, adding: RoomKind = null, leaving: Array[BuildingLayout.Pie
 			if piece.came and piece.open and not leaving.has(piece):
 				sum.upkeep -= upkeep_of(index, piece.kind)
 				sum.upkeep_paperwork -= piece.kind.upkeep_paperwork
+	_add_sills(index, sum)
 	return sum
 
 
@@ -558,7 +560,16 @@ func _count(index: int) -> Sum:
 		var share := 0.0 if shut else float(piece.working) / piece.kind.seats()
 		sum.money += piece.kind.makes_money * share
 		sum.paperwork += piece.kind.makes_paperwork * share
+	_add_sills(index, sum)
 	return sum
+
+
+## What hangs under its windows adds a little to a house.
+func _add_sills(index: int, sum: Sum) -> void:
+	var flowers := 1.0 + sills.share_of(index, &"flowers")
+	sum.points *= flowers
+	sum.points_to_be *= flowers
+	sum.money *= 1.0 + sills.share_of(index, &"air")
 
 
 ## Who gets workers first: utilities, then whatever earns the most for each worker.

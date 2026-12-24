@@ -190,6 +190,9 @@ func _draw_large() -> void:
 			else settings.plan_price % [roundi(plan.money), roundi(plan.paperwork)], _number, 18, U.ink)
 	_write_back(_large, Vector2(right, y + 64.0), settings.plan_room if count == 1 else settings.plan_rooms % count,
 			_number, U.ink, 18)
+	if not plan.hung.is_empty():
+		_large.draw_string(_body, Vector2(left, y + 90.0), settings.plan_windows % roundi(Sills.price_of_all(plan.hung)),
+				HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, U.ink)
 	var now := plan.built_now(economy.treasury.money, economy.faith.belief_pool, rooms)
 	_write_back(_large, Vector2(right, y + 90.0), settings.plan_all_now if now == count
 			else settings.plan_now % [now, count - now], _body, U.ink, 17)

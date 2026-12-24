@@ -38,6 +38,7 @@ var _placements: Array[Placement] = []
 var _roofs := {}        # building (Node3D) -> Array[Placement] on its roof
 var _on_building := {}  # building (Node3D) -> Array[Placement] on its facades and roof
 var _stood := {}       # building (Node3D) -> Transform3D, the world as it was seen from there when it was dressed
+var _stripped := {}    # buildings whose windows are the player's own (used as a set)
 var _papered := {}     # building (Node3D) -> Vector2, from and to what height paper covers it
 var _ac_slots := {}     # building (Node3D) -> PackedInt32Array of slot_key()s with a unit
 var _blockers := {}     # Vector2i cell -> PackedVector4Array (x, y, z, clearance)
@@ -123,6 +124,22 @@ func cover(building: Node3D, from: float, to: float) -> void:
 		_papered.erase(building)
 	_hang(building)
 	covered.emit(building)
+
+
+## Nothing of the city's hangs under the windows of `building` any more, or again.
+func strip(building: Node3D, on: bool) -> void:
+	if on == is_stripped(building):
+		return
+	if on:
+		_stripped[building] = true
+	else:
+		_stripped.erase(building)
+	_hang(building)
+	covered.emit(building)
+
+
+func is_stripped(building: Node3D) -> bool:
+	return _stripped.has(building)
 
 
 ## Is there paper on `building` where something `at` would hang.
@@ -221,7 +238,7 @@ func _on_seen_through(building: Node3D, on: bool) -> void:
 func _on_house_moved(index: int) -> void:
 	var building := districts.buildings[index]
 	for p: Placement in _on_building.get(building, []):
-		if p.on_facade:
+		if p.on_facade and not is_stripped(building):
 			p.multimesh.set_instance_transform(p.index, building.global_transform * _stood[building] * p.transform)
 	_on_roof_moved(building, 0.0)
 
@@ -229,7 +246,7 @@ func _on_house_moved(index: int) -> void:
 ## Put everything on `building` where it belongs, or with `bare` nowhere.
 func _hang(building: Node3D, bare := false) -> void:
 	for p: Placement in _on_building.get(building, []):
-		var gone := bare or p.on_facade and is_covered(building, p.transform.origin)
+		var gone := bare or p.on_facade and (is_stripped(building) or is_covered(building, p.transform.origin))
 		p.multimesh.set_instance_transform(p.index, HIDDEN if gone else p.transform)
 	if not bare:
 		_on_roof_moved(building, 0.0)

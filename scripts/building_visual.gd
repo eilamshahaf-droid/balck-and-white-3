@@ -20,6 +20,21 @@ const SKINS := ["Textures/colormap.png", "Textures/variation-a.png", "Textures/v
 const GLASS_U := 0.72         # where the kit's colour map keeps the window glass
 const PANE_GAP := 0.012       # a lit pane stands this far (module units) off the real one
 
+# The kit's windows, in modules: one is this wide, alone or in a pair, whose middles are so far from the module's;
+# and from where to where they go.
+const ALONE := 0.3125
+const PAIR := 0.3125
+const WIDE := 0.75
+const PAIR_AT := 0.21875
+const LOW := 0.12
+const HIGH := 0.5
+
+
+class Pane:
+	var at := Vector3.ZERO
+	var size := Vector2.ONE
+
+
 static var _meshes := {}
 static var _skins := []
 
@@ -100,6 +115,31 @@ static func panes(size: Vector3, seed_value: int, glass: bool, from: int, to: in
 	for i in spots.size():
 		many.set_instance_transform(i, spots[i])
 	return many
+
+
+## The windows of floor `f` on the wall to the street (-z), from -x to x: the middle of the lower edge of each on
+## the wall, and how wide and high it is.
+static func windows(size: Vector3, seed_value: int, glass: bool, f: int) -> Array[Pane]:
+	var look := _look(size, seed_value, glass)
+	var floors := floors_of(size)
+	var module: String = look[2] if f == floors - 1 else look[1]
+	var is_pair := module.begins_with("building-windows")
+	var low := 0.0 if module.contains("large") or module.contains("high") else LOW
+	var wide := PAIR if is_pair else ALONE
+	if module.contains("wide"):
+		wide = WIDE
+	elif module.contains("large"):
+		wide = 1.0
+	var bay := size.x / maxi(1, roundi(size.x / BAY))
+	var high := size.y / floors / MODULE_HEIGHT
+	var out: Array[Pane] = []
+	for c in roundi(size.x / bay):
+		for side: float in ([-1.0, 1.0] if is_pair else [0.0]):
+			var one := Pane.new()
+			one.at = Vector3((c + 0.5 + side * PAIR_AT) * bay - size.x / 2.0, (f * MODULE_HEIGHT + low) * high - size.y / 2.0, -size.z / 2.0)
+			one.size = Vector2(wide * bay, (HIGH - low) * high)
+			out.append(one)
+	return out
 
 
 static func _glass_of(module: String) -> ArrayMesh:

@@ -51,6 +51,7 @@ const OFFICE := -2
 @export var districts: Districts
 @export var faith: Faith
 @export var breaches: Breaches
+@export var sills: Sills
 
 ## The inspectors out now.
 var out: Array[Inspector] = []
@@ -149,8 +150,9 @@ func brings(more: float) -> int:
 
 
 ## Paperwork an inspector asks for: more for every building you hold.
-func demand_cost() -> float:
-	return StageProfile.now().demand + StageProfile.now().demand_per_building * districts.converted_buildings().size()
+func demand_cost(building: Node3D = null) -> float:
+	var whole := StageProfile.now().demand + StageProfile.now().demand_per_building * districts.converted_buildings().size()
+	return roundf(whole * (1.0 - sills.share_of(districts.index_of(building), &"cameras")))
 
 
 ## Why the file can't be buried now; "" when it can.
@@ -252,7 +254,7 @@ func _at_door(inspector: Inspector) -> void:
 
 func _ask(inspector: Inspector) -> void:
 	var b := inspector.building
-	var cost := demand_cost()
+	var cost := demand_cost(b)
 	inspector.took = minf(cost, faith.belief_pool)
 	if faith.spend(cost, &"demand"):
 		papers_shown.emit(b, cost)

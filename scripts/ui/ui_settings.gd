@@ -329,7 +329,7 @@ extends Resource
 ## Each action's place in the column (0 at the top), the same on every building, so the
 ## hand learns where it is. Actions not listed take the first free places.
 @export var tag_slots := {
-	&"rooms": 0, &"floors": 1,
+	&"rooms": 0, &"floors": 1, &"sills": 2,
 	&"sign": 0, &"send": 1,
 	&"form": 0, &"win": 1, &"fixer_else": 2, &"fixer": 3,
 }

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SillSettings" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/sill_settings.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/world/sill_kind.gd" id="2"]
+
+[sub_resource type="Resource" id="flowers"]
+script = ExtResource("2")
+
+[sub_resource type="Resource" id="air"]
+script = ExtResource("2")
+id = &"air"
+title = "Air conditioner"
+price = 20.0
+gives = "+%d%% shop money"
+files = PackedStringArray("air")
+
+[sub_resource type="Resource" id="cameras"]
+script = ExtResource("2")
+id = &"cameras"
+title = "Camera"
+price = 25.0
+gives = "%d%% less asked"
+files = PackedStringArray("camera")
+
+[resource]
+script = ExtResource("1")
+kinds = Array[ExtResource("2")]([SubResource("flowers"), SubResource("air"), SubResource("cameras")])

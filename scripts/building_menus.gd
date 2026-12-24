@@ -13,12 +13,15 @@ extends Node
 signal rooms_requested(building: Node3D)
 ## And to have a Secret Office, for a first Fixer.
 signal hire_requested
+## Or to hang something under the windows of `building`.
+signal sills_requested(building: Node3D)
 
 const D: DecreeSettings = preload("res://data/decrees.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
 const PLAN := Color(0.6, 0.85, 1.0)
 const WORK := Color(0.95, 0.7, 0.35)
 const REP := Color(0.5, 0.75, 1.0)
+const SILLS := Color(0.95, 0.6, 0.75)
 const FREEDOM := Color(0.5, 0.9, 0.55)
 
 @export var districts: Districts
@@ -29,6 +32,7 @@ const FREEDOM := Color(0.5, 0.9, 0.55)
 @export var breaches: Breaches
 @export var population: Population
 @export var training: Training
+@export var sills: Sills
 
 
 ## The tags for `building`; none on a free one.
@@ -64,6 +68,7 @@ func choose(id: StringName, building: Node3D) -> bool:
 		&"floors": return decrees.issue(&"floors", building)
 		&"rooms": rooms_requested.emit(building)
 		&"hire": hire_requested.emit()
+		&"sills": sills_requested.emit(building)
 		&"sign": return campaigns.put_first(i)
 		&"send": return campaigns.send(i) if office == null else campaigns.send_all(districts.index_of(office))
 		&"form": return pull.fill_form(districts.block_of(i))
@@ -96,6 +101,8 @@ func _own_items(building: Node3D, i: int) -> Array[Dictionary]:
 	if not districts.is_guest(i):
 		out.append(_tag(&"floors", "+%d Floor" % D.floors_per_decree, WORK, _why_not_floors(building),
 				decrees.price(&"floors", building)))
+	if sills.is_open(i):
+		out.append(_tag(&"sills", sills.settings.tag if sills.is_known else sills.settings.tag_new, SILLS, "", sills.settings.tag_note))
 	return out
 
 

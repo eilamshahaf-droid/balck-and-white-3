@@ -23,6 +23,7 @@ const JOIN_STEPS := 6   # joined_1 to joined_6
 @export var tapes: Tapes
 @export var grants: Grants
 @export var pencil: Pencil
+@export var windows: SillView
 
 var _money := 0.0
 var _need_wait := 0.0   # seconds until another building may call for something missing
@@ -193,7 +194,7 @@ func _at(index: int, event: StringName) -> void:
 
 
 func _on_money_changed(money: float) -> void:
-	if absf(money - _money) >= _s.coins_min and not grants.is_paying():   # the envelope has coins of its own
+	if absf(money - _money) >= _s.coins_min and not grants.is_paying() and not windows.is_sweeping():   # the envelope has coins of its own, a sweep clicks
 		_clink.call_deferred()   # by then it is known whether a room was bought
 	_money = money
 

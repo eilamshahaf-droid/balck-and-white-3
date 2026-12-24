@@ -342,6 +342,7 @@ extends Resource
 @export var plan_rooms := "%d rooms"
 @export var plan_room := "1 room"
 @export var plan_now := "%d now, %d as money comes"
+@export var plan_windows := "windows $%d"   # what hangs under them, paid last
 @export var plan_all_now := "all of them now"
 @export var plan_stop := "Stop the builders"
 @export var plan_built := "%d of %d rooms built"

@@ -162,6 +162,11 @@ func _ready() -> void:
 	inspectors.short_taken.connect(func(_b: Node3D, _taken: float) -> void: _redden_paper())
 
 
+## There is too little of `item` for what the hand wants.
+func nod(item: Item) -> void:
+	_items[item].nod()
+
+
 func _add(row: Container, item: Control) -> void:
 	var slot := StripSlot.new(item)
 	row.add_child(slot)

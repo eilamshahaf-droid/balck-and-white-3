@@ -56,6 +56,11 @@ func put_out(falling: bool) -> void:
 	step.parallel().tween_method(_light, 1.0, 0.0, S.slot_flash).set_delay(S.slot_seconds * 0.6)
 
 
+## It shakes on its nail: there is too little of that.
+func nod() -> void:
+	create_tween().tween_method(_lean, 1.0, 0.0, S.slot_seconds * 1.6).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
 func _hang(up: float) -> void:
 	_up = up
 	queue_sort()

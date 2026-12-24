@@ -28,6 +28,10 @@ var target_pivot := Vector3.ZERO
 var target_yaw := 0.0
 var target_pitch := deg_to_rad(50.0)
 var target_distance := 160.0
+## Nothing nearer than so many metres before what it looks at is drawn, once it is there; 0: everything.
+var clear_before := 0.0
+## How near the horizon it may look (radians).
+var least_pitch := deg_to_rad(S.pitch_min_deg)
 
 # Current pose (what is rendered).
 var pivot := Vector3.ZERO
@@ -365,7 +369,7 @@ func _update_ground_drag() -> void:
 
 
 func _clamp_targets() -> void:
-	target_pitch = clampf(target_pitch, deg_to_rad(S.pitch_min_deg), deg_to_rad(S.pitch_max_deg))
+	target_pitch = clampf(target_pitch, least_pitch, deg_to_rad(S.pitch_max_deg))
 	target_distance = clampf(target_distance, S.distance_min, S.distance_max)
 	# From far away it looks at the middle of the town, whatever was under the cursor on the way there.
 	var loose := 1.0 - smoothstep(S.bounds_free, S.distance_max, target_distance)
@@ -383,6 +387,8 @@ func _place_camera() -> void:
 	desired.y = maxf(desired.y, S.min_clearance)
 	camera.global_position = desired
 	camera.near = maxf(distance * S.near_share, NEAREST)
+	if clear_before > 0.0 and not _flying:
+		camera.near = maxf(distance - clear_before, camera.near)
 	if not desired.is_equal_approx(pivot):
 		camera.look_at(pivot, Vector3.UP)
 	_update_fade(get_process_delta_time())

@@ -12,6 +12,11 @@ signal changed
 ## `drawing` of building `index` was paid for and is `piece` now.
 signal built(index: int, piece: BuildingLayout.Piece, drawing: BuildingLayout.Piece)
 
+## The builders begin `plan` in building `index`.
+signal house_drawn(index: int, plan: HousePlan)
+## They were sent away from there.
+signal stopped(index: int)
+
 ## A room in the line and the building it is drawn in.
 class Plan:
 	var index: int
@@ -106,6 +111,8 @@ func draw_house(index: int, plan: HousePlan) -> bool:
 			_houses[index] = _houses.get(index, 0) + 1
 	if not line.is_empty():
 		next()
+	if _houses.has(index):
+		house_drawn.emit(index, plan)
 	_tell(index)
 	return _houses.has(index)
 
@@ -125,6 +132,7 @@ func built_in(index: int) -> Vector2i:
 func stop_builders(index: int) -> void:
 	for plan: Plan in line.filter(func(p: Plan) -> bool: return p.index == index and p.by_builders):
 		_drop(plan)
+	stopped.emit(index)
 	_tell(index)
 
 

@@ -365,7 +365,7 @@ func _choose() -> void:
 func _carry_out(id: StringName, building: Node3D) -> bool:
 	var done := menus.choose(id, building)
 	Sfx.ui(get_tree(), &"choose" if done else &"error")
-	if done and id != &"rooms":   # that has a screen of its own
+	if done and id not in [&"rooms", &"sills"]:   # those have a screen of their own
 		_wheel.keep(true)
 	return done
 

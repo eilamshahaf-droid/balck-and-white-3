@@ -192,7 +192,7 @@ func _put_together() -> void:
 			shown.append(form)
 	for form in shown:
 		if form.count > 1:
-			form.say_each(inspectors.demand_cost())
+			form.say_each(inspectors.demand_cost(form.inspector.building))
 
 
 ## Every form's figures, soonest first; those whose inspector is gone start leaving.
@@ -214,7 +214,7 @@ func _refresh() -> void:
 		form.leaving = not is_instance_valid(form.inspector) or not inspectors.out.has(form.inspector)
 		form.visible = not form.is_hiding() and not form.is_asleep()
 		if not form.leaving:
-			form.update(inspectors.demand_cost(), faith.belief_pool, not pull.targets.is_empty())
+			form.update(inspectors.demand_cost(form.inspector.building), faith.belief_pool, not pull.targets.is_empty())
 	_put_together()
 	if _neighbours:
 		if hiding > 0:

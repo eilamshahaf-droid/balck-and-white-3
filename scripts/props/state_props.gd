@@ -120,7 +120,7 @@ func _dress(building: Node3D, touched: Dictionary) -> void:
 ## conditioner, `height` metres above each floor.
 func _on_windows(building: Node3D, size: Vector3, kind: PropKind, chance: float,
 		rng: RandomNumberGenerator, height: float, touched: Dictionary) -> void:
-	if size.y > _s.facade_max_height:
+	if size.y > _s.facade_max_height or city_props.is_stripped(building):
 		return
 	var grid := CityProps.facade_grid(size)
 	var units := city_props.ac_slots(building)

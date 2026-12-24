@@ -7,12 +7,12 @@ extends Control
 signal asked(index: int)
 
 const U: UiSettings = preload("res://data/ui.tres")
-const DOLL: DollhouseSettings = preload("res://data/dollhouse.tres")
 const FONT_SIZE := 16
 const PAD := 14.0
 
 var pencil: Pencil
 
+var _ticket_waits := (load("res://data/dollhouse.tres") as DollhouseSettings).ticket_waits
 var _plan: Pencil.Plan
 var _words := ""
 var _sum := ""
@@ -37,7 +37,7 @@ func refresh() -> void:
 		return
 	_words = U.saving_words(_plan.drawing.kind.title)
 	var seconds := pencil.waits_for_hand(_plan)
-	_sum = DOLL.ticket_waits % seconds if seconds > 0 else pencil.sum_so_far(_plan)
+	_sum = _ticket_waits % seconds if seconds > 0 else pencil.sum_so_far(_plan)
 	var wide := maxf(_font.get_string_size(_words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_SIZE).x,
 			U.saving_bar.x + 10.0 + IconText.width(_sum, _number, FONT_SIZE))
 	size.x = PAD * 2.0 + wide

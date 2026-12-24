@@ -16,6 +16,8 @@ var why := Why.EARNS
 var layout: BuildingLayout
 ## What doesn't fit there.
 var blocked: Array[BuildingLayout.Piece] = []
+## What hangs under its windows and would find one there; paid last, and not part of the price.
+var hung: Dictionary[Vector2i, SillKind] = {}
 var money := 0.0       # the price
 var paperwork := 0.0
 var sum: Economy.Sum
@@ -132,6 +134,8 @@ static func _repeat(like: BuildingLayout, from: int, index: int, rooms: Rooms, e
 			plan.blocked.erase(piece)
 			plan._take_in(piece.kind, place, rooms)
 	plan.layout.drawings.sort_custom(_goes_up_before)
+	if from >= 0:
+		plan.hung = economy.sills.fitting(index, from)
 	var kinds: Array[RoomKind] = []
 	kinds.assign((plan.layout.pieces + plan.layout.drawings).map(func(p: BuildingLayout.Piece) -> RoomKind: return p.kind))
 	plan.sum = economy.sum_with(index, kinds)
