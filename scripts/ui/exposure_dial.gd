@@ -33,7 +33,7 @@ func _ready() -> void:
 			_farewell = S.dial_nobody_seconds)
 	custom_minimum_size = Vector2.ONE * S.dial_size
 	set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	var margin := maxf(S.dial_margin, _overhang() + 4.0)
+	var margin := _overhang() + S.dial_margin
 	offset_left = -S.dial_size - margin
 	offset_right = -margin
 	offset_top = S.dial_margin
