@@ -129,10 +129,33 @@ func _dashes(st: SurfaceTool, points: PackedVector2Array) -> void:
 
 func _build_buildings(layer: int) -> void:
 	for p in _plan.buildings:
+		if p.gift:
+			building_nodes.append(_gift(p, layer))
+			continue
 		var node := _building(p, layer)
 		node.add_to_group("buildings")
 		node.set_meta(&"block", p.unit)
 		building_nodes.append(node)
+
+
+## A house that isn't there yet: only its box, which nothing can touch. Districts.bring_gift makes it
+## a building, ShrineHouse gives it its looks.
+func _gift(p: CityPlan.Building, layer: int) -> StaticBody3D:
+	var size := Vector3(p.size.x, p.floors * p.storey, p.size.y)
+	var body := StaticBody3D.new()
+	body.collision_layer = layer
+	body.position = Vector3(p.centre.x, size.y / 2.0, p.centre.y)
+	body.rotation.y = -p.angle
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.disabled = true
+	body.add_child(shape)
+	body.visible = false
+	body.set_meta("surface", &"wood")
+	_city.add_child(body)
+	return body
 
 
 ## One building: a box turned to its street, dressed in the Kenney facades, with a

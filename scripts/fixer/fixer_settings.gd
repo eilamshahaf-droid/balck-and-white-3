@@ -43,6 +43,8 @@ extends Resource
 @export var line_color := Color(0.75, 0.6, 1.0)
 @export var caught_note := "Fixer sent back to the office"
 @export var left_note := "no Fixer"
+## The same, where the man from the cellar did something for nothing (Favour).
+@export var favour_note := "a favour"
 @export var case_header := "OFFICE BUILDING"
 @export var case_foreseen := "in %d seconds"
 @export var case_doing := "%s, %d s"

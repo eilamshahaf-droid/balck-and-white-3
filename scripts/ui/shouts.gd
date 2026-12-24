@@ -32,6 +32,8 @@ func _ready() -> void:
 	hand.released.connect(_on_released)
 	inspectors.sent_home.connect(func(who: Inspector) -> void:
 		_say(who, I.home_words, I.home_seconds, false))
+	inspectors.shift_over.connect(func(who: Inspector) -> void:
+		_say(who, I.shift_words, I.home_seconds, false))
 	set_process(false)
 
 

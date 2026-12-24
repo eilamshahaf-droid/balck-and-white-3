@@ -92,12 +92,11 @@ func soon(id: StringName, building: Node3D) -> float:
 
 
 func _own_items(building: Node3D, i: int) -> Array[Dictionary]:
-	var sum := economy.sum_of(i)
-	return [
-		_tag(&"rooms", "Rooms", PLAN, "", "%d residents" % sum.residents),
-		_tag(&"floors", "+%d Floor" % D.floors_per_decree, WORK, _why_not_floors(building),
-				decrees.price(&"floors", building)),
-	]
+	var out: Array[Dictionary] = [_tag(&"rooms", "Rooms", PLAN, "", "%d residents" % economy.sum_of(i).residents)]
+	if not districts.is_gift(i):
+		out.append(_tag(&"floors", "+%d Floor" % D.floors_per_decree, WORK, _why_not_floors(building),
+				decrees.price(&"floors", building)))
+	return out
 
 
 func _closed_items(i: int) -> Array[Dictionary]:

@@ -14,6 +14,7 @@ extends Node
 ## (what the next inspector wants stays in the drawer), tear by hand, both whichever can be had,
 ## 0 (the default) leaves them; --open=3 no more than so many.
 ## --word=0 the builder never buys a Fixer for the block that wants a word with its office.
+## --yawn=0 for one who never uses the Shrine's yawns; else it lets one go where it catches the most.
 ## --answer=0 for one who lets City Hall's clerks have what they came for; else it pays them.
 ## It prints a line every two minutes, then the minute of each event (EventLog), the
 ## longest time with nothing bought, joined or started, and the share of the paperwork the
@@ -37,6 +38,7 @@ const LAWN_FIRST := 100        # goes before any size of block
 const WISH_WEIGHT := 200.0     # dollars of a wish that put a block off as much as one house more
 const FILLERS: Array[StringName] = [&"small_apartment", &"row_apartment", &"mail", &"corner",
 		&"normal_apartment", &"laundry", &"office"]
+const SHRINE_HOMES := 4
 const HQ_REP := Vector2i(0, 3)
 const HQ_SECRET := Vector2i(0, 1)
 
@@ -71,6 +73,11 @@ var _every := 5.0
 var _lift := 0.8
 var _tape := 10.0
 var _answer := true
+var _yawn := true
+var _yawn_early := false
+var _shrine: Shrine
+var _yawns: Yawns
+var _slept := 0
 var _clock := 0.0
 var _next_act := 2.0
 var _next_report := 0.0
@@ -100,6 +107,9 @@ func _ready() -> void:
 			"open": _open_most = int(parts[1])
 			"first": _first = int(parts[1])
 			"word": _word = parts[1] != "0"
+			"yawn":
+				_yawn = parts[1] != "0"
+				_yawn_early = parts[1] == "early"
 			"answer": _answer = parts[1] != "0"
 			"seed": seed(int(parts[1]))
 	_main = MAIN.instantiate()
@@ -119,6 +129,9 @@ func _ready() -> void:
 	_tapes = _main.get_node("Tapes")
 	_seals = _main.get_node("Seals")
 	_wishes = _main.get_node("Wishes")
+	_shrine = _main.get_node("Shrine")
+	_yawns = _main.get_node("Yawns")
+	_yawns.woke.connect(_moved)
 	_wishes.granted.connect(func(block: int) -> void:
 		print("PACE %.1f min  granted: %s" % [_clock / 60.0, _wishes.of(block).kind.id])
 		_moved())
@@ -150,6 +163,7 @@ func _physics_process(delta: float) -> void:
 	if _clock >= _next_act:
 		_next_act += _every
 		_act()
+	_yawn_step()
 	_carry_off()
 	_pull_tape()
 	if _clock < _next_report:
@@ -162,12 +176,12 @@ func _physics_process(delta: float) -> void:
 			_population.missionary_count, _population.agent_count, roundi(_faith.exposure * 100.0)])
 	if _clock >= _minutes * 60.0 or _districts.is_won():
 		_moved()
-		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried; %d rooms taped; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots; %d floors opened with papers, %d torn open; blocks waited %d s for a wish; %d grants, %d favours" % [
+		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried; %d rooms taped; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots; %d floors opened with papers, %d torn open; blocks waited %d s for a wish; %d grants, %d favours; %d yawns for %d men" % [
 				_districts.settled_count(), StageProfile.now().blocks_to_win, _clock / 60.0, roundi(_longest),
 				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0)), _forms, _inspectors.buried, _tapes.count,
 				_answers[Appeals.How.PAID], _answers[Appeals.How.HOMES], _losses,
 				_plots.all.reduce(func(n: int, plot: Plots.Plot) -> int: return n + plot.count(), 0),
-				_seals.filed, _torn, roundi(_waited), _applied, _favours])
+				_seals.filed, _torn, roundi(_waited), _applied, _favours, _yawns.count, _slept])
 		get_tree().quit()
 
 
@@ -189,6 +203,7 @@ func _act() -> void:
 	_paper_step()
 	_seal_step()
 	_plot_step()
+	_shrine_step()
 	while not _saving and (_free_step() if _way == "free" else _take_step()):
 		pass
 
@@ -533,6 +548,40 @@ func _plot_step() -> void:
 		if kind and _plots.gain_to_be(k, kind) >= _plots.step_of(kind) * 0.5:
 			_plots.build(k, _plots.free_place(k), kind)
 			_saving = _saving or _plots.asks(k)
+
+
+## Homes in the house with the Shrine, for the candles: one as soon as it is there, the others once
+## enough comes in (with --yawn=early at once, which costs a builder six to eight minutes).
+func _shrine_step() -> void:
+	if not _yawn or not _shrine.is_here():
+		return
+	var gift := _districts.gift
+	var most := SHRINE_HOMES if _yawn_early or _economy.money_rate >= _enough() else 1
+	while _count_in(gift, &"small_apartment") < most:
+		if not _place(gift, &"mail" if _count_in(gift, &"mail") == 0 else &"small_apartment"):
+			return
+
+
+## A yawn over whoever out there has the most round him: two of them, or one near the end of his way
+## while there is another yawn after this one.
+func _yawn_step() -> void:
+	if not _yawn or _shrine.yawns() < 1 or _yawns.state != Yawns.State.NONE:
+		return
+	var men := _inspectors.out.filter(func(who: Inspector) -> bool: return who.is_walking())
+	if _appeals.clerk and not _answer:
+		men.append(_appeals.clerk)
+	var best := Vector3.ZERO
+	var most := 0
+	for who: Inspector in men:
+		var near := men.filter(func(other: Inspector) -> bool:
+			return other.global_position.distance_to(who.global_position) <= Yawns.S.reach).size()
+		if near > most:
+			best = who.global_position
+			most = near
+	if (most >= 2 or most == 1 and _shrine.yawns() > 1) and _yawns.take():
+		_yawns.at = best
+		_yawns.cast()
+		_slept += most
 
 
 func _pull_tape() -> void:

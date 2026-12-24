@@ -97,7 +97,8 @@ func crossed() -> Array[Vector2i]:
 static func is_like(from: int, index: int, rooms: Rooms) -> bool:
 	var a := rooms.layout_of(from)
 	var b := rooms.layout_of(index)
-	return from != index and a.columns <= b.columns and a.rows <= b.rows and not a.is_untouched() \
+	return from != index and not rooms.districts.is_gift(from) and not rooms.districts.is_gift(index) \
+			and a.columns <= b.columns and a.rows <= b.rows and not a.is_untouched() \
 			and rooms.districts.is_office(from) == rooms.districts.is_office(index)
 
 

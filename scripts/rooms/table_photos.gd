@@ -145,7 +145,7 @@ func _photo(piece: BuildingLayout.Piece, k: int, count: int, lift: float, far: f
 	if far > 0.0:
 		draw_rect(sheet, Color.WHITE)
 		draw_rect(r, settings.stairs_wall)
-	var picture := pictures.picture(piece.kind, piece.tenant)
+	var picture := pictures.of_piece(piece)
 	if picture:
 		draw_texture_rect(picture, r, false)
 	var bay := r.size / box

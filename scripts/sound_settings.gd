@@ -19,6 +19,8 @@ extends Resource
 @export var desk_folder := "res://assets/audio/desk/"
 @export var desk_files := {}
 @export var desk_volumes := {}
+## Those of them whose pitch may wander a little.
+@export var desk_spreads := {}
 
 @export_group("In the world")
 ## Sounds in the world: how far they carry.
@@ -45,6 +47,12 @@ extends Resource
 @export var song_fade := 4.0
 ## Seconds it takes to make room for an ending (`BackgroundSound.make_room`).
 @export var song_makes_room := 0.8
+## While something else speaks the song is so much lower (dB), goes down and comes back in so many seconds.
+@export var duck_db := -6.0
+@export var duck_down := 0.3
+@export var duck_up := 1.5
+## The god's own yawn lasts so long.
+@export var yawn_seconds := 3.7
 @export var song_rest := Vector2(60.0, 90.0)
 
 @export_group("The trial's events")
@@ -79,9 +87,9 @@ func volume_of(event: StringName) -> float:
 	return (desk_volumes if is_desk(event) else volumes).get(event, 0.0)
 
 
-## The desk's sounds carry notes in the music's key, so their pitch never wanders.
+## The desk's sounds carry notes in the music's key, so their pitch never wanders, but for the few that don't.
 func spread_of(event: StringName) -> float:
-	return 0.0 if is_desk(event) else pitch_spread
+	return desk_spreads.get(event, 0.0) if is_desk(event) else pitch_spread
 
 
 func is_desk(event: StringName) -> bool:

@@ -198,7 +198,7 @@ func work_near(r: Resident, p: Vector3) -> Node3D:
 func _has_work(r: Resident, index: int) -> bool:
 	if index == districts.appealed:
 		return r.preaches()
-	if districts.is_yours(index):
+	if districts.is_yours(index) or districts.is_gift(index):
 		return false
 	var block := districts.block_of(index)
 	if r.preaches() and districts.is_open(block):

@@ -19,6 +19,9 @@ extends Resource
 ## The same for words on pink.
 @export var freedom_ink := Color("14615b")
 @export var string_color := Color("f6f0e2")
+## The god's own colour: faith, the yawn, whoever sleeps. Nothing else has it.
+@export var god_paper := Color("e7e3f8")
+@export var god_ink := Color("5a5290")
 @export var paper_shadow := Color(0.08, 0.05, 0.02, 0.35)
 
 @export_group("Desk")
@@ -44,6 +47,8 @@ extends Resource
 @export var slot_swing := 9.0
 @export var slot_seconds := 0.4
 @export var slot_flash := 0.9
+## A thing on paper of its own has so much of it at each side.
+@export var slot_field := 9.0
 ## Seconds the paperwork is red when City Hall took some.
 @export var taken_seconds := 1.0
 ## Pixels more between a number and its small text.
@@ -63,7 +68,7 @@ extends Resource
 ## What each thing on the strip is, under the hand: paperwork, money, pull, Reps.
 @export var strip_words: Array[String] = ["Paperwork, from offices. You can keep %d.",
 		"Money, from shops. You can keep $%d.", "Pull: who lives in your homes, on the block you are winning over.",
-		"Reps, from a Rep Center."]
+		"", "Reps, from a Rep Center."]
 
 @export_group("Little pictures")
 ## Drawn in the same units, by UiIcon.Kind (the coin and the pin are photographs).
@@ -496,7 +501,10 @@ extends Resource
 ## folds to a pin and how big that is, the font and rows of the paper beside it, and from how
 ## much of the screen's width on the house is too near for all that.
 @export_group("The house that joins next")
-@export var join_line := 5.0
+@export var join_line := 7.0
+## White edges stay along the colour that fills it; that of a house that signs over to you.
+@export var join_edge := 1.5
+@export var join_mine := Color("4f7be0")
 @export var join_near := 90.0
 @export var join_pin := Vector2(40, 42)
 @export var join_font := 20
@@ -802,6 +810,13 @@ extends Resource
 @export var alert_pole := 5.0
 @export var sign_pole := Color("f4f1e8")
 @export var alert_edge := 40.0
+## Of one who sleeps: the frame round his sign, and the plate with his clock; and how far a sign leans
+## when the god yawns.
+@export var sign_frame := 5.0
+@export var sleep_plate := Vector2(66.0, 25.0)
+@export var sign_leans := 0.3
+@export var sleep_head := Vector2(56.0, 56.0)
+@export var sleep_hat_at := Vector2(3.0, 11.0)
 ## The white ring on the ground round him: how wide in pixels, and its line.
 @export var alert_ring := 34.0
 @export var alert_ring_width := 4.0
@@ -927,6 +942,14 @@ func words_for(i: int) -> String:
 ## The picture of `kind` (UiIcon.Kind).
 func icon(kind: int) -> Texture2D:
 	return icon_pictures[kind]
+
+
+## What lies over the eyes of one who sleeps; null for one with nothing on his head.
+func hat_over(wear: Inspector.Wear) -> Texture2D:
+	match wear:
+		Inspector.Wear.HAT: return hat_off
+		Inspector.Wear.HELMET, Inspector.Wear.DENTED: return helmet_off
+	return null
 
 
 ## "Two" for 2.

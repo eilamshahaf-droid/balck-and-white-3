@@ -15,6 +15,7 @@ the UI designer's pages. `signs/` are the signs of the seven houses that ask you
 with the drawing alone, rendered from the UI designer's page `d20_houses.html`. `city_hall/` holds the signs over inspectors and the clerk,
 their heads for the pink slips and the hats that fall off, from the same designer's `d26_signs.html`, and `tape.png`, the print of City Hall's red tape
 (`d29_tape.html`). `title/` holds the title screen's pictures. `cellar/` is the cellar under the headquarters (bricks, light, chalk
-outlines and what stands about), rendered from `d28_cellar.html`.
+outlines and what stands about), rendered from `d28_cellar.html`. `shrine/` is the hand on the desk in four stages
+(`hand_0..3`) and the yawn in it, by the Artist (2026-12-24).
 `wishes/` are the pictures on the cards of what the neighbours want (a word with an office, a full house) and the signed
 sheet a house waves, drawn after `d32_wishes.png`.

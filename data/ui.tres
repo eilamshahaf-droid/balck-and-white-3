@@ -28,6 +28,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/lock.svg" id="i_lock"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/key.svg" id="i_key"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/clock.svg" id="i_clock"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/candle.svg" id="i_candle"]
 [ext_resource type="Texture2D" path="res://assets/ui/city_hall/sign_hat.svg" id="ch_sign_hat"]
 [ext_resource type="Texture2D" path="res://assets/ui/city_hall/sign_helmet.svg" id="ch_sign_helmet"]
 [ext_resource type="Texture2D" path="res://assets/ui/city_hall/sign_dented.svg" id="ch_sign_dented"]
@@ -52,7 +53,7 @@ peg_texture = ExtResource("5")
 tag_texture = ExtResource("6")
 target_texture = ExtResource("7")
 kraft_texture = ExtResource("8")
-icon_pictures = Array[Texture2D]([ExtResource("i_sheet"), ExtResource("2"), ExtResource("3"), ExtResource("i_pull"), ExtResource("i_person"), ExtResource("i_person_skilled"), ExtResource("i_missing"), ExtResource("i_missing_skilled"), ExtResource("i_post"), ExtResource("i_laundry"), ExtResource("i_arrow"), ExtResource("i_house"), ExtResource("i_fixer"), ExtResource("i_pencil"), ExtResource("i_tick"), ExtResource("i_hand"), ExtResource("i_eye"), ExtResource("i_lock"), ExtResource("i_key"), ExtResource("i_shut_eye"), ExtResource("i_clock")])
+icon_pictures = Array[Texture2D]([ExtResource("i_sheet"), ExtResource("2"), ExtResource("3"), ExtResource("i_pull"), ExtResource("i_person"), ExtResource("i_person_skilled"), ExtResource("i_missing"), ExtResource("i_missing_skilled"), ExtResource("i_post"), ExtResource("i_laundry"), ExtResource("i_arrow"), ExtResource("i_house"), ExtResource("i_fixer"), ExtResource("i_pencil"), ExtResource("i_tick"), ExtResource("i_hand"), ExtResource("i_eye"), ExtResource("i_lock"), ExtResource("i_key"), ExtResource("i_shut_eye"), ExtResource("i_clock"), ExtResource("i_candle")])
 signs = Array[Texture2D]([ExtResource("ch_sign_hat"), ExtResource("ch_sign_helmet"), ExtResource("ch_sign_dented"), ExtResource("ch_sign_bare"), ExtResource("ch_sign_bare")])
 signs_at_door = Array[Texture2D]([ExtResource("ch_sign_inside"), ExtResource("ch_sign_inside"), ExtResource("ch_sign_inside"), ExtResource("ch_sign_inside"), ExtResource("ch_sign_inside_neighbour")])
 clerk_sign = ExtResource("ch_sign_clerk")

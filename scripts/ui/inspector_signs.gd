@@ -7,7 +7,8 @@ extends Control
 ## gives up the sign falls over. Out of sight his sign waits at the edge of the screen. At its
 ## foot hangs the number of the house he is after, which stands out on its roof while the hand is on
 ## him. One who passes for a neighbour has none of that until he stands at a door: only his name on
-## tape, and that is typed; it is the handle to lift him by.
+## tape, and that is typed; it is the handle to lift him by. Whoever sleeps (Yawns) has a lavender frame, and
+## how long he still does in place of the number.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const HEAD := Vector3(0.0, 2.2, 0.0)
@@ -29,6 +30,7 @@ class Falling:
 @export var districts: Districts
 @export var numbers: HouseNumbers
 @export var frame: DeskFrame
+@export var yawns: Yawns
 
 var _wore := {}   # Inspector -> Inspector.Wear when last seen
 var _falling: Array[Falling] = []
@@ -96,16 +98,50 @@ func _draw() -> void:
 ## The sign over him and the ring round his feet; out of sight only the sign, at the edge. In
 ## the hand he needs none.
 func _draw_man(inspector: Inspector, texture: Texture2D) -> void:
-	if hand.held == inspector:
+	if hand.held == inspector or yawns.hides(inspector):
 		return
 	var r := _sign_of(inspector)
 	if r.has_area():
-		draw_set_transform(camera.unproject_position(inspector.global_position), 0.0, Vector2(1.0, _flatness()))
-		draw_arc(Vector2.ZERO, S.alert_ring, 0.0, TAU, 40, Color(S.ink, 0.45), S.alert_ring_width + 2.0, true)
-		draw_arc(Vector2.ZERO, S.alert_ring, 0.0, TAU, 40, Color.WHITE, S.alert_ring_width, true)
-		draw_set_transform(Vector2.ZERO)
+		_draw_ring(inspector)
 	else:
 		r = _edge_sign_of(inspector)
+	var lean := _lean(inspector)
+	if lean != 0.0:   # the ring of the yawn runs past it
+		draw_set_transform_matrix(Transform2D(0.0, _foot_of(inspector)) * Transform2D(lean, Vector2.ZERO) * Transform2D(0.0, -_foot_of(inspector)))
+	_draw_sign(inspector, texture, r)
+	if inspector.is_asleep or yawns.state in [Yawns.State.HELD, Yawns.State.FALLING] and yawns.reaches(inspector):
+		_draw_z(Vector2(r.position.x + S.alert_grab.x, r.position.y))
+	draw_set_transform(Vector2.ZERO)
+
+
+## How far his sign leans while the god's yawn runs out over the streets, away from its middle.
+func _lean(inspector: Inspector) -> float:
+	if yawns.state != Yawns.State.FALLING or not yawns.reaches(inspector):
+		return 0.0
+	var since := yawns.clock - Yawns.S.opens_mouth
+	var side := signf(camera.unproject_position(inspector.global_position).x - camera.unproject_position(yawns.at).x)
+	return sin(clampf(since / (Yawns.S.night_at - Yawns.S.opens_mouth), 0.0, 1.0) * PI) * S.sign_leans * side
+
+
+## Two letters that rise from the corner of his sign.
+func _draw_z(corner: Vector2) -> void:
+	var font := get_theme_font(&"font", &"Heading")
+	var time := Time.get_ticks_msec() / 1000.0 / Yawns.S.z_seconds
+	for k in 2:
+		var tall := [30, 20][k] as int
+		var at := corner + [Vector2(-8.0, 8.0), Vector2(14.0, -8.0)][k] as Vector2 + Vector2(0.0, sin(TAU * (time - k * 0.25)) * 3.0)
+		draw_string_outline(font, at, "z", HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall, 9, S.god_ink)
+		draw_string(font, at, "z", HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall, Color.WHITE)
+
+
+func _draw_ring(inspector: Inspector) -> void:
+	draw_set_transform(camera.unproject_position(inspector.global_position), 0.0, Vector2(1.0, _flatness()))
+	draw_arc(Vector2.ZERO, S.alert_ring, 0.0, TAU, 40, Color(S.ink, 0.45), S.alert_ring_width + 2.0, true)
+	draw_arc(Vector2.ZERO, S.alert_ring, 0.0, TAU, 40, Color.WHITE, S.alert_ring_width, true)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_sign(inspector: Inspector, texture: Texture2D, r: Rect2) -> void:
 	var hot: bool = hand.hovered == inspector or _far_inspector_at(get_local_mouse_position()) == inspector
 	var foot := _foot_of(inspector)
 	if r.has_area() and _sign_of(inspector).has_area() and absf(r.get_center().x - foot.x) > 1.0:   # beside another
@@ -116,17 +152,35 @@ func _draw_man(inspector: Inspector, texture: Texture2D) -> void:
 			draw_rect(Rect2(r.position, S.alert_grab).grow(4.0), S.yellow)
 		var part := texture.get_size() * Vector2(1.0, S.alert_grab.y / S.alert_size.y)
 		draw_texture_rect_region(texture, Rect2(r.position, S.alert_grab), Rect2(Vector2.ZERO, part))
+		_draw_frame(inspector, r)
 		_draw_target(inspector, r)
 		return
 	if hot:
 		draw_rect(Rect2(r.position, S.alert_grab).grow(4.0), S.yellow)
 	draw_texture_rect(texture, r, false)
+	_draw_frame(inspector, r)
 	_draw_target(inspector, r)
+
+
+## One who sleeps has his hat over his eyes, and the god's own colour round his sign.
+func _draw_frame(inspector: Inspector, r: Rect2) -> void:
+	if inspector.is_asleep:
+		var paper := Rect2(r.position, S.alert_grab)
+		draw_rect(paper, Color.WHITE)
+		var head := Rect2(paper.position + (paper.size - S.sleep_head) / 2.0, S.sleep_head)
+		draw_texture_rect(S.head_of(Inspector.Wear.BARE), head, false)
+		var hat := S.hat_over(inspector.wears())
+		if hat:   # down over his eyes
+			draw_texture_rect(hat, Rect2(head.position + S.sleep_hat_at, S.hat_off_size), false)
+		draw_rect(paper.grow(-S.sign_frame / 2.0), S.god_ink, false, S.sign_frame)
 
 
 ## The house he is after, on a plate over the lower edge of his sign `r`: its number, or the first word
 ## on an office that isn't yours.
 func _draw_target(inspector: Inspector, r: Rect2) -> void:
+	if inspector.is_asleep:
+		_draw_clock(Rect2(r.position + Vector2((S.alert_grab.x - S.sleep_plate.x) / 2.0, S.alert_grab.y - S.sleep_plate.y * 0.55), S.sleep_plate))
+		return
 	if inspector is Clerk or inspector.arrived:
 		return
 	var i := districts.index_of(inspector.building)
@@ -136,6 +190,15 @@ func _draw_target(inspector: Inspector, r: Rect2) -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 14.0
 	HousePlate.draw_on(self, Rect2(r.position + Vector2((S.alert_grab.x - wide) / 2.0, S.alert_grab.y - S.plate_size.y * 0.55),
 			Vector2(wide, S.plate_size.y)), words, number == 0)
+
+
+## How long he sleeps.
+func _draw_clock(plate: Rect2) -> void:
+	var left := ceili(yawns.seconds_left())
+	draw_rect(plate, S.god_paper)
+	draw_rect(plate, S.god_ink, false, 2.0)
+	draw_string(get_theme_font(&"font", &"Number"), Vector2(plate.position.x, plate.get_center().y + 6.0),
+			"%d:%02d" % [floori(left / 60.0), left % 60], HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 16, S.ink)
 
 
 ## On tape over his head, in type, behind the smallest part of his disguise.

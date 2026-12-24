@@ -61,6 +61,8 @@ var hovered: Node3D = null
 ## What hangs from its finger until a click sets it down somewhere (CellarMan): meanwhile a click is only
 ## that, and nothing else can be lifted. Whoever hangs it there draws it, and the hand.
 var carried: Node3D = null
+## Where on the screen that is set down, from the fingertip.
+var carried_foot := Vector2.ZERO
 ## Smoothed hand velocity; drives wind and throws.
 var hand_velocity := Vector3.ZERO
 ## The one building under the cursor, not its whole unit (kept solid by the camera).
@@ -163,8 +165,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var hit := _raycast_mouse()
-	var first_wall := _raycast_mouse(LAYER_WORLD, false)
+	var foot := carried_foot if carried else Vector2.ZERO
+	var hit := _raycast_mouse(0xFFFFFFFF, true, foot)
+	var first_wall := _raycast_mouse(LAYER_WORLD, false, foot)
 	pointed_part = null
 	var on_paper := get_viewport().gui_get_hovered_control() != null   # what lies under it is out of reach
 	if not on_paper and _press != Press.PULLING and first_wall and BuildingBox.building_of(first_wall.collider):
@@ -230,6 +233,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_press(event)
 	elif event is InputEventScreenTouch and event.pressed and event.index == 1:
 		_let_go()   # the second finger: the two of them zoom (GodCamera)
+
+
+## The place in the city the hand is over.
+func over() -> Vector3:
+	return _surface
 
 
 ## No: wag the finger (RefusalNote says why).
@@ -330,7 +338,7 @@ func _on_press(event: InputEventMouseButton) -> void:
 		return
 	if carried == null and (_take_by_sign(event.position) or _take_end(event.position)):
 		return
-	var hit := _raycast_mouse()
+	var hit := _raycast_mouse(0xFFFFFFFF, true, carried_foot if carried else Vector2.ZERO)
 	var paper := paper_at(event.position) if carried == null else null
 	if carried == null and paper == null and shields.any(func(is_at: Callable) -> bool: return is_at.call(event.position)):
 		_press = Press.PENDING_GROUND   # the city can still be dragged by it

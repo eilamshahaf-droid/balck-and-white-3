@@ -98,7 +98,7 @@ func _on_building_gone(building: Node3D) -> void:
 
 func _dress(building: Node3D, touched: Dictionary) -> void:
 	_undress(building, touched)
-	if _bare.has(building):
+	if _bare.has(building) or districts.is_gift(districts.index_of(building)):
 		return
 	var size := BuildingBox.size_of(building)
 	var wealth := districts.wealth_at(building.global_position)

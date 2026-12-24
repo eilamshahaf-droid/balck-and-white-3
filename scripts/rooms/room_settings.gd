@@ -5,6 +5,8 @@ extends Resource
 ## stage map (CityPlan).
 
 @export var kinds: Array[RoomKind] = []
+## Rooms that nobody can put anywhere: they came with their house (GiftHouse).
+@export var fixed: Array[RoomKind] = []
 
 @export_group("The grid, as it is drawn")
 @export var bay_width := 4.0
@@ -61,6 +63,9 @@ func home_points() -> float:
 
 func kind(id: StringName) -> RoomKind:
 	for k in kinds:
+		if k.id == id:
+			return k
+	for k in fixed:
 		if k.id == id:
 			return k
 	return null

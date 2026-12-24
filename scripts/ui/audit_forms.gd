@@ -20,6 +20,7 @@ const I: InspectorSettings = preload("res://data/inspectors.tres")
 @export var dial: ExposureDial
 @export var leavings: Leavings
 @export var tapes: Tapes
+@export var yawns: Yawns
 
 ## These are the room editor's.
 var planner := false
@@ -27,6 +28,7 @@ var planner := false
 var _forms: Array[PinkSlip] = []
 var _neighbours: NeighbourSlip   # the one about them, or null
 var _taped: TapeSlip             # the one about the tape they left, or null
+var _asleep: SleepSlip           # the one about all who sleep, or null
 var _closed := {}   # a form that says its case is closed -> seconds it still does
 var _timer := 0.0
 var _sent := 0   # forms so far: only the first says what to do
@@ -74,6 +76,23 @@ func _tell_tape() -> void:
 		if tape and _is_far(tape):
 			_show(_taped, tape.building.global_position))
 	_take_in(_taped)
+
+
+## Whoever sleeps is on one card, as long as one does.
+func _tell_sleep() -> void:
+	var sleeping := 0
+	for who in inspectors.out:
+		sleeping += int(who.is_asleep)
+	if sleeping == 0:
+		if _asleep:
+			_asleep.leaving = true
+			_asleep = null
+		return
+	if _asleep == null:
+		_asleep = SleepSlip.new(not planner)
+		_asleep.pressed.connect(func() -> void: _show(_asleep, yawns.at))
+		_take_in(_asleep)
+	_asleep.update(sleeping, yawns.seconds_left())
 
 
 func _newest_tape() -> RoomTape:
@@ -169,7 +188,7 @@ func _refresh() -> void:
 		if form == null or _closed.has(form):
 			continue
 		form.leaving = not is_instance_valid(form.inspector) or not inspectors.out.has(form.inspector)
-		form.visible = not form.is_hiding()
+		form.visible = not form.is_hiding() and not form.is_asleep()
 		if not form.leaving:
 			form.update(inspectors.demand_cost(), faith.belief_pool, not pull.targets.is_empty())
 	if _neighbours:
@@ -178,6 +197,7 @@ func _refresh() -> void:
 		else:
 			_neighbours.leaving = true
 			_neighbours = null
+	_tell_sleep()
 	if _taped:
 		var tape := _newest_tape()
 		if tape:
@@ -198,7 +218,7 @@ func _refresh() -> void:
 static func _order(form: PinkSlip) -> float:
 	if form.leaving:
 		return -1.0
-	if form is NeighbourSlip or form is TapeSlip:
+	if form is NeighbourSlip or form is TapeSlip or form is SleepSlip:
 		return INF
 	var who := (form as AuditForm).inspector
 	return who.seconds_away() if is_instance_valid(who) else -1.0

@@ -2,8 +2,8 @@ class_name Hud
 extends PanelContainer
 ## Top left, one strip of masking tape with the numbers the player may see, each an
 ## icon, a number and small text: paperwork and money with what comes in a second, net of
-## all upkeep, and what can be kept once it is nearly full; the pull of the homes; the Reps;
-## the row of blocks (BlockRow). The last three drop onto it (StripSlot) once the player has
+## all upkeep, and what can be kept once it is nearly full; the pull of the homes; the candles of the
+## Shrine, on the god's lavender; the Reps; the row of blocks (BlockRow). The last four drop onto it (StripSlot) once the player has
 ## to do with them. Each says what it is on a yellow note under the hand. The
 ## exposure has its own dial (ExposureDial). While the player saves up for a room the money, or
 ## the paperwork if that is what it waits for, reads "$430 of $800" with a bar, and which room
@@ -13,7 +13,9 @@ extends PanelContainer
 
 const S: UiSettings = preload("res://data/ui.tres")
 
-enum Item { PAPERWORK, MONEY, PULL, REPS, BLOCKS }
+const G: ShrineSettings = preload("res://data/shrine.tres")
+
+enum Item { PAPERWORK, MONEY, PULL, CANDLES, REPS, BLOCKS }
 
 @export var faith: Faith
 @export var economy: Economy
@@ -30,6 +32,7 @@ enum Item { PAPERWORK, MONEY, PULL, REPS, BLOCKS }
 @export var grants: Grants
 @export var pencil: Pencil
 @export var rig: GodCamera
+@export var shrine: Shrine
 
 var _timer := 0.0
 var _numbers: Array[Label] = []
@@ -42,6 +45,8 @@ var _items: Array[StripSlot] = []
 var _spill := Spill.new()
 var _spill_in := PackedFloat32Array([0.0, 0.0])   # seconds until the next falls off a full number
 var _red := 0.0                         # seconds the paperwork is still red
+var _candle_news := Label.new()         # what lit the first candle, for a moment
+var _candle_news_left := 0.0
 var _words := Label.new()               # what the thing under the hand is
 var _pay := PayScrap.new()              # the holiday pay, hanging under the money
 var _was := StrikeLabel.new()           # and what came in with it, once that is over
@@ -61,7 +66,7 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", S.strip_gap)
 	add_child(row)
-	var kinds := [UiIcon.Kind.PAPERWORK, UiIcon.Kind.MONEY, UiIcon.Kind.PULL, UiIcon.Kind.REP]
+	var kinds := [UiIcon.Kind.PAPERWORK, UiIcon.Kind.MONEY, UiIcon.Kind.PULL, UiIcon.Kind.CANDLE, UiIcon.Kind.REP]
 	for i in kinds.size():
 		var item := HBoxContainer.new()
 		item.add_theme_constant_override(&"separation", 5)
@@ -117,8 +122,16 @@ func _ready() -> void:
 	_to_go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	blocks.add_child(_to_go)
 	_add(row, blocks)
-	for i: Item in [Item.PULL, Item.REPS, Item.BLOCKS]:
+	for i: Item in [Item.PULL, Item.CANDLES, Item.REPS, Item.BLOCKS]:
 		_items[i].visible = false
+	_items[Item.CANDLES].field = S.god_paper
+	_items[Item.CANDLES].field_edge = S.god_ink
+	_candle_news.theme_type_variation = &"GodNote"
+	_candle_news.text = G.strip_news
+	_candle_news.top_level = true
+	_candle_news.visible = false
+	add_child(_candle_news)
+	shrine.lit.connect(func() -> void: _candle_news_left = G.strip_news_seconds)
 	_words.theme_type_variation = &"YellowNote"
 	_words.top_level = true
 	_words.visible = false
@@ -173,6 +186,7 @@ func counter_of(kind: UiIcon.Kind) -> Vector2:
 
 
 func _process(delta: float) -> void:
+	_candle_news_left -= delta
 	for i in _spent.size():
 		if _spent_left[i] > 0.0:
 			_fade_spent(i, delta)
@@ -194,11 +208,12 @@ func _process(delta: float) -> void:
 	_show(Item.PULL, "%d" % roundi(economy.points), "", 0.0)
 	_next.text = _next_line()
 	_next.visible = _next.text != ""
+	_show(Item.CANDLES, "%d" % floori(shrine.candles), G.strip_rate % roundi(shrine.a_minute), 0.0)
 	_show(Item.REPS, "%d" % population.missionary_count, "", 0.0)
 	var won := districts.settled_count()
 	_row.show_wanted_back(appeals)
 	var needed := StageProfile.now().blocks_to_win
-	_to_go.text = S.strip_to_go % [won, needed] if won < needed else ""
+	_to_go.text = S.strip_to_go % [won, needed] if won < needed and not shrine.is_lit else ""   # they make room for the candles
 	_put_out(true)
 	_explain()
 	_saving.refresh()
@@ -209,13 +224,17 @@ func _process(delta: float) -> void:
 			_pay.refresh(under)
 		if scrap.visible:
 			under.x += scrap.size.x + S.saving_gap
+	_candle_news.visible = _candle_news_left > 0.0
+	if _candle_news.visible:
+		_candle_news.global_position = Vector2(maxf(under.x, _items[Item.CANDLES].global_position.x), under.y + S.pay_string)
+		under.x = _candle_news.get_global_rect().end.x + S.saving_gap
 	_grant.refresh(under)
 
 
-## What the scraps under the strip take of the screen: City Hall's mistake, what is saved for, a grant.
+## What the scraps under the strip take of the screen: City Hall's mistake, what is saved for, the first candle, a grant.
 func hanging() -> Rect2:
 	var out := Rect2()
-	for scrap: Control in [_pay, _saving, _grant]:
+	for scrap: Control in [_pay, _saving, _candle_news, _grant]:
 		if scrap.visible:
 			out = scrap.get_global_rect() if not out.has_area() else out.merge(scrap.get_global_rect())
 	return out
@@ -225,25 +244,30 @@ func hanging() -> Rect2:
 func _put_out(falling: bool) -> void:
 	if districts.freed_count() > 0 or pull.targets.any(func(b: int) -> bool: return districts.joined_in(b) > 0):
 		_items[Item.PULL].put_out(falling)
+	if shrine.is_lit:
+		_items[Item.CANDLES].put_out(falling)
 	if population.missionary_count > 0 or training.progress_for(Resident.Rank.MISSIONARY) > 0.0:
 		_items[Item.REPS].put_out(falling)
 	if districts.settled_count() > 0 or not pull.targets.is_empty() or not breaches.targets().is_empty():
 		_items[Item.BLOCKS].put_out(falling)
 
 
-## Which things are on the strip, and whether the grant's tag has swung.
+## Which things are on the strip, and whether the grant's tag has swung. The candles are there once one was lit (Shrine).
 func to_save() -> Array[bool]:
 	var out: Array[bool] = []
-	for item in _items:
-		out.append(item.visible)
+	for i in _items.size():
+		if i != Item.CANDLES:
+			out.append(_items[i].visible)
 	out.append(_grant.was_seen())
 	return out
 
 
 func from_save(saved: Array) -> void:
+	var was := saved.duplicate()
+	was.insert(Item.CANDLES, shrine.is_lit)
 	for i in _items.size():
-		_items[i].visible = saved[i]
-	_grant.set_seen(saved.size() > _items.size() and saved[-1])
+		_items[i].visible = was[i]
+	_grant.set_seen(was.size() > _items.size() and was[-1])
 
 
 ## The words for what the hand is on.
@@ -259,6 +283,7 @@ func _explain() -> void:
 	match over:
 		Item.PAPERWORK: _words.text = S.words_for(over) % roundi(Economy.S.paperwork_cap)
 		Item.MONEY: _words.text = S.words_for(over) % roundi(Economy.S.money_cap)
+		Item.CANDLES: _words.text = G.strip_words % [roundi(G.yawn_cost), roundi(G.most)]
 		Item.BLOCKS: _words.text = _row.words_at(get_global_mouse_position(), free, districts.settled_count() - free)
 		_: _words.text = S.words_for(over)
 	_words.reset_size()

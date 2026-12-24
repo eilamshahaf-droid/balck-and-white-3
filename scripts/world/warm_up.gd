@@ -13,6 +13,7 @@ const LIGHT_RANGE := 2000.0
 
 @export var rig: GodCamera
 @export var editor: RoomEditor
+@export var yawn: YawnShow
 
 
 func _ready() -> void:
@@ -41,4 +42,5 @@ func begin() -> void:
 	var town := PaleTown.new()
 	add_child(town)
 	town.show_only([editor.districts.start_building()])
+	yawn.warm_up(rig.pivot)
 	editor.warm_up()

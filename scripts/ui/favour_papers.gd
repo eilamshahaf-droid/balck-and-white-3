@@ -20,6 +20,7 @@ const FEET_IN_PICTURE := 0.93
 const MAN_IN_PICTURE := 0.86
 ## Where the finger ends in the glove's picture, a little over the hat's crown.
 const FINGERTIP := Vector2(0.455, 0.06)
+const EDGE_STEPS := 8
 const CLICK := 8.0                     # a right button that moved farther turned the camera
 
 @export var favour: Favour
@@ -31,9 +32,8 @@ const CLICK := 8.0                     # a right button that moved farther turne
 @export var frame: DeskFrame
 @export var editor: RoomEditor
 @export var mission: MissionCard
-## What isn't to be seen while he is out.
-@export var step_aside: Array[Control] = []
 
+var _quiet: QuietDesk
 var _shown := Rect2()   # where the tag lies now
 var _right_at := Vector2.INF
 var _clock := 0.0       # seconds since the hatch began to open
@@ -56,14 +56,28 @@ static func draw_tag(on: CanvasItem, r: Rect2, color: Color, hot: bool) -> void:
 	on.draw_circle(Vector2(r.position.x + F.tag_point * 0.9, r.get_center().y), 4.0, S.kraft_edge, true, -1.0, true)
 
 
+## The glove whose fingertip is at `at`, `turn` radians from pointing up, with a dark edge so that it can be
+## seen on anything.
+static func draw_glove(on: CanvasItem, at: Vector2, turn: float, high: float) -> void:
+	var glove := F.glove.get_size() * high / F.glove.get_height()
+	for k in EDGE_STEPS:
+		on.draw_set_transform(at + Vector2.from_angle(TAU * k / EDGE_STEPS) * F.glove_edge, turn)
+		on.draw_texture_rect(F.glove, Rect2(-glove * FINGERTIP, glove), false, Color(0.0, 0.0, 0.0, 0.5))
+	on.draw_set_transform(at, turn)
+	on.draw_texture_rect(F.glove, Rect2(-glove * FINGERTIP, glove), false)
+	on.draw_set_transform(Vector2.ZERO)
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hand.papers.append(func(at: Vector2) -> Node3D: return man if _is_on_him(at) else null)
 	hand.carried_to.connect(_on_carried_to)
 	mission.cellar_asked.connect(editor.open_cellar)
+	mission.gift_asked.connect(func() -> void: editor.open(districts.buildings[districts.gift]))
 	favour.changed.connect(_on_changed)
 	favour.came.connect(func() -> void: _clock = 0.0)
+	_quiet = QuietDesk.new(get_parent() as Control)
 	set_process(false)
 
 
@@ -79,8 +93,10 @@ func put_away() -> void:
 func _on_changed() -> void:
 	var out := favour.is_out()
 	_clock = F.rises_from + F.rises   # unless he is only coming now
-	for paper in step_aside:
-		paper.visibility_layer = 0 if out else 1
+	if out:
+		_quiet.hush([self], F.hushes)
+	else:
+		_quiet.speak(F.hushes)
 	set_process(out or favour.is_waiting())
 	queue_redraw()
 	if favour.state != Favour.State.CARRIED:
@@ -117,7 +133,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _on_carried_to(building: Node3D) -> void:
-	if not favour.do_at(building):
+	if favour.state == Favour.State.CARRIED and not favour.do_at(building):
 		_sway = F.sway_most   # he shakes his head, all of him
 		Sfx.ui(get_tree(), &"error")
 
@@ -162,10 +178,7 @@ func _draw() -> void:
 func _draw_hanging() -> void:
 	var at := get_local_mouse_position()
 	_draw_man(Vector2(0.0, F.man_least), F.man_least, INF, Transform2D(_sway, at))
-	var glove := F.glove.get_size() * F.glove_high / F.glove.get_height()
-	draw_set_transform(at, PI * 0.96)
-	draw_texture_rect(F.glove, Rect2(-glove * FINGERTIP, glove), false)
-	draw_set_transform(Vector2.ZERO)
+	draw_glove(self, at, PI * 0.96, F.glove_high)
 	var office := favour.office_for(hand.pointed_part)
 	if office:
 		_write(_deed(office), 1, S.yellow, at, F.man_least)

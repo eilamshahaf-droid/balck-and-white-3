@@ -10,6 +10,8 @@ signal taken(id: StringName)
 
 const STAIRS := &"stairs"
 const STAIRS_ABOVE := &"stairs_above"   # nothing stands under it
+const SHRINE := &"shrine"
+const SHRINE_LOOKS := 4
 const ROW := &"row"   # on a piece of furniture: the floor it stands on
 
 ## A picture to take: a kind of room, for you or as tenants have had it since long ago.
@@ -26,6 +28,8 @@ class Shot:
 
 
 var settings: DollhouseSettings
+## Which of its looks the statue in the Shrine has now (Shrine.look): a room of its own for each.
+var look := 0
 
 var _designer: RoomDesignerSettings = load("res://data/room_designer.tres")
 var _finishes: RoomFinishes = load("res://data/room_finishes.tres")
@@ -34,6 +38,7 @@ var _catalog := FurnitureCatalog.new(_designer)
 var _old := RoomFinishes.new()   # the one paper and floor of the tenants who stay
 var _stairs: RoomKind
 var _stairs_above: RoomKind
+var _looks: Array[RoomKind] = []   # the Shrine as it looks each time, once it was asked for
 var _pictures := {}   # Shot.key() -> ImageTexture
 var _asked := {}      # and those asked for
 var _people := {}     # room kind id -> Array[Vector2]
@@ -83,6 +88,19 @@ func picture(kind: RoomKind, old := false) -> Texture2D:
 		_queue.append(Shot.new(kind, old))
 		_work()
 	return _pictures.get(key)
+
+
+## The picture of `piece` as it is now.
+func of_piece(piece: BuildingLayout.Piece) -> Texture2D:
+	if piece.kind.id != SHRINE:
+		return picture(piece.kind, piece.tenant)
+	if _looks.is_empty():
+		for k in SHRINE_LOOKS:
+			var kind: RoomKind = piece.kind.duplicate()
+			kind.id = SHRINE if k == 0 else StringName("%s_%d" % [SHRINE, k])
+			_looks.append(kind)
+			picture(kind)
+	return picture(_looks[look])
 
 
 ## Is one being taken, or waiting to be.

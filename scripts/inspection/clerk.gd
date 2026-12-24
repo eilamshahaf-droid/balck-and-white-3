@@ -51,7 +51,7 @@ func head_for(p_city: City, goal: Vector3) -> void:
 	if early > 0.0 and not _goes_home:
 		_state = State.SITTING   # on his feet: he only waits
 		_rest = early
-	_papers.visible = is_reading()
+	_papers.visible = is_reading() and not is_asleep
 
 
 func go_home(p_city: City, door: Vector3, sits: float) -> void:
@@ -85,6 +85,16 @@ func pack(seconds: float) -> void:
 ## He stands there with his papers.
 func is_reading() -> bool:
 	return _state == State.SITTING and not _goes_home and not _open.visible
+
+
+func fall_asleep() -> void:
+	super()
+	_papers.visible = false
+
+
+func wake_up() -> void:
+	super()
+	_papers.visible = is_reading()
 
 
 ## His way is there to see while he reads, too.

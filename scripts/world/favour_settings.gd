@@ -48,6 +48,9 @@ extends Resource
 ## Hanging from the hand, a glove so high: he swings back by so much for every pixel a second, at most so far (radians).
 @export var glove: Texture2D = preload("res://assets/ui/glove.svg")
 @export var glove_high := 96.0
+@export var glove_edge := 2.0
+## Meanwhile the desk lies down, in so many seconds.
+@export var hushes := 0.25
 @export var sway := 0.0007
 @export var sway_most := 0.5
 

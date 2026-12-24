@@ -20,6 +20,8 @@ signal building_lost(index: int)
 signal house_asked(index: int)
 ## You furnished house `index`, which had asked you in: it has a number now.
 signal house_numbered(index: int)
+## The house somebody left you (GiftHouse) stands there now.
+signal gift_came(index: int)
 ## Block `block` has another state now.
 signal block_changed(block: int, state: State)
 
@@ -41,7 +43,10 @@ var keys := PackedInt32Array()
 var hosts := PackedInt32Array()
 ## The building a clerk of City Hall's is after (Appeals), or -1.
 var appealed := -1
+## The house that isn't on the map (GiftHouse), there or not yet; -1 in a district without one.
+var gift := -1
 
+var _gift_here := false
 var _index := {}                   # building -> index
 var _yours := PackedByteArray()
 var _joined := PackedByteArray()   # per building: came over to a free block
@@ -137,9 +142,28 @@ func asks(index: int) -> bool:
 	return _asks[index] == 1 and _joined[index] == 1
 
 
-## Can you plan the rooms of building `index`: it is yours, or it asked you.
+## Can you plan the rooms of building `index`: it is yours, it asked you, or somebody left it to you.
 func plans(index: int) -> bool:
-	return index >= 0 and (_yours[index] == 1 or asks(index))
+	return index >= 0 and (_yours[index] == 1 or asks(index) or index == gift and _gift_here)
+
+
+## Is building `index` the house that isn't on the map. City Hall doesn't know that you have it.
+func is_gift(index: int) -> bool:
+	return index >= 0 and index == gift
+
+
+## That house stands in its yard from now on, for the hand and the camera too.
+func bring_gift() -> void:
+	if gift < 0 or _gift_here:
+		return
+	_gift_here = true
+	var house := buildings[gift]
+	house.visible = true
+	house.add_to_group("buildings")
+	for child in house.get_children():
+		if child is CollisionShape3D:
+			(child as CollisionShape3D).disabled = false
+	gift_came.emit(gift)
 
 
 ## Which of your houses building `index` is, in the order they came: the headquarters is 1.
@@ -153,6 +177,8 @@ func number_of(index: int) -> int:
 func name_of(index: int) -> String:
 	if index == headquarters:
 		return S.headquarters_name % city.address_of(index)
+	if is_gift(index):
+		return StageProfile.now().gift_house.title
 	return key_name(index) if is_key(index) else city.address_of(index)
 
 
@@ -419,6 +445,8 @@ func _collect() -> void:
 		_index[b] = i
 		buildings.append(b)
 		sizes.append(BuildingBox.size_of(b))
+		if city.plan.buildings[i].gift:
+			gift = i
 	_yours.resize(n)
 	_number.resize(n)
 	_joined.resize(n)
@@ -436,7 +464,7 @@ func _collect() -> void:
 ## What a saved city keeps of this (Saving): who holds every building and block.
 func to_save() -> Dictionary:
 	return {"yours": _yours, "joined": _joined, "key_open": _key_open, "state": _state,
-			"number": _number, "asks": _asks, "was_won": _was_won}
+			"number": _number, "asks": _asks, "was_won": _was_won, "gift": _gift_here}
 
 
 ## Back to a saved city, from a new one: everything is set first, then told.
@@ -451,6 +479,9 @@ func from_save(saved: Dictionary) -> void:
 	for block in _state.size():
 		_was_won[block] = int(_state[block] != State.CLOSED and _state[block] != State.OPEN)
 	_was_won = saved.get("was_won", _was_won)
+	for list: PackedByteArray in [_yours, _joined, _key_open, _asks]:
+		list.resize(buildings.size())   # a city filed before it had the house that isn't on the map
+	_number.resize(buildings.size())
 	for i in buildings.size():
 		if _yours[i] == 1:
 			_count_in(i)
@@ -461,6 +492,8 @@ func from_save(saved: Dictionary) -> void:
 			building_joined.emit(i)
 		if asks(i):
 			house_asked.emit(i)
+	if saved.get("gift", false):
+		bring_gift()
 	for block in _state.size():
 		if _state[block] in [State.TAKEN, State.FREE, State.LEFT]:
 			block_changed.emit(block, _state[block])

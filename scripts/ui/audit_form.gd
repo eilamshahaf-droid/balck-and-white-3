@@ -27,6 +27,10 @@ func is_hiding() -> bool:
 	return is_instance_valid(inspector) and inspector.is_hiding()
 
 
+func is_asleep() -> bool:
+	return is_instance_valid(inspector) and inspector.is_asleep
+
+
 ## He goes home for good: the card says so before it slides off.
 func close_case() -> void:
 	_is_closed = true

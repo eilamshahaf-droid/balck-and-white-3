@@ -6,6 +6,8 @@ extends Control
 
 const S: UiSettings = preload("res://data/ui.tres")
 
+@export var pause: Pause
+
 var _corner := Label.new()
 var _paused := false
 
@@ -27,7 +29,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if get_tree().paused != _paused:
-		_paused = get_tree().paused
+	var paused := get_tree().paused and not pause.is_only_still()
+	if paused != _paused:
+		_paused = paused
 		modulate = Color.WHITE * S.pause_dim if _paused else Color.WHITE
 		modulate.a = 1.0

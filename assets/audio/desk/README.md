@@ -18,3 +18,5 @@ Which set plays is one line in `data/sounds.tres`: `use_desk_set`.
 `tape_on` and `tape_off` (2026-12-24) are City Hall's red tape on a room and the hand that rips it off. No note either. `seal_broken` and `seal_torn` (same day) are a sealed floor: the wax cracks over its papers, two quiet notes up; or the old paper comes off in one pull, and a last crumb of wax falls after it.
 
 `grant_sent`, `grant_arrives` and `hatch_open` (2026-12-24): an application stapled and sent off, the envelope that comes back with its own coins, and the cellar hatch the Fixer looks out of.
+
+`yawn_god`, `yawn_1` to `yawn_5` and `snore_1` to `snore_3` (2026-12-24) are the god's first miracle: the big yawn over which the music ducks, the neighbours who catch it, and the inspectors who sleep.

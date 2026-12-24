@@ -24,6 +24,7 @@ func _ready() -> void:
 func _on_changed() -> void:
 	var on_hand := favour.state == Favour.State.CARRIED
 	hand.carried = self if on_hand else null
+	hand.carried_foot = Vector2(0.0, S.man_least) if on_hand else Vector2.ZERO   # one aims with his feet
 	hand.visible = not on_hand
 	if favour.is_waiting():
 		global_position = _find_hatch(districts.start_building())

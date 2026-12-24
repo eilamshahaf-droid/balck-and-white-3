@@ -4,7 +4,8 @@ extends CanvasLayer
 ## and a small sign hangs from the number strip and pulls up again, but the hand, the camera, the wheels and
 ## the room editor go on working, so a building can be planned in peace. The game never
 ## pauses by itself when a building's rooms open. The Esc menu holds everything still
-## while it is up (`hold`), and leaves the pause as it found it.
+## while it is up (`hold`), and leaves the pause as it found it. A miracle holds its breath for a moment
+## (`still`): nothing moves, and neither sign nor colour says so.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const THEME: Theme = preload("res://data/ui_theme.tres")
@@ -18,6 +19,7 @@ var _desk := Control.new()
 var _sign := KraftSign.new(S.pause_sign_size)
 var _on := false
 var _held := false
+var _still := false
 var _drained := 0.0
 var _seen := 0.0      # seconds the whole sign has been down
 var _folded := 0.0    # 1: pulled up behind the strip, only its foot shows
@@ -76,10 +78,20 @@ func hold(on: bool) -> void:
 	_apply()
 
 
+## Every clock stands still, but nobody paused the game.
+func still(on: bool) -> void:
+	_still = on
+	_apply()
+
+
+func is_only_still() -> bool:
+	return _still and not _on and not _held
+
+
 func _apply() -> void:
 	for node in keep_awake:
 		node.process_mode = Node.PROCESS_MODE_ALWAYS if _on and not _held else Node.PROCESS_MODE_INHERIT
-	get_tree().paused = _on or _held
+	get_tree().paused = _on or _held or _still
 	set_process(true)
 
 

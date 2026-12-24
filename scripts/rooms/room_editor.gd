@@ -32,6 +32,8 @@ const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK or ESC stop"
 @export var rig: GodCamera
 @export var wish_cards: WishCards
 @export var favour: Favour
+@export var shrine: Shrine
+@export var yawns: Yawns
 
 var _board := CuttingMat.new()
 var _title := Label.new()
@@ -47,6 +49,7 @@ var _side := VBoxContainer.new()
 var _totals := RoomTotals.new()
 var _pull := PullCard.new()
 var _race := RaceCard.new()
+var _candles := ShrineCard.new()
 var _likes := PlanPhotos.new()
 var _had_undo := false
 var _take_out := Button.new()
@@ -108,12 +111,16 @@ func _process(delta: float) -> void:
 		if _had_undo != rooms.undo_rooms(_index).is_empty():
 			_had_undo = not _had_undo
 			_look_at_plans()
+		if _pictures.look != shrine.look():
+			_pictures.look = shrine.look()
+			_view.queue_redraw()
 		var change := _change()
 		_totals.refresh(_index, change)
 		var more := 0.0
 		if change:
 			more = economy.plan(_index, change.adding, change.leaving).points - economy.plan(_index).points
 		_pull.refresh(more)
+		_candles.refresh(_index)
 		_race.refresh(more if change or _view.ghost == null else _view.ghost.points)
 		_pull.visible = mission.asks_for_block()   # not before there is one to choose
 
@@ -166,6 +173,9 @@ func open(building: Node3D) -> void:
 	_offer()
 	_hold(null)
 	_view.greet()
+	_view.tells_gap = districts.is_gift(_index) and shrine.is_news
+	if districts.is_gift(_index):
+		shrine.look_in()
 	_show(true)
 	_opened_at = Time.get_ticks_msec()
 	Sfx.ui(get_tree(), &"open")
@@ -231,7 +241,7 @@ func _offer(still := false) -> void:
 			continue
 		if rooms.offers(_index, kind):
 			(locked if rooms.is_locked(kind) else _shown).append(kind)
-		elif kind.tell_elsewhere and not rooms.is_locked(kind):
+		elif kind.tell_elsewhere and not rooms.is_locked(kind) and not districts.is_gift(_index):
 			_shown.append(kind)
 	_palette.offer(_index, _shown, locked, still)
 	_palette.in_hand = _view.ghost
@@ -553,6 +563,7 @@ func _build_house() -> void:
 	_view.pictures = _pictures
 	_view.pencil = pencil
 	_view.favour = favour
+	_view.shrine = shrine
 	_view.next_floor.pressed.connect(_on_floor_pressed)
 	_board.add_child(_view)
 	for step: int in [-1, 1]:
@@ -595,6 +606,9 @@ func _build_side() -> void:
 	_race.appeals = appeals
 	_side.add_child(_race)
 	_side.add_child(_totals)
+	_candles.shrine = shrine
+	_candles.wide = S.card_width
+	_side.add_child(_candles)
 	_pull.settings = S
 	_pull.economy = economy
 	_pull.districts = districts
@@ -629,6 +643,7 @@ func _build_side() -> void:
 	_forms.rig = rig
 	_forms.leavings = leavings
 	_forms.tapes = tapes
+	_forms.yawns = yawns
 	_forms.asked.connect(close)
 	_board.add_child(_forms)
 	_photos.settings = S

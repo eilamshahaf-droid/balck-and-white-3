@@ -13,6 +13,9 @@ var _music := AudioStreamPlayer.new()
 var _clock := 0.0
 var _song := -1
 var _turn: Tween
+var _level := 0.0   # of the song, in dB,
+var _ducked := 0.0  # and how much lower it is while something speaks
+var _duck: Tween
 
 
 func _ready() -> void:
@@ -44,6 +47,7 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	_hum.volume_db = _s.ambience_db + _s.swell_db * sin(TAU * _clock / _s.swell_seconds)
+	_music.volume_db = _level + _ducked
 
 
 ## Seconds until the song's next half beat, so that a tune can start in time with it; none
@@ -62,11 +66,24 @@ func make_room() -> void:
 		_fade_out(_s.song_makes_room)
 
 
+## The song goes down while something speaks for so many seconds, and comes back.
+func duck(seconds: float) -> void:
+	if _s == null:
+		return
+	if _duck:
+		_duck.kill()
+	_duck = create_tween()
+	_duck.tween_property(self, ^"_ducked", _s.duck_db, _s.duck_down)
+	_duck.tween_interval(maxf(seconds - _s.duck_down, 0.0))
+	_duck.tween_property(self, ^"_ducked", 0.0, _s.duck_up)
+
+
 ## Play the next song from the top; one tween carries it through its plays, its fade and its rest.
 func _start_song() -> void:
 	_song = (_song + 1) % _s.songs.size()
 	_music.stream = _s.songs[_song]
-	_music.volume_db = _s.song_db
+	_level = _s.song_db
+	_music.volume_db = _level + _ducked
 	_music.play()
 	_fade_out(_s.song_fade, _music.stream.get_length() * _s.song_plays - _s.song_fade)
 
@@ -76,7 +93,7 @@ func _fade_out(seconds: float, after := 0.0) -> void:
 		_turn.kill()
 	_turn = create_tween()
 	_turn.tween_interval(after)
-	_turn.tween_property(_music, ^"volume_db", _s.song_db - 40.0, seconds)
+	_turn.tween_property(self, ^"_level", _s.song_db - 40.0, seconds)
 	_turn.tween_callback(_music.stop)
 	_turn.tween_interval(randf_range(_s.song_rest.x, _s.song_rest.y))
 	_turn.tween_callback(_start_song)

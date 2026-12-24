@@ -17,6 +17,8 @@ const WISHES := 10  # what the closed blocks want: said once, and while the pull
 const PLOT := 11    # an empty lawn within reach: said for a while
 const GRANT := 12   # City Hall takes applications: said once
 const FAVOUR := 13  # somebody waits in the cellar: said for a while, and what he says at the end
+const YAWN := 15    # the Secretary asks who yawned (Yawns)
+const GIFT := 14    # somebody left a house (Shrine): until the player looked inside
 const S: DistrictSettings = preload("res://data/districts.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
 
@@ -26,6 +28,8 @@ signal way_asked(building: Node3D)
 signal show_asked(building: Node3D)
 ## And there it is about who is in the cellar.
 signal cellar_asked
+## Or in the house somebody left.
+signal gift_asked
 
 @export var districts: Districts
 @export var campaigns: Campaigns
@@ -33,6 +37,8 @@ signal cellar_asked
 @export var wishes: Wishes
 @export var grants: Grants
 @export var favour: Favour
+@export var shrine: Shrine
+@export var yawns: Yawns
 @export var help: WishHelp
 @export var economy: Economy
 @export var inspectors: Inspectors
@@ -154,6 +160,8 @@ func _ready() -> void:
 	_link.pressed.connect(func() -> void:
 		if _item == FAVOUR:
 			cellar_asked.emit()
+		elif _item == GIFT:
+			gift_asked.emit()
 		elif _waits < 0 or not help.go(_waits):
 			show_asked.emit(_about))
 	box.add_child(_link)
@@ -230,6 +238,10 @@ func _process(delta: float) -> void:
 	elif won == 0:
 		_show(WIN, S.mission_win, _full_line(), 0.0)
 		_ways.refresh([pull.won_share(), _forced()], [pull.reached_share(), _forced(true)], _block_size())
+	elif yawns.asks_left > 0.0:
+		_show(YAWN, S.mission_yawn, "", 0.0)
+	elif shrine.is_news and shrine.is_here():
+		_show(GIFT, S.mission_gift, "", 0.0)
 	elif not _furnished and (_is_asked() or _taken_size() > 0):
 		if _is_asked():
 			_show(6, S.mission_asked, "", 0.0)
@@ -268,7 +280,7 @@ func _process(delta: float) -> void:
 	_row.visible = _item in [BLOCKS, WISHES]
 	_show_ways()
 	_offer_to_show()
-	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, WISHES, PLOT, GRANT, FAVOUR]
+	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, WISHES, PLOT, GRANT, FAVOUR, GIFT, YAWN]
 
 
 ## The Secretary was touched: what is on the slip, and once that is said, news.
@@ -325,6 +337,8 @@ func _house_to_show() -> Node3D:
 		S.mission_shops, S.mission_more: return districts.buildings[_fitting] if _fitting >= 0 else null
 		S.mission_choose: return _place_for(0)
 		S.mission_second: return districts.buildings[_second_at] if _second_at >= 0 else null
+	if _item == GIFT:
+		return shrine.house()
 	if _waits >= 0 and _item == WISHES:
 		return districts.buildings[districts.office_of(_waits)]
 	return _house_meant()
@@ -334,12 +348,12 @@ func _house_to_show() -> Node3D:
 ## not; a step with no hint always has it. A block that waits for its wish has what brings that.
 func _offer_to_show() -> void:
 	_about = _house_to_show()
-	var out := _about != null and _item != FAVOUR and EdgeLabel.is_out(camera, _about.global_position + Vector3.UP * BuildingBox.size_of(_about).y / 2.0)
+	var out := _about != null and not _item in [FAVOUR, GIFT] and EdgeLabel.is_out(camera, _about.global_position + Vector3.UP * BuildingBox.size_of(_about).y / 2.0)
 	var helps := _waits >= 0 and _item == WISHES and _heard <= 0.0 and _wishes <= 0.0
 	if helps:
 		out = false   # the hint is what they want
 	var on := _about != null and (out or helps or _hint.text == "") and not _aside
-	_link.text = help.button(_waits) if helps and help.why_not(_waits) == "" else S.mission_show
+	_link.text = help.button(_waits) if helps and help.why_not(_waits) == "" else S.mission_gift_link if _item == GIFT else S.mission_show
 	if on != _link.visible or out != _is_out:
 		_is_out = out
 		_link.visible = on
@@ -488,7 +502,7 @@ func _best_fitted() -> Array:
 		var have := {}
 		for piece in rooms.layout_of(index).pieces:
 			have[piece.kind.sort] = have.get(piece.kind.sort, 0) + 1
-		if not districts.is_office(index):
+		if not districts.is_office(index) and not districts.is_gift(index):
 			var homes: int = have.get(RoomKind.Sort.HOME, 0)
 			var shops: int = have.get(RoomKind.Sort.SHOP, 0)
 			var done := [have.has(RoomKind.Sort.UTILITY), homes > 0, shops > 0, homes > 1, shops > 1]
@@ -548,7 +562,7 @@ func _forced(soon := false) -> float:
 func _show(item: int, title: String, hint: String, value: float, done: Array = []) -> void:
 	if _task != title:
 		if title != S.mission_answered and (item == 0 or _item == 0 and not _threw or _item == SECOND and not _second_done \
-				or _item == TWO and not _two_done or _item in [BLOCKS, WISHES, PLOT, GRANT, FAVOUR]):   # put off, not done
+				or _item == TWO and not _two_done or _item in [BLOCKS, WISHES, PLOT, GRANT, FAVOUR, GIFT]):   # put off, not done
 			_done.text = ""
 		elif _task != "":
 			_done.text = _task.replace("[", "").replace("]", "")

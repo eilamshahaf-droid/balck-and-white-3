@@ -1,0 +1,126 @@
+class_name YawnPapers
+extends Control
+## What the desk says while a yawn (Yawns) hangs from the glove's finger: nothing but whom it would put to
+## sleep here. All other papers lie down until it is over. A click lets it go, a right click or Esc puts it
+## back. When the moon is gone City Hall's form about it lies there for a moment.
+
+## A yawn was taken.
+signal opened
+
+const S: ShrineSettings = preload("res://data/shrine.tres")
+const F: FavourSettings = preload("res://data/favour.tres")
+const U: UiSettings = preload("res://data/ui.tres")
+const LINE := 21.0
+
+@export var yawns: Yawns
+@export var frame: DeskFrame
+@export var signs: InspectorSigns
+
+var _quiet: QuietDesk
+var _right_at := Vector2.INF
+var _clock := 0.0
+var _form_left := 0.0
+
+@onready var _head: Font = get_theme_font(&"font", &"Heading")
+@onready var _body: Font = get_theme_font(&"font", &"Label")
+@onready var _number: Font = get_theme_font(&"font", &"Number")
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_quiet = QuietDesk.new(get_parent() as Control)
+	yawns.changed.connect(_on_changed)
+	yawns.woke.connect(func() -> void: _form_left = S.form_seconds)
+	set_process(false)
+
+
+func is_open() -> bool:
+	return yawns.state in [Yawns.State.HELD, Yawns.State.FALLING]
+
+
+func put_away() -> void:
+	yawns.put_back()
+
+
+func _on_changed() -> void:
+	set_process(true)
+	queue_redraw()
+	if yawns.state == Yawns.State.HELD:
+		_clock = 0.0
+		opened.emit()
+		_quiet.hush([self, signs], S.hushes)
+	elif yawns.state == Yawns.State.NONE:
+		_quiet.speak(S.hushes)
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if yawns.is_running():
+		_form_left -= delta
+	if yawns.state == Yawns.State.NIGHT and yawns.clock >= S.desk_back:
+		_quiet.speak(S.hushes)
+	queue_redraw()
+	if yawns.state == Yawns.State.NONE and _form_left <= 0.0:
+		set_process(false)
+
+
+func _input(event: InputEvent) -> void:
+	if yawns.state != Yawns.State.HELD:
+		return
+	if event.is_action_pressed(&"ui_cancel"):
+		yawns.put_back()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed:
+			_right_at = event.position
+		elif event.position.distance_to(_right_at) < FavourPapers.CLICK:
+			yawns.put_back()
+
+
+func _draw() -> void:
+	if yawns.state == Yawns.State.HELD:
+		_draw_held(get_local_mouse_position())
+	elif _form_left > 0.0:
+		_draw_form()
+
+
+## On the glove's finger, and beside it what it would do.
+func _draw_held(at: Vector2) -> void:
+	FavourPapers.draw_glove(self, at, S.glove_turned, S.glove_high)
+	draw_texture_rect(S.picture_at(_clock), Rect2(at + S.held_at - Vector2.ONE * S.held_wide / 2.0, Vector2.ONE * S.held_wide), false)
+	var count := yawns.reached().size()
+	var lines := (S.sleep_lines if count > 0 else S.sleep_nobody).split("\n")
+	var title := S.sleep_title % count if count > 0 else ""
+	var wide := _head.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.tag_title).x
+	for line in lines:
+		wide = maxf(wide, _body.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.tag_text).x)
+	var room := Vector2(wide + 28.0, LINE * (lines.size() + int(count > 0)) + 18.0)
+	var r := Rect2(at + S.tag_at, room)
+	if r.end.x > size.x - U.frame_edge:
+		r.position.x = at.x - S.tag_at.x - room.x
+	r.position.y = minf(r.position.y, size.y - U.frame_edge - room.y)
+	Ink.paper(self, r, U.god_paper, U.god_ink)
+	var y := r.position.y + 26.0
+	if count > 0:
+		draw_string(_head, Vector2(r.position.x + 14.0, y), title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.tag_title, U.ink)
+		y += LINE
+	for line in lines:
+		draw_string(_body, Vector2(r.position.x + 14.0, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.tag_text, U.ink)
+		y += LINE
+
+
+## City Hall noticed. Nobody can press it, and nothing is taken.
+func _draw_form() -> void:
+	var up := minf(minf(_form_left, S.form_seconds - _form_left) / S.hushes, 1.0)
+	var foot := size.y - 58.0 + (1.0 - up) * (S.form_size.y + 70.0)
+	draw_set_transform(Vector2(size.x / 2.0, foot - S.form_size.y / 2.0), S.form_turned)
+	var r := Rect2(-S.form_size / 2.0, S.form_size)
+	Ink.paper(self, r, U.pink)
+	var x := r.position.x + 18.0
+	draw_string(_number, Vector2(x, r.position.y + 28.0), S.form_head, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, U.red)
+	draw_string(_body, Vector2(x, r.position.y + 58.0), S.form_title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 26, U.ink)
+	draw_string(_number, Vector2(x, r.position.y + 84.0), S.form_fee, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, U.ink)
+	draw_string(_number, Vector2(x, r.position.y + 106.0), S.form_by, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, U.ink)
+	draw_set_transform(Vector2.ZERO)

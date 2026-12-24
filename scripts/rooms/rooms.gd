@@ -79,6 +79,9 @@ func _ready() -> void:
 	districts.block_changed.connect(_on_block_changed)
 	decrees.decree_issued.connect(_on_decree_issued)
 	seals.opened.connect(_on_seal_opened)
+	districts.gift_came.connect(func(index: int) -> void:
+		_let_tenants_stay(index)
+		_count(index))
 	seals.fell.connect(func(index: int, _turn: int) -> void:
 		if _layouts.has(index):
 			_layouts[index].seal = null)
@@ -114,8 +117,10 @@ func layout_of(index: int) -> BuildingLayout:
 
 
 ## Is `kind` on offer for building `index`: shops in ordinary buildings, offices and
-## training in office buildings.
+## training in office buildings, and in the house somebody left you only what it takes.
 func offers(index: int, kind: RoomKind) -> bool:
+	if districts.is_gift(index) and not kind.sort in StageProfile.now().gift_house.sorts:
+		return false
 	match kind.where:
 		RoomKind.Where.ORDINARY: return not districts.is_office(index)
 		RoomKind.Where.OFFICE: return districts.is_office(index)
@@ -516,7 +521,7 @@ func _announce(kinds: Array[RoomKind]) -> void:
 
 ## Who had a room in building `index` before you, or null.
 func tenant_of(index: int) -> HouseTenant:
-	return StageProfile.now().tenants.get(index)
+	return StageProfile.now().gift_house.tenant if districts.is_gift(index) else StageProfile.now().tenants.get(index)
 
 
 ## The paper is off a floor of building `index`: the room behind it is yours, for nothing more.

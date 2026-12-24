@@ -1,0 +1,204 @@
+{
+ "format": 1,
+ "room": "shrine_2",
+ "title": "The Shrine",
+ "category": "Utility",
+ "level": 1,
+ "bay_width": 4.0,
+ "floor_height": 3.2,
+ "depth": 3.5,
+ "cells": [
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   2,
+   0
+  ],
+  [
+   0,
+   1
+  ],
+  [
+   2,
+   1
+  ]
+ ],
+ "paper": "paper_stripe_shrine",
+ "ground": "floor_boards",
+ "items": [
+  {
+   "model": "rug_rag",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.3,
+   "y": 0.0,
+   "z": 0.0,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "armchair_cream",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 0.95,
+   "y": 0.0,
+   "z": -0.95,
+   "rot": 3,
+   "scale": 1.0
+  },
+  {
+   "model": "chair_oak",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 2.35,
+   "y": 0.0,
+   "z": -1.0,
+   "rot": 3,
+   "scale": 1.0
+  },
+  {
+   "model": "chair_oak",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.45,
+   "y": 0.0,
+   "z": -1.0,
+   "rot": 3,
+   "scale": 1.0
+  },
+  {
+   "model": "armchair_red",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 1.75,
+   "y": 0.0,
+   "z": 0.7,
+   "rot": 3,
+   "scale": 1.0
+  },
+  {
+   "model": "chair_oak",
+   "cell": [
+    0,
+    0
+   ],
+   "x": 3.05,
+   "y": 0.0,
+   "z": 0.7,
+   "rot": 3,
+   "scale": 1.0
+  },
+  {
+   "model": "statue_stand",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 1.998,
+   "y": 0,
+   "z": 0.119,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "statue_hand_2",
+   "cell": [
+    1,
+    0
+   ],
+   "x": 1.979,
+   "y": 0.212,
+   "z": 0.289,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "table_offerings",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 1.55,
+   "y": 0.0,
+   "z": -0.7,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "lamp_thimble",
+   "cell": [
+    2,
+    0
+   ],
+   "x": 3.2,
+   "y": 0.0,
+   "z": -1.05,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "gods_tried",
+   "cell": [
+    0,
+    1
+   ],
+   "x": 2.0,
+   "y": 0.0,
+   "z": -0.8,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "bench_gold",
+   "cell": [
+    2,
+    1
+   ],
+   "x": 1.45,
+   "y": 0.0,
+   "z": -1.0,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "picture_plan",
+   "cell": [
+    2,
+    1
+   ],
+   "x": 3.15,
+   "y": 1.35,
+   "z": -1.717,
+   "rot": 0,
+   "scale": 1.0
+  },
+  {
+   "model": "paper_stack",
+   "cell": [
+    2,
+    1
+   ],
+   "x": 3.0,
+   "y": 0.0,
+   "z": -1.05,
+   "rot": 0,
+   "scale": 1.0
+  }
+ ]
+}

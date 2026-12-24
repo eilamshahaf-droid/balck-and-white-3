@@ -56,6 +56,7 @@ var _errand_time := 0.0
 var _errand_line := ""
 var _errand_face := Vector3.ZERO
 var _errand_say := 0.0
+var _yawn_left := 0.0          # seconds of a yawn still to come
 var _from_hand := false       # the fall in progress started in the hand
 
 
@@ -90,6 +91,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_yawn_left -= delta
 	if (_body.material_overlay != null) != _body.visible:
 		_show_own_body(not _body.visible)
 	match state:
@@ -150,11 +152,20 @@ func body_transform() -> Transform3D:
 	if _body.visible:
 		return Transform3D(Basis.from_scale(Vector3.ZERO), global_position)
 	var t := global_transform * _body.transform
+	if _yawn_left > 0.0:   # he stretches, from the feet up
+		var far := sin(PI * _yawn_left / _people.yawn_seconds) * _people.yawn_stretch
+		t = Transform3D(t.basis.scaled(Vector3(1.0 - far * 0.4, 1.0 + far, 1.0 - far * 0.4)),
+				global_position + (t.origin - global_position) * (1.0 + far))
 	if not resident.is_priest():
 		return t
 	# Grow about the feet, so a priest doesn't sink into the street.
 	var s := _people.priest_scale
 	return Transform3D(t.basis.scaled(Vector3.ONE * s), global_position + (t.origin - global_position) * s)
+
+
+## It is catching: he stretches, and walks on.
+func yawn() -> void:
+	_yawn_left = _people.yawn_seconds
 
 
 ## The body's colour: by rank for the cult's people (UnitSettings.rank_colors),

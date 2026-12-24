@@ -12,3 +12,5 @@ extends Resource
 ## Drawn in the colour of the room's kind: the picture is in greys.
 @export var in_kind_color := false
 @export var tint := Color.WHITE
+## Can the player choose it; a room that comes furnished may have one that is only there.
+@export var on_offer := true

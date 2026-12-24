@@ -29,9 +29,10 @@ func use_of(building: Node3D) -> String:
 	return building.get_meta(&"decree_use", "")
 
 
-## The floors decree can't be signed for `building` again: there is a limit.
+## The floors decree can't be signed for `building` again: there is a limit, and none at all go on a
+## chest of drawers (GiftHouse).
 func is_done(_kind: StringName, building: Node3D) -> bool:
-	return building.get_meta(&"decree_floors", 0) >= D.max_floor_decrees
+	return districts.is_gift(districts.index_of(building)) or building.get_meta(&"decree_floors", 0) >= D.max_floor_decrees
 
 
 ## City Hall signs no extension for a building with a seal on it (Seals).

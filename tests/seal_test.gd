@@ -67,9 +67,9 @@ func _test_district() -> void:
 
 ## B1, B9: one in every house but the headquarters, another floor from house to house.
 func _test_where() -> void:
-	var all := range(_districts.buildings.size()).filter(func(i: int) -> bool: return i != _districts.headquarters)
-	_check(all.all(func(i: int) -> bool: return _seals.of(i) != null) and _seals.of(_districts.headquarters) == null,
-			"every house has a sealed floor, not the headquarters")
+	var all := range(_districts.buildings.size()).filter(func(i: int) -> bool: return i != _districts.headquarters and not _districts.is_gift(i))
+	_check(all.all(func(i: int) -> bool: return _seals.of(i) != null) and _seals.of(_districts.headquarters) == null and _seals.of(_districts.gift) == null,
+			"every house has a sealed floor, not the headquarters or the Shrine's")
 	var first := (_main.get_node("Campaigns") as Campaigns).next_in(_districts.block_of(_districts.headquarters))
 	_check(_seals.of(first).row > 0, "the first to sign over has it over the ground floor")
 	_check(all.all(func(i: int) -> bool:

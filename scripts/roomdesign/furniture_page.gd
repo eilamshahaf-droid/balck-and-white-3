@@ -191,7 +191,8 @@ func _fill() -> void:
 		Drawer.WALLS, Drawer.FLOORS:
 			var is_paper := drawer == Drawer.WALLS
 			for finish in finishes.papers if is_paper else finishes.floors:
-				_cells.add_child(_swatch_of(finish, is_paper))
+				if finish.on_offer:
+					_cells.add_child(_swatch_of(finish, is_paper))
 		_:
 			for model in catalog.models_in(_set, _words):
 				if catalog.is_decor(model) == (drawer == Drawer.DECOR):

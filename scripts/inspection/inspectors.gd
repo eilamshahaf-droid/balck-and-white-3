@@ -28,6 +28,8 @@ signal fixer_caught(building: Node3D)
 signal thrown(inspector: Inspector)
 ## Thrown once too often he goes back to his office.
 signal sent_home(inspector: Inspector)
+## He woke from the god's yawn, and that is enough for today.
+signal shift_over(inspector: Inspector)
 ## A file went into the ground: less exposure.
 signal file_buried
 ## So many files are in the ground now.
@@ -87,6 +89,8 @@ func _physics_process(delta: float) -> void:
 		for n in at_once():
 			_waiting.append(OFFICE if n == 0 and StageProfile.now().one_to_office else ANY)
 	for inspector in out.duplicate():
+		if inspector.is_asleep:
+			continue
 		if inspector.arrived:
 			_at_door(inspector)
 		elif inspector.lost or inspector.age > I.patience_seconds:
@@ -166,7 +170,7 @@ func bury() -> bool:
 ## Is one of them looking around at a building of yours: nobody signs anything meanwhile.
 func is_watching() -> bool:
 	for inspector in out:
-		if inspector.arrived and districts.owns(inspector.building):
+		if inspector.arrived and not inspector.is_asleep and districts.owns(inspector.building):
 			return true
 	return false
 
@@ -259,6 +263,16 @@ func _ask(inspector: Inspector) -> void:
 func _send_home(inspector: Inspector) -> void:
 	_let_go(inspector, _nearest_key(inspector), I.home_sits)
 	sent_home.emit(inspector)
+
+
+## He woke, and goes home (Yawns).
+func end_shift(inspector: Inspector) -> void:
+	if not out.has(inspector):
+		return
+	if inspector.arrived and districts.owns(inspector.building):
+		look_ended.emit(inspector.building)
+	_let_go(inspector, _nearest_key(inspector), 0.0)
+	shift_over.emit(inspector)
 
 
 ## Everybody out turns round and goes to the office that gave up, to hear why.

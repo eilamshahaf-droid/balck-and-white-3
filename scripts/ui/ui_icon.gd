@@ -6,7 +6,7 @@ extends Control
 ## themselves (`draw_on`) or write it between their words (IconText).
 
 enum Kind { PAPERWORK, MONEY, REP, PULL, PERSON, SKILLED, MISSING, MISSING_SKILLED, POST, LAUNDRY, ARROW,
-		HOUSE, FIXER, PENCIL, TICK, HAND, EYE, LOCK, KEY, SHUT_EYE, CLOCK }
+		HOUSE, FIXER, PENCIL, TICK, HAND, EYE, LOCK, KEY, SHUT_EYE, CLOCK, CANDLE }
 
 const S: UiSettings = preload("res://data/ui.tres")
 

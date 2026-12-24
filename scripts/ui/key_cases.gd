@@ -20,6 +20,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var hud: Hud
 @export var forms: AuditForms
 @export var frame: DeskFrame
+@export var favour: Favour
 
 ## What the hand points at on the Fixer's cards, or null.
 var foreseen: FixerAction:
@@ -188,7 +189,8 @@ func _draw() -> void:
 	var f := breaches.settings
 	for building in _told:
 		if is_in_sight(building) and not breaches.has_fixer(building):
-			_draw_label(building, f.left_note)
+			var for_nothing := favour.was_in(districts.block_of(districts.index_of(building)))
+			_draw_label(building, f.favour_note if for_nothing else f.left_note)
 	# Over the labels, the cards with a Fixer: first the one in use or under the hand; one
 	# that would lie on another is only a label.
 	var at_work := _told.filter(func(b: Node3D) -> bool: return breaches.has_fixer(b) and (is_in_sight(b) or b == in_use))

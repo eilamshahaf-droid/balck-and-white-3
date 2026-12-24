@@ -144,6 +144,11 @@ extends Resource
 @export var mission_grant_hint := "City Hall takes applications."
 @export var mission_favour := "Somebody is waiting in your cellar."
 @export var mission_favour_after := "\"Next time I need an office.\nThis one.\""
+## The house somebody left you (Shrine), until the player was in it.
+@export var mission_gift := "Somebody left you a house."
+## After the first yawn, from the Secretary.
+@export var mission_yawn := "Was that you?"
+@export var mission_gift_link := "Look inside"
 @export var mission_two := "Win two blocks at once"
 @export var mission_two_hint := "Your homes can pull at a second block now."
 @export var mission_two_both := "With pull enough both sign at the same time."

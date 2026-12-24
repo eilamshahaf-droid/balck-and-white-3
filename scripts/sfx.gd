@@ -13,12 +13,13 @@ static var muted := false
 static var _cache := {}
 static var _settings: SoundSettings
 static var _watching := false
+static var _played: Dictionary[StringName, String] = {}   # the file an event played last
 
 
-## Play `event` at `where` in the world. loudness 0..1.
-static func play(tree: SceneTree, where: Vector3, event: StringName, loudness := 1.0) -> void:
+## Play `event` at `where` in the world. loudness 0..1. What plays it, to be stopped, or null.
+static func play(tree: SceneTree, where: Vector3, event: StringName, loudness := 1.0) -> AudioStreamPlayer3D:
 	if tree.current_scene == null or muted:
-		return
+		return null
 	var s := settings()
 	var player := AudioStreamPlayer3D.new()
 	player.stream = _stream(event)
@@ -31,6 +32,7 @@ static func play(tree: SceneTree, where: Vector3, event: StringName, loudness :=
 	player.global_position = where
 	player.finished.connect(player.queue_free)
 	player.play()
+	return player
 
 
 ## Play `event` as part of the screen (a click, a confirmation), not from a place.
@@ -43,6 +45,7 @@ static func ui(tree: SceneTree, event: StringName, loudness := 1.0) -> void:
 	player.volume_db = linear_to_db(clampf(loudness, 0.05, 1.0)) + s.volume_of(event)
 	var spread := s.spread_of(event) * 0.5
 	player.pitch_scale = randf_range(1.0 - spread, 1.0 + spread)
+	player.process_mode = Node.PROCESS_MODE_ALWAYS   # the screen is awake while the city stands still
 	tree.root.add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()
@@ -105,14 +108,18 @@ static func surface_of(obj: Object) -> StringName:
 	return &"asphalt"
 
 
-## The stream for `event`: one of its files at random, or the sound made in code.
+## The stream for `event`: one of its files at random, never the same twice in a row, or the sound made in code.
 static func _stream(event: StringName) -> AudioStream:
 	var paths := settings().paths_of(event)
 	if paths.is_empty():
 		if not _cache.has(event):
 			_cache[event] = _make(event)
 		return _cache[event]
-	var path := paths[randi() % paths.size()]
+	var k := randi() % paths.size()
+	if paths[k] == _played.get(event, ""):
+		k = (k + 1) % paths.size()
+	var path := paths[k]
+	_played[event] = path
 	if not _cache.has(path):
 		_cache[path] = load(path)
 	return _cache[path]

@@ -9,6 +9,7 @@ extends Control
 ## (DraftPainter). Draws and says what is where; RoomEditor does the rest.
 
 const U: UiSettings = preload("res://data/ui.tres")
+const SHRINE: ShrineSettings = preload("res://data/shrine.tres")
 const TEXT := 16
 const PAD := 7.0   # from a strip's end to its words
 
@@ -19,6 +20,7 @@ var pictures: RoomPictures
 var pencil: Pencil
 ## Who may wait in the cellar (CellarGuest).
 var favour: Favour
+var shrine: Shrine
 ## The part of the desk beside the house that is free, in this control's own pixels.
 var beside := Rect2()
 ## The floor it could still have, on its roof.
@@ -32,6 +34,8 @@ var hover := Vector2i(-1, -1)
 var ghost: RoomKind
 ## The hand is taking rooms out.
 var taking_out := false
+## The gap in the Shrine is pointed out (the first time somebody looks in).
+var tells_gap := false
 
 ## Where the corner of the room in the hand would go with a click now, and the rooms it would
 ## take the place of.
@@ -577,6 +581,9 @@ func _draw() -> void:
 		_draw_ghost(layout)
 	elif _fresh == null and hover.x >= 0:
 		_draw_hover(layout)
+	if tells_gap and ghost == null and not taking_out and layout.is_free(SHRINE.gap):
+		_trace([SHRINE.gap], U.good)
+		_draw_note(_slot(SHRINE.gap + Vector2i(0, 1)), [SHRINE.gap_words])   # over the place, off the statue
 	if _speaker and ghost == null and not taking_out:
 		_draw_answer(_box(_speaker.cells()))
 	if _fresh and _tick_left > 0.0:
@@ -644,7 +651,7 @@ func _draw_stairs(r: Rect2, level: int) -> void:
 
 func _draw_room(piece: BuildingLayout.Piece) -> void:
 	var cells := piece.cells()
-	var picture := pictures.picture(piece.kind, piece.tenant)
+	var picture := pictures.of_piece(piece)
 	if picture:   # floor by floor, for the edges between them
 		var box := RoomPictures.box_of(piece.kind)
 		var high := picture.get_size().y / box.y
@@ -653,6 +660,8 @@ func _draw_room(piece: BuildingLayout.Piece) -> void:
 			r.size.x *= box.x
 			var low := DraftPainter.lowered(r, Vector2(picture.get_size().x, high))
 			draw_texture_rect_region(picture, r, Rect2(0.0, (box.y - 1 - y + low) * high, picture.get_size().x, high * (1.0 - low)))
+	if piece.kind.id == RoomPictures.SHRINE and shrine.yawns() > 0:
+		_draw_yawn(piece)
 	for cell in cells:
 		if picture == null:
 			draw_rect(_rect(cell), piece.kind.color)
@@ -663,6 +672,15 @@ func _draw_room(piece: BuildingLayout.Piece) -> void:
 				piece.kind.color)
 	for cell in cells:
 		_outline(cell, cells)
+
+
+## A yawn lies in the statue's open hand.
+func _draw_yawn(piece: BuildingLayout.Piece) -> void:
+	var box := RoomPictures.box_of(piece.kind)
+	var r := _rect(piece.origin + Vector2i(0, box.y - 1)).merge(_rect(piece.origin + Vector2i(box.x - 1, 0)))
+	var wide := r.size.x * SHRINE.yawn_in_room.z
+	draw_texture_rect(SHRINE.yawn, Rect2(r.position + r.size * Vector2(SHRINE.yawn_in_room.x, SHRINE.yawn_in_room.y)
+			- Vector2.ONE * wide / 2.0, Vector2.ONE * wide), false)
 
 
 ## A line on every side of `cell` where its room ends, `inside` pixels in: the white card
@@ -846,7 +864,7 @@ func _brief_of(piece: BuildingLayout.Piece, layout: BuildingLayout) -> String:
 	var trouble := _trouble_of(piece)
 	if trouble != "":
 		return trouble
-	if piece.course_left > 0.0:
+	if piece.course_left > 0.0 or piece.kind.id == RoomPictures.SHRINE:
 		return _work_of(piece)
 	return RoomSigns.of(piece.kind, 0, 0, rooms.settings.kinds).replace("   ", " ") \
 			if piece.kind.residents > 0 else ""
@@ -875,6 +893,8 @@ func _helps(piece: BuildingLayout.Piece) -> bool:
 
 ## What `piece` does now.
 func _work_of(piece: BuildingLayout.Piece) -> String:
+	if piece.kind.id == RoomPictures.SHRINE:
+		return SHRINE.rate_words % roundi(shrine.a_minute)
 	if piece.kind.residents > 0 and not piece.is_full():
 		var whole := economy.points_of(piece)
 		return "{pull}+%d of %d" % [roundi(whole * piece.living / Economy.housed_by(piece.kind, piece.lacking)),

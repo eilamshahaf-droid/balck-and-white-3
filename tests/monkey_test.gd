@@ -77,6 +77,11 @@ func _advance() -> void:
 		else:
 			for i in districts.block_members(districts.block_of(districts.keys[k])):
 				districts.join(i)
+	if districts.gift >= 0:   # the Shrine, with three yawns to throw about
+		districts.bring_gift()
+		var shrine: Shrine = _city.get_node("Shrine")
+		shrine.is_lit = true
+		shrine.candles = Shrine.S.most
 	for course: Training.Course in training.courses:
 		course.piece.course_left = 0.0
 	(_city.get_node("Inspectors") as Inspectors).next_in = 5.0

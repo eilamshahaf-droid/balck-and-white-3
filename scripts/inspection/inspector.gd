@@ -46,6 +46,8 @@ var took := 0.0
 var inspecting_left := I.inspect_seconds
 ## Fell off the world.
 var lost := false
+## The god yawned at him (Yawns): his clocks stand still until he wakes.
+var is_asleep := false
 ## What he learned to wear.
 var look := Look.HAT
 
@@ -117,7 +119,7 @@ func dress(p_look: Look) -> void:
 
 ## He passes for a neighbour until he stands at a door.
 func is_hiding() -> bool:
-	return look == Look.NEIGHBOUR and not arrived and not _goes_home
+	return look == Look.NEIGHBOUR and not arrived and not _goes_home and not is_asleep
 
 
 ## Larger than life by `factor`, to be seen from far away (his physics stay as they are).
@@ -132,7 +134,7 @@ func show_liftable(on: bool) -> void:
 	if _hint:
 		_hint.kill()
 	_hint = create_tween()
-	_hint.tween_property(_body, ^"position:y", I.hover_lift if on else 0.0, I.hover_seconds)
+	_hint.tween_property(_body, ^"position:y", (I.hover_lift if on else 0.0) - (SEAT if is_asleep else 0.0), I.hover_seconds)
 
 
 ## The corners of the walk left, from where he stands to the door; empty when he isn't
@@ -184,6 +186,19 @@ func go_home(city: City, door: Vector3, sits: float) -> void:
 	_sit(true)
 
 
+## He sits down where he is, his hat over his eyes. In the hand or thrown he sleeps on.
+func fall_asleep() -> void:
+	is_asleep = true
+	_sit(true)
+	_pull_hat(true)
+
+
+func wake_up() -> void:
+	is_asleep = false
+	_sit(false)
+	_pull_hat(false)
+
+
 ## His hat, to be left on the street: the one that flew off or the one on his head.
 func lose_hat() -> LostThing:
 	if _hat_off == null:
@@ -194,6 +209,10 @@ func lose_hat() -> LostThing:
 
 
 func _physics_process(delta: float) -> void:
+	if is_asleep:
+		if _state == State.FLYING:
+			_fly(delta)
+		return
 	age += delta
 	match _state:
 		State.WALKING:
@@ -350,10 +369,16 @@ func _fetch_hat() -> void:
 	if is_instance_valid(_hat_off):
 		_hat.global_position = _hat_off.global_position
 		_hat_off.queue_free()
-		create_tween().tween_property(_hat, ^"position", _hat_at, I.hat_back) \
+		create_tween().tween_property(_hat, ^"position", _hat_at + (I.hat_asleep if is_asleep else Vector3.ZERO), I.hat_back) \
 				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_hat_off = null
 	_hat.visible = true
+
+
+## Over his eyes, or back where it belongs.
+func _pull_hat(down: bool) -> void:
+	_hat.position = _hat_at + (I.hat_asleep if down else Vector3.ZERO)
+	_hat.rotation.x = I.hat_asleep_leans if down else 0.0
 
 
 ## On the street with his legs before him, or up again.
@@ -379,7 +404,7 @@ func _part(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
 ## on his feet again when it opens.
 func to_save() -> Dictionary:
 	return {"at": Vector2(global_position.x, global_position.z), "age": age, "throws": _throws, "look": look,
-			"asked": asked, "took": took, "inspecting_left": inspecting_left}
+			"asked": asked, "took": took, "inspecting_left": inspecting_left, "asleep": is_asleep}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -392,3 +417,5 @@ func from_save(saved: Dictionary) -> void:
 	took = saved.get("took", 0.0)
 	inspecting_left = saved.inspecting_left
 	head_for(_city, _goal)
+	if saved.get("asleep", false):
+		fall_asleep()

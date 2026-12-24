@@ -50,6 +50,11 @@ extends Resource
 ## Drawn this many times larger, so the crowd can pick them out.
 @export var priest_scale := 1.5
 
+@export_group("Yawning")
+## He stretches so much of his height, for so long.
+@export var yawn_seconds := 1.4
+@export var yawn_stretch := 0.22
+
 @export_group("Falling")
 @export var gravity := 20.0
 @export var hard_landing_speed := 14.0

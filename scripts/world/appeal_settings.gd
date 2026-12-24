@@ -43,6 +43,9 @@ extends Resource
 @export var never_packs := 1.6
 @export var never_far := 90.0
 @export var never_above := 14.0   # his head stays clear of the string
+## While he sleeps, and what his clock will say again.
+@export var label_asleep := "HE IS ASLEEP "
+@export var label_stops := "he stops at %s"
 @export var label_late := "The clerk is too late."
 @export var green := Color("bfe0c4")
 @export var said_words := "{pull} They said no."

@@ -147,6 +147,8 @@ func _seconds_to_close() -> float:
 func why_not_pay() -> String:
 	if not is_at_door():
 		return "he isn't at the door yet"
+	if clerk.is_asleep:
+		return "he is asleep"
 	return "" if faith.belief_pool >= S.paperwork else "needs %d paperwork" % roundi(S.paperwork)
 
 
@@ -232,6 +234,8 @@ func _go_on() -> void:
 		said_no = districts.appealed
 		_said_left = S.said_seconds
 		_turn_back(How.HOMES)
+	elif clerk.is_asleep:
+		return
 	elif clerk.lost or clerk.age >= S.day_seconds:
 		_turn_back(How.LATE)
 	elif not clerk.arrived:

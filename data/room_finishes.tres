@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_plain_normal.webp" id="4"]
 [ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_stripe_wide.webp" id="5"]
 [ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_stripe_wide_normal.webp" id="6"]
+[ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_stripe_shrine.webp" id="31"]
 [ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_stripe_thin.webp" id="7"]
 [ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_stripe_thin_normal.webp" id="8"]
 [ext_resource type="Texture2D" path="res://assets/textures/room_finishes/paper_flowers_small.webp" id="9"]
@@ -52,6 +53,14 @@ script = ExtResource("2")
 id = &"paper_stripe_wide"
 title = "Wide stripe"
 texture = ExtResource("5")
+normal = ExtResource("6")
+
+[sub_resource type="Resource" id="paper_stripe_shrine"]
+script = ExtResource("2")
+id = &"paper_stripe_shrine"
+title = "The Shrine's stripe"
+on_offer = false
+texture = ExtResource("31")
 normal = ExtResource("6")
 
 [sub_resource type="Resource" id="paper_stripe_thin"]
@@ -156,5 +165,5 @@ metres = Vector2(2, 2)
 
 [resource]
 script = ExtResource("1")
-papers = Array[ExtResource("2")]([SubResource("paper_as_it_was"), SubResource("paper_plain"), SubResource("paper_stripe_wide"), SubResource("paper_stripe_thin"), SubResource("paper_flowers_small"), SubResource("paper_flowers_big"), SubResource("paper_checks"), SubResource("paper_panel"), SubResource("paper_tiles")])
+papers = Array[ExtResource("2")]([SubResource("paper_as_it_was"), SubResource("paper_plain"), SubResource("paper_stripe_wide"), SubResource("paper_stripe_thin"), SubResource("paper_flowers_small"), SubResource("paper_flowers_big"), SubResource("paper_checks"), SubResource("paper_panel"), SubResource("paper_tiles"), SubResource("paper_stripe_shrine")])
 floors = Array[ExtResource("2")]([SubResource("floor_as_it_was"), SubResource("floor_boards"), SubResource("floor_herringbone"), SubResource("floor_checker"), SubResource("floor_tiles"), SubResource("floor_carpet"), SubResource("floor_lino")])

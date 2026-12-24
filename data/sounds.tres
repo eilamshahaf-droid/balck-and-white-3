@@ -98,6 +98,9 @@ desk_files = {
 &"seal_climb_6": PackedStringArray("seal_climb_6.ogg"),
 &"seal_falls": PackedStringArray("seal_falls_1.ogg", "seal_falls_2.ogg", "seal_falls_3.ogg", "seal_falls_4.ogg"),
 &"seal_torn": PackedStringArray("seal_torn.ogg"),
+&"yawn_god": PackedStringArray("yawn_god.ogg"),
+&"yawn": PackedStringArray("yawn_1.ogg", "yawn_2.ogg", "yawn_3.ogg", "yawn_4.ogg", "yawn_5.ogg"),
+&"snore": PackedStringArray("snore_1.ogg", "snore_2.ogg", "snore_3.ogg"),
 &"grant_sent": PackedStringArray("grant_sent.ogg"),
 &"grant_arrives": PackedStringArray("grant_arrives.ogg"),
 &"hatch_open": PackedStringArray("hatch_open.ogg"),
@@ -131,7 +134,14 @@ desk_files = {
 &"pages": PackedStringArray("pages_1.ogg", "pages_2.ogg", "pages_3.ogg"),
 &"set_down": PackedStringArray("set_down.ogg")
 }
+desk_spreads = {
+&"yawn": 0.03,
+&"snore": 0.03
+}
 desk_volumes = {
+&"yawn_god": 3.0,
+&"yawn": -6.0,
+&"snore": -11.0,
 &"block_taken": 2.0,
 &"block_freed": 2.0,
 &"joined_1": -2.0,

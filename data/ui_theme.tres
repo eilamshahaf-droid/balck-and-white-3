@@ -212,6 +212,36 @@ content_margin_top = 8.0
 content_margin_right = 12.0
 content_margin_bottom = 5.0
 
+[sub_resource type="StyleBoxFlat" id="god_form"]
+bg_color = Color(0.906, 0.89, 0.973, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.353, 0.322, 0.565, 1)
+shadow_color = Color(0.08, 0.05, 0.02, 0.35)
+shadow_size = 3
+shadow_offset = Vector2(2, 3)
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="god_note"]
+bg_color = Color(0.906, 0.89, 0.973, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.353, 0.322, 0.565, 1)
+shadow_color = Color(0.08, 0.05, 0.02, 0.35)
+shadow_size = 3
+shadow_offset = Vector2(2, 3)
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 5.0
+
 [sub_resource type="FontVariation" id="bold_body"]
 base_font = ExtResource("1_body")
 variation_embolden = 0.7
@@ -589,6 +619,8 @@ ClipLabel/base_type = &"FormHeader"
 ClipLabel/colors/font_color = Color(0.271, 0.29, 0.314, 1)
 PinkForm/base_type = &"PanelContainer"
 PinkForm/styles/panel = SubResource("pink_form")
+GodForm/base_type = &"PanelContainer"
+GodForm/styles/panel = SubResource("god_form")
 PinkHeader/base_type = &"FormHeader"
 PinkHeader/colors/font_color = Color(0.702, 0.149, 0.118, 1)
 PinkAdvice/base_type = &"Label"
@@ -611,6 +643,8 @@ Alarm/font_sizes/font_size = 16
 Alarm/colors/font_color = Color(0.702, 0.149, 0.118, 1)
 YellowNote/base_type = &"NoteScrap"
 YellowNote/styles/normal = SubResource("yellow_note")
+GodNote/base_type = &"NoteScrap"
+GodNote/styles/normal = SubResource("god_note")
 NoteBad/base_type = &"NoteScrap"
 NoteBad/colors/font_color = Color(0.702, 0.149, 0.118, 1)
 NoteGain/base_type = &"NoteScrap"

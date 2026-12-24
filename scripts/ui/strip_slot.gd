@@ -6,6 +6,10 @@ extends Container
 
 const S: UiSettings = preload("res://data/ui.tres")
 
+## What lies under the thing, for one that isn't like the others.
+var field := Color.TRANSPARENT
+var field_edge := Color.TRANSPARENT
+
 var _flash := 0.0
 var _up := 0.0      # how far over its place it still is, 1 to 0
 var _tilt := 0.0    # and how far it still leans
@@ -30,6 +34,10 @@ func _get_minimum_size() -> Vector2:
 
 
 func _draw() -> void:
+	if field.a > 0.0:
+		var paper := Rect2(Vector2(0.0, -_up * S.slot_drop), size).grow_individual(S.slot_field, 1.0, S.slot_field, 1.0)
+		draw_rect(paper, field)
+		draw_rect(paper, field_edge, false, 1.5)
 	if _flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size).grow_individual(8.0, 2.0, 8.0, 2.0), Color(S.yellow, _flash))
 
@@ -51,6 +59,7 @@ func put_out(falling: bool) -> void:
 func _hang(up: float) -> void:
 	_up = up
 	queue_sort()
+	queue_redraw()
 
 
 func _lean(tilt: float) -> void:

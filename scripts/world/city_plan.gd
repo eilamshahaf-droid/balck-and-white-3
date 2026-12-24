@@ -36,6 +36,8 @@ class Building:
 	## The inside: bays across, and the staircase's column on every floor from the ground.
 	var columns := 0
 	var stairs := PackedInt32Array()
+	## Not on the map: somebody left it in a yard (GiftHouse).
+	var gift := false
 
 
 class Unit:

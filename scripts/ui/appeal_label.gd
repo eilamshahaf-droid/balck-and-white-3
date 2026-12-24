@@ -20,6 +20,7 @@ const POINT := 14.0   # its pointed end
 @export var frame: DeskFrame
 @export var answers: AppealAnswers
 @export var rings: BlockMarks
+@export var yawns: Yawns
 
 var _timer := 0.0
 var _seen := Transform3D()
@@ -100,8 +101,8 @@ func _is_folded() -> bool:
 			and camera.unproject_position(ribbon.knot()).y - A.label_string - _size().y < frame.top_over(_rect())
 
 
-func _clock() -> String:
-	var left := ceili(appeals.seconds_left())
+func _clock(seconds := appeals.seconds_left()) -> String:
+	var left := ceili(seconds)
 	return "%d:%02d" % [floori(left / 60.0), left % 60]
 
 
@@ -153,7 +154,8 @@ func _draw() -> void:
 	if not late and r.has_point(get_local_mouse_position()):
 		draw_rect(r.grow(4.0), S.yellow)
 	draw_colored_polygon(Transform2D(0.0, Vector2(2.0, 4.0)) * shape, S.paper_shadow)
-	draw_colored_polygon(shape, S.pink if well.is_empty() else A.green if late else A.cream)
+	var asleep := appeals.clerk.is_asleep
+	draw_colored_polygon(shape, S.god_paper if asleep else S.pink if well.is_empty() else A.green if late else A.cream)
 	shape.append(shape[0])
 	draw_polyline(shape, Color(S.red, 0.5) if well.is_empty() else S.muted, 1.5, true)
 	if far:
@@ -170,6 +172,11 @@ func _draw() -> void:
 			var missing := appeals.points_missing()
 			IconText.draw(self, Vector2(x, bar.end.y + 18.0), A.race_missing % missing if missing > 0 else A.race_moving,
 					_face, 16, S.ink)
+		if asleep:
+			_draw_time(Vector2(x, y), A.label_asleep, S.god_ink, yawns.seconds_left())
+			draw_string(get_theme_font(&"font", &"Label"), Vector2(x, y + LINE), A.label_stops % _clock(),
+					HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, S.ink)
+			return
 		draw_string(_face, Vector2(x, y), A.label_takes, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 		_draw_time(Vector2(x, y + LINE), A.label_back, S.red)
 		return
@@ -185,10 +192,10 @@ func _draw() -> void:
 
 
 ## `words` and after them the time that is left.
-func _draw_time(at: Vector2, words: String, color: Color) -> void:
+func _draw_time(at: Vector2, words: String, color: Color, seconds := appeals.seconds_left()) -> void:
 	draw_string(_face, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 	var wide := _face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
-	draw_string(_number, at + Vector2(wide + 2.0, 1.0), _clock(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, color)
+	draw_string(_number, at + Vector2(wide + 2.0, 1.0), _clock(seconds), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, color)
 
 
 ## What he says over his `head` when there is no office any more.

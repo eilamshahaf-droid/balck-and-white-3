@@ -74,6 +74,8 @@ extends Resource
 ## beside them; their files and icons are in this folder.
 @export var artist_folder := "res://assets/models/artist_furniture/"
 @export var artist_models: Array[StringName] = [
+		&"statue_stand", &"statue_hand_0", &"statue_hand_1", &"statue_hand_2", &"statue_hand_3",
+		&"statue_bulbs", &"gods_tried", &"bench_gold", &"table_offerings", &"picture_plan",
 		&"counter_straight", &"counter_end_l", &"counter_end_r", &"counter_corner",
 		&"counter_register", &"display_case", &"safe", &"shelf_goods", &"file_cabinet",
 		&"desk_lamp", &"wastebin", &"plant_fern", &"plant_ficus", &"plant_bigleaf",

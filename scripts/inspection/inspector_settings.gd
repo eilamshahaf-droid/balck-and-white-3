@@ -43,6 +43,9 @@ extends Resource
 @export var hat_up := 5.0
 @export var hat_mass := 0.3
 @export var hat_back := 0.35
+## Asleep it is so far down over his eyes.
+@export var hat_asleep := Vector3(0.0, -0.17, 0.12)
+@export var hat_asleep_leans := 0.45
 
 @export_group("What they learn")
 ## From so many blocks won on they come with a helmet, and from so many as neighbours.
@@ -135,6 +138,7 @@ extends Resource
 @export var throws_home := 3
 @export var home_words := "I'll write that nobody was in."
 @export var home_seconds := 4.0
+@export var shift_words := "My shift is over."
 ## Before he goes he sits this long, and then sticks a pink note to the street, of this size
 ## (metres), so far beside him and a little askew. So many notes and hats stay about.
 @export var home_sits := 1.0

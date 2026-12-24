@@ -29,6 +29,7 @@ const RAY_LENGTH := 2000.0
 @export var held: HeldCards
 @export var frame: DeskFrame
 @export var scraps: TapeScraps
+@export var shrine: Shrine
 
 var _over: Node3D
 var _layout: BuildingLayout   # of the house of yours under the hand
@@ -194,6 +195,8 @@ func _own_lines(i: int) -> PackedStringArray:
 		brings.append("{paper}%s" % PayScrap.pages_a_second(paperwork))
 	if not brings.is_empty():
 		lines.append("   ".join(brings))
+	if districts.is_gift(i) and shrine.a_minute > 0.0:
+		lines.append(Shrine.S.tag_words % roundi(shrine.a_minute))
 	var lacks := ""
 	for picture in economy.missing_pictures(i):
 		lacks += "{no_%s}  " % IconText.PICTURES.find_key(picture)

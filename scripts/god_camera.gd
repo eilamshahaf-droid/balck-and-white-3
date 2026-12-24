@@ -212,7 +212,7 @@ func _neighbour_of(building: Node3D) -> Node3D:
 	var best_d := INF
 	for other in (city as City).building_nodes:
 		var d := other.global_position.distance_squared_to(building.global_position)
-		if other != building and other.get_meta(&"block") == building.get_meta(&"block") and d < best_d:
+		if other != building and other.get_meta(&"block", -1) == building.get_meta(&"block") and d < best_d:
 			best = other
 			best_d = d
 	return best

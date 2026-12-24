@@ -3,6 +3,21 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.30.0 (2026-12-24): somebody left you a house
+All of this is in the second district.
+- **The Shrine.** The morning after the first block is won, an old chest of drawers as high as a house stands in the open yard beside the headquarters, with a note: "Free to a good god." Its drawers slide open and years of letters fall out. City Hall's note on them: "Addressee unknown." It belongs to nobody, so no inspector ever comes there. In it is a statue with a shut hand, and room for homes, a mail room and a laundry, but for no shop and no office.
+- **Candles.** Everybody whose home there is full lights one a minute. They get their own field in the strip, sixty at most, and the statue's fingers open as they gather. The same hand stands on your desk at the lower left.
+- **A yawn costs twenty.** Click it in the hand, hold it over the street, and let it go. The clocks stop, it is night over that block with a paper moon on a thread, and the neighbours catch it one after another. Every inspector there sits down with his hat over his eyes and sleeps for a minute; nobody watches, so houses go on joining. You can carry a sleeping man off. When he wakes he looks at the time: "My shift is over." The clerk of an appeal sleeps too, but goes on afterwards. A right click or Esc puts the yawn back for nothing.
+- City Hall has a form for it: "Unlicensed weather. Fee: 40 papers. Collected by: nobody signed up."
+- The hold music ducks under the big yawn. Nine new sounds: the yawn, five neighbours, three who snore.
+
+In both districts:
+- The man from the cellar is aimed by his feet, not by the finger that holds him, and while he is on the hand everything on the desk that can't be clicked steps aside. The glove that carries him has a dark edge.
+- An office he did a favour at says "a favour", no longer "no Fixer".
+- The outline of the house that joins next fills in the teal of the pull and keeps a white edge on both sides to the end.
+- The bot: free 28 to 34 minutes, taking 32. Second district 34 to 38 both ways, with four to six yawns a game. Whoever fills the Shrine's house before enough money comes in needs 40 to 44.
+- How to try it: "Start in the second district" on the title, win a block, and look beside the headquarters.
+
 ## Trial 0.29.0 (2026-12-24): the first one is on the house
 - **Somebody waits in your cellar.** With the second block won, a man looks out of a hatch beside the headquarters' door: "I know a man. It's me." In the cellar he has rubbed out the price of the Secret Office. A click takes him along on the hand; the town goes pale but for the blocks he can go to, with a yellow line round each. Set him down and one house signs at once: no money, no papers, nobody saw a thing. A right click or Esc, and he waits as long as it takes. Afterwards he writes the price on the wall again and climbs out. Whoever has a Fixer never sees him, and a block that wants a word calls it a favour, not a word.
 - **City Hall gives grants.** Once your papers are full a tag hangs under the strip: 150 papers become $200, two minutes later, in an envelope. "Approved. Nobody knows by whom."
