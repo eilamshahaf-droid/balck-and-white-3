@@ -33,6 +33,7 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
+	frame.posts.begin(RoofPosts.Rank.RING)
 	var before := {}   # building index -> its rings drawn so far
 	for course in training.courses:
 		var k: int = before.get(course.index, 0)
@@ -50,10 +51,13 @@ func _draw_ring(course: Training.Course, k: int) -> void:
 	if not get_rect().has_point(roof):
 		return
 	var across := S.ring_radius * 2.0
-	var r := frame.inside(Rect2(roof + Vector2(-S.ring_radius + k * (across + S.ring_gap), -S.ring_string - across),
-			Vector2.ONE * across), roof)
+	var all := training.courses.filter(func(c: Training.Course) -> bool: return c.index == course.index).size()
+	var room := Vector2(across * all + S.ring_gap * (all - 1), across)
+	var board := frame.posts.at(office, RoofPosts.Rank.RING, frame.inside(Rect2(roof - Vector2(S.ring_radius, S.ring_string + across), room), roof), roof)
+	var r := Rect2(board.position + Vector2(k * (across + S.ring_gap), 0.0), Vector2.ONE * across)
 	if frame.is_covered(r, office):
 		return
+	frame.posts.hang(office, RoofPosts.Rank.RING, board)
 	if k == 0:
 		DeskFrame.tie(self, r, roof)
 	var middle := r.get_center()

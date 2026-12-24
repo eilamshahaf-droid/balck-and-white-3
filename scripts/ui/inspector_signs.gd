@@ -35,7 +35,8 @@ class Falling:
 var _wore := {}   # Inspector -> Inspector.Wear when last seen
 var _falling: Array[Falling] = []
 var _blank := true
-var _spots: Dictionary[Inspector, Rect2] = {}   # where their signs stand now
+var _spots: Dictionary[Inspector, Rect2] = {}   # where their signs stand now,
+var _on_post := {}   # and those that hang on the post of the house they are at (used as a set)
 
 
 func _ready() -> void:
@@ -151,8 +152,12 @@ static func draw_ring_on(on: CanvasItem, from: Camera3D, foot: Vector3, caught: 
 func _draw_sign(inspector: Inspector, texture: Texture2D, r: Rect2) -> void:
 	var hot: bool = hand.hovered == inspector or _far_inspector_at(get_local_mouse_position()) == inspector
 	var foot := _foot_of(inspector)
-	if r.has_area() and sign_of(inspector).has_area() and absf(r.get_center().x - foot.x) > 1.0:   # beside another
+	if r.has_area() and sign_of(inspector).has_area() and (_on_post.has(inspector) or absf(r.get_center().x - foot.x) > 1.0):   # beside another
 		var from := Vector2(r.get_center().x, r.position.y + S.alert_grab.y - 4.0)
+		if _on_post.has(inspector):
+			var house := inspector.building
+			foot = frame.posts.foot_of(house, RoofPosts.Rank.MAN, camera.unproject_position(
+					house.global_position + Vector3.UP * BuildingBox.size_of(house).y / 2.0))
 		draw_line(from, foot, S.ink, S.alert_pole + 3.0, true)
 		draw_line(from, foot, S.sign_pole, S.alert_pole, true)
 		if hot:
@@ -330,14 +335,38 @@ func would_cover(r: Rect2) -> bool:
 	return false
 
 
-## Signs that would lie on each other stand side by side, each next one half a sign higher.
+## Signs that would lie on each other stand side by side, each next one half a sign higher; those of who is at
+## a door hang on top of its house's post, when anything else hangs there.
 func _place_signs() -> void:
 	_spots.clear()
+	_on_post.clear()
+	frame.posts.begin(RoofPosts.Rank.MAN)
+	var at_doors: Dictionary[Node3D, Array] = {}
+	for man: Inspector in inspectors.out + ([appeals.clerk] if appeals.clerk else []):
+		if man.arrived and not man.is_hiding() and is_instance_valid(man.building) and _is_seen(man):
+			at_doors.get_or_add(man.building, []).append(man)
+	for house in at_doors:
+		_hang_on_post(house, at_doors[house])
 	for inspector in inspectors.out:
-		if not inspector.is_hiding():
+		if not inspector.is_hiding() and not _on_post.has(inspector):
 			_place_sign(inspector)
-	if appeals.clerk:
+	if appeals.clerk and not _on_post.has(appeals.clerk):
 		_place_sign(appeals.clerk)
+
+
+func _hang_on_post(house: Node3D, men: Array) -> void:
+	var top := house.global_position + Vector3.UP * BuildingBox.size_of(house).y / 2.0
+	if EdgeLabel.is_out(camera, top):
+		return
+	var roof := camera.unproject_position(top)
+	var step := S.alert_grab.x + S.frame_gap
+	var room := Vector2(step * men.size() - S.frame_gap, S.alert_grab.y)
+	var board := frame.posts.at(house, RoofPosts.Rank.MAN, Rect2(roof - Vector2(room.x / 2.0, S.pin_string + room.y), room), roof)
+	if frame.posts.shares(house, RoofPosts.Rank.MAN):
+		for k in men.size():
+			_spots[men[k]] = Rect2(board.position + Vector2(step * k, 0.0), S.alert_size)
+			_on_post[men[k]] = true
+	frame.posts.hang(house, RoofPosts.Rank.MAN, board)
 
 
 func _place_sign(inspector: Inspector) -> void:

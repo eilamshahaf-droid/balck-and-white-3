@@ -44,10 +44,16 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var shrine_hand: ShrineHand
 @export var hanging: Hanging
 
+## The one post on every roof that all of a house's signs hang on.
+var posts := RoofPosts.new()
+
 var _open := false
 
 
 func _ready() -> void:
+	posts.frame = self
+	outline.hand.paper_left = posts.left_at
+	add_child(posts)
 	tools.opened.connect(_put_away_but.bind(tools))
 	open.changed.connect(turned.emit)
 	for paper: Control in [answers, plots, help, favour, yawn, surprise]:

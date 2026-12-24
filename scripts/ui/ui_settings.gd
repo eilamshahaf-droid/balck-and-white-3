@@ -591,6 +591,13 @@ extends Resource
 @export var fold_font := 16
 @export var fold_height := 26.0
 @export var fold_string := 22.0
+
+@export_group("One post on every roof")
+## Between two boards on it (pixels); a board the hand is so near stands still; and so many seconds a click on
+## the place one has left still means it.
+@export var post_gap := 3.0
+@export var post_near := 40.0
+@export var post_trace := 0.4
 @export var strip_fast := "twice as fast"
 ## Once in a game, when the button has been held on such a house for so many seconds, for how
 ## long it stays up.

@@ -108,11 +108,12 @@ func _draw_folded() -> void:
 	var late := appeals.is_too_late()
 	var words := (A.label_fold_closes if late else A.label_fold) % _clock()
 	var knot := camera.unproject_position(ribbon.knot())
-	var r := frame.fold(words, knot)
+	var r := frame.posts.at(appeals.building(), RoofPosts.Rank.CLERK, frame.fold(words, knot), knot)
 	if frame.is_covered(r, appeals.building()) or answers.visible and answers.get_rect().intersects(r):
 		return
 	_shown = r
-	DeskFrame.tie(self, r, knot)
+	frame.posts.hang(appeals.building(), RoofPosts.Rank.CLERK, r)
+	DeskFrame.tie(self, r, frame.posts.foot_of(appeals.building(), RoofPosts.Rank.CLERK, knot))
 	var hot := r.has_point(get_local_mouse_position())
 	if late:
 		Ink.paper(self, r, A.green, S.freedom_ink)
@@ -127,6 +128,7 @@ func _draw() -> void:
 	var is_over := appeals.clerk == null or not ribbon.visible
 	_blank = is_over and appeals.said_no < 0   # "They said no." has to be taken down too
 	_shown = Rect2()
+	frame.posts.begin(RoofPosts.Rank.CLERK)
 	if appeals.is_said():
 		_draw_no(appeals.districts.buildings[appeals.said_no])
 	if is_over:

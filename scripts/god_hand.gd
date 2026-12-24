@@ -75,6 +75,8 @@ var handles: Array[Callable] = []
 ## Papers that stand for a building or an inspector (Vector2 on the screen -> Node3D or null): a press on one
 ## is a press on that. Whoever draws them adds how to find them.
 var papers: Array[Callable] = []
+## Asked last: the building whose paper was at a place until a moment ago (RoofPosts).
+var paper_left := Callable()
 ## Papers in the city that only say something (Vector2 on the screen -> bool): a click on one goes no
 ## further, whatever stands behind it.
 var shields: Array[Callable] = []
@@ -632,7 +634,7 @@ func paper_at(at: Vector2) -> Node3D:
 		var building: Node3D = find.call(at)
 		if building:
 			return building
-	return null
+	return paper_left.call(at) if paper_left else null
 
 
 ## The inspector the hand is within `reach` pixels of, or null. The camera makes what hides

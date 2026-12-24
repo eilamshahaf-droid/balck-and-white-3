@@ -167,6 +167,7 @@ func _draw() -> void:
 	_seen = camera.global_transform
 	_shown.clear()
 	_in_sight.clear()
+	frame.posts.begin(RoofPosts.Rank.HOLDS)
 	if not mission.asks_for_block() or mission.shrine.is_news and mission.shrine.is_here():   # that house first
 		return
 	for office: int in _falling:
@@ -183,7 +184,7 @@ func _draw() -> void:
 		if breaches.has_fixer(building) or frame.is_quiet(building) or EdgeLabel.is_out(camera, top):   # these say more
 			continue
 		var roof := camera.unproject_position(top)
-		var r := frame.open.pin(roof)
+		var r := frame.posts.at(building, RoofPosts.Rank.HOLDS, frame.open.pin(roof), roof)
 		if r.end.y > roof.y and r.position.y <= frame.top_over(r):   # far off, up under the strip
 			continue
 		if frame.is_covered(r, building) or plot_papers.covers(r) or frame.is_on_paper(r):
@@ -192,7 +193,8 @@ func _draw() -> void:
 		if frame.bars.is_over(building) or wish_cards.speaks_for(districts.block_of(office)):   # these come first
 			continue
 		_shown[office] = r
-		_draw_pin(r, roof, building, office)
+		frame.posts.hang(building, RoofPosts.Rank.HOLDS, r)
+		_draw_pin(r, frame.posts.foot_of(building, RoofPosts.Rank.HOLDS, roof), building, office)
 
 
 ## Its picture alone, on a foot of City Hall's red, which fills as the Fixer opens the office.

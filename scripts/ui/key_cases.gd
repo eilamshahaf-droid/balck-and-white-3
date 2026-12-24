@@ -114,7 +114,8 @@ func card_of(building: Node3D) -> Rect2:
 	if _edges.has(building):
 		return _edges[building]
 	if not _is_card(building):
-		return frame.open.pin(camera.unproject_position(_top_of(building)))
+		var roof := camera.unproject_position(_top_of(building))
+		return frame.posts.at(building, RoofPosts.Rank.KEY, frame.open.pin(roof), roof)
 	return frame.open.place(building, Vector2(S.case_width, S.case_height + (S.case_order_height if _asks_for_orders(building) else 0.0)))
 
 
@@ -161,6 +162,7 @@ func _look_at(building: Node3D) -> void:
 func _draw() -> void:
 	_seen = camera.global_transform
 	_bars.clear()
+	frame.posts.begin(RoofPosts.Rank.KEY)
 	for building in _told:
 		if not is_in_sight(building) or _is_card(building):
 			continue
@@ -179,7 +181,8 @@ func _draw_pin(building: Node3D) -> void:
 	var r := card_of(building)
 	if frame.is_covered(r, building) or frame.is_on_paper(r) or EdgeLabel.is_out(camera, _top_of(building)):
 		return
-	Ink.stick(self, r, camera.unproject_position(_top_of(building)))
+	frame.posts.hang(building, RoofPosts.Rank.KEY, r)
+	Ink.stick(self, r, frame.posts.foot_of(building, RoofPosts.Rank.KEY, camera.unproject_position(_top_of(building))))
 	_draw_face(building, r)
 
 

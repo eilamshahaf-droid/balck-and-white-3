@@ -137,6 +137,7 @@ func _draw() -> void:
 	_seen = camera.global_transform
 	_blank = wishes.all.is_empty()
 	_shown.clear()
+	frame.posts.begin(RoofPosts.Rank.WISH)
 	if _age < 0.0:
 		return
 	var k := 0
@@ -181,9 +182,12 @@ func _lay(block: int, pop: float) -> void:
 		if _is_card(block):
 			_lay_card(block, office)
 			return
-		r = _clear(frame.open.pin(camera.unproject_position(top), S.wish_small))
+		var roof := camera.unproject_position(top)
+		r = frame.posts.at(office, RoofPosts.Rank.WISH, _clear(frame.open.pin(roof, S.wish_small)), roof)
 	if frame.is_covered(r, null) or frame.is_on_paper(r):
 		return
+	if not EdgeLabel.is_out(camera, top):
+		frame.posts.hang(office, RoofPosts.Rank.WISH, r)
 	_shown[block] = Rect2(r.get_center() - r.size * pop / 2.0, r.size * pop)
 
 
@@ -249,7 +253,7 @@ func _draw_string(block: int) -> void:
 	var office := _office(block)
 	var top := office.global_position + Vector3.UP * BuildingBox.size_of(office).y / 2.0
 	if not _is_card(block) and not EdgeLabel.is_out(camera, top):
-		Ink.stick(self, _shown[block], camera.unproject_position(top))
+		Ink.stick(self, _shown[block], frame.posts.foot_of(office, RoofPosts.Rank.WISH, camera.unproject_position(top)))
 
 
 func _draw_card(block: int) -> void:

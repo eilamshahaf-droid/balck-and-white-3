@@ -213,6 +213,7 @@ func _draw() -> void:
 	_seen = camera.global_transform
 	_papers.clear()
 	_asks.clear()
+	frame.posts.begin(RoofPosts.Rank.JOINS)
 	var mouse := get_local_mouse_position()
 	var shown: Array[Strip] = []
 	for strip in _strips:
@@ -237,11 +238,13 @@ func _draw() -> void:
 		if _papers.any(func(other: Rect2) -> bool: return other.intersects(r)) or keep_off.intersects(r):
 			continue
 		_papers.append(r)
+		frame.posts.hang(strip.building, RoofPosts.Rank.JOINS, r)
+		var foot := frame.posts.foot_of(strip.building, RoofPosts.Rank.JOINS, strip.roof)
 		if strip.line == S.strip_rep:
 			_asks[strip.building] = r
-			_draw_asking(r, strip.roof, r.has_point(mouse))
+			_draw_asking(r, foot, r.has_point(mouse))
 		else:
-			DeskFrame.draw_fold(self, r, _words(strip), strip.roof, strip.fast)
+			DeskFrame.draw_fold(self, r, _words(strip), foot, strip.fast)
 
 
 func _draw_asking(r: Rect2, roof: Vector2, hot: bool) -> void:
@@ -256,5 +259,6 @@ func _words(strip: Strip) -> String:
 
 
 func _rect_of(strip: Strip) -> Rect2:
-	return frame.open.pin(strip.roof, Vector2(IconText.width(_words(strip), get_theme_font(&"font", &"Number"), S.fold_font) + 16.0,
+	var alone := frame.open.pin(strip.roof, Vector2(IconText.width(_words(strip), get_theme_font(&"font", &"Number"), S.fold_font) + 16.0,
 			S.fold_height))
+	return frame.posts.at(strip.building, RoofPosts.Rank.JOINS, alone, strip.roof)

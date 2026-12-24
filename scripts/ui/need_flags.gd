@@ -18,6 +18,7 @@ signal raised(building: Node3D, lack: Economy.Lack)
 
 const HOT_LINE := 20.0
 const BUILDERS := -1   # nothing is missing: somebody is at it
+const POST := RoofPosts.Rank.WANTS
 const S: UiSettings = preload("res://data/ui.tres")
 
 @export var districts: Districts
@@ -129,6 +130,10 @@ func _sign_size(building: Node3D) -> Vector2:
 
 ## Is it folded: while another paper is open; an invitation, and what homes lack, until it is looked at.
 func _is_folded(building: Node3D) -> bool:
+	return frame.posts.stays(building, POST, _should_fold(building))
+
+
+func _should_fold(building: Node3D) -> bool:
 	return frame.is_open() or _lacks[building] == Economy.Lack.NEEDS and not frame.open.is_at(building) or _is_asking(building) and not (frame.open.is_at(building) and not frame.open.by_hand)
 
 
@@ -143,9 +148,15 @@ func _foot_of(building: Node3D) -> Vector3:
 			+ Vector3.UP * BuildingBox.size_of(building).y / 2.0
 
 
-## The card of the sign on `building`, from its `foot` on the screen: lower on its stick, or
-## hanging to one side, where the whole of it wouldn't show.
+## The card of the sign on `building`, from its `foot` on the screen: where it hangs on the post there.
 func _card_of(building: Node3D, foot: Vector2) -> Rect2:
+	var alone := _card_alone(building, foot)
+	return Rect2(frame.posts.at(building, POST, Rect2(alone.position + foot, alone.size), foot).position - foot, alone.size) \
+			if alone.has_area() else alone
+
+
+## The same with nothing else there: lower on its stick, or hanging to one side, where the whole of it wouldn't show.
+func _card_alone(building: Node3D, foot: Vector2) -> Rect2:
 	if _is_folded(building):
 		if not get_rect().has_point(foot):
 			return Rect2()
@@ -216,12 +227,18 @@ func _look() -> void:
 
 func _draw() -> void:
 	_seen = camera.global_transform
+	frame.posts.begin(POST)
 	for building: Node3D in _lacks:
 		var top := _foot_of(building)
+		var foot := camera.unproject_position(top)
 		if building == _hot:
-			_draw_hot(camera.unproject_position(top), building)
-		elif not camera.is_position_behind(top) and not _is_covered(building, camera.unproject_position(top)):
-			_draw_picket(camera.unproject_position(top), _lacks[building], building)
+			_draw_hot(foot, building)
+			frame.posts.hang(building, POST, _hot_card(foot))
+		elif not camera.is_position_behind(top) and not _is_covered(building, foot):
+			_draw_picket(foot, _lacks[building], building)
+			var card := _card_of(building, foot)
+			if card.has_area():
+				frame.posts.hang(building, POST, Rect2(card.position + foot, card.size))
 
 
 func _is_covered(building: Node3D, foot: Vector2) -> bool:
@@ -279,11 +296,14 @@ func _draw_asking(card: Rect2, paper: Color, building: Node3D) -> void:
 	HandSign.draw(self, card, paper, _asks_with(building), S.ask_font, districts.index_of(building))
 
 
-## The card of the sign under the hand, which stands at `foot`; beside a man's sign, on the nearer side of it.
+## The card of the sign under the hand, which stands at `foot`, on the post there; beside the sign of a man who walks past, on
+## the nearer side of it.
 func _hot_card(foot: Vector2) -> Rect2:
 	var line := HOT_LINE if _lacks[_hot] == Economy.Lack.NEEDS else 0.0   # it says two
 	var r := Rect2(foot - Vector2(S.house_on_sign.x / 2.0 + 14.0, S.picket_stick + S.house_on_sign.y + 26.0 + line),
 			S.house_on_sign + Vector2(28.0, 52.0 + line))
+	if frame.posts.shares(_hot, POST):
+		return frame.posts.at(_hot, POST, r, foot)
 	for man: Rect2 in frame.signs.taken():
 		if r.intersects(man):
 			var goes_left := r.get_center().x < man.get_center().x and man.position.x - r.size.x > S.frame_edge
