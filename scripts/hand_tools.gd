@@ -240,10 +240,10 @@ func _open(hit: Dictionary, at: Vector2) -> void:
 func _on_paper_clicked(what: Node3D) -> void:
 	if what is PlotLawn:
 		plot_papers.press(what)
-	elif wish_cards.block_at(hand.get_viewport().get_mouse_position()) >= 0:
-		petition.open_for(wish_cards.block_at(hand.get_viewport().get_mouse_position()))
 	elif EdgeLabel.is_out(hand.rig.get_viewport().get_camera_3d(), what.global_position):
 		hand.rig.fly_to(what.global_position, false)
+	elif wish_cards.block_at(hand.get_viewport().get_mouse_position()) >= 0:
+		petition.open_for(wish_cards.block_at(hand.get_viewport().get_mouse_position()))
 	elif _answers_appeal(what):
 		return
 	elif districts.plans(districts.index_of(what)):

@@ -283,7 +283,7 @@ func _draw() -> void:
 	_write(_head, Vector2(left, 32.0), S.petition_signed % [districts.block_name(_block).to_upper(), _next, count] if wish
 			else S.petition_header % count, LINE_SIZE)
 	_write(_title, Vector2(left, 62.0), S.petition_title, 24)
-	if districts.has_plot(_block):
+	if districts.has_plot(_block) and wish == null:   # one thing asked for at a time
 		_write(_body, Vector2(_left_of_lines(), S.petition_reason_at), S.lawn_reason, LINE_SIZE)
 	_draw_column(count)
 	var order := pull.order_of(_block)

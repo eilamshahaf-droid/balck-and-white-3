@@ -13,6 +13,7 @@ extends Node
 ## --stage=workers for the second district. There --seals=papers opens the sealed floors with papers
 ## (what the next inspector wants stays in the drawer), tear by hand, both whichever can be had,
 ## 0 (the default) leaves them; --open=3 no more than so many.
+## --word=0 the builder never buys a Fixer for the block that wants a word with its office.
 ## --answer=0 for one who lets City Hall's clerks have what they came for; else it pays them.
 ## It prints a line every two minutes, then the minute of each event (EventLog), the
 ## longest time with nothing bought, joined or started, and the share of the paperwork the
@@ -33,6 +34,9 @@ const PAPER_MORE := 1.0       # and so much more for each block won
 const BURY_AT := 0.55         # exposure at which it buries the file
 const ORDERS := 60.0          # dollars it keeps for what the Fixer does
 const LAWN_FIRST := 100        # goes before any size of block
+const WISH_WEIGHT := 200.0     # dollars of a wish that put a block off as much as one house more
+const FILLERS: Array[StringName] = [&"small_apartment", &"row_apartment", &"mail", &"corner",
+		&"normal_apartment", &"laundry", &"office"]
 const HQ_REP := Vector2i(0, 3)
 const HQ_SECRET := Vector2i(0, 1)
 
@@ -51,6 +55,9 @@ var _appeals: Appeals
 var _plots: Plots
 var _tapes: Tapes
 var _seals: Seals
+var _wishes: Wishes
+var _word := true
+var _waited := 0.0   # seconds in which every block it goes for held back
 var _seal_way := "0"
 var _open_most := 100
 var _torn := 0
@@ -90,6 +97,7 @@ func _ready() -> void:
 			"seals": _seal_way = parts[1]
 			"open": _open_most = int(parts[1])
 			"first": _first = int(parts[1])
+			"word": _word = parts[1] != "0"
 			"answer": _answer = parts[1] != "0"
 			"seed": seed(int(parts[1]))
 	_main = MAIN.instantiate()
@@ -108,6 +116,10 @@ func _ready() -> void:
 	_plots = _main.get_node("Plots")
 	_tapes = _main.get_node("Tapes")
 	_seals = _main.get_node("Seals")
+	_wishes = _main.get_node("Wishes")
+	_wishes.granted.connect(func(block: int) -> void:
+		print("PACE %.1f min  granted: %s" % [_clock / 60.0, _wishes.of(block).kind.id])
+		_moved())
 	_seals.opened.connect(func(_i: int, _s: FloorSeal, torn: bool) -> void:
 		_torn += int(torn)
 		_moved())
@@ -131,6 +143,8 @@ func _physics_process(delta: float) -> void:
 	_clock += delta
 	for building in _districts.converted_buildings():
 		_paper_made += _economy.sum_of(_districts.index_of(building)).paperwork * delta
+	if not _pull.targets.is_empty() and _pull.targets.all(_wishes.holds_back):
+		_waited += delta
 	if _clock >= _next_act:
 		_next_act += _every
 		_act()
@@ -146,12 +160,12 @@ func _physics_process(delta: float) -> void:
 			_population.missionary_count, _population.agent_count, roundi(_faith.exposure * 100.0)])
 	if _clock >= _minutes * 60.0 or _districts.is_won():
 		_moved()
-		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried; %d rooms taped; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots; %d floors opened with papers, %d torn open" % [
+		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried; %d rooms taped; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots; %d floors opened with papers, %d torn open; blocks waited %d s for a wish" % [
 				_districts.settled_count(), StageProfile.now().blocks_to_win, _clock / 60.0, roundi(_longest),
 				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0)), _forms, _inspectors.buried, _tapes.count,
 				_answers[Appeals.How.PAID], _answers[Appeals.How.HOMES], _losses,
 				_plots.all.reduce(func(n: int, plot: Plots.Plot) -> int: return n + plot.count(), 0),
-				_seals.filed, _torn])
+				_seals.filed, _torn, roundi(_waited)])
 		get_tree().quit()
 
 
@@ -223,8 +237,16 @@ func _free_step() -> bool:
 	for id: StringName in [&"mail", &"small_apartment", &"office"]:
 		if _count_in(hq, id) == 0:
 			return _place(hq, id)
+	if _word_step():
+		return true
+	if _saving:
+		return false
 	if _economy.money_rate < _enough():
 		return _earn_step()
+	if _wish_step():
+		return true
+	if _saving:
+		return false
 	if _pull.target >= 0 and _economy.points_to_be < _whole_price():
 		return _home_step()
 	return _earn_step()
@@ -234,7 +256,90 @@ func _free_step() -> bool:
 func _wish(block: int) -> int:
 	var lawn := _districts.has_plot(block) and _districts.settled_count() >= DISTRICTS.mission_plot_from
 	var first := _districts.settled_count() == 0 and _first >= 0 and block == _districts.block_of(_districts.keys[_first])
-	return _districts.block_members(block).size() - (LAWN_FIRST if lawn or first else 0)
+	var wish := _wishes.of(block)
+	var left := roundi(_wishes.price_of(wish.kind) / WISH_WEIGHT) if wish and not wish.is_true else 0
+	return _districts.block_members(block).size() + left - (LAWN_FIRST if lawn or first else 0)
+
+
+## Whatever a block it goes for wants, once half of its houses are as good as signed.
+func _wish_step() -> bool:
+	for block in _pull.targets:
+		var wish := _wishes.of(block)
+		if wish == null or wish.is_true or not _wishes.holds_back(block) \
+				and _economy.points_to_be < _pull.price(block) * _wishes.anyway(block):
+			continue
+		match wish.kind.sort:
+			WishKind.Sort.ROOMS:
+				if _put(_rooms.settings.kind(wish.kind.room)):
+					return true
+			WishKind.Sort.FULL_HOUSE:
+				if _fill_step():
+					return true
+	return false   # the plot has a step of its own
+
+
+## A room of `kind` in the first house that has a place for it, or where others stand.
+func _put(kind: RoomKind) -> bool:
+	if _rooms.is_too_dear(kind):
+		_saving = true
+		return false
+	for building in _districts.planned_buildings():
+		if _rooms.place_anywhere(_districts.index_of(building), kind):
+			return true
+	for building in _districts.planned_buildings():
+		var i := _districts.index_of(building)
+		for origin in _rooms.swaps(i, kind):
+			if _rooms.swap(i, kind, origin):
+				return true
+	return kind.ground != RoomKind.Ground.ON and _grow()
+
+
+## One room more in the house with the fewest empty places that anything still fits into.
+func _fill_step() -> bool:
+	var best := -1
+	var what: RoomKind = null
+	for building in _districts.planned_buildings():
+		var i := _districts.index_of(building)
+		var free := _rooms.layout_of(i).free_cells()
+		if free == 0 or best >= 0 and free >= _rooms.layout_of(best).free_cells():
+			continue
+		for id in FILLERS:
+			var kind := _rooms.settings.kind(id)
+			if not _rooms.is_locked(kind) and _rooms.offers(i, kind) and _rooms.has_place(i, kind) \
+					and _rooms.why_not_have(i, kind) == "":
+				best = i
+				what = kind
+				break
+	if best < 0:
+		return _grow()
+	_saving = _rooms.is_too_dear(what)
+	return not _saving and _rooms.place_anywhere(best, what)
+
+
+func _word_blocks() -> Array:
+	return _wishes.all.keys().filter(func(block: int) -> bool:
+		return _wishes.of(block).kind.sort == WishKind.Sort.WORD and not _wishes.of(block).is_true)
+
+
+func _wants_fixer() -> bool:
+	return _word and not _word_blocks().is_empty() and _count_in(_districts.headquarters, &"secret") == 0
+
+
+## A Fixer for the block that wants a word, his orders there and then at the offices of the
+## blocks it goes for: each quarter of a bar signs a house.
+func _word_step() -> bool:
+	if _wants_fixer():
+		return _place(_districts.headquarters, &"secret")
+	if _breaches.targets().size() < _population.agent_count:
+		for block: int in _word_blocks() + _pull.targets:
+			if _breaches.send(_districts.buildings[_districts.office_of(block)]):
+				break
+	for office in _breaches.targets():
+		for action in _breaches.actions_at(office):
+			if not action.loud and _breaches.why_not_act(office, action) == "":
+				_breaches.act(office, action)
+				break
+	return false
 
 
 func _take_step() -> bool:
@@ -410,6 +515,8 @@ func _count_in(i: int, id: StringName) -> int:
 ## a park and a school for the builder, a health centre and a school for the conqueror. For the
 ## first piece on a new plot it saves.
 func _plot_step() -> void:
+	if _way == "free" and _wants_fixer():
+		return
 	var first := &"park" if _way == "free" else &"health"
 	for k in _plots.all.size():
 		var kind := _plots.all[k].kind

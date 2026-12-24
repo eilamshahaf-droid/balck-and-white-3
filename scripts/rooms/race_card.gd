@@ -23,7 +23,7 @@ func _ready() -> void:
 
 func refresh(more: float) -> void:
 	_more = maxf(more, 0.0)
-	visible = appeals.clerk != null and appeals.is_free()
+	visible = appeals.clerk != null and appeals.is_free() and not appeals.is_too_late()
 	if visible:
 		queue_redraw()
 
@@ -36,7 +36,7 @@ func _draw() -> void:
 	var seconds := ceili(appeals.seconds_left())
 	draw_string(_number, Vector2(left + _number.get_string_size(name_of + " ", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18).x, 27.0),
 			"%d:%02d" % [floori(seconds / 60.0), seconds % 60], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18,
-			U.freedom_ink if appeals.is_too_late() else U.red)
+			U.red)
 	var to_be := appeals.economy.points_to_be - appeals.economy.points
 	Ink.bar(self, Rect2(left, 38.0, size.x - left * 2.0, 18.0), appeals.race_share(), appeals.race_share(to_be + _more), U.freedom)
 	var now := appeals.points_missing()

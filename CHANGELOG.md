@@ -3,6 +3,19 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.27.0 (2026-12-24): the neighbours want something
+- **Every closed block writes one wish** once three blocks are won, all at the same moment. A card over each office shows it: one shop of a kind, two better apartments, one more full house, something on a lawn, or a word with that office. Half of a block's houses sign as before; the others only when the wish is true. A wish that was true for a moment stays true, and no two blocks want the same.
+- **When it comes true they sign ten seconds apart**, and the house waves: a window lights up, the signed sheet waves out of it, a few scraps fall.
+- **The petition has the wish on it**, with one button that does the next thing: it opens a house with that shop in your hand, flies to the lawn or sends the Fixer. A click on a card reads the petition of a block you haven't chosen yet.
+- **The Fixer's work wins houses.** Each quarter of his bar signs one house of that block at once, and the block that wants a word is his: one job there is enough. On an office a tag asks "Know a man for this?" and opens the cellar with the Secret Office in your hand; the grey line about the Secret Office is gone from ordinary houses.
+- **A price is agreed.** What a petition asks stays as it was from the first signature on. A block nobody has signed for says both numbers before you choose: "240 now, 330 after your next block".
+- An office keeps the room it holds until you win its block, to the end of the game; they no longer all let go after four.
+- A clerk who comes after the office he works for has closed is late: his tag turns green, "The clerk is too late.", and the ribbon falls off.
+- The next drawing in line shows an empty place for a coin, and the coin that pays it flies there. No money is kept back for builders.
+- The Secretary signs the certificate for "God", not with a blank.
+- The bot, three games each: free 30 minutes with or without a Fixer, taking 30 to 34. Second district 32 to 38.
+- How to try it: win three blocks and look up at the offices.
+
 ## Trial 0.26.0 (2026-12-24): the race can be seen
 - **An appeal has a bar.** It starts empty when the clerk sets out, and under it stands what is still missing: "32 more to go", a number to go shopping for, as a card says +20. Hatched is what the people moving in will bring.
 - **The same bar hangs in the planner**, on City Hall's pink over your papers, with the time left. With a home in the hand it says what would be left: "70 → 50 more".

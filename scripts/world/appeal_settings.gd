@@ -35,7 +35,9 @@ extends Resource
 @export var label_takes := "CITY HALL TAKES IT"
 @export var label_back := "BACK IN "
 ## And once he will be too late: his office closes first.
-@export var label_closes: Array[String] = ["HIS OFFICE", "CLOSES "]
+@export var label_closes: Array[String] = ["HIS OFFICE CLOSES", "IN "]
+@export var label_late := "The clerk is too late."
+@export var green := Color("bfe0c4")
 @export var said_words := "{pull} They said no."
 @export var said_size := Vector2(180.0, 40.0)
 ## Under the bar: what is missing, or that it only takes the people who are moving in.
@@ -43,7 +45,7 @@ extends Resource
 @export var race_moving := "{person} moving in"
 ## The same on one line, under the strip or while a paper is open, and in the planner.
 @export var label_fold := "BACK IN %s"
-@export var label_fold_closes := "CLOSES %s"
+@export var label_fold_closes := "CLOSES IN %s"
 @export var fold_missing := "   %d more"
 @export var card_missing := "{pull} %s more"
 @export var race_bar := Vector2(196.0, 14.0)
@@ -74,6 +76,8 @@ extends Resource
 @export_range(0.0, 1.0) var ribbon_aside := 0.5
 ## The knot, flat, and its two ends.
 @export var ribbon_knot := Vector3(1.9, 0.7, 1.9)
+## His office closes first: the seconds in which it falls off.
+@export var ribbon_falls := 0.8
 @export var ribbon_end := Vector3(0.7, 0.2, 3.4)
 
 @export_group("The clerk's way")

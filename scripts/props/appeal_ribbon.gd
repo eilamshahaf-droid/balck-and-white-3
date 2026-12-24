@@ -2,7 +2,7 @@ class_name AppealRibbon
 extends Node3D
 ## City Hall's red ribbon round the building a clerk is after (Appeals), tied both ways like a
 ## file: it crosses at a corner of the roof, in a flat knot, and the house's number and
-## the block's shop signs are gone meanwhile. It goes with him.
+## the block's shop signs are gone meanwhile. It goes with him, and falls off when he will be too late.
 
 const DecreeLooks := preload("res://scripts/decree_looks.gd")
 const S: AppealSettings = preload("res://data/appeals.tres")
@@ -16,6 +16,7 @@ var _paint := StandardMaterial3D.new()
 var _strips: Array[MeshInstance3D] = []
 var _on: Node3D        # the building it is tied round
 var _timer := 0.0
+var _is_off := false   # it fell off
 
 
 func _ready() -> void:
@@ -28,7 +29,7 @@ func _ready() -> void:
 		_strips.append(strip)
 	visible = false
 	decrees.roof_moved.connect(func(building: Node3D, drop: float) -> void:
-		if building == _on:
+		if building == _on and not _is_off:
 			_tie(drop))
 
 
@@ -39,7 +40,14 @@ func _process(delta: float) -> void:
 	_timer = S.tick
 	var building := appeals.building()
 	if building == _on:
+		if _on and _is_off != appeals.is_too_late():
+			_is_off = not _is_off
+			if _is_off:
+				_fall()
+			else:
+				_tie()
 		return
+	_is_off = false
 	if _on:
 		_hush(appeals.districts.index_of(_on), false)
 	if building:
@@ -48,6 +56,13 @@ func _process(delta: float) -> void:
 	visible = building != null
 	if visible:
 		_tie()
+
+
+## Down along the walls, into the street.
+func _fall() -> void:
+	var deep := BuildingBox.size_of(_on).y + S.ribbon_lift * 2.0
+	create_tween().tween_property(self, ^"position:y", position.y - deep, S.ribbon_falls).set_ease(Tween.EASE_IN) \
+			.set_trans(Tween.TRANS_QUAD)
 
 
 ## The number of building `index` and the shop signs of its block go, or come back.

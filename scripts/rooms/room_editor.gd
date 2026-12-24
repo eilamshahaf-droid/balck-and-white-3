@@ -410,7 +410,9 @@ func _click(cell: Vector2i) -> void:
 			pencil.rub_out(_view.draft_under())
 			Sfx.ui(get_tree(), &"pencil_rub")
 		else:
+			var before := pencil.next().drawing
 			if pencil.put_next(_view.draft_under()):
+				_view.fly_coin(before)
 				Sfx.ui(get_tree(), &"ticket")
 	elif _view.taking_out:
 		var gone := rooms.remove(_index, cell)

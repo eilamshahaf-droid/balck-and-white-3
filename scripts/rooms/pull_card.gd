@@ -69,7 +69,8 @@ func _draw_half(block: int, bar: Rect2, will: float) -> void:
 	_mark(bar, block)
 	draw_string(_body, Vector2(bar.position.x, 116.0), districts.block_name(block), HORIZONTAL_ALIGNMENT_LEFT,
 			bar.size.x, 16, U.ink)
-	IconText.draw(self, Vector2(bar.position.x, 136.0), "{pull}" + pull.words(block), _body, 16, U.ink)
+	IconText.draw(self, Vector2(bar.position.x, 136.0), U.pull_waits if pull.wishes.holds_back(block)
+			else "{pull}" + pull.words(block), _body, 16, U.ink)
 
 
 ## A part of `bar` for every building of `block`, with a tick where it has come over.
@@ -85,6 +86,8 @@ func _mark(bar: Rect2, block: int) -> void:
 
 
 func _said(target: int) -> String:
+	if pull.wishes.holds_back(target):
+		return pull.words(target)
 	var needed := pull.needed_for(target)
 	var short := needed - economy.points_to_be - _more
 	if short > 0.0:

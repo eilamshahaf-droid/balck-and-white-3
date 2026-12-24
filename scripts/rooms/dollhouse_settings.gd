@@ -84,6 +84,11 @@ extends Resource
 @export var line_full := "line full"
 ## On its ticket: its price; under the hand what a click does; on the one that is next how much of
 ## the price is there, in a room wide enough; and when it was just paid.
+## The hollow place for the coin on the others: its radius and ink; and the way it flies there.
+@export var coin_place := 8.0
+@export var coin_ring := Color("a07a3a")
+@export var coin_seconds := 0.35
+@export var coin_arc := 26.0
 @export var ticket_choose := "make it next"
 @export var ticket_choose_short := "next?"
 @export var ticket_next := "{coin}next"

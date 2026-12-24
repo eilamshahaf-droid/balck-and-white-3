@@ -32,10 +32,10 @@ static func at(building: Node3D, first: bool) -> void:
 			camera.global_position.distance_to(building.global_position) / S.wave_distance, 1.0, S.wave_most)
 	var half := BuildingBox.size_of(building) / 2.0
 	var to_camera := (camera.global_position - building.global_position) * building.global_basis
-	# On the wall the player sees most of; there the node's z points out of the wall.
+	# On the wall the player sees most of, rather a long one with its windows; there the node's z points out of the wall.
 	var out := Vector3(0.0, 0.0, signf(to_camera.z))
 	var far := half.z
-	if absf(to_camera.x) / half.x > absf(to_camera.z) / half.z:
+	if absf(to_camera.x) / half.x * S.wave_long > absf(to_camera.z) / half.z:
 		out = Vector3(signf(to_camera.x), 0.0, 0.0)
 		far = half.x
 	building.get_parent().add_child(wave)
@@ -92,8 +92,6 @@ static func _make_paints() -> void:
 	_paint.uv1_scale = Vector3(3.0, 2.0, 1.0)   # one sheet on each face of the box
 	_light = StandardMaterial3D.new()
 	_light.albedo_color = S.wave_light
-	_light.emission_enabled = true
-	_light.emission = S.wave_light
 	for k in S.free_colors.size():
 		var paint := StandardMaterial3D.new()
 		paint.albedo_color = S.scrap_color(k, true)

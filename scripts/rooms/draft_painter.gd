@@ -19,6 +19,7 @@ var _on: CanvasItem
 var _place: Callable   # a place -> where its picture is
 var _slot: Callable    # a place -> the same with the edge of the floor under it
 var _number: Font
+var _coin := {}        # the coin on its way to another ticket: from, to, how far
 var _rising := {}      # a room just built -> [its drawing, how far, 0 to 1]
 
 
@@ -48,9 +49,27 @@ func draw_tickets(layout: BuildingLayout) -> void:
 		if place < 0:   # only shown, not in the line (HousePlan)
 			continue
 		var is_hot := drawing == hot and not on_eraser and pencil.line[place] != pencil.next()
-		_draw_ticket(drawing, _words(pencil.line[place], is_hot), is_hot, 0.0)
+		_draw_ticket(drawing, _words(pencil.line[place], is_hot), is_hot, 0.0, pencil.line[place] != pencil.next())
 		if drawing == hot:
 			_draw_eraser()
+	if not _coin.is_empty():
+		var at := (_coin.from as Vector2).lerp(_coin.to, _coin.far) - Vector2(0.0, sin(_coin.far * PI) * settings.coin_arc)
+		UiIcon.draw_on(_on, UiIcon.Kind.MONEY, Rect2(at - Vector2.ONE * settings.coin_place, Vector2.ONE * settings.coin_place * 2.0))
+
+
+## The coin flies from the ticket of `from` (null: it lies in another house) to that of `to`.
+func fly_coin(from: BuildingLayout.Piece, to: BuildingLayout.Piece) -> void:
+	var there := ticket_rect(to).position + Vector2(settings.coin_place + 7.0, settings.ticket_size.y / 2.0)
+	var start := ticket_rect(from).position + Vector2(settings.coin_place + 7.0, settings.ticket_size.y / 2.0) if from \
+			else there - Vector2(0.0, settings.coin_arc * 2.0)
+	_coin = {"from": start, "to": there, "far": 0.0}
+	var tween := (_on as Node).create_tween()
+	tween.tween_method(func(far: float) -> void:
+		_coin.far = far
+		_on.queue_redraw(), 0.0, 1.0, settings.coin_seconds)
+	tween.tween_callback(func() -> void:
+		_coin = {}
+		_on.queue_redraw())
 
 
 ## Its ticket alone, on the room in the hand.
@@ -135,7 +154,8 @@ func _sum(plan: Pencil.Plan) -> String:
 ## Does a ticket with `words` leave `free` pixels of the room beside it.
 func _has_room(drawing: BuildingLayout.Piece, words: String, free: float) -> bool:
 	var last: Rect2 = _place.call(drawing.origin + _top_places(drawing.kind)[1])
-	return ticket_rect(drawing).position.x + _ticket_wide(words) <= last.end.x - free
+	var place := settings.coin_place * 2.0 + 6.0 if pencil.next() == null or pencil.next().drawing != drawing else 0.0
+	return ticket_rect(drawing).position.x + _ticket_wide(words) + place <= last.end.x - free
 
 
 func _ticket_wide(words: String) -> float:
@@ -211,17 +231,23 @@ func _draw_tape(at: Vector2, degrees: float, fallen: float) -> void:
 	_on.draw_set_transform(Vector2.ZERO)
 
 
-func _draw_ticket(drawing: BuildingLayout.Piece, words: String, is_hot: bool, fallen: float) -> void:
+## With an `empty` place for the coin, when it isn't the next one.
+func _draw_ticket(drawing: BuildingLayout.Piece, words: String, is_hot: bool, fallen: float, empty := false) -> void:
 	var r := ticket_rect(drawing)
+	var beside := settings.coin_place * 2.0 + 6.0 if empty else 0.0
 	var wide := IconText.width(words, _number, TICKET_FONT)
-	var paper := Rect2(-r.size / 2.0, Vector2(_ticket_wide(words), r.size.y))
+	var paper := Rect2(-r.size / 2.0, Vector2(_ticket_wide(words) + beside, r.size.y))
 	var seen := 1.0 - fallen / settings.rise_drop
 	_on.draw_set_transform(r.get_center() + Vector2(0.0, fallen), deg_to_rad(settings.ticket_degrees + fallen * 0.5))
 	_on.draw_rect(Rect2(paper.position + Vector2(1.5, 2.5), paper.size), Color(settings.shadow, settings.shadow.a * seen))
 	_on.draw_rect(paper, Color(U.yellow if is_hot else Color.WHITE, seen))
 	if is_hot:
 		_on.draw_rect(paper, U.ink, false, 1.5)
-	IconText.draw(_on, Vector2(paper.get_center().x - wide / 2.0, TICKET_FONT * 0.36), words, _number, TICKET_FONT,
+	if empty:
+		var ring := Vector2(paper.position.x + settings.coin_place + 7.0, 0.0)
+		for k in 8:
+			_on.draw_arc(ring, settings.coin_place, TAU * k / 8.0, TAU * (k + 0.55) / 8.0, 4, settings.coin_ring, 2.0, true)
+	IconText.draw(_on, Vector2(paper.get_center().x + beside / 2.0 - wide / 2.0, TICKET_FONT * 0.36), words, _number, TICKET_FONT,
 			Color(U.ink, seen))
 	_on.draw_set_transform(Vector2.ZERO)
 

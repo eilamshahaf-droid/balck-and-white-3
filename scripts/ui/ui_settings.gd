@@ -515,8 +515,10 @@ extends Resource
 @export var hire_words := "Know a man for this?"
 @export var hire_price := "hire a Fixer, $%d"
 @export var pull_wish := "waits for %s"
+@export var pull_waits := "waits"
 ## What a whole block that nobody has signed for asks now, and once another one is won.
-@export var price_ahead := "%d now, %d after your next block"
+@export var price_ahead := "%d now\n%d after your next block"
+@export var price_stays := "%d\n%d of %d signed. It stays %d."
 ## The petition of the block being won: the sheet, where its lines begin and their height,
 ## the prices, the column of pull, the words and the signatures (%s: a name).
 @export var petition_width := 480.0
@@ -614,19 +616,20 @@ extends Resource
 ## A house that signs after its wish came true: a sheet with a tick waves from a window for so
 ## many seconds, so large (metres), and scraps fall: so many for the first, for each after it.
 @export var wave_seconds := 2.0
-@export var wave_sheet := Vector2(1.5, 1.9)
+@export var wave_sheet := Vector2(2.1, 2.7)
 @export var wave_scraps := Vector2i(26, 9)
 @export var wave_first := 1.6
 ## How far up the house (of half its height), the camera distance from which it grows and how much
 ## at most, and the light in the window.
-@export var wave_height := 0.55
+@export var wave_height := 0.75
+@export var wave_long := 0.5
 @export var wave_distance := 90.0
 @export var wave_most := 2.5
 @export var wave_light := Color("ffd98a")
 ## Who signs because the Fixer had a word: seconds the name hangs on his bar and then flies.
 @export var heard_hangs := 1.6
 @export var heard_flies := 0.8
-@export var heard_string := 16.0
+@export var heard_string := 46.0
 @export var heard_note := "They heard somebody had a word."
 @export var fixer_left := "I was nearly in. They were nicer."
 

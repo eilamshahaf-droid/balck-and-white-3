@@ -190,13 +190,13 @@ func _inside(r: Rect2) -> Rect2:
 	return r
 
 
-## Card `r` moved the shortest way off those that lie there already.
+## Card `r` moved the shortest way off those that lie there already and the signs on lawns.
 func _clear(r: Rect2) -> Rect2:
 	if not _hits(r):
 		return r
 	var best := r
 	var least := INF
-	for other: Rect2 in _shown.values():
+	for other in _shown.values() + plot_papers.sign_rects():
 		var o := _with_corner(other)
 		var own := _with_corner(r)
 		var over := r.position.y - own.position.y
@@ -211,7 +211,8 @@ func _clear(r: Rect2) -> Rect2:
 
 
 func _hits(r: Rect2) -> bool:
-	return _shown.values().any(func(other: Rect2) -> bool: return _with_corner(other).intersects(_with_corner(r)))
+	return plot_papers.covers(_with_corner(r)) or _shown.values().any(
+			func(other: Rect2) -> bool: return _with_corner(other).intersects(_with_corner(r)))
 
 
 ## Card `r` with the picture that sticks out of its corner.

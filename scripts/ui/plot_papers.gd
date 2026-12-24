@@ -102,6 +102,11 @@ func _lawn_at(at: Vector2) -> PlotLawn:
 	return lawn if lawn and (plots.is_open(lawn.k) or plots.all[lawn.k].kind) else null
 
 
+## Where the signs hang now.
+func sign_rects() -> Array[Rect2]:
+	return _signs.values()
+
+
 ## Does a sign lie over label `r`: what an office holds waits for it (HeldCards).
 func covers(r: Rect2) -> bool:
 	return _signs.values().any(func(card: Rect2) -> bool: return card.intersects(r))
@@ -470,6 +475,15 @@ func _button() -> Rect2:
 
 func _draw_tag(lawn: PlotLawn) -> void:
 	var plot := plots.all[lawn.k]
+	if lawn == _bought_on and _piece < 0:   # what stands there now, and nothing to do about it
+		var gives := plots.words(plot.kind, plots.gain_of(lawn.k))
+		var wide := maxf(_head.get_string_size(plot.kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE).x + 34.0,
+				IconText.width(gives, _number, TEXT + 2))
+		_tag = _kraft(_bounds(lawn.corners()), Vector2(s.tag_inset + wide + 20.0, 74.0))
+		var from := _tag.position + Vector2(s.tag_inset, 30.0)
+		IconText.draw(self, from, plot.kind.title + " {tick}", _head, TITLE, U.ink)
+		IconText.draw(self, from + Vector2(0.0, 28.0), gives, _number, TEXT + 2, U.ink)
+		return
 	var lines := _lines_of(lawn.k)
 	var row := Plots.PLACES * (s.square + s.square_gap) - s.square_gap
 	var sheet := Vector2(s.tag_inset + row + 20.0, 44.0 + s.square + 30.0 + lines.size() * 21.0 + 8.0)

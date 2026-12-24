@@ -2,7 +2,8 @@ class_name AppealLabel
 extends Control
 ## The label on the ribbon round the building City Hall wants back (Appeals): in how long it has
 ## it and, for a free block, how far your homes are from their answer, on City Hall's pink; or on
-## cream that the Rep at the door will answer. Once your homes have answered a scrap of tape there
+## cream that the Rep at the door will answer. When his office closes before he can get in it is
+## green and asks for nothing. Once your homes have answered a scrap of tape there
 ## says so for a while. When the building is out of sight the pink one hangs at that edge of the
 ## screen, and a click on it flies there; else a click on it, or on the ring over that block's
 ## office, gives the answers.
@@ -45,7 +46,7 @@ func _process(delta: float) -> void:
 
 
 func _is_at(at: Vector2) -> bool:
-	if appeals.clerk == null or not ribbon.visible:
+	if appeals.clerk == null or not ribbon.visible or appeals.is_too_late():
 		return false
 	return _shown.has_point(at) \
 			or not is_far() and rings.is_ring_at(appeals.districts.block_of(appeals.districts.appealed), camera, at)
@@ -63,12 +64,15 @@ func is_far() -> bool:
 
 ## What it says when somebody will answer; nothing while nobody does.
 func _well() -> Array[String]:
+	if appeals.is_too_late():
+		return A.label_closes
 	return A.label_rep if appeals.has_rep() else ([] as Array[String])
 
 
 ## Taller while your homes can answer: their bar and what is missing.
 func _size() -> Vector2:
-	return A.label_size + Vector2(0.0, A.race_height if appeals.is_free() and _well().is_empty() else 0.0)
+	var more := LINE if appeals.is_too_late() else A.race_height if appeals.is_free() and _well().is_empty() else 0.0
+	return A.label_size + Vector2(0.0, more)
 
 
 ## Where it hangs: up beside the knot, or at the edge.
@@ -82,7 +86,7 @@ func _rect() -> Rect2:
 
 ## No room for all of it between the strip and the knot: one line says it.
 func _is_folded() -> bool:
-	return not is_far() and _well().is_empty() \
+	return not is_far() and (_well().is_empty() or appeals.is_too_late()) \
 			and camera.unproject_position(ribbon.knot()).y - A.label_string - _size().y < frame.top_over(_rect())
 
 
@@ -92,8 +96,9 @@ func _clock() -> String:
 
 
 func _draw_folded() -> void:
-	var words := (A.label_fold_closes if appeals.is_too_late() else A.label_fold) % _clock()
-	if appeals.is_free() and appeals.points_missing() > 0:
+	var late := appeals.is_too_late()
+	var words := (A.label_fold_closes if late else A.label_fold) % _clock()
+	if not late and appeals.is_free() and appeals.points_missing() > 0:
 		words += A.fold_missing % appeals.points_missing()
 	var knot := camera.unproject_position(ribbon.knot())
 	var r := frame.fold(words, knot)
@@ -101,7 +106,8 @@ func _draw_folded() -> void:
 		return
 	_shown = r
 	DeskFrame.tie(self, r, knot)
-	Ink.paper(self, r, S.yellow if r.has_point(get_local_mouse_position()) else S.pink, Color(S.red, 0.5))
+	Ink.paper(self, r, A.green if late else S.yellow if r.has_point(get_local_mouse_position()) else S.pink,
+			S.freedom_ink if late else Color(S.red, 0.5))
 	draw_string(_number, Vector2(r.position.x + 8.0, r.get_center().y + 6.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
 			S.fold_font, S.ink)
 
@@ -131,10 +137,11 @@ func _draw() -> void:
 	var point := POINT if well.is_empty() else 0.0   # that one asks for no click
 	var shape := PackedVector2Array([Vector2(r.position.x, middle), Vector2(r.position.x + point, r.position.y),
 			Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x + point, r.end.y)])
-	if r.has_point(get_local_mouse_position()):
+	var late := appeals.is_too_late()
+	if not late and r.has_point(get_local_mouse_position()):
 		draw_rect(r.grow(4.0), S.yellow)
 	draw_colored_polygon(Transform2D(0.0, Vector2(2.0, 4.0)) * shape, S.paper_shadow)
-	draw_colored_polygon(shape, S.pink if well.is_empty() else A.cream)
+	draw_colored_polygon(shape, S.pink if well.is_empty() else A.green if late else A.cream)
 	shape.append(shape[0])
 	draw_polyline(shape, Color(S.red, 0.5) if well.is_empty() else S.muted, 1.5, true)
 	if far:
@@ -151,16 +158,25 @@ func _draw() -> void:
 			var missing := appeals.points_missing()
 			IconText.draw(self, Vector2(x, bar.end.y + 18.0), A.race_missing % missing if missing > 0 else A.race_moving,
 					_face, 16, S.ink)
-		var late := appeals.is_too_late()
-		var words := A.label_closes[1] if late else A.label_back
-		draw_string(_face, Vector2(x, y), A.label_closes[0] if late else A.label_takes, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
-		draw_string(_face, Vector2(x, y + LINE), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
-		var wide := _face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
-		draw_string(_number, Vector2(x + wide + 2.0, y + LINE + 1.0), _clock(),
-				HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, S.freedom_ink if late else S.red)
+		draw_string(_face, Vector2(x, y), A.label_takes, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
+		_draw_time(Vector2(x, y + LINE), A.label_back, S.red)
+		return
+	if late:
+		y -= LINE / 2.0
+		_draw_time(Vector2(x, y + LINE), A.label_closes[1], S.freedom_ink)
+		draw_string(_face, Vector2(x, y), A.label_closes[0], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
+		draw_string(get_theme_font(&"font", &"Label"), Vector2(x, y + LINE * 2.0), A.label_late, HORIZONTAL_ALIGNMENT_LEFT,
+				-1.0, 17, S.ink)
 		return
 	for k in well.size():
 		draw_string(_face, Vector2(x, y + LINE * k), well[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
+
+
+## `words` and after them the time that is left.
+func _draw_time(at: Vector2, words: String, color: Color) -> void:
+	draw_string(_face, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
+	var wide := _face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
+	draw_string(_number, at + Vector2(wide + 2.0, 1.0), _clock(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, color)
 
 
 ## "They said no." over the house the clerk was after.

@@ -193,7 +193,7 @@ func _process(delta: float) -> void:
 	visible = not districts.is_won()
 	if not visible:
 		return
-	if not _appealed and appeals.clerk:
+	if not _appealed and appeals.clerk and not appeals.is_too_late():
 		_was_appeal = true
 		_show(0, S.mission_appeal % districts.name_of(districts.appealed),
 				S.mission_appeal_rep if appeals.has_rep() else S.mission_appeal_hint, 0.0)

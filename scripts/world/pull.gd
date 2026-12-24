@@ -281,11 +281,14 @@ func words(block: int) -> String:
 			% [roundi(share), roundi(needed_for(block))]
 
 
-## What `block`, where nobody has signed yet, asks now and after the next one is won over: said
-## while one is being won. "" when there is nothing to say.
+## What `block` asks now and, where nobody has signed yet, after the next one is won over, while one
+## is being won; or that it stays so. "" when there is nothing to say.
 func price_words(block: int) -> String:
-	if targets.is_empty() or targets.has(block) or _kept.has(block):
+	if targets.has(block) or targets.is_empty() and not _kept.has(block):
 		return ""
+	if _kept.has(block):
+		return UI.price_stays % [roundi(whole_price(block)), districts.joined_in(block), districts.block_members(block).size(),
+				roundi(whole_price(block))]
 	return UI.price_ahead % [roundi(whole_price(block)), roundi(whole_price(block, 1))]
 
 

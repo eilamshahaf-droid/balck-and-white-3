@@ -74,7 +74,7 @@ extends Resource
 @export var played_one := "1 inspector thrown."
 @export var played_more := "%d inspectors thrown."
 @export var played_minutes := "%d minutes."
-@export var signature := "G."
+@export var signature := "God"
 @export var signed := "On behalf of the applicant"
 @export var freedom := "FREEDOM"
 @export var control := "CONTROL"

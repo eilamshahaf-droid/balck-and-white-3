@@ -136,6 +136,11 @@ func rise(piece: BuildingLayout.Piece, drawing: BuildingLayout.Piece) -> void:
 		_fresh = piece
 
 
+## The one under the hand is next now: the coin flies there from `before`, if that is in this house.
+func fly_coin(before: BuildingLayout.Piece) -> void:
+	_drafts.fly_coin(before if rooms.layout_of(index).drawings.has(before) else null, draft_under())
+
+
 ## The pencilled room under the hand, or null.
 func draft_under() -> BuildingLayout.Piece:
 	return _drafts.hot
