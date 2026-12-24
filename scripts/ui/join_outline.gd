@@ -144,7 +144,7 @@ func _find() -> void:
 	var box := marks.bounds_of(strip.building)
 	if not get_rect().intersects(box) or box.size.x > size.x * S.join_too_wide:   # or the camera is right before it
 		return
-	_line = HouseLine.of(camera, strip.building, hand.rig.faded_rids())
+	_line = HouseLine.of(camera, strip.building, hand.rig.glass.rids())
 	var is_behind := _line.hidden_share() > S.line_hidden
 	clear = (_line.seen_bounds() if is_behind else box).grow(S.join_line)
 	if _paper_waits > 0.0:

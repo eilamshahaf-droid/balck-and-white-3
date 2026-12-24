@@ -34,7 +34,7 @@ func lawn_at(at: Vector2) -> PlotLawn:
 	for lawn in lawns:
 		if lawn.has_point(ground):
 			var query := PhysicsRayQueryParameters3D.create(from, ground + Vector3.UP * 0.5, 1)
-			query.exclude = rig.faded_rids()
+			query.exclude = rig.glass.rids()
 			return null if get_world_3d().direct_space_state.intersect_ray(query) else lawn
 	return null
 

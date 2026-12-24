@@ -78,7 +78,7 @@ func open(building: Node3D) -> void:
 	_over = Vector2i(-1, -1)
 	_back = [_rig.target_pivot, _rig.target_yaw, _rig.target_pitch, _rig.target_distance]
 	_wide = _wide if _wide else _rig.camera.fov
-	_rig.look_through_to(building)
+	_rig.glass.look_through_to(building)
 	_face(building)
 	opened.emit()
 	_quiet.hush([self, frame.strip, frame.forms.dial], _s.hushes)
@@ -100,7 +100,7 @@ func put_away() -> void:
 	visible = false
 	set_process(false)
 	_quiet.speak(_s.hushes)
-	_rig.look_through_to(null)
+	_rig.glass.look_through_to(null)
 	_rig.clear_before = 0.0
 	hand.visible = true
 	_rig.least_pitch = deg_to_rad(_rig.S.pitch_min_deg)

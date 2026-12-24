@@ -28,7 +28,7 @@ func _ready() -> void:
 	seals.fell.connect(_let_fall)
 	seals.opened.connect(func(index: int, _seal: FloorSeal, _torn: bool) -> void: _take_down(index))
 	districts.block_changed.connect(func(block: int, _state: Districts.State) -> void: _look_at_wax(block))
-	rig.seen_through.connect(_on_seen_through)
+	rig.glass.seen_through.connect(_on_seen_through)
 
 
 ## The papers as the seals are now.

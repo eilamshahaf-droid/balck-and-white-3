@@ -231,14 +231,14 @@ func _draw_card(card: int) -> void:
 	var poor := economy.runs_dry(_index, kind)
 	var given := rooms.is_given(kind)
 	var full := waits and pencil.why_not_wait() != ""
-	var needs := economy.needs_of(_index, kind) if held else ""
+	var needs := economy.words.needs_of(_index, kind) if held else ""
 	if goes and needs != "":
 		draw_string(_body, line, settings.needs_too % needs, HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - 10.0, TEXT_SIZE, U.ink)
 	elif goes:
 		var idle := economy.hands_for(_index, kind, [], true)
 		var signs := RoomSigns.to_find(kind, idle.plain, idle.skilled) if kind.sort in [RoomKind.Sort.SHOP, RoomKind.Sort.OFFICE] and idle.all() < kind.seats() \
 				else RoomSigns.of(kind, idle.plain, idle.skilled, _cards)
-		var gain := economy.gain_line(_index, kind)
+		var gain := economy.words.gain_line(_index, kind)
 		if gain != "":
 			signs = gain
 		var words := settings.line_full if full else (settings.draw_words if waits and not pencil.has_drawn else "")
@@ -295,8 +295,8 @@ func _say(card: int) -> void:
 	var asking := economy.homes_asking_for(_index, kind.id)
 	if asking > 0:
 		lines.append("%d home%s here need%s it." % [asking, "" if asking == 1 else "s", "s" if asking == 1 else ""])
-	elif economy.warning_for(_index, kind) != "":
-		lines.append(economy.warning_for(_index, kind) + ".")
+	elif economy.words.warning_for(_index, kind) != "":
+		lines.append(economy.words.warning_for(_index, kind) + ".")
 	if economy.leaves_little(_index, kind):
 		lines.append(settings.left_over % PayScrap.money_a_second(economy.money_after(_index, kind)))
 	elif kind.upkeep_paperwork == 0.0 and economy.runs_dry(_index, kind):

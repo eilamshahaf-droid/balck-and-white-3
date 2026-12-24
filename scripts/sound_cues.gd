@@ -153,7 +153,7 @@ func _call_for(building: Node3D, lack: Economy.Lack) -> void:
 	var rest := _room_at + _s.need_after_room - _clock
 	if rest > 0.0:
 		await get_tree().create_timer(rest, false).timeout
-		if economy.lack_of(districts.index_of(building)) != lack:
+		if economy.lacks.lack_of(districts.index_of(building)) != lack:
 			return
 	_near(building, &"need_unmet")
 

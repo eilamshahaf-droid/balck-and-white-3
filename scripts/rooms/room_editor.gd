@@ -136,7 +136,7 @@ func _process(delta: float) -> void:
 		var ghost := _view.ghost
 		if ghost and change == null:   # no place under the hand yet
 			more = economy.plan(_index, ghost).points - economy.plan(_index).points
-		var needs := economy.needs_of(_index, ghost) if ghost else ""
+		var needs := economy.words.needs_of(_index, ghost) if ghost else ""
 		_race.refresh(more, more + ghost.points * (1.0 - Economy.S.lacking_share) if needs != "" else more, needs)
 		_pull.visible = mission.asks_for_block()   # not before there is one to choose
 

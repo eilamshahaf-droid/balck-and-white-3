@@ -201,7 +201,7 @@ func _fold_words(building: Node3D) -> String:
 		Economy.Lack.WORKERS:
 			return _more_words(index)
 		Economy.Lack.NEEDS:
-			return " ".join(economy.missing_pictures(index).map(func(kind: UiIcon.Kind) -> String:
+			return " ".join(economy.words.missing_pictures(index).map(func(kind: UiIcon.Kind) -> String:
 				return "{no_%s}" % IconText.PICTURES.find_key(kind)))
 		Economy.Lack.ROOMS:
 			return S.picket_plan_fold % districts.number_of(index)
@@ -219,7 +219,7 @@ func _look() -> void:
 		if pencil.has_builders(index) and not frame.is_quiet(building):
 			_lacks[building] = BUILDERS
 			continue
-		var lack := Economy.Lack.ROOMS if index == to_plan else economy.lack_of(index)
+		var lack := Economy.Lack.ROOMS if index == to_plan else economy.lacks.lack_of(index)
 		if districts.asks(index) and party.is_on() or frame.is_quiet(building):
 			continue   # first the party, or City Hall's appeal, then the question
 		if lack != Economy.Lack.NONE and (lack != Economy.Lack.ROOMS or index == to_plan or districts.asks(index)):
@@ -342,8 +342,8 @@ func _draw_hot(foot: Vector2, building: Node3D) -> void:
 	elif _lacks[building] == Economy.Lack.ROOMS:
 		_draw_plan(Vector2(card.get_center().x, card.position.y + 20.0), districts.index_of(building))
 	elif _lacks[building] == Economy.Lack.NEEDS:
-		var lines := MissingSign.words(economy.missing_pictures(districts.index_of(building)),
-				economy.staying_away(districts.index_of(building)))
+		var lines := MissingSign.words(economy.words.missing_pictures(districts.index_of(building)),
+				economy.lacks.staying_away(districts.index_of(building)))
 		for k in lines.size():
 			var wide := IconText.width(lines[k], _font, S.picket_font)
 			IconText.draw(self, Vector2(card.get_center().x - wide / 2.0, card.position.y + 26.0 + HOT_LINE * k), lines[k],
@@ -395,7 +395,7 @@ static func _pair(n: Vector2i) -> Array[int]:
 
 ## Its room with too few workers, a dashed one beside it, and how many are missing.
 func _draw_short(card: Rect2, index: int) -> void:
-	var room := economy.short_room(index)
+	var room := economy.lacks.short_room(index)
 	if room == null:   # somebody has just come
 		return
 	var foot := card.position + Vector2(card.size.x / 2.0, card.size.y - 24.0)
@@ -413,11 +413,11 @@ func _draw_short(card: Rect2, index: int) -> void:
 
 ## What its first room without all its people would earn with them.
 func _more_words(index: int) -> String:
-	var room := economy.short_room(index)
-	return economy.more_line(index, room) if room else ""
+	var room := economy.lacks.short_room(index)
+	return economy.words.more_line(index, room) if room else ""
 
 
 ## What its homes lack, post, laundry or both, and how many don't come for that.
 func _draw_needs(card: Rect2, building: Node3D) -> void:
 	var index := districts.index_of(building)
-	MissingSign.draw(self, card, economy.missing_pictures(index), economy.staying_away(index) if _is_near(building) else 0)
+	MissingSign.draw(self, card, economy.words.missing_pictures(index), economy.lacks.staying_away(index) if _is_near(building) else 0)

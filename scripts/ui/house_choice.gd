@@ -114,7 +114,7 @@ func _look_at_all() -> void:
 	var region := screen.grow_individual(-S.view_edges.x, -_card().end.y - S.view_edges.y, -S.view_edges.x, -S.view_edges.y)
 	var view := HousesInView.of(rig.camera, all, districts.buildings[_loved], S.photo_up + S.photo_size.y, region, rig.target_yaw,
 			S.view_turns, S.view_pitches, S.view_away)
-	rig.look_through_to_all(all)
+	rig.glass.look_through_to_all(all)
 	rig.turn_to(Vector2(view.yaw, view.pitch))
 	rig.fly_to(view.pivot, false, view.distance)
 
@@ -152,7 +152,7 @@ func _process(delta: float) -> void:
 	if _roofs_in <= 0.0 or rig.camera.global_transform != _roofs_from:
 		_roofs_in = U.refresh
 		_roofs_from = rig.camera.global_transform
-		_roofs.assign(_can.map(func(i: int) -> HouseLine: return HouseLine.of_roof(rig.camera, districts.buildings[i], rig.faded_rids())))
+		_roofs.assign(_can.map(func(i: int) -> HouseLine: return HouseLine.of_roof(rig.camera, districts.buildings[i], rig.glass.rids())))
 	queue_redraw()
 
 
@@ -162,7 +162,7 @@ func _under(at: Vector2) -> int:
 		return _loved
 	var from := rig.camera.project_ray_origin(at)
 	var ray := PhysicsRayQueryParameters3D.create(from, from + rig.camera.project_ray_normal(at) * GodCamera.RAY_LENGTH,
-			GodCamera.LAYER_WORLD, rig.faded_rids())
+			GodCamera.LAYER_WORLD, rig.glass.rids())
 	var hit := rig.get_world_3d().direct_space_state.intersect_ray(ray)
 	var building := BuildingBox.building_of(hit.get("collider"))
 	return districts.index_of(building) if building else -1
@@ -263,7 +263,7 @@ func _set_out(index: int) -> void:
 	_tag.visible = false
 	_light.visible = false
 	queue_redraw()
-	rig.look_through_to(districts.buildings[index])
+	rig.glass.look_through_to(districts.buildings[index])
 	rig.face(districts.buildings[index], S.watch_away, S.asides, S.pitches)
 	Voice.say_as(self, &"secretary", S.shouts_free if how == Carried.How.FREEDOM else S.shouts_control, Voice.When.NOW)
 	_walk = create_tween()
@@ -330,7 +330,7 @@ func _draw() -> void:
 			_roofs[k].draw(self, U.ink, S.gold_line + 3.0, U.line_thin + 2.0)
 			_roofs[k].draw(self, U.taken_gold, S.gold_line, U.line_thin)
 	if _over >= 0:
-		HouseLine.of(rig.camera, districts.buildings[_over], rig.faded_rids()).draw(self, U.yellow, 5.0, U.line_thin)
+		HouseLine.of(rig.camera, districts.buildings[_over], rig.glass.rids()).draw(self, U.yellow, 5.0, U.line_thin)
 	_draw_photo()
 	if _on_home:
 		var home := WorldMarks.outline_from(rig.camera, districts.buildings[districts.headquarters])

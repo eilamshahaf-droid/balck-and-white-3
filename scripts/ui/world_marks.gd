@@ -61,7 +61,7 @@ func _draw() -> void:
 	_timer = S.refresh
 	_blank = _refused == null and _under == null
 	if is_instance_valid(_under) and _under != _refused:
-		var line := HouseLine.of(camera, _under, hand.rig.faded_rids())
+		var line := HouseLine.of(camera, _under, hand.rig.glass.rids())
 		line.draw(self, S.ink, S.mark_width + 4.0, S.line_thin + 2.0)
 		line.draw(self, S.yellow, S.mark_width, S.line_thin)
 	if is_instance_valid(_refused):

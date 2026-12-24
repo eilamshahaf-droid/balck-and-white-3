@@ -32,7 +32,7 @@ func brief_of(piece: BuildingLayout.Piece, layout: BuildingLayout) -> String:
 	if piece.course_left > 0.0 or piece.kind.id == RoomPictures.SHRINE:
 		return work_of(piece)
 	if piece.kind.seats() > 0:
-		return economy.earns_line(index, piece)
+		return economy.words.earns_line(index, piece)
 	return RoomSigns.of(piece.kind, 0, 0, rooms.settings.kinds).replace("   ", " ") \
 			if piece.kind.residents > 0 else ""
 
@@ -46,7 +46,7 @@ func trouble_of(piece: BuildingLayout.Piece) -> String:
 	if piece.lacking:
 		if helps(piece):
 			return "%d → %d{person}" % [Economy.housed_by(piece.kind, true), piece.kind.residents]
-		return "%d of %d: needs %s" % [piece.living, piece.kind.residents, economy.needs_of(index, piece.kind)]
+		return "%d of %d: needs %s" % [piece.living, piece.kind.residents, economy.words.needs_of(index, piece.kind)]
 	return ""
 
 
@@ -69,9 +69,9 @@ func work_of(piece: BuildingLayout.Piece) -> String:
 	if piece.course_left > 0.0:
 		return "Training: %d s" % ceili(piece.course_left)
 	if piece.kind.seats() > 0:
-		var lines := PackedStringArray([economy.earns_line(index, piece)])
+		var lines := PackedStringArray([economy.words.earns_line(index, piece)])
 		if piece.working > 0:
-			lines.append(economy.more_line(index, piece))
+			lines.append(economy.words.more_line(index, piece))
 		return "  ".join(lines).strip_edges()
 	return RoomSigns.of(piece.kind, 0, 0, rooms.settings.kinds)
 

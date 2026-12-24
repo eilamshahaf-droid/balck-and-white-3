@@ -41,7 +41,7 @@ var _wind := false
 func _ready() -> void:
 	districts.gift_came.connect(_on_gift_came)
 	shrine.changed.connect(_show_ready)
-	rig.seen_through.connect(func(building: Node3D, on: bool) -> void:
+	rig.glass.seen_through.connect(func(building: Node3D, on: bool) -> void:
 		if building == _house:
 			_outside.visible = not on)
 	set_process(false)
@@ -210,7 +210,7 @@ func _show_it() -> void:
 	first_look.tween_callback(func() -> void:
 		_heap.queue_free()
 		_post.queue_free()
-		rig.look_through_to(null)
+		rig.glass.look_through_to(null)
 		set_process(false))
 
 
@@ -230,7 +230,7 @@ func _fly_before() -> void:
 		pitches.append(deg_to_rad(pitch))
 	rig.turn_to(rig.best_view(spots, _house.global_position, S.away, yaws, pitches, 3.0))
 	rig.fly_to(_house.global_position, false, S.away)
-	rig.look_through_to(_house)
+	rig.glass.look_through_to(_house)
 
 
 ## All drawers so far out, 0 to 1.

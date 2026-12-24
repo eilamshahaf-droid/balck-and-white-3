@@ -35,7 +35,7 @@ func _ready() -> void:
 	_s = load(SETTINGS_PATH)
 	await city_props.dressed
 	districts.building_changed.connect(_on_building_changed)
-	city_props.rig.seen_through.connect(_on_seen_through)
+	city_props.rig.glass.seen_through.connect(_on_seen_through)
 	city_props.covered.connect(refresh)
 	districts.house_moved.connect(func(index: int) -> void: refresh(districts.buildings[index]))
 	if decrees:

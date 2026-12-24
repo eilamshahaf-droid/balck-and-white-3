@@ -732,10 +732,10 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		there.origin = aim
 		_drafts.draw_ghost_ticket(there)
 	_notes.offer(shape.box(cells), _offer(in_pencil), not in_pencil)
-	var warning := economy.warning_for(index, ghost, leaving)
+	var warning := economy.words.warning_for(index, ghost, leaving)
 	if hover.y == 0 and aim.y > 0 and ghost.ground == RoomKind.Ground.OFF:   # it stands over the hand
 		_notes.say(shape.box(cells), [settings.off_ground])
-	_strips.draw_hot(ghost, aim, ghost.title, warning if warning != "" else economy.makes_line(index, ghost, leaving))
+	_strips.draw_hot(ghost, aim, ghost.title, warning if warning != "" else economy.words.makes_line(index, ghost, leaving))
 
 
 ## What a click with the room in the hand would do.
@@ -796,7 +796,7 @@ func _draw_blocked() -> void:
 func _draw_draft_hover(draft: BuildingLayout.Piece) -> void:
 	_notes.trace(draft.cells(), U.yellow)
 	_strips.draw_hot(draft.kind, draft.origin, draft.kind.title,
-			settings.eraser_hint if _drafts.on_eraser or taking_out else economy.makes_line(index, draft.kind))
+			settings.eraser_hint if _drafts.on_eraser or taking_out else economy.words.makes_line(index, draft.kind))
 	if not taking_out and _drafts.is_choosing():
 		_notes.say(shape.box(draft.cells()), [settings.ticket_still if pencil.is_asking(pencil.line[pencil.place_of(draft)]) else settings.ticket_choose])
 

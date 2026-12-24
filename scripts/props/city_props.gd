@@ -66,7 +66,7 @@ func _ready() -> void:
 		decrees.roof_moved.connect(_on_roof_moved)
 	await city.ready
 	_dress()
-	rig.seen_through.connect(_on_seen_through)
+	rig.glass.seen_through.connect(_on_seen_through)
 	districts.house_moved.connect(_on_house_moved)
 
 

@@ -191,7 +191,7 @@ func _test_residents() -> void:
 	_run(_economy, 31.0)
 	sum = _economy.sum_of(_hq)
 	_check(sum.residents == 2 and is_equal_approx(_economy.points, 10.0), "full after a minute, half without a mail room")
-	_check(_economy.lack_of(_hq) == Economy.Lack.NEEDS, "its sign says a mail room is missing")
+	_check(_economy.lacks.lack_of(_hq) == Economy.Lack.NEEDS, "its sign says a mail room is missing")
 	_rooms.place(_hq, _kind(&"mail"), Vector2i(0, 0))
 	_run(_economy, 1.0)
 	_check(_economy.sum_of(_hq).residents == 4 and is_equal_approx(_economy.points, 20.0), "all of it with one")
@@ -213,19 +213,19 @@ func _test_workers() -> void:
 	_rooms.place_anywhere(i, _kind(&"barber"))
 	_run(_economy, 1.0)
 	_check(is_zero_approx(_economy.sum_of(i).money), "a shop nobody works in brings nothing")
-	_check(_economy.lack_of(i) == Economy.Lack.WORKERS, "its sign says workers are missing")
+	_check(_economy.lacks.lack_of(i) == Economy.Lack.WORKERS, "its sign says workers are missing")
 	_rooms.place(i, _kind(&"small_apartment"), _upstairs(i, _kind(&"small_apartment")))
 	_run(_economy, 61.0)
 	_check(is_equal_approx(_economy.sum_of(i).money, 0.9), "with two of its four workers it brings half")
 	_rooms.place_anywhere(i, _kind(&"corner"))
 	_run(_economy, 1.0)
 	_check(is_equal_approx(_economy.sum_of(i).money, 1.0), "the shop that earns the most a worker is staffed first")
-	_check(_economy.gain_line(i, _kind(&"mail")) == "", "one mail room is enough for a house")
+	_check(_economy.words.gain_line(i, _kind(&"mail")) == "", "one mail room is enough for a house")
 	var post: BuildingLayout.Piece = _rooms.layout_of(i).pieces.filter(func(p: BuildingLayout.Piece) -> bool:
 		return p.kind.id == &"mail")[0]
 	post.open = false
 	_run(_economy, 1.0)
-	_check(_economy.gain_line(i, _kind(&"mail")).begins_with("+1{person}"), "where a home waits for post the card says who would come")
+	_check(_economy.words.gain_line(i, _kind(&"mail")).begins_with("+1{person}"), "where a home waits for post the card says who would come")
 	post.open = true
 	_run(_economy, 1.0)
 	_economy.money_rate = 1.1
@@ -393,7 +393,7 @@ func _test_tenants() -> void:
 		_check(there != null and there.tenant and there.kind == kind and there.is_full(),
 				"%s in building %d was there before you" % [kind.title, i])
 		_check(not _rooms.remove(i, cell) and _rooms.why_not_leave(i, there) == who.words, "and stays")
-		_check(_economy.lack_of(i) == Economy.Lack.ROOMS, "their house is still to be planned")
+		_check(_economy.lacks.lack_of(i) == Economy.Lack.ROOMS, "their house is still to be planned")
 		_check(_economy.sum_of(i).upkeep == 0.0 and _economy.plan(i).upkeep == 0.0, "and costs nothing before that")
 		_check(_economy.plan(i, _kind(&"small_apartment")).upkeep == kind.upkeep, "but it does with your first room")
 
@@ -997,7 +997,7 @@ func _test_upkeep() -> void:
 	var center := _rooms.layout_of(_hq).piece_at(Vector2i(0, 3))
 	_check(not center.open and center.closed_for == Economy.PAPERWORK, "with no paperwork the Rep Center closes")
 	_check(_rooms.layout_of(_hq).has_open(&"mail"), "what costs no paperwork stays open")
-	_check(_economy.lack_of(_hq) == Economy.Lack.PAPERWORK, "its sign says so")
+	_check(_economy.lacks.lack_of(_hq) == Economy.Lack.PAPERWORK, "its sign says so")
 	_run(_economy, 30.0)
 	_faith.belief_pool = 100.0
 	_run(_economy, 5.0)

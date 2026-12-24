@@ -87,6 +87,10 @@ var in_city := true
 ## The headquarters has had its first rooms.
 var fitted := false
 
+## What it comes to in words, and what the buildings are missing.
+var words := EconomyWords.new(self)
+var lacks := Shortages.new(self)
+
 var _notice_in := INF   # seconds in the city until City Hall notices; INF: too few blocks won yet
 var _sums: Dictionary[int, Sum] = {}
 var _timer := 0.0
@@ -154,87 +158,13 @@ func is_paying() -> bool:
 ## The people `kind` would find free to work in building `index` now, once everybody who
 ## earns more is at work, with the rooms `leaving` gone; with `idle_only` those nobody would miss.
 func hands_for(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece] = [], idle_only := false) -> Hands:
-	var free := _hands_to_be(index, leaving)
+	var free := hands_to_be(index, leaving)
 	for other in _by_need(rooms.layout_of(index).pieces.filter(
 			func(p: BuildingLayout.Piece) -> bool: return p.open and not leaving.has(p)).map(
 			func(p: BuildingLayout.Piece) -> RoomKind: return p.kind)):
 		if idle_only or _first(other) >= _first(kind):
 			free.staff(other)
 	return free.staff(kind)
-
-
-## What to know before `kind` is fitted into building `index` in the place of `leaving`; ""
-## when nothing.
-func warning_for(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> String:
-	var missing := needs_of(index, kind)
-	if missing != "":
-		return "Needs %s: half empty without" % missing
-	if not leaving.is_empty() and plan(index, kind, leaving).homes_lacking > plan(index).homes_lacking:
-		return "Homes here need it"
-	return ""
-
-
-## What `kind` in building `index` in the place of `leaving` would make with the people who
-## live there, and with all the workers it wants, in pictures: "+$0.6 now, $4.2 with 3{skilled}".
-func makes_line(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> String:
-	if kind.seats() == 0 or kind.makes_money + kind.makes_paperwork <= 0.0:
-		return ""
-	var hands := hands_for(index, kind, leaving).all()
-	if hands >= kind.seats():
-		return RoomSigns.made(kind)
-	return S.makes_words % [RoomSigns.made(kind, float(hands) / kind.seats()).replace("/s", ""),
-			RoomSigns.made(kind).trim_prefix("+"), RoomSigns.wanted(kind)]
-
-
-## The rooms `kind` needs that building `index` doesn't have open, in words; "" for none.
-func needs_of(index: int, kind: RoomKind) -> String:
-	var out := PackedStringArray()
-	for id in kind.needs:
-		if not rooms.layout_of(index).has_open(id):
-			var room := rooms.settings.kind(id)
-			out.append("a " + (room.called if room.called != "" else room.title.to_lower()))
-	return " and ".join(out)
-
-
-## Who comes in and what they pull once the utility `kind` stands in building `index` ("+2{person}  +40{pull}");
-## "" while no home there waits for just this.
-func gain_line(index: int, kind: RoomKind) -> String:
-	if kind.sort != RoomKind.Sort.UTILITY or homes_asking_for(index, kind.id) == 0:
-		return ""
-	var now := plan(index)
-	var then := plan(index, kind)
-	var pull := roundi(then.points - now.points)
-	return S.gain_words % [then.residents - now.residents, pull] if pull > 0 else ""
-
-
-## What `piece` of building `index` earns with those who work in it now, its upkeep taken off (IconText):
-## "$2.2/s"; with nobody there "$0, needs 7". "" for a room where nothing is earned.
-func earns_line(index: int, piece: BuildingLayout.Piece) -> String:
-	if districts.is_unlicensed(index) and piece.kind.seats() > 0:
-		return S.shut_words
-	if piece.working == 0 and piece.kind.seats() > 0:
-		return S.needs_words % piece.kind.seats() if earns_with(index, piece, 1) == "" else S.nobody_words % piece.kind.seats()
-	return earns_with(index, piece, piece.working)
-
-
-## What the missing ones would make of it: "3 more: $3.8/s"; "" when nobody is missing.
-func more_line(index: int, piece: BuildingLayout.Piece) -> String:
-	if districts.is_unlicensed(index):
-		return ""
-	var missing := piece.kind.seats() - piece.working
-	var then := earns_with(index, piece, piece.kind.seats())
-	if missing <= 0:
-		return ""
-	var who := "%d{missing_skilled}" % missing if piece.skilled < piece.kind.skilled_workers else str(missing)
-	return S.more_words % [who, then] if then != "" else S.needs_words % missing
-
-
-## The same with `working` people in it.
-func earns_with(index: int, piece: BuildingLayout.Piece, working: int) -> String:
-	var share := float(working) / maxi(piece.kind.seats(), 1)
-	if piece.kind.makes_money > 0.0:
-		return "$%.1f/s" % maxf(piece.kind.makes_money * (1.0 + sills.share_of(index, &"air")) * share - bill_of(index, piece), 0.0)
-	return "%.1f{paper}/s" % (piece.kind.makes_paperwork * share) if piece.kind.makes_paperwork > 0.0 else ""
 
 
 ## What building `index` comes to once everybody has moved in, with the room `adding` in
@@ -324,22 +254,6 @@ func headquarters_bills() -> float:
 	return bills
 
 
-## The worst thing building `index` is missing.
-func lack_of(index: int) -> Lack:
-	var layout := rooms.layout_of(index)
-	if layout.is_untouched():
-		return Lack.ROOMS
-	var worst := Lack.NONE
-	for piece in layout.pieces:
-		if not piece.open:
-			return Lack.MONEY if piece.closed_for == MONEY else Lack.PAPERWORK
-		if piece.lacking:
-			worst = Lack.NEEDS
-		elif worst == Lack.NONE and _short_of(index, piece) > 0:
-			worst = Lack.WORKERS
-	return worst
-
-
 ## Does building `index` have, one for one, rooms of the kinds `wanted`; any home will do for
 ## &"small_apartment".
 func has_kinds(index: int, wanted: Array[StringName]) -> Array:
@@ -373,78 +287,8 @@ func next_to_plan() -> int:
 	return best
 
 
-## What building `index` is missing but for its homes' needs, in words, the worst first; empty
-## when all is well. City Hall's tape has a scrap of its own (TapeScraps).
-func missing_in(index: int) -> PackedStringArray:
-	var out := PackedStringArray()
-	if districts.is_unlicensed(index):
-		out.append(S.unlicensed_words)
-	var layout := rooms.layout_of(index)
-	var short := 0
-	var short_skilled := 0
-	for piece in layout.pieces:
-		if not piece.open:
-			out.append("%s closed: open it again" % piece.kind.title)
-		var missing := _short_of(index, piece)
-		short += missing
-		short_skilled += mini(missing, piece.kind.skilled_workers - piece.skilled)
-	if short_skilled > 0:
-		out.append("%d{missing_skilled}missing: build better homes here" % short_skilled)
-	elif short > 0:
-		out.append("%d worker%s missing: build homes here" % [short, "" if short == 1 else "s"])
-	if layout.is_untouched() and not districts.is_gift(index):
-		out.append("You built nothing here yet")
-	return out
-
-
-## What the homes of building `index` lack, as pictures.
-func missing_pictures(index: int) -> Array[UiIcon.Kind]:
-	var needs: Array[StringName] = []
-	for piece in rooms.layout_of(index).pieces:
-		if piece.open:
-			for id in piece.kind.needs:
-				if not needs.has(id):
-					needs.append(id)
-	return RoomSigns.missing(needs, rooms.layout_of(index))
-
-
-## How many don't live in building `index` because of that.
-func staying_away(index: int) -> int:
-	var n := 0
-	for piece in rooms.layout_of(index).pieces:
-		if piece.runs() and piece.lacking:
-			n += piece.kind.residents - housed_by(piece.kind, true)
-	return n
-
-
-## The first room of building `index` with too few workers, or null.
-func short_room(index: int) -> BuildingLayout.Piece:
-	for piece in rooms.layout_of(index).pieces:
-		if _short_of(index, piece) > 0:
-			return piece
-	return null
-
-
-## How many workers building `index` lacks.
-func short_count(index: int) -> int:
-	var n := 0
-	for piece in rooms.layout_of(index).pieces:
-		n += _short_of(index, piece)
-	return n
-
-
-## Workers an open room lacks that nobody moving in now will bring.
-func _short_of(index: int, piece: BuildingLayout.Piece) -> int:
-	if not piece.runs() or piece.working >= piece.kind.seats():
-		return 0
-	var to_be := _hands_to_be(index)
-	var sum := sum_of(index)
-	var skilled := maxi(piece.kind.skilled_workers - piece.skilled - (to_be.skilled - sum.skilled), 0)
-	return maxi(piece.kind.seats() - piece.working - (to_be.all() - sum.residents), skilled)
-
-
 ## The people building `index` will house once every home is full, with the rooms `leaving` gone.
-func _hands_to_be(index: int, leaving: Array[BuildingLayout.Piece] = []) -> Hands:
+func hands_to_be(index: int, leaving: Array[BuildingLayout.Piece] = []) -> Hands:
 	var hands := Hands.new()
 	for piece in rooms.layout_of(index).pieces:
 		if piece.open and not leaving.has(piece):

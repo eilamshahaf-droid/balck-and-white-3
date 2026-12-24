@@ -43,7 +43,7 @@ var _brass := StandardMaterial3D.new()
 func _ready() -> void:
 	sills.turned.connect(_on_turned)
 	sills.reset.connect(_build)
-	sills.city_props.rig.seen_through.connect(func(building: Node3D, on: bool) -> void:
+	sills.city_props.rig.glass.seen_through.connect(func(building: Node3D, on: bool) -> void:
 		var things := building.get_node_or_null(NAME) as Node3D
 		if things:
 			things.visible = not on)

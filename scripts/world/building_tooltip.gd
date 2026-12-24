@@ -226,8 +226,8 @@ func _describe(building: Node3D) -> String:
 		lines.append(UI.sealed_line % seal.kind.title)
 	if districts.asks(i):   # one line is enough
 		_foot = UI.cuff_plan
-		var short := economy.short_room(i)
-		var missing := economy.short_count(i) if short else 0
+		var short := economy.lacks.short_room(i)
+		var missing := economy.lacks.short_count(i) if short else 0
 		lines.append(UI.asks_line if short == null else UI.asks_short % [short.kind.title, missing, "" if missing == 1 else "s"])
 		return "\n".join(lines)
 	if districts.plans(i):
@@ -265,11 +265,11 @@ func _own_lines(i: int) -> PackedStringArray:
 	if districts.is_gift(i) and shrine.a_minute > 0.0:
 		lines.append(Shrine.S.tag_words % roundi(shrine.a_minute))
 	var lacks := ""
-	for picture in economy.missing_pictures(i):
+	for picture in economy.words.missing_pictures(i):
 		lacks += "{no_%s}  " % IconText.PICTURES.find_key(picture)
 	if lacks != "":
 		lines.append(lacks)
-	lines.append_array(economy.missing_in(i))
+	lines.append_array(economy.words.missing_in(i))
 	return lines
 
 

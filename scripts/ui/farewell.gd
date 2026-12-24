@@ -167,7 +167,7 @@ func _fly_before(office: Node3D) -> void:
 
 ## Nothing stands before `office`; null: the city is whole again.
 func _clear_view(office: Node3D) -> void:
-	rig.look_through_to(office)
+	rig.glass.look_through_to(office)
 	boards.show_alone(office)
 	marks.visible = office == null
 
