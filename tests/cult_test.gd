@@ -634,6 +634,17 @@ func _test_taking() -> void:
 	_check(tag.id == &"send" and tag.main and tag.label == "Send 2 Reps", "one yellow tag sends both Reps")
 	var slip: MissionCard = _main.get_node("HUD/Desk/Mission")
 	_check(slip._open_office() == key, "and the slip says that it is open")
+	var camera: Camera3D = _main.get_node("CameraRig/Camera3D")
+	var at := camera.global_transform
+	camera.look_at_from_position(office.global_position + Vector3(60.0, 60.0, 0.0), office.global_position + Vector3(300.0, 0.0, 0.0))
+	slip._timer = 0.0
+	slip._process(0.0)
+	_check(slip._link.visible and slip._about == office and not slip._hint.visible, "out of sight it offers to show it")
+	camera.look_at_from_position(office.global_position + Vector3(60.0, 60.0, 0.0), office.global_position)
+	slip._timer = 0.0
+	slip._process(0.0)
+	_check(not slip._link.visible, "and in sight it doesn't")
+	camera.global_transform = at
 	_check(_menus.choose(&"send", office) and _campaigns.crew_sent(key) == 2, "both go")
 	_check(slip._open_office() == -1 and not _menus.choose(&"send", office), "two are enough")
 	_check(_campaigns.progress_of(key) == 0.0, "nothing moves until they are there")
@@ -1044,16 +1055,16 @@ func _test_appeal_free() -> void:
 	var house := _districts.appealed
 	var block := _districts.block_of(house)
 	_check(_appeals.is_free() and _districts.is_joined(house), "a clerk is after a house of a free block")
+	_check(is_equal_approx(_appeals.points_needed(), maxf(_pull.whole_price(block), _appeals._pulled + 100.0))
+			and _appeals.points_needed() >= _economy.points + 100.0, "the homes answer with 100 more than when he set out")
 	_economy.points = _appeals.points_needed()
-	_check(_appeals.homes_answer(), "pull enough for that whole block answers him")
+	_check(_appeals.homes_answer(), "and then they do")
+	_run(_appeals, 0.5)
+	_check(_appeals.clerk == null and _districts.settled_count() == 3 and _appeals.said_no == house, "they say no, and he turns round")
 	var line: AnswerLine = _main.get_node("AnswerLine")
 	line._timer = 0.0
 	line._process(STEP)
-	_check(line.multimesh.instance_count == _districts.block_members(block).size() - 1, "his neighbours wait for him")
-	_check(_appeals.clerk != null, "not before he has set out")
-	_appeals.clerk.age = Appeals.S.answer_after
-	_run(_appeals, 0.5)
-	_check(_appeals.clerk == null and _districts.settled_count() == 3 and _appeals.said_no == house, "they say no, and he turns round")
+	_check(line.multimesh.instance_count == _districts.block_members(block).size() - 1, "and his neighbours stand there")
 	_run(_appeals, Appeals.S.said_seconds + 0.5)
 	_check(_appeals.said_no < 0, "and that is that")
 	_economy.points = 0.0

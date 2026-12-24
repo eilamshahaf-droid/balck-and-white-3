@@ -2,8 +2,8 @@ class_name BlockRow
 extends Control
 ## The one picture of the whole district (the UI brief for it): a slot for every block that
 ## must be won. Free ones fill it from the left, crooked, in colours; taken ones from the
-## right, straight gold; a red ribbon ties up one that City Hall wants back. The key at its
-## end is still to be had, until a seal shows which ending is certain. On the number strip, on
+## right, straight gold; the clerk's head in a red ring lies on one that City Hall wants back. The
+## key at its end is still to be had. On the number strip, on
 ## Continue, on the certificate.
 
 ## A click on slot `slot`.
@@ -23,7 +23,7 @@ var arrival := 1.0:
 	set(v):
 		arrival = v
 		queue_redraw()
-## At its end hangs the key of the office that gave up, where the seal was (the certificate).
+## At its end hangs the key of the office that gave up (the certificate).
 var shows_key := false
 ## That block came over by itself; else it was taken.
 var newest_free := true
@@ -32,6 +32,8 @@ var _free := 0
 var _taken := 0
 var _tied_free := 0
 var _tied_taken := 0
+## Seconds until City Hall has it.
+var wanted_in := 0.0
 
 
 func _init(p_tall := 13.0) -> void:
@@ -91,13 +93,20 @@ func block_of(slot: int, districts: Districts) -> int:
 	return -1
 
 
-## How `districts` stands now, with the block City Hall appeals for tied up.
-func show_wanted_back(districts: Districts) -> void:
+## How the district stands now, with the block that one of `appeals` is about marked.
+func show_wanted_back(appeals: Appeals) -> void:
+	var districts := appeals.districts
+	wanted_in = appeals.seconds_left()
 	var free := districts.freed_count()
 	var tied := districts.state_of(districts.block_of(districts.appealed)) if districts.appealed >= 0 \
 			else Districts.State.CLOSED
 	show_blocks(free, districts.settled_count() - free, int(tied == Districts.State.FREE),
 			int(tied == Districts.State.TAKEN))
+
+
+## The slot of the block City Hall wants back, or -1.
+func _tied_slot() -> int:
+	return _free - 1 if _tied_free > 0 else (_slots() - _taken if _tied_taken > 0 else -1)
 
 
 func _slots() -> int:
@@ -110,7 +119,7 @@ func _slot() -> Vector2:
 
 func _get_minimum_size() -> Vector2:
 	var step := _slot().x + tall * S.row_gap
-	return Vector2(_slots() * step + (tall * 2.6 if StageProfile.now().free_to_win > 0 else 0.0), tall * 2.1)
+	return Vector2(_slots() * step + tall * 2.6, tall * 2.1)
 
 
 func _draw() -> void:
@@ -128,24 +137,22 @@ func _draw() -> void:
 			_dash(r)
 			var large := box * lerpf(S.row_falls_from, 1.0, arrival)
 			r = Rect2(r.get_center() - large / 2.0, large)
-		var tied := false
 		if k < _free:
 			_draw_free(r, k)
-			tied = k >= _free - _tied_free
 		elif k >= slots - _taken:
 			_draw_taken(r)
-			tied = k < slots - _taken + _tied_taken
 		else:
 			draw_rect(r, Color(S.note_paper, 0.55))
 			_dash(r)
-		if tied:
-			var mid := r.get_center()
-			draw_line(Vector2(mid.x, r.position.y - 4.0), Vector2(mid.x, r.end.y + 4.0), S.red, tall * 0.3)
-			draw_line(Vector2(r.position.x - 3.0, mid.y), Vector2(r.end.x + 3.0, mid.y), S.red, tall * 0.3)
+		if k == _tied_slot():
+			var half := size.y / 2.0
+			draw_circle(r.get_center(), half, S.note_paper, true, -1.0, true)
+			draw_texture_rect(S.heads[0], Rect2(r.get_center() - Vector2.ONE * half * 0.75, Vector2.ONE * half * 1.5), false)
+			draw_circle(r.get_center(), half - 1.0, S.red, false, 2.0, true)
 	if shows_key:
 		UiIcon.draw_on(self, UiIcon.Kind.KEY, Rect2(slots * step, 0.0, size.x - slots * step, size.y))
-	elif StageProfile.now().free_to_win > 0:
-		_draw_seal(Vector2(slots * step + tall * 1.3, size.y / 2.0))
+	else:
+		_dash_key(Vector2(slots * step + tall * 1.3, size.y / 2.0))
 
 
 func _draw_free(r: Rect2, k: int) -> void:
@@ -187,32 +194,13 @@ func _dash_key(mid: Vector2) -> void:
 		draw_line(top, top + Vector2(0.0, tall * 0.5), S.ink, 2.0)
 
 
-## A dashed key until one side has enough: then the coloured seal of Freedom, or the gold one of Control.
-func _draw_seal(mid: Vector2) -> void:
-	var r := tall * 0.95
-	if _free >= StageProfile.now().free_to_win:
-		for k in 12:
-			draw_set_transform(mid, TAU * k / 12.0)
-			draw_rect(Rect2(-r * 0.28, -r * 1.1, r * 0.56, r), S.free_colors[k % S.free_colors.size()])
-		draw_set_transform(Vector2.ZERO)
-	elif _taken >= StageProfile.now().taken_to_win:
-		for k in 6:
-			draw_set_transform(mid, TAU * k / 24.0)
-			draw_rect(Rect2(-Vector2.ONE * r * 0.8, Vector2.ONE * r * 1.6), S.taken_gold.darkened(0.2))
-		draw_set_transform(Vector2.ZERO)
-	else:
-		_dash_key(mid)
-		return
-	draw_circle(mid, r * 0.62, S.taken_gold, true, -1.0, true)
-	draw_circle(mid, r * 0.62, S.taken_edge, false, 1.2, true)
-
-
-## The words for the hand at `at` on the screen: over the seal, who leads.
+## The words for the hand at `at` on the screen: over the key, over the block the clerk is after.
 func words_at(at: Vector2, free: int, taken: int) -> String:
-	var slots := _slots() * (_slot().x + tall * S.row_gap)
-	var stage := StageProfile.now()
-	if at.x - global_position.x > slots and free != taken and free < stage.free_to_win and taken < stage.taken_to_win:
-		return S.row_leads_free if free > taken else S.row_leads_taken
+	if at.x - global_position.x > _slots() * (_slot().x + tall * S.row_gap):
+		return S.row_key % S.number_word(StageProfile.now().blocks_to_win).to_lower()
+	if _tied_slot() >= 0 and _slot_at(at - global_position) == _tied_slot():
+		var left := ceili(wanted_in)
+		return S.row_wanted % [floori(left / 60.0), left % 60]
 	return words(free, taken)
 
 

@@ -917,6 +917,8 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		there.origin = aim
 		_drafts.draw_ghost_ticket(there)
 	var warning := economy.warning_for(index, ghost, leaving)
+	if hover.y == 0 and aim.y > 0 and ghost.ground == RoomKind.Ground.OFF:   # it stands over the hand
+		_draw_note(_box(cells), [settings.off_ground])
 	_draw_hot_strip(ghost, aim, ghost.title, warning if warning != "" else economy.makes_line(index, ghost, leaving))
 
 

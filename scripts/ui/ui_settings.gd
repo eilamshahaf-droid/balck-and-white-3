@@ -81,9 +81,9 @@ extends Resource
 ## Between two slots, for a slot's height.
 @export var row_gap := 0.5
 @export var row_words := "%d free, %d taken, %d to go."
-## On the seal, while nothing is certain.
-@export var row_leads_free := "Free so far."
-@export var row_leads_taken := "Ours so far."
+## On the key, and on the block the clerk is after.
+@export var row_key := "The last office. It gives up at %s."
+@export var row_wanted := "Wants it back in %d:%02d. Click: show me."
 @export var row_goal := " Four free: Freedom."
 @export var row_taken_near := "2 taken. One more and it is Control."
 ## One side has enough: which ending it is is certain, and what is still to be won; or nothing.
@@ -182,7 +182,6 @@ extends Resource
 
 @export_group("Holiday pay")
 ## The scrap hanging under the money: while it runs, when City Hall notices, the clock
-## with what comes in now and after, and when it is over.
 @export var pull_next := "next {house} at %d"
 ## A freed block makes the next houses dearer: for so many seconds it says from what to what.
 @export var pull_dearer := "next {house} at %d → %d"
@@ -190,10 +189,12 @@ extends Resource
 @export var pay_runs := "City Hall's mistake +$%.2f/s"
 @export var pay_header := "CITY HALL · PINK SLIP"
 @export var pay_notice := "Somebody has noticed our mistake. Soon the headquarters pays its own bills."
-## After it: what comes in then, and in how long; and why, under the hand.
-@export var pay_after := "→ %s in %d:%02d"
-@export var pay_why := "City Hall's mistake ends: −$%.1f. The headquarters pays its bills: −$%.1f."
 @export var pay_notice_seconds := 6.0
+## After it, until it is over: how much of what comes in goes then (the mistake and the bills of
+## the headquarters together), and in how long, red for the last seconds.
+@export var pay_lent := "$%.1f/s of it by mistake,"
+@export var pay_lent_for := "for"
+@export var pay_lent_red := 20.0
 @export var pay_slip_width := 400.0
 @export var pay_string := 10.0
 ## Pixels right of the money, so it hangs clear of the minutes slip.
@@ -732,9 +733,13 @@ extends Resource
 @export var dial_face := Color("f6f0e2")
 ## The exposure is a red ring this wide round the words.
 @export var dial_ring := 17.0
-## The hat that says how many inspectors come at once: how big, and what the scrap with the
+## So many hats come at a time now, under the eye, and from each mark on: how wide a hat is, how
+## high the paper at a mark. What the scrap with the
 ## clock says (while there is nothing to hide, while there is, and with one out).
-@export var dial_hat := 25.0
+@export var dial_hat := 17.0
+@export var dial_mark := 26.0
+@export var dial_mark_out := 8.0
+@export var dial_at_a_time := "at a time"
 @export var dial_word := "NOTICED"
 @export var dial_clock := "inspector %s"
 @export var dial_out := "on his way"
@@ -742,7 +747,7 @@ extends Resource
 @export var dial_tag := "City Hall has noticed"
 @export var dial_tag_one := "One inspector at a time now."
 @export var dial_tag_more := "%s inspectors at a time now."
-@export var dial_tag_next := " At the next hat, %s."
+@export var dial_tag_next := " From the next mark on, %s."
 @export var dial_tag_lower := "To lower it: bury the file."
 @export var dial_tag_width := 330.0
 ## The part of the ring that would go is striped, and turns solid and back so many times a

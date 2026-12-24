@@ -1,10 +1,11 @@
 class_name AppealLabel
 extends Control
 ## The label on the ribbon round the building City Hall wants back (Appeals): in how long it has
-## it, on City Hall's pink; or on cream that the Rep at the door will answer. Once your homes
-## have answered a scrap of tape there says so for a while. When the building is out of sight the pink one hangs at that edge of the screen, and a
-## click on it flies there; else a click on it, or on the ring over that block's office, gives the
-## answers.
+## it and, for a free block, how far your homes are from their answer, on City Hall's pink; or on
+## cream that the Rep at the door will answer. Once your homes have answered a scrap of tape there
+## says so for a while. When the building is out of sight the pink one hangs at that edge of the
+## screen, and a click on it flies there; else a click on it, or on the ring over that block's
+## office, gives the answers.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const A: AppealSettings = preload("res://data/appeals.tres")
@@ -65,12 +66,17 @@ func _well() -> Array[String]:
 	return A.label_rep if appeals.has_rep() else ([] as Array[String])
 
 
+## With a line more while your homes can answer.
+func _size() -> Vector2:
+	return A.label_size + Vector2(0.0, LINE if appeals.is_free() and _well().is_empty() else 0.0)
+
+
 ## Where it hangs: up beside the knot, or at the edge.
 func _rect() -> Rect2:
 	if is_far():
-		return EdgeLabel.place(camera, frame, A.label_size + Vector2(S.edge_arrow * 3.0, 0.0), ribbon.knot())
+		return EdgeLabel.place(camera, frame, _size() + Vector2(S.edge_arrow * 3.0, 0.0), ribbon.knot())
 	var knot := camera.unproject_position(ribbon.knot())
-	var r := Rect2(knot - Vector2(A.label_size.x * 0.75, A.label_string + A.label_size.y), A.label_size)
+	var r := Rect2(knot - Vector2(_size().x * 0.75, A.label_string + _size().y), _size())
 	return frame.inside(r, knot)
 
 
@@ -109,6 +115,10 @@ func _draw() -> void:
 	var y := middle - 4.0
 	if well.is_empty():
 		var left := ceili(appeals.seconds_left())
+		if appeals.is_free():
+			y -= LINE / 2.0
+			var race := A.label_race % [floori(appeals.economy.points), roundi(appeals.points_needed())]
+			IconText.draw(self, Vector2(x, y + LINE * 2.0), race, _face, 16, S.ink)
 		draw_string(_face, Vector2(x, y), A.label_takes, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 		draw_string(_face, Vector2(x, y + LINE), A.label_back, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 		var wide := _face.get_string_size(A.label_back, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x

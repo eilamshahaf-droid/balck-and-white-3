@@ -44,7 +44,7 @@ extends Resource
 @export var fall_back_seconds := 0.25
 ## How long the paper takes to go: torn off, and with papers, when the wax cracks first for so much
 ## of it.
-@export var tear_seconds := 0.7
+@export var tear_seconds := 0.5   # as long as its sound
 @export var open_seconds := 0.8
 @export_range(0.0, 1.0) var crack_share := 0.35
 ## What it says under the hand, and on the slips.

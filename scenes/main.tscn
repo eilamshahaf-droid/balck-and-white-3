@@ -507,10 +507,11 @@ marks = NodePath("../Marks")
 forms = NodePath("../AuditForms")
 inspectors = NodePath("../../../Inspectors")
 
-[node name="Stats" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("tapes", "pencil", "rig", "faith", "economy", "pull", "treasury", "districts", "population", "breaches", "training", "inspectors")]
+[node name="Stats" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("appeals", "tapes", "pencil", "rig", "faith", "economy", "pull", "treasury", "districts", "population", "breaches", "training", "inspectors")]
 offset_left = 14.0
 offset_top = 8.0
 script = ExtResource("5_hud")
+appeals = NodePath("../../../Appeals")
 tapes = NodePath("../../../Tapes")
 pencil = NodePath("../../../Pencil")
 rig = NodePath("../../../CameraRig")
@@ -533,10 +534,12 @@ inspectors = NodePath("../../../Inspectors")
 [node name="News" type="PanelContainer" parent="HUD/Desk"]
 script = ExtResource("98_news")
 
-[node name="Mission" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("marks", "frame", "news", "appeals", "treasury", "districts", "campaigns", "pull", "economy", "inspectors", "breaches", "rooms", "population")]
+[node name="Mission" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("party", "camera", "marks", "frame", "news", "appeals", "treasury", "districts", "campaigns", "pull", "economy", "inspectors", "breaches", "rooms", "population")]
 offset_left = 16.0
 offset_top = 86.0
 script = ExtResource("5_mission")
+party = NodePath("../../../BlockParty")
+camera = NodePath("../../../CameraRig/Camera3D")
 marks = NodePath("../Marks")
 frame = NodePath("../Frame")
 news = NodePath("../News")

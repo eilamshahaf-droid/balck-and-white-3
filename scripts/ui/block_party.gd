@@ -29,6 +29,7 @@ var _fell := Label.new()                # how the block came over, under the row
 var _row_left := 0.0
 var _banner_block := -1                 # the block whose banner hangs or waits
 var _banner_left := 0.0
+var _banner_line := ""
 var _scraps: Array[Scrap] = []
 var _waiting := 0                       # scraps to throw once the city is back
 var _was_free := true
@@ -76,6 +77,7 @@ func _on_block_changed(block: int, state: Districts.State) -> void:
 	_waiting = S.party_scraps_later
 	if won == 1:
 		_banner_block = block
+		_banner_line = _fell.text
 		_banner_left = S.party_banner_seconds
 		_waiting = S.party_scraps
 	set_process(true)
@@ -175,7 +177,7 @@ func _draw_banner() -> void:
 	var title := (S.party_free if state == Districts.State.FREE else S.party_taken) \
 			% districts.block_name(_banner_block)
 	_centred(title, &"Heading", 36, -4.0)
-	_centred(_fell.text, &"Label", 20, 32.0)
+	_centred(_banner_line, &"Label", 20, 32.0)
 	_sheet.draw_set_transform(Vector2.ZERO)
 
 

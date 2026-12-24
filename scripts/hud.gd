@@ -19,6 +19,7 @@ enum Item { PAPERWORK, MONEY, PULL, REPS, BLOCKS }
 @export var pull: Pull
 @export var treasury: Treasury
 @export var districts: Districts
+@export var appeals: Appeals
 @export var population: Population
 @export var breaches: Breaches
 @export var training: Training
@@ -40,7 +41,6 @@ var _spill_in := PackedFloat32Array([0.0, 0.0])   # seconds until the next falls
 var _red := 0.0                         # seconds the paperwork is still red
 var _words := Label.new()               # what the thing under the hand is
 var _pay := PayScrap.new()              # the holiday pay, hanging under the money
-var _after := Label.new()               # what comes in once it ends, and when
 var _saving := SavingBar.new()          # what the player saves for, in the same place
 var _gauges: Array[Control] = []         # paperwork and money: how far that is
 var _spent: Array[Label] = []           # paperwork and money: the amount just paid
@@ -96,10 +96,6 @@ func _ready() -> void:
 	_next.theme_type_variation = &"Rate"
 	_next.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_rates[Item.PULL].add_sibling(_next)
-	_after.theme_type_variation = &"Rate"
-	_after.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_after.visible = false
-	_rates[Item.MONEY].add_sibling(_after)
 	_row.take_clicks()
 	_row.pressed.connect(_fly_to_slot)
 	var blocks := HBoxContainer.new()
@@ -178,14 +174,13 @@ func _process(delta: float) -> void:
 	_show_cap(Item.PAPERWORK, Economy.S.paperwork_cap, faith.belief_pool, economy.paperwork_rate)
 	_show(Item.MONEY, "$%d" % floori(treasury.money), PayScrap.money_a_second(economy.money_rate), economy.money_rate)
 	_show_cap(Item.MONEY, Economy.S.money_cap, treasury.money, economy.money_rate)
-	_show_after()
 	_show_saving()
 	_show(Item.PULL, "%d" % roundi(economy.points), "", 0.0)
 	_next.text = _next_line()
 	_next.visible = _next.text != ""
 	_show(Item.REPS, "%d" % population.missionary_count, "", 0.0)
 	var won := districts.settled_count()
-	_row.show_wanted_back(districts)
+	_row.show_wanted_back(appeals)
 	var needed := StageProfile.now().blocks_to_win
 	_to_go.text = S.strip_to_go % [won, needed] if won < needed else ""
 	_put_out(true)
@@ -231,9 +226,7 @@ func _explain() -> void:
 	var free := districts.freed_count()
 	match over:
 		Item.PAPERWORK: _words.text = S.words_for(over) % roundi(Economy.S.paperwork_cap)
-		Item.MONEY:
-			_words.text = S.pay_why % [Economy.S.holiday_pay, economy.headquarters_bills()] if _after.visible \
-					else S.words_for(over) % roundi(Economy.S.money_cap)
+		Item.MONEY: _words.text = S.words_for(over) % roundi(Economy.S.money_cap)
 		Item.BLOCKS: _words.text = _row.words_at(get_global_mouse_position(), free, districts.settled_count() - free)
 		_: _words.text = S.words_for(over)
 	_words.reset_size()
@@ -243,19 +236,6 @@ func _explain() -> void:
 ## Where the holiday pay's slip hangs now; empty when it doesn't.
 func pay_rect() -> Rect2:
 	return _pay.get_global_rect() if _pay.visible else Rect2()
-
-
-## What comes in once City Hall's mistake ends, and in how long: from when somebody notices.
-func _show_after() -> void:
-	_after.visible = economy.is_paying() and economy.pay_left < INF and pencil.saving_for == null
-	if not _after.visible:
-		return
-	if _rates[Item.MONEY].visible:   # not full
-		_caps[Item.MONEY].text = ""
-	var then := economy.money_rate - Economy.S.holiday_pay - economy.headquarters_bills()
-	var left := ceili(economy.pay_left)
-	_after.text = S.pay_after % [PayScrap.money_a_second(then), floori(left / 60.0), left % 60]
-	_after.theme_type_variation = &"RateDown" if then < 0.0 else &"Rate"
 
 
 ## A click on slot `slot` of the row: that block, or the one that is being won now.

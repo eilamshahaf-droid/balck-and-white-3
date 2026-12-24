@@ -55,7 +55,9 @@ extends Resource
 ## The staircase is quieter than the rooms beside it.
 @export_range(0.0, 1.0) var stairs_alpha := 0.85
 @export var number_radius := 15.0
-@export var number_small := 11.0   # the 1 on the card of a room that must stand on that floor
+@export var off_ground := "Not on the ground floor"
+@export var ground_mark := 22.0   # the small house on the card of a room that must stand on its lowest floor
+@export var ground_lit := Color("dba23a")
 ## A room closed for want of upkeep has its lights out.
 @export var closed_shade := Color(0.13, 0.11, 0.1, 0.62)
 

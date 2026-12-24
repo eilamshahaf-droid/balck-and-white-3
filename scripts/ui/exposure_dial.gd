@@ -1,8 +1,8 @@
 class_name ExposureDial
 extends Control
 ## Top right (the UI brief, "Exposure counts inspectors"): a round paper dial with a red rim
-## that fills with the exposure. No numbers: a hat stands where one inspector more comes at a
-## time, black once it is passed. A scrap under it says when the next one sets out. Until the
+## that fills with the exposure. No numbers: so many hats as come at a time stand under the eye,
+## and on the ring where one more comes, black once that is passed. A scrap under it says when the next one sets out. Until the
 ## exposure has risen once there is only the scrap. Under the hand a tag says it in words, and
 ## a click hangs the way to lower it under the scrap (BuryButton); a click elsewhere takes it
 ## away.
@@ -131,7 +131,7 @@ func _say(on: bool) -> void:
 		return
 	var now := inspectors.at_once()
 	var words := S.dial_tag + "\n" + (S.dial_tag_one if now == 1 else S.dial_tag_more % S.number_word(now))
-	if now < _most():
+	if now < StageProfile.now().at_once - 1 + _most():
 		words += S.dial_tag_next % S.number_word(now + 1).to_lower()
 	words += "\n" + S.dial_tag_lower
 	if _tag.text != words:
@@ -166,11 +166,14 @@ func _draw() -> void:
 		draw_arc(mid, ring, -PI / 2.0 + TAU * _share, -PI / 2.0 + TAU * _foreseen, SEGMENTS, Color(S.red, 0.5), S.dial_ring)
 	elif _foreseen >= 0.0 and _is_striped():
 		_draw_stripes(mid, ring)
-	_centred(S.dial_word, half, half - 6.0, S.ink)
-	_draw_eye(mid + Vector2(0.0, 18.0))
+	_centred(S.dial_word, half, half - 26.0, S.ink)
+	_draw_eye(mid - Vector2(0.0, 7.0))
+	_draw_hats(mid + Vector2(0.0, 24.0), inspectors.at_once(), S.ink)
+	var words := get_theme_font(&"font", &"Label")
+	draw_string(words, Vector2(0.0, half + 42.0), S.dial_at_a_time, HORIZONTAL_ALIGNMENT_CENTER, S.dial_size, 16, S.ink)
 	for n in range(2, _most() + 1):
 		var at := (n - 1) / I.per_exposure
-		_draw_hat(mid + Vector2.from_angle(-PI / 2.0 + TAU * at) * (half - 6.0), n, _share >= at,
+		_draw_hat(mid + Vector2.from_angle(-PI / 2.0 + TAU * at) * (half + S.dial_mark_out), StageProfile.now().at_once - 1 + n, _share >= at,
 				_foreseen >= 0.0 and _foreseen < at and _share >= at)
 
 
@@ -205,23 +208,30 @@ func _draw_eye(at: Vector2) -> void:
 	draw_circle(at, 4.5, S.ink)
 
 
-## A hat and a number on a round paper: so many come at a time from here on. One that would
+## A paper on the ring with `n` hats: so many come at a time from here on. One that would
 ## `leave` is crossed out.
 func _draw_hat(at: Vector2, n: int, passed: bool, leave: bool) -> void:
-	var r := S.dial_hat
-	var ink := S.dial_face if passed else S.ink
-	draw_circle(at, r, S.ink)
-	draw_circle(at, r - 1.5, S.ink if passed else S.dial_face)
-	var brim := at + Vector2(-5.0, 2.0)
-	draw_line(brim - Vector2(12.0, 0.0), brim + Vector2(12.0, 0.0), ink, 3.5, true)
-	draw_rect(Rect2(brim + Vector2(-7.5, -10.0), Vector2(15.0, 10.0)), ink)
-	draw_circle(brim + Vector2(0.0, -9.0), 7.5, ink)
-	draw_string(get_theme_font(&"font", &"Number"), at + Vector2(5.0, 18.0), str(n), HORIZONTAL_ALIGNMENT_LEFT,
-			-1.0, 17, ink)
+	var half := Vector2(n * S.dial_hat + 12.0, S.dial_mark) / 2.0
+	at.x = minf(at.x, S.dial_size + S.dial_margin - half.x - 2.0)   # not off the screen
+	for step: float in [0.0, 1.5]:   # its edge, and the paper in it
+		var paper := S.ink if step == 0.0 or passed else S.dial_face
+		var r := half.y - step
+		draw_rect(Rect2(at - Vector2(half.x - half.y, r), Vector2((half.x - half.y) * 2.0, r * 2.0)), paper)
+		for side: float in [-1.0, 1.0]:
+			draw_circle(at + Vector2(side * (half.x - half.y), 0.0), r, paper, true, -1.0, true)
+	_draw_hats(at + Vector2(0.0, 5.0), n, S.dial_face if passed else S.ink)
 	if leave:
-		var across := Vector2(r, -r) * 0.72
+		var across := Vector2(half.y, -half.y) * 1.2
 		draw_line(at - across, at + across, S.ink, 9.0, true)
 		draw_line(at - across, at + across, S.yellow, 4.0, true)
+
+
+## `n` hats side by side on a line, its middle at `at`.
+func _draw_hats(at: Vector2, n: int, ink: Color) -> void:
+	for k in n:
+		var brim := at + Vector2((k - (n - 1) / 2.0) * S.dial_hat, 0.0)
+		draw_line(brim - Vector2(6.0, 0.0), brim + Vector2(6.0, 0.0), ink, 2.5, true)
+		draw_rect(Rect2(brim + Vector2(-4.0, -9.0), Vector2(8.0, 9.0)), ink)
 
 
 ## `text` with its middle at `x` and its baseline at `y`.

@@ -57,6 +57,8 @@ extends Resource
 @export var opening_direction_color := Color(0.7, 0.72, 0.8)
 @export_group("Missions: the card that says what to do next")
 @export var mission_width := 380.0
+## Under the hint, while the house it is about can't be seen: a click flies there.
+@export var mission_show := "Show me"
 @export var mission_item := "MINUTES · ITEM %d"
 @export var mission_urgent := "MINUTES · ANY OTHER BUSINESS"
 @export var mission_build := "[A mail room], [an apartment], [an office]"
@@ -64,7 +66,7 @@ extends Resource
 @export var mission_sign := "Your neighbours are joining you"
 @export var mission_sign_hint := "Your hand on the door: twice as fast."
 @export var mission_shops := "[A mail room], [an apartment], [a shop]"
-@export var mission_shops_hint := "Click PLAN US. Shop workers must live in the same building."
+@export var mission_shops_hint := "Shop workers must live in the same building."
 @export var mission_more := "[Another apartment], [another shop]"
 @export var mission_choose := "Choose a block to win over"
 @export var mission_choose_hint := "Click an office with a red sign."
@@ -73,7 +75,6 @@ extends Resource
 @export var mission_win := "Two ways to win a block. Or both, on two blocks."
 ## After the first block won, freed or taken (its houses): the first room there.
 @export var mission_asked := "One of them asks you in. Plan it."
-@export var mission_asked_hint := "Click WOULD YOU DO OURS?"
 @export var mission_furnish := "%s new houses. Furnish one."
 @export var mission_furnish_hint := "Its office is yours already. The rest sign over."
 @export var mission_last := "One more block and City Hall gives up."

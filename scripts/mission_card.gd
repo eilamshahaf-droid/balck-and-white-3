@@ -20,6 +20,8 @@ const UI: UiSettings = preload("res://data/ui.tres")
 
 ## A click on one of the two ways to win a block: it goes on at `building`.
 signal way_asked(building: Node3D)
+## "Show me": the step is about `building`.
+signal show_asked(building: Node3D)
 
 @export var districts: Districts
 @export var campaigns: Campaigns
@@ -34,6 +36,8 @@ signal way_asked(building: Node3D)
 @export var news: NewsCard
 @export var frame: DeskFrame
 @export var marks: WorldMarks
+@export var party: BlockParty
+@export var camera: Camera3D
 
 var _timer := 0.0
 var _item := 0
@@ -44,6 +48,11 @@ var _title := RichTextLabel.new()
 var _task := ""           # the step now, as it stands in the settings
 var _parts: Array = []    # which of its parts are done
 var _hint := Label.new()
+var _link := LinkButton.new()   # "Show me"
+var _about: Node3D        # the house the step is about
+var _fitting := -1        # the ordinary house of yours that has most of its rooms
+var _is_out := false      # and it is out of sight
+var _second_at := -1      # the office of yours a second Secret Office fits into
 var _bar := ProgressBar.new()
 var _row := BlockRow.new()
 var _ways := TwoWays.new()
@@ -121,6 +130,14 @@ func _ready() -> void:
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.theme_type_variation = &"SlipText"
 	box.add_child(_hint)
+	_link.text = S.mission_show
+	_link.theme_type_variation = &"SlipLink"
+	_link.underline = LinkButton.UNDERLINE_MODE_ALWAYS
+	_link.focus_mode = Control.FOCUS_NONE
+	_link.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_link.visible = false
+	_link.pressed.connect(func() -> void: show_asked.emit(_about))
+	box.add_child(_link)
 	_bar.theme_type_variation = &"InkBar"
 	_bar.max_value = 1.0
 	_bar.show_percentage = false
@@ -177,6 +194,8 @@ func _process(delta: float) -> void:
 		_open_for[_open_office()] = _open_for.get(_open_office(), 0.0) + UI.refresh
 		_show(0, S.mission_open % districts.key_name(_open_office()), (S.mission_open_hint if population.missionary_count > 0
 				else S.mission_open_none) % UI.number_word(Campaigns.S.office_reps), 0.0)
+	elif party.is_on():   # what was done lies there until the banner has gone
+		return
 	elif not economy.fitted:
 		_show(1, S.mission_build, S.mission_build_hint, _share(first), first)
 	elif not _signed:
@@ -193,7 +212,7 @@ func _process(delta: float) -> void:
 		_ways.refresh([pull.won_share(), _forced()], [pull.reached_share(), _forced(true)], _block_size())
 	elif not _furnished and (_is_asked() or _taken_size() > 0):
 		if _is_asked():
-			_show(6, S.mission_asked, S.mission_asked_hint, 0.0)
+			_show(6, S.mission_asked, "", 0.0)
 		else:
 			_show(6, S.mission_furnish % UI.number_word(_taken_size()), S.mission_furnish_hint, 0.0)
 	elif _lost > 0.0:
@@ -213,9 +232,10 @@ func _process(delta: float) -> void:
 			_show(BLOCKS, S.mission_last, "", 0.0)
 		else:
 			_show(BLOCKS, StageProfile.now().goal, _full_line() if _full_line() != "" else _other_way(), 0.0)
-	_row.show_wanted_back(districts)
+	_row.show_wanted_back(appeals)
 	_row.visible = _item == BLOCKS
 	_show_ways()
+	_offer_to_show()
 	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, LOST, PLOT]
 
 
@@ -258,6 +278,28 @@ func _house_meant() -> Node3D:
 	return appeals.building() if appeals.clerk else null
 
 
+## The house to be shown: that one, or where the next thing is to be done.
+func _house_to_show() -> Node3D:
+	match _task:
+		S.mission_build: return districts.start_building()
+		S.mission_shops, S.mission_more: return districts.buildings[_fitting] if _fitting >= 0 else null
+		S.mission_choose: return _place_for(0)
+		S.mission_second: return districts.buildings[_second_at] if _second_at >= 0 else null
+	return _house_meant()
+
+
+## "Show me" while that house is out of sight, and the hint, which names what can't be seen, is
+## not; a step with no hint always has it.
+func _offer_to_show() -> void:
+	_about = _house_to_show()
+	var out := _about != null and EdgeLabel.is_out(camera, _about.global_position + Vector3.UP * BuildingBox.size_of(_about).y / 2.0)
+	var on := _about != null and (out or _hint.text == "") and not _aside
+	if on != _link.visible or out != _is_out:
+		_is_out = out
+		_link.visible = on
+		_lay_out()
+
+
 func _lies_on(house: Node3D) -> bool:
 	return house != null and Rect2(Vector2(position.x, _home), size).intersects(
 			marks.bounds_of(house).grow_individual(0.0, UI.strip_string, 0.0, 0.0))   # with what hangs over it
@@ -292,7 +334,9 @@ func _is_room_for_second() -> bool:
 	var place := false
 	for index in districts.keys:
 		var there := _has_secret(index)
-		place = place or districts.is_yours(index) and not there
+		if not place and districts.is_yours(index) and not there:
+			place = true
+			_second_at = index
 		secret += int(there)
 	if secret < 2 and place:
 		return true
@@ -391,7 +435,8 @@ func _best_fitted() -> Array:
 			var homes: int = have.get(RoomKind.Sort.HOME, 0)
 			var shops: int = have.get(RoomKind.Sort.SHOP, 0)
 			var done := [have.has(RoomKind.Sort.UTILITY), homes > 0, shops > 0, homes > 1, shops > 1]
-			if done.count(true) > best.count(true):
+			if done.count(true) > best.count(true) or _fitting < 0:
+				_fitting = index
 				best = done
 	return best
 
@@ -500,7 +545,8 @@ func give_way(on: bool) -> void:
 func _lay_out() -> void:
 	var small := _folded or _aside
 	_done.visible = not small and _done.text != ""
-	_hint.visible = not _aside and _hint.text != ""   # it stays until the step is done
+	_hint.visible = not _aside and not _is_out and _hint.text != ""   # it stays until the step is done
+	_link.visible = _link.visible and not _aside
 	_show_ways()
 	reset_size()
 

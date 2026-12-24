@@ -15,8 +15,8 @@ extends Resource
 ## His office closes for the day so long after he stepped out.
 @export var day_seconds := 240.0
 @export var tick := 0.25
-## Homes that pull enough say no when he has come so far (seconds), and so long it is to be read.
-@export var answer_after := 8.0
+## The homes say no once they pull so much more than when he set out, and so long it is to be read.
+@export var more_pull := 100.0
 @export var said_seconds := 10.0
 
 @export_group("Answers")
@@ -36,6 +36,7 @@ extends Resource
 @export var label_back := "BACK IN "
 @export var said_words := "{pull} They said no."
 @export var said_size := Vector2(180.0, 40.0)
+@export var label_race := "{pull} %d OF %d"
 @export var label_rep: Array[String] = ["YOUR REP", "WILL ANSWER"]
 @export var note_answered := "The clerk goes home"
 @export var note_lost := "City Hall has it back"

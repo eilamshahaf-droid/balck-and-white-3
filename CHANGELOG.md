@@ -3,6 +3,16 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.25.0 (2026-12-24): the desk says less
+- **The strip shows what comes in now, nothing else.** What City Hall pays by mistake hangs under the money on its own pink scrap: "$2.2/s of it by mistake, for 1:12", with a bar that empties and a red clock for the last twenty seconds. The bills the headquarters gets then are counted in.
+- **An appeal is a small race.** The homes of a free block answer the clerk once they pull 100 more than when he set out; his tag shows it beside his clock, "340 of 440". The moment it is reached he turns round. Throwing him, a hundred papers and a Rep work as before.
+- A sealed floor has its own two sounds.
+- **The slip has "Show me".** While the house it is about can't be seen there is a line to click that flies there, in place of a "Click ..." that names something out of sight. After a block is won it waits until the banner has gone.
+- **The clerk's head in a red ring** lies on the block City Hall wants back; the hand on it says how long is left, a click flies there. The key at the end stays a key.
+- **Hats instead of figures on the dial**: so many come at a time now, and two and three from the marks on.
+- A small house with its lowest floor lit on the cards of shops, where there was a 1 in a circle. An office held over the ground floor says why it stands one higher.
+- How to try it: win a block and look at the slip, then pan away from the house.
+
 ## Trial 0.24.0 (2026-12-24): the second district
 - **A second district, the Workers.** Its own map (54 buildings, eight blocks, two lawns), low long factories among the houses, City Hall sends two inspectors at a time and one of them always goes to an office of yours. The laundry and two larger homes are open from the start. Money, paperwork, Reps, Fixers and exposure start again.
 - **One floor of every house there is sealed**, since before you came: brown paper round it, a lump of wax on the front, and the tag under the hand says what is behind it. In the planner a hole in the paper shows the room as it was left. Nothing can be built on that floor, and the house gets no new one on top. Two ways in: papers (60, then 120, then 180), or **tear the paper off** for 30% exposure: click the slip, or pull at the paper with the hand. From 70% exposure they are watching. The room behind it is yours for nothing more.

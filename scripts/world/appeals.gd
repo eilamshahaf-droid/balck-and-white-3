@@ -5,8 +5,8 @@ extends Node3D
 ## block nearest to it, to get one building back: a taken block's office, or the nearest
 ## building of a free one. He is at its door two minutes later, waits a while, and is in. The
 ## hand can carry him off until his office closes for the day; a hundred papers at the door, a
-## Rep who talks to him there send him home; a pull that would win that whole block again does
-## it before he is out of sight of his office: "They said no."
+## Rep who talks to him there send him home. So do the homes of a free block, wherever he is, once
+## they pull a hundred more than when he set out: "They said no."
 ## If he gets in the block doesn't count any more, until it is won again.
 
 ## A clerk left the office `from` for `building`.
@@ -46,6 +46,7 @@ var _door_left := 0.0
 var _talk_left := 0.0
 var _timer := 0.0
 var _said_left := 0.0
+var _pulled := 0.0      # what the homes pulled when he set out
 
 @onready var city: City = get_parent()
 
@@ -83,9 +84,9 @@ func is_free() -> bool:
 			and districts.state_of(districts.block_of(districts.appealed)) == Districts.State.FREE
 
 
-## What that whole block would ask of the homes today.
+## The pull his answer takes: more than when he set out, and at least what that whole block would ask today.
 func points_needed() -> float:
-	return pull.whole_price(districts.block_of(districts.appealed))
+	return maxf(pull.whole_price(districts.block_of(districts.appealed)), _pulled + S.more_pull)
 
 
 ## Your homes pull enough: he turns round by himself.
@@ -165,6 +166,7 @@ func _send() -> void:
 
 func _let_out(from: int, after: int) -> void:
 	districts.appealed = after
+	_pulled = economy.points
 	_knocked = false
 	_door_left = S.door_seconds
 	_talk_left = S.talk_seconds
@@ -191,7 +193,7 @@ func _nearest(to: int, among: Array) -> int:
 
 
 func _go_on() -> void:
-	if homes_answer() and clerk.age >= S.answer_after:
+	if homes_answer():
 		said_no = districts.appealed
 		_said_left = S.said_seconds
 		_turn_back(How.HOMES)
@@ -257,7 +259,7 @@ func to_save() -> Dictionary:
 			"told": _told}
 	if clerk:
 		saved.out = {"building": districts.appealed, "walk": clerk.to_save(), "knocked": _knocked,
-				"door": _door_left, "talk": _talk_left}
+				"door": _door_left, "talk": _talk_left, "pulled": _pulled}
 	return saved
 
 
@@ -274,6 +276,7 @@ func from_save(saved: Dictionary) -> void:
 	_let_out(out.building, out.building)
 	clerk.from_save(out.walk)
 	_knocked = out.knocked
+	_pulled = out.get("pulled", 0.0)
 	_door_left = out.door
 	_talk_left = out.talk
 	started.emit(clerk, building(), building())

@@ -62,6 +62,7 @@ func _ready() -> void:
 		elif body is Citizen and (body as Citizen).resident.rank == Resident.Rank.AGENT:
 			_show_tags(mission.fixer_place()))
 	mission.way_asked.connect(_show_tags)
+	mission.show_asked.connect(func(building: Node3D) -> void: hand.rig.fly_to(building.global_position, false))
 
 	_outline.albedo_color = Color(1.0, 0.9, 0.5)
 	_outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
