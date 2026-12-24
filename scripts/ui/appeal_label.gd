@@ -1,8 +1,8 @@
 class_name AppealLabel
 extends Control
 ## The label on the ribbon round the building City Hall wants back (Appeals): in how long it has
-## it, on City Hall's pink; or on cream, with a tick, that your homes or the Rep at the door will
-## answer. When the building is out of sight the pink one hangs at that edge of the screen, and a
+## it, on City Hall's pink; or on cream that the Rep at the door will answer. Once your homes
+## have answered a scrap of tape there says so for a while. When the building is out of sight the pink one hangs at that edge of the screen, and a
 ## click on it flies there; else a click on it, or on the ring over that block's office, gives the
 ## answers.
 
@@ -37,7 +37,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_timer -= delta
-	if appeals.clerk == null and _blank or _timer > 0.0 and camera.global_transform == _seen:
+	if appeals.clerk == null and appeals.said_no < 0 and _blank or _timer > 0.0 and camera.global_transform == _seen:
 		return
 	_timer = S.refresh
 	queue_redraw()
@@ -62,7 +62,7 @@ func is_far() -> bool:
 
 ## What it says when somebody will answer; nothing while nobody does.
 func _well() -> Array[String]:
-	return A.label_homes if appeals.homes_answer() else A.label_rep if appeals.has_rep() else ([] as Array[String])
+	return A.label_rep if appeals.has_rep() else ([] as Array[String])
 
 
 ## Where it hangs: up beside the knot, or at the edge.
@@ -78,6 +78,8 @@ func _draw() -> void:
 	_seen = camera.global_transform
 	_blank = appeals.clerk == null or not ribbon.visible
 	_shown = Rect2()
+	if appeals.said_no >= 0:
+		_draw_no(appeals.districts.buildings[appeals.said_no])
 	if _blank:
 		return
 	var far := is_far()
@@ -91,8 +93,9 @@ func _draw() -> void:
 	if not far:
 		draw_line(r.get_center() + Vector2(r.size.x * 0.3, 0.0), camera.unproject_position(ribbon.knot()), S.string_color, 2.0, true)
 	var middle := r.get_center().y
-	var shape := PackedVector2Array([Vector2(r.position.x, middle), Vector2(r.position.x + POINT, r.position.y),
-			Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x + POINT, r.end.y)])
+	var point := POINT if well.is_empty() else 0.0   # that one asks for no click
+	var shape := PackedVector2Array([Vector2(r.position.x, middle), Vector2(r.position.x + point, r.position.y),
+			Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x + point, r.end.y)])
 	if r.has_point(get_local_mouse_position()):
 		draw_rect(r.grow(4.0), S.yellow)
 	draw_colored_polygon(Transform2D(0.0, Vector2(2.0, 4.0)) * shape, S.paper_shadow)
@@ -114,5 +117,20 @@ func _draw() -> void:
 		return
 	for k in well.size():
 		draw_string(_face, Vector2(x, y + LINE * k), well[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
-	draw_polyline(PackedVector2Array([Vector2(r.end.x - 34.0, middle + 2.0), Vector2(r.end.x - 27.0, middle + 10.0),
-			Vector2(r.end.x - 13.0, middle - 9.0)]), S.blue, 4.0, true)
+
+
+## "They said no." over the house the clerk was after.
+func _draw_no(house: Node3D) -> void:
+	var roof := house.global_position + Vector3.UP * BuildingBox.size_of(house).y / 2.0
+	if EdgeLabel.is_out(camera, roof):
+		return
+	var at := camera.unproject_position(roof)
+	var r := frame.inside(Rect2(at - Vector2(A.said_size.x / 2.0, A.label_string + A.said_size.y), A.said_size), at)
+	if frame.is_covered(r, house):
+		return
+	Ink.tie(self, Vector2(at.x, r.end.y), at)
+	draw_rect(Rect2(r.position + Vector2(2.0, 3.0), r.size), S.paper_shadow)
+	draw_rect(r, S.tape_color)
+	var font := get_theme_font(&"font", &"Label")
+	var wide := IconText.width(A.said_words, font, 20)
+	IconText.draw(self, Vector2(r.get_center().x - wide / 2.0, r.get_center().y + 7.0), A.said_words, font, 20, S.ink)

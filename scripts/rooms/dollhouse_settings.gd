@@ -80,14 +80,12 @@ extends Resource
 @export var pencil_name := Color("8c9290")
 ## On a card when no more rooms can wait.
 @export var line_full := "line full"
-## On its ticket: the sum at which it builds itself; under the hand what a click does (the
-## price, for a room wide enough); on the one that is saved for; and when it was just paid.
-@export var ticket_at_sum := "at %s"
-@export var ticket_save := "save up"
-@export var ticket_save_sum := "%s: save up"
-@export var ticket_saving := "saving"
-@export var ticket_saving_sum := "saving %s"
-@export var ticket_stop := "stop saving"
+## On its ticket: its price; under the hand what a click does; on the one that is next how much of
+## the price is there, in a room wide enough; and when it was just paid.
+@export var ticket_choose := "make it next"
+@export var ticket_choose_short := "next?"
+@export var ticket_next := "{coin}next"
+@export var ticket_next_sum := "{coin}next: %s"
 @export var ticket_paid := "paid"
 ## The eraser in its corner under the hand: its picture, how wide, how far from the corner, how
 ## large at least the place a click finds it, and the word on the wood.

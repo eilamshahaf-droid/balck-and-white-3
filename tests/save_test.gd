@@ -137,7 +137,7 @@ func _play() -> void:
 	plan.layout.draw_in(rooms.settings.kind(&"small_apartment"), Vector2i(0, 2))
 	var empty: int = districts.converted_buildings().map(districts.index_of).filter(
 			func(i: int) -> bool: return pencil.draw_house(i, plan))[0]
-	pencil.save_for(pencil.line[0].drawing)
+	pencil.saving_for = pencil.line[0]
 	_check(pencil.built_in(empty) == Vector2i(0, 2), "builders wait for the money too")
 	var plots: Plots = _main.get_node("Plots")
 	for i in districts.block_members(plots.all[1].block):

@@ -108,7 +108,10 @@ extends Resource
 @export var party_banner_seconds := 6.0
 @export var party_free := "%s is free!"
 @export var party_taken := "%s is yours!"
-@export var party_line := "City Hall lost a block. %s to go."
+## How it fell; under the row for every later one.
+@export var party_fell_free := "They signed themselves out."
+@export var party_fell_taken := "%s and a stamp."
+@export var party_reps: Array[String] = ["No Rep", "One Rep", "Two Reps"]
 @export var party_numbers: Array[String] = ["None", "One", "Two", "Three", "Four", "Five", "Six"]
 ## Scraps of confetti for the first block and for a later one: how big, how fast they fall.
 @export var party_scraps := 110

@@ -31,7 +31,7 @@ static var _now: StageProfile
 ## The first building of a block asks this many points, the second twice as many, and so
 ## on; every block freed before raises it by price_step.
 @export var price := 40.0
-@export var price_step := 25.0
+@export var price_step := 15.0
 
 @export_group("The Fixer")
 ## Share of an office's bar one action fills.

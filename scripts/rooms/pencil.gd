@@ -1,10 +1,10 @@
 class_name Pencil
 extends Node
 ## Rooms put down before there is money for them: they stand in the building as a drawing
-## (BuildingLayout.drawings) and take their places, and are built by themselves: whatever can be
-## paid now, in the order of the line, so a dear one never stops the cheap ones behind it. One
-## line for all your buildings. The player takes a drawing away for nothing, or saves for one:
-## then nothing else is built until that one is. The rooms of a whole house that repeats
+## (BuildingLayout.drawings) and take their places, and are built by themselves, one at a time:
+## the next is whichever can be paid soonest, so a dear one never stops the cheap ones, or the
+## one the player chose. While they hold a room in the hand nothing is built. One line for all
+## your buildings. The player takes a drawing away for nothing. The rooms of a whole house that repeats
 ## another's plan (HousePlan) wait in the same line, but its builders never spend the last money.
 
 ## The line, or what it waits for, changed.
@@ -32,13 +32,15 @@ class Plan:
 
 ## Who waits, in the order they were drawn.
 var line: Array[Plan] = []
-## The one all the money is kept for, or null.
+## The one the player chose to be next: all the money is kept for it. Or null.
 var saving_for: Plan
 ## The player knows how: they have put a room down in pencil before.
 var has_drawn := false
+## The hand holds a room: the money is for that one.
+var hand_full := false
 
 var _houses: Dictionary[int, int] = {}   # building the builders are at -> how many rooms it will have
-var _rest := 0.0   # seconds until the next can be built
+var _rest := 0.0   # seconds until it looks again
 
 
 func _ready() -> void:
@@ -47,16 +49,13 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_rest -= delta
-	if _rest > 0.0 or line.is_empty():
+	if _rest > 0.0 or line.is_empty() or hand_full:
 		return
-	for plan in line:
-		if saving_for and plan != saving_for:
-			continue
-		var cost := price(plan)
-		if treasury.can_afford(cost.x) and faith.belief_pool >= cost.y:
-			_rest = rooms.settings.pencil_gap
-			_build(plan)
-			return
+	_rest = rooms.settings.pencil_look
+	var cost := price()
+	if treasury.can_afford(cost.x) and faith.belief_pool >= cost.y:
+		_rest = rooms.settings.pencil_gap
+		_build(next())
 
 
 ## Why `kind` can't be pencilled in at `origin` of building `index`; "" when it can.
@@ -131,21 +130,17 @@ func rub_out(drawing: BuildingLayout.Piece) -> void:
 	_tell(plan.index)
 
 
-## Keep the money for `drawing` until it is built; the same again stops that.
-func save_for(drawing: BuildingLayout.Piece) -> bool:
+## `drawing` is the next to be built, and the money is kept for it until then.
+func put_next(drawing: BuildingLayout.Piece) -> bool:
 	var place := place_of(drawing)
-	if place < 0:
+	if place < 0 or next() == line[place]:
 		return false
-	saving_for = null if is_saving_for(drawing) else line[place]
+	saving_for = line[place]
 	_tell(line[place].index)
 	return true
 
 
-func is_saving_for(drawing: BuildingLayout.Piece) -> bool:
-	return saving_for != null and saving_for.drawing == drawing
-
-
-## The one that is built next as things stand: what is saved for, or whichever can be paid
+## The one that is built next as things stand: what the player chose, or whichever can be paid
 ## soonest.
 func next() -> Plan:
 	if saving_for:
@@ -188,6 +183,13 @@ func sum_so_far(plan: Plan) -> String:
 	var cost := price(plan)
 	return SavingBar.sum_of(faith.belief_pool, cost.y, "{paper}") if wait(plan).for_paper \
 			else SavingBar.sum_of(treasury.money, cost.x, "$")
+
+
+## The same on a ticket: "$430/$800".
+func sum_on_ticket(plan: Plan) -> String:
+	var cost := price(plan)
+	return rooms.settings.pencil_paper % [faith.belief_pool, cost.y] if wait(plan).for_paper \
+			else rooms.settings.pencil_money % [minf(treasury.money, cost.x), cost.x]
 
 
 func _build(plan: Plan) -> void:

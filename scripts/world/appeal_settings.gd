@@ -15,6 +15,9 @@ extends Resource
 ## His office closes for the day so long after he stepped out.
 @export var day_seconds := 240.0
 @export var tick := 0.25
+## Homes that pull enough say no when he has come so far (seconds), and so long it is to be read.
+@export var answer_after := 8.0
+@export var said_seconds := 10.0
 
 @export_group("Answers")
 @export var paperwork := 100.0
@@ -31,7 +34,8 @@ extends Resource
 @export var tired_line := "I brought lunch."
 @export var label_takes := "CITY HALL TAKES IT"
 @export var label_back := "BACK IN "
-@export var label_homes: Array[String] = ["YOUR HOMES", "WILL ANSWER"]
+@export var said_words := "{pull} They said no."
+@export var said_size := Vector2(180.0, 40.0)
 @export var label_rep: Array[String] = ["YOUR REP", "WILL ANSWER"]
 @export var note_answered := "The clerk goes home"
 @export var note_lost := "City Hall has it back"
@@ -50,8 +54,6 @@ extends Resource
 ## The red of City Hall's tape once the sun is on it.
 @export var ribbon_color := Color("981f18")
 @export var ribbon_width := 1.3
-## When your homes will answer it is thinner.
-@export var ribbon_thin := 0.45
 ## How far it stands off the walls, and off the roof with what stands there.
 @export var ribbon_off := 0.5
 @export var ribbon_lift := 1.6

@@ -41,8 +41,9 @@ func _ready() -> void:
 		_over(districts.buildings[i], "They came over!", FloatingNote.Look.GAIN))
 	inspectors.fixer_caught.connect(func(b: Node3D) -> void:
 		_over(b, breaches.settings.caught_note, FloatingNote.Look.BAD))
-	appeals.answered.connect(func(b: Node3D, _how: Appeals.How) -> void:
-		_over(b, Appeals.S.note_answered, FloatingNote.Look.GAIN))
+	appeals.answered.connect(func(b: Node3D, how: Appeals.How) -> void:
+		if how != Appeals.How.HOMES:   # AppealLabel has a scrap for that
+			_over(b, Appeals.S.note_answered, FloatingNote.Look.GAIN))
 	appeals.lost.connect(func(b: Node3D, _office: bool) -> void:
 		_over(b, Appeals.S.note_lost, FloatingNote.Look.BAD))
 	inspectors.gave_up.connect(func(at: Vector3) -> void:

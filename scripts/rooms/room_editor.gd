@@ -11,10 +11,10 @@ const Sfx := preload("res://scripts/sfx.gd")
 const THEME: Theme = preload("res://data/ui_theme.tres")
 const S: DollhouseSettings = preload("res://data/dollhouse.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
-const HINT := "LEFT CLICK place   ·   RIGHT CLICK put it down   ·   ESC back"
+const HINT := "LEFT CLICK place   ·   RIGHT CLICK or ESC put it down"
 const HINT_TOUCH := "TAP a card, then a place"
 const HINT_OUT_TOUCH := "TAP the room to take out"
-const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK stop   ·   ESC back"
+const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK or ESC stop"
 
 @export var rooms: Rooms
 @export var menus: BuildingMenus
@@ -121,7 +121,10 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenTouch:
 		_by_touch(true)
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		close()
+		if _view.ghost or _view.taking_out:
+			_hold(null)
+		else:
+			close()
 		get_viewport().set_input_as_handled()
 
 
@@ -240,6 +243,7 @@ func warm_up() -> void:
 ## The mat hides the whole city, so nothing of it is drawn while the editor is up.
 func _show(on: bool) -> void:
 	visible = on
+	pencil.hand_full = on and _view.ghost != null
 	set_process(on)
 	economy.in_city = not on
 	get_viewport().disable_3d = on
@@ -275,6 +279,7 @@ func _change() -> RoomTotals.Change:
 ## Take `kind` in the hand, or with null put down what is there.
 func _hold(kind: RoomKind) -> void:
 	_view.ghost = kind
+	pencil.hand_full = kind != null
 	_view.taking_out = false
 	if kind:
 		_view.stir()
@@ -390,8 +395,8 @@ func _click(cell: Vector2i) -> void:
 			pencil.rub_out(_view.draft_under())
 			Sfx.ui(get_tree(), &"pencil_rub")
 		else:
-			pencil.save_for(_view.draft_under())
-			Sfx.ui(get_tree(), &"ticket")
+			if pencil.put_next(_view.draft_under()):
+				Sfx.ui(get_tree(), &"ticket")
 	elif _view.taking_out:
 		var gone := rooms.remove(_index, cell)
 		Sfx.ui(get_tree(), &"room_removed" if gone else &"error")

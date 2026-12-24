@@ -690,9 +690,10 @@ treasury = NodePath("../Treasury")
 faith = NodePath("../Faith")
 rig = NodePath("../CameraRig")
 
-[node name="BlockParty" type="CanvasLayer" parent="." node_paths=PackedStringArray("held", "districts", "economy", "camera")]
+[node name="BlockParty" type="CanvasLayer" parent="." node_paths=PackedStringArray("campaigns", "held", "districts", "economy", "camera")]
 layer = 5
 script = ExtResource("98_party")
+campaigns = NodePath("../Campaigns")
 districts = NodePath("../Districts")
 economy = NodePath("../Economy")
 camera = NodePath("../CameraRig/Camera3D")

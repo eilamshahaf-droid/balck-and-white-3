@@ -1,7 +1,7 @@
 class_name AnswerLine
 extends SigningLine
-## The neighbours who stand before the house City Hall wants back, a petition held up, while your
-## homes pull enough to answer its clerk (Appeals).
+## The neighbours who stand before the house City Hall wants back, a petition held up, when your
+## homes pull enough to answer its clerk (Appeals), and while it says that they did.
 
 const A: AppealSettings = preload("res://data/appeals.tres")
 const BOARD := Vector3(1.5, 1.0, 0.08)
@@ -27,7 +27,7 @@ func _ready() -> void:
 
 
 func _house() -> int:
-	return districts.appealed if appeals.homes_answer() else -1
+	return districts.appealed if appeals.homes_answer() else appeals.said_no
 
 
 func _senders(house: int) -> Array[int]:

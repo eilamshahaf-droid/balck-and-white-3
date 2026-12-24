@@ -47,6 +47,8 @@ func _ready() -> void:
 	breaches.action_started.connect(_on_action_started)
 	districts.building_changed.connect(func(i: int, _yours: bool) -> void:
 		_look_at(districts.buildings[i]))
+	districts.block_changed.connect(func(block: int, _state: Districts.State) -> void:
+		_look_at(districts.buildings[districts.office_of(block)]))
 
 
 func _process(delta: float) -> void:
@@ -154,7 +156,8 @@ func _look_at(building: Node3D) -> void:
 	_told.erase(building)
 	if building:
 		var i := districts.index_of(building)
-		if i >= 0 and districts.is_key(i) and not districts.is_yours(i) and not districts.is_key_open(i) \
+		if i >= 0 and districts.is_key(i) and not districts.is_key_open(i) \
+				and districts.state_of(districts.block_of(i)) == Districts.State.CLOSED \
 				and (breaches.has_fixer(building) or breaches.bar_of(building) > 0.0):
 			_told.append(building)
 	queue_redraw()

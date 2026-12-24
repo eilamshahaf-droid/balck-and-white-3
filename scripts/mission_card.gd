@@ -62,6 +62,10 @@ var _furnished := false   # a room in a house of a block that was won
 var _second := S.mission_second_seconds   # seconds the hint about a second Fixer still has
 var _two := S.mission_two_seconds         # and the one about two blocks at once
 var _two_done := false
+var _two_chosen := false
+var _joined: Dictionary[int, float] = {}   # block -> when a house of it joined last
+var _clock := 0.0
+var _glad := 0.0          # seconds the neighbours who said no to the clerk still have
 var _plot := S.mission_plot_seconds       # and the one about the empty lawn
 var _lost := 0.0          # and the one that City Hall has lost the list
 var _second_done := false # it was trained, not put off
@@ -80,6 +84,10 @@ func _ready() -> void:
 	campaigns.taken.connect(func(_b: Node3D) -> void: _signed = true)
 	inspectors.thrown.connect(func(_i: Inspector) -> void: _threw = true)
 	population.secretary_asked.connect(_on_secretary_asked)
+	districts.building_joined.connect(_on_building_joined)
+	appeals.answered.connect(func(_b: Node3D, how: Appeals.How) -> void:
+		if how == Appeals.How.HOMES and _was_appeal and not _appealed:
+			_glad = S.mission_answered_seconds)
 	districts.list_lost.connect(func() -> void: _lost = S.mission_lost_seconds)
 	_ways.asked.connect(func(way: int) -> void: way_asked.emit(_place_for(way)))
 	rooms.placed.connect(func(i: int, _piece: BuildingLayout.Piece) -> void:
@@ -136,6 +144,8 @@ func _draw_before() -> void:
 func _process(delta: float) -> void:
 	position.y = lerpf(position.y, _below() if _makes_way else _home, 1.0 - exp(-UI.slip_speed * delta))
 	_fold_in -= delta
+	_clock += delta
+	_glad -= delta
 	if not _folded and not _aside and _fold_in <= 0.0 and not _rect_has_mouse():
 		_fold(true)
 	_timer -= delta
@@ -157,7 +167,10 @@ func _process(delta: float) -> void:
 		return
 	if not _appealed and appeals.clerk:
 		_was_appeal = true
-		_show(0, S.mission_appeal % districts.name_of(districts.appealed), S.mission_appeal_hint, 0.0)
+		_show(0, S.mission_appeal % districts.name_of(districts.appealed),
+				S.mission_appeal_rep if appeals.has_rep() else S.mission_appeal_hint, 0.0)
+	elif _glad > 0.0:
+		_show(0, S.mission_answered, "", 0.0)
 	elif not _threw and not inspectors.out.is_empty():
 		_show(0, S.mission_inspector, S.mission_inspector_hint, 0.0)
 	elif _open_office() >= 0:
@@ -194,7 +207,7 @@ func _process(delta: float) -> void:
 		_show(PLOT, S.mission_plot % districts.block_name(_near_plot(won)), S.mission_plot_hint, 0.0)
 	elif _is_time_for_two():
 		_two -= UI.refresh
-		_show(TWO, S.mission_two, S.mission_two_hint, 0.0)
+		_show(TWO, S.mission_two, S.mission_two_both if pull.targets.size() > 1 else S.mission_two_hint, 0.0)
 	else:
 		if won == StageProfile.now().blocks_to_win - 1:   # with nothing under it
 			_show(BLOCKS, S.mission_last, "", 0.0)
@@ -291,12 +304,20 @@ func _is_room_for_second() -> bool:
 
 ## The homes win one block and could win two: worth saying for a while, and then never again.
 func _is_time_for_two() -> bool:
-	if pull.targets.size() > 1:
+	if pull.targets.size() > 1 and not _two_chosen and not _two_done:
+		_two_chosen = true
+		_two = S.mission_two_seconds
+	return _two > 0.0 and not pull.targets.is_empty() and pull.most() > 1 and (pull.targets.size() > 1
+			or range(districts.block_count()).any(func(b: int) -> bool:
+				return not pull.targets.has(b) and pull.why_not(b) == ""))
+
+
+## Houses of two blocks within a minute: they are being won at once.
+func _on_building_joined(index: int) -> void:
+	_joined[districts.block_of(index)] = _clock
+	if _joined.values().filter(func(at: float) -> bool: return _clock - at <= S.mission_two_within).size() > 1:
 		_two_done = true
 		_two = 0.0
-	return _two > 0.0 and pull.most() > 1 and pull.targets.size() == 1 \
-			and range(districts.block_count()).any(func(b: int) -> bool:
-				return not pull.targets.has(b) and pull.why_not(b) == "")
 
 
 ## The block with an empty plot that could be won now, while none was and none is being; or -1.
@@ -424,8 +445,8 @@ func _forced(soon := false) -> float:
 ## in square brackets those that are `done` are struck through.
 func _show(item: int, title: String, hint: String, value: float, done: Array = []) -> void:
 	if _task != title:
-		if item == 0 or _item == 0 and not _threw or _item == SECOND and not _second_done \
-				or _item == TWO and not _two_done or _item in [BLOCKS, LOST, PLOT]:   # put off, not done
+		if title != S.mission_answered and (item == 0 or _item == 0 and not _threw or _item == SECOND and not _second_done \
+				or _item == TWO and not _two_done or _item in [BLOCKS, LOST, PLOT]):   # put off, not done
 			_done.text = ""
 		elif _task != "":
 			_done.text = _task.replace("[", "").replace("]", "")

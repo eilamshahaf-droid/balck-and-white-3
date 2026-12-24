@@ -2,10 +2,10 @@ class_name BuildingMenus
 extends Node
 ## What the tags over a building offer (HandTools draws them and reports the choice), and
 ## carrying it out. On one of yours, or one that asked you: its rooms (opens the editor) and one floor more. On a
-## neighbour of an open block: have it join next, or send a Rep to its door. On a closed
-## block: aim the homes' pull at it (the one it leaves waits), on any house of it
-## sign for it, and on its office, as the other way to the same end, send the Fixer, or a Rep
-## once he has opened it. Where half of them have come over by themselves the first tag sends him to
+## neighbour of an open block: have it join next, or send a Rep to its door. On any house of a
+## closed block: aim the homes' pull at it (the one it leaves waits), sign for the next house,
+## and as the other way to the same end send the Fixer to its office, or a Rep once he has
+## opened it. Where half of them have come over by themselves the first tag sends him to
 ## another office, and the one below sends him here anyway. Every tag says what it costs, or
 ## why it can't be had.
 
@@ -35,7 +35,7 @@ func items(building: Node3D) -> Array[Dictionary]:
 	if districts.plans(i):
 		return _own_items(building, i)
 	match districts.state_of(districts.block_of(i)):
-		Districts.State.CLOSED: return _closed_items(building, i)
+		Districts.State.CLOSED: return _closed_items(i)
 		Districts.State.FREE, Districts.State.LEFT: return []
 	return [
 		_tag(&"sign", "This One Next", FREEDOM, _why_not_next(i),
@@ -47,16 +47,23 @@ func items(building: Node3D) -> Array[Dictionary]:
 ## Carry out tag `id` on `building`. True when something was done.
 func choose(id: StringName, building: Node3D) -> bool:
 	var i := districts.index_of(building)
+	var office := _closed_office(i)
 	match id:
 		&"floors": return decrees.issue(&"floors", building)
 		&"rooms": rooms_requested.emit(building)
 		&"sign": return campaigns.put_first(i)
-		&"send": return campaigns.send_all(i) if districts.is_key(i) else campaigns.send(i)
+		&"send": return campaigns.send(i) if office == null else campaigns.send_all(districts.index_of(office))
 		&"form": return pull.fill_form(districts.block_of(i))
 		&"win": return pull.aim(districts.block_of(i))
-		&"fixer", &"fixer_here": return breaches.send(building)
-		&"fixer_else": return breaches.send(breaches.other_than(building))
+		&"fixer", &"fixer_here": return breaches.send(office)
+		&"fixer_else": return breaches.send(breaches.other_than(office))
 	return true
+
+
+## The office of the closed block building `i` stands in, or null.
+func _closed_office(i: int) -> Node3D:
+	var block := districts.block_of(i)
+	return districts.buildings[districts.office_of(block)] if districts.state_of(block) == Districts.State.CLOSED else null
 
 
 ## Seconds until tag `id` on `building` can be paid, when that is all it waits for; else INF.
@@ -80,7 +87,7 @@ func _own_items(building: Node3D, i: int) -> Array[Dictionary]:
 	]
 
 
-func _closed_items(building: Node3D, i: int) -> Array[Dictionary]:
+func _closed_items(i: int) -> Array[Dictionary]:
 	var block := districts.block_of(i)
 	var aimed := pull.targets.has(block)
 	var out: Array[Dictionary] = [_tag(&"win", "Stop winning them" if aimed else "Win them over",
@@ -91,15 +98,18 @@ func _closed_items(building: Node3D, i: int) -> Array[Dictionary]:
 		out.push_front(_tag(&"form", Petition.sign_words(
 				population.head_of(districts.buildings[next]), districts.is_key(next)),
 				FREEDOM, pull.why_not_form(block), "{paper} %d" % roundi(Pull.S.form_paperwork)))
-	if not districts.is_key(i):
+	var office := _closed_office(i)
+	var key := districts.index_of(office)
+	if districts.is_key_open(key):
+		out.append(_send_tag(key))
+	elif breaches.has_fixer(office):   # he takes his orders there
 		return out
-	if districts.is_key_open(i):
-		out.append(_send_tag(i))
 	elif districts.joined_in(block) * 2 >= districts.block_members(block).size():
-		out.append_array(_fixer_tags(building))
+		out.append_array(_fixer_tags(office))
 	else:
-		var why := _why_no_fixer(building)
-		out.append(_tag(&"fixer", "Send the Fixer", breaches.settings.line_color, why, "then Reps take it"))
+		var why := _why_no_fixer(office)
+		out.append(_tag(&"fixer", "Send the Fixer", breaches.settings.line_color, why,
+				"then Reps take it" if i == key else "to the %s" % districts.key_name(key)))
 		if why == Breaches.NO_FIXER:   # the shape of the room that trains one
 			out[-1].shape = economy.rooms.settings.kind(&"secret")
 		elif why != "" and training.progress_for(Resident.Rank.AGENT) > 0.0:

@@ -84,6 +84,10 @@ extends Resource
 ## While only one of the two ways is going on.
 @export var mission_appeal := "City Hall wants %s back."
 @export var mission_appeal_hint := "Click that house."
+@export var mission_appeal_rep := "Your Rep will answer."
+## Struck through and this under it, for so long, once the homes have.
+@export var mission_answered := "They'd rather stay with you."
+@export var mission_answered_seconds := 6.0
 @export var mission_also_fixer := "Your Fixer can work on another block meanwhile."
 @export var mission_also_secret := "A Fixer from a Secret Office can open another block meanwhile."
 @export var mission_also_homes := "Your homes can win another block over meanwhile."
@@ -120,10 +124,13 @@ extends Resource
 @export var mission_plot_hint := "Win it and build there."
 @export var mission_plot_from := 1
 @export var mission_plot_seconds := 120.0
-## The homes win one block and could win two; it goes when they do, or after a while (seconds).
+## The homes win one block and could win two; it goes when a house of each joined within so many
+## seconds, or after a while, which starts again when the second is chosen.
 @export var mission_two := "Win two blocks at once"
 @export var mission_two_hint := "Your homes can pull at a second block now."
+@export var mission_two_both := "With pull enough both sign at the same time."
 @export var mission_two_seconds := 90.0
+@export var mission_two_within := 60.0
 
 @export_group("Look")
 @export var tooltip_interval := 0.1                        # seconds between looks under the cursor

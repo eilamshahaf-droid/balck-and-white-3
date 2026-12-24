@@ -116,8 +116,9 @@ func is_on_paper(r: Rect2) -> bool:
 ## Does `building` stand in the block City Hall appeals for: nothing else is said there.
 func is_quiet(building: Node3D) -> bool:
 	var districts := appeals.districts
-	return districts.appealed >= 0 \
-			and districts.block_of(districts.index_of(building)) == districts.block_of(districts.appealed)
+	var index := districts.index_of(building)
+	return districts.appealed >= 0 and districts.block_of(index) == districts.block_of(districts.appealed) \
+			or index == appeals.said_no
 
 
 ## Has `building` a more urgent label than "inspected next".

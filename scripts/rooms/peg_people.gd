@@ -24,7 +24,7 @@ static func seats_of(piece: BuildingLayout.Piece) -> Array[Vector2i]:
 		out.append(Vector2i(int(k < piece.working - piece.skilled), 1))
 	for k in piece.kind.skilled_workers:
 		out.append(Vector2i(int(k < piece.skilled), 2))
-	if piece.tenant:
+	if piece.tenant and not out.is_empty():   # the postman lives upstairs
 		out[0].x = 1   # whoever's room it is is in, even when nobody helps out
 	return out
 

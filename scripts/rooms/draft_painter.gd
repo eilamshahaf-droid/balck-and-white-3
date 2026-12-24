@@ -47,7 +47,7 @@ func draw_tickets(layout: BuildingLayout) -> void:
 		var place := pencil.place_of(drawing)
 		if place < 0:   # only shown, not in the line (HousePlan)
 			continue
-		var is_hot := drawing == hot and not on_eraser
+		var is_hot := drawing == hot and not on_eraser and pencil.line[place] != pencil.next()
 		_draw_ticket(drawing, _words(pencil.line[place], is_hot), is_hot, 0.0)
 		if drawing == hot:
 			_draw_eraser()
@@ -55,7 +55,7 @@ func draw_tickets(layout: BuildingLayout) -> void:
 
 ## Its ticket alone, on the room in the hand.
 func draw_ghost_ticket(ghost: BuildingLayout.Piece) -> void:
-	_draw_ticket(ghost, settings.ticket_at_sum % _sum(Pencil.Plan.new(-1, ghost)), false, 0.0)
+	_draw_ticket(ghost, _sum(Pencil.Plan.new(-1, ghost)), false, 0.0)
 
 
 ## `drawing` is the room `piece` now: the colour comes.
@@ -113,15 +113,16 @@ func ticket_rect(drawing: BuildingLayout.Piece) -> Rect2:
 			settings.ticket_size)
 
 
-## What the ticket says: the sum it waits for, or with the hand on it what a click does.
+## What the ticket says: its price, on the next one how much of it is there, or with the hand
+## on it what a click does.
 func _words(plan: Pencil.Plan, is_hot: bool) -> String:
-	if pencil.saving_for == plan:
-		var so_far := settings.ticket_saving_sum % pencil.sum_so_far(plan)
-		return settings.ticket_stop if is_hot else (so_far if _has_room(plan.drawing, so_far, 0.0) else settings.ticket_saving)
+	var eraser := _eraser_rect().size.x + settings.eraser_inset.x * 2.0 if plan.drawing == hot else 0.0
+	if plan == pencil.next():
+		var so_far := settings.ticket_next_sum % pencil.sum_on_ticket(plan)
+		return so_far if _has_room(plan.drawing, so_far, eraser) else settings.ticket_next
 	if not is_hot:
-		return settings.ticket_at_sum % _sum(plan)
-	var words := settings.ticket_save_sum % _sum(plan)
-	return words if _has_room(plan.drawing, words, _eraser_rect().size.x + settings.eraser_inset.x * 2.0) else settings.ticket_save
+		return _sum(plan)
+	return settings.ticket_choose if _has_room(plan.drawing, settings.ticket_choose, eraser) else settings.ticket_choose_short
 
 
 func _sum(plan: Pencil.Plan) -> String:

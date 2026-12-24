@@ -5,7 +5,8 @@ extends Node3D
 ## block nearest to it, to get one building back: a taken block's office, or the nearest
 ## building of a free one. He is at its door two minutes later, waits a while, and is in. The
 ## hand can carry him off until his office closes for the day; a hundred papers at the door, a
-## Rep who talks to him there, or a pull that would win that whole block again send him home.
+## Rep who talks to him there send him home; a pull that would win that whole block again does
+## it before he is out of sight of his office: "They said no."
 ## If he gets in the block doesn't count any more, until it is won again.
 
 ## A clerk left the office `from` for `building`.
@@ -32,6 +33,8 @@ const S: AppealSettings = preload("res://data/appeals.tres")
 
 ## The clerk out now, or null.
 var clerk: Clerk
+## The building whose neighbours have just said no, or -1.
+var said_no := -1
 
 var _most := 0          # blocks that were ever settled at once
 var _waiting := 0       # appeals still to come
@@ -42,6 +45,7 @@ var _knocked := false
 var _door_left := 0.0
 var _talk_left := 0.0
 var _timer := 0.0
+var _said_left := 0.0
 
 @onready var city: City = get_parent()
 
@@ -55,6 +59,9 @@ func _physics_process(delta: float) -> void:
 	if _timer > 0.0:
 		return
 	_timer = S.tick
+	_said_left -= S.tick
+	if _said_left <= 0.0:
+		said_no = -1
 	if clerk:
 		_go_on()
 	elif _waiting > 0:
@@ -81,7 +88,7 @@ func points_needed() -> float:
 	return pull.whole_price(districts.block_of(districts.appealed))
 
 
-## Your homes pull enough: he turns round at the door by himself.
+## Your homes pull enough: he turns round by himself.
 func homes_answer() -> bool:
 	return is_free() and economy.points >= points_needed()
 
@@ -184,13 +191,15 @@ func _nearest(to: int, among: Array) -> int:
 
 
 func _go_on() -> void:
-	if clerk.lost or clerk.age >= S.day_seconds:
+	if homes_answer() and clerk.age >= S.answer_after:
+		said_no = districts.appealed
+		_said_left = S.said_seconds
+		_turn_back(How.HOMES)
+	elif clerk.lost or clerk.age >= S.day_seconds:
 		_turn_back(How.LATE)
 	elif not clerk.arrived:
 		_door_left = S.door_seconds
 		_talk_left = S.talk_seconds
-	elif homes_answer():
-		_turn_back(How.HOMES)
 	else:
 		if not _knocked:
 			_knocked = true

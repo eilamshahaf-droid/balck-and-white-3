@@ -2,8 +2,7 @@ class_name AppealRibbon
 extends Node3D
 ## City Hall's red ribbon round the building a clerk is after (Appeals), tied both ways like a
 ## file: it crosses at a corner of the roof, in a flat knot, and the house's number and
-## the block's shop signs are gone meanwhile. It is thin while your homes would answer him anyway, and goes
-## with him.
+## the block's shop signs are gone meanwhile. It goes with him.
 
 const DecreeLooks := preload("res://scripts/decree_looks.gd")
 const S: AppealSettings = preload("res://data/appeals.tres")
@@ -16,7 +15,6 @@ const THICK := 0.3
 var _paint := StandardMaterial3D.new()
 var _strips: Array[MeshInstance3D] = []
 var _on: Node3D        # the building it is tied round
-var _is_thin := false
 var _timer := 0.0
 
 
@@ -40,16 +38,13 @@ func _process(delta: float) -> void:
 		return
 	_timer = S.tick
 	var building := appeals.building()
-	var thin := building != null and appeals.homes_answer()
-	if building == _on and thin == _is_thin:
+	if building == _on:
 		return
-	if building != _on:
-		if _on:
-			_hush(appeals.districts.index_of(_on), false)
-		if building:
-			_hush(appeals.districts.index_of(building), true)
+	if _on:
+		_hush(appeals.districts.index_of(_on), false)
+	if building:
+		_hush(appeals.districts.index_of(building), true)
 	_on = building
-	_is_thin = thin
 	visible = building != null
 	if visible:
 		_tie()
@@ -72,7 +67,7 @@ func knot() -> Vector3:
 func _tie(drop := 0.0) -> void:
 	global_transform = _on.global_transform.orthonormalized()
 	var half := BuildingBox.size_of(_on) / 2.0
-	var wide := S.ribbon_thin if _is_thin else S.ribbon_width
+	var wide := S.ribbon_width
 	var out := Vector2(half.x, half.z) + Vector2.ONE * S.ribbon_off
 	var top := half.y + S.ribbon_lift - drop
 	var tall := top + half.y
@@ -87,13 +82,12 @@ func _tie(drop := 0.0) -> void:
 		k += 4
 	_lay(k, Vector3(cross.x, top, 0.0), Vector3(wide, THICK, out.y * 2.0 + THICK))
 	_lay(k + 1, Vector3(0.0, top, cross.y), Vector3(out.x * 2.0 + THICK, THICK * 1.2, wide))
-	var small := 0.5 if _is_thin else 1.0
-	_lay(k + 2, Vector3(cross.x, top + S.ribbon_knot.y * small / 2.0, cross.y), S.ribbon_knot * small)
+	_lay(k + 2, Vector3(cross.x, top + S.ribbon_knot.y / 2.0, cross.y), S.ribbon_knot)
 	for side: float in [-1.0, 1.0]:   # its ends lie on the roof
 		var end := k + (3 if side < 0.0 else 4)
 		var turn := PI + side * 0.45
-		var along := Vector3(sin(turn), 0.0, cos(turn)) * S.ribbon_end.z * small / 2.0
-		_lay(end, Vector3(cross.x, top + THICK, cross.y) + along, S.ribbon_end * small)
+		var along := Vector3(sin(turn), 0.0, cos(turn)) * S.ribbon_end.z / 2.0
+		_lay(end, Vector3(cross.x, top + THICK, cross.y) + along, S.ribbon_end)
 		_strips[end].rotation.y = turn
 
 

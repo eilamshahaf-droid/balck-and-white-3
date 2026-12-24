@@ -302,11 +302,16 @@ func _test_pencil() -> void:
 	var second := pencil.draw(i, mail, _rooms.first_place(i, mail))
 	pencil._physics_process(5.0)
 	_check(pencil.line.size() == 2 and _rooms.layout_of(i).piece_at(spot) == null, "nothing is built before it is paid")
-	_check(pencil.save_for(first) and pencil.next().drawing == first, "a ticket keeps the money for its room")
+	_check(pencil.next().drawing == second and not pencil.put_next(second), "the cheap one is next")
+	_check(pencil.put_next(first) and pencil.next().drawing == first, "a click on another ticket makes that the next")
 	_treasury.money = 95.0
 	pencil._physics_process(5.0)
 	_check(pencil.line.size() == 2, "and then nothing else is built")
-	pencil.save_for(first)
+	pencil.saving_for = null
+	pencil.hand_full = true
+	pencil._physics_process(5.0)
+	_check(pencil.line.size() == 2, "nor anything while a room is in the hand")
+	pencil.hand_full = false
 	pencil._physics_process(5.0)
 	_check(_rooms.layout_of(i).has_open(&"mail") and is_equal_approx(_treasury.money, 95.0 - mail.money)
 			and pencil.place_of(second) < 0, "without it the dear one lets the cheap one past")
@@ -448,7 +453,7 @@ func _test_pull() -> void:
 			and _rooms.place_anywhere(asking[0], _kind(&"mail")), "rooms fit in it")
 	_run(_economy, 1.0)
 	_check(_economy.points_to_be > pull, "and its homes pull for you")
-	_check(is_equal_approx(_pull.price(), 65.0), "the next block asks 25 more a building")
+	_check(is_equal_approx(_pull.price(), 55.0), "the next block asks 15 more a building")
 	_check(_menus.items(_districts.buildings[_districts.keys[0]]).is_empty(), "a free block has nothing to run")
 
 
@@ -544,7 +549,7 @@ func _test_form() -> void:
 	var first := _districts.buildings[_pull.next_building()]
 	_economy.points = 39.0
 	_faith.belief_pool = 300.0
-	_check(_ids(first) == [&"form", &"win"] and not _pull.fill_form(), "no form while the pull is short of him")
+	_check(_ids(first) == [&"form", &"win", &"fixer"] and not _pull.fill_form(), "no form while the pull is short of him")
 	_economy.points = 280.0
 	_faith.belief_pool = 99.0
 	_check(not _pull.fill_form(), "nor with less than 100 paperwork")
@@ -552,8 +557,8 @@ func _test_form() -> void:
 	_check(is_equal_approx(_menus.soon(&"form", first), 0.5), "the last paper is half a second away")
 	_economy.paperwork_rate = 0.0
 	_check(_menus.soon(&"form", first) == INF and _menus.soon(&"win", first) == INF, "or never comes")
-	_check(_ids(_districts.buildings[_pull.order_of(block)[2]]) == [&"form", &"win"],
-			"any house of the block offers the next one's form")
+	_check(_ids(_districts.buildings[_pull.order_of(block)[2]]) == [&"form", &"win", &"fixer"],
+			"any house of the block offers the next one's form, and the Fixer")
 	_faith.belief_pool = 150.0
 	_check(_menus.choose(&"form", first) and is_equal_approx(_faith.belief_pool, 50.0), "it costs 100")
 	_check(not _pull.fill_form(), "one at a time")
@@ -1045,9 +1050,12 @@ func _test_appeal_free() -> void:
 	line._timer = 0.0
 	line._process(STEP)
 	_check(line.multimesh.instance_count == _districts.block_members(block).size() - 1, "his neighbours wait for him")
-	_appeals.clerk.arrived = true
+	_check(_appeals.clerk != null, "not before he has set out")
+	_appeals.clerk.age = Appeals.S.answer_after
 	_run(_appeals, 0.5)
-	_check(_appeals.clerk == null and _districts.settled_count() == 3, "he turns round at the door")
+	_check(_appeals.clerk == null and _districts.settled_count() == 3 and _appeals.said_no == house, "they say no, and he turns round")
+	_run(_appeals, Appeals.S.said_seconds + 0.5)
+	_check(_appeals.said_no < 0, "and that is that")
 	_economy.points = 0.0
 	_faith.belief_pool = 150.0
 	_appeals._let_out(_districts.keys[6], house)

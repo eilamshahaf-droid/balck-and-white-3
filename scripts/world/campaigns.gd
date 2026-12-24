@@ -23,6 +23,9 @@ const E: EconomySettings = preload("res://data/economy.tres")
 @export var plots: Plots
 @export var inspectors: Inspectors
 
+## The Reps who took the last office.
+var last_crew := 0
+
 var _done: Dictionary[int, float] = {}    # building -> how much of its bar is full, 0..1
 var _next: Dictionary[int, int] = {}      # open block -> the building that signs now
 var _crews: Dictionary[int, Array] = {}   # building -> the Reps (Citizens) sent to its door
@@ -197,6 +200,7 @@ func _work(index: int) -> void:
 	if districts.is_key(index) and not _told_stairs:
 		_told_stairs = true
 		SpeechScrap.say(_crews[index][0], S.stairs_line, S.stairs_seconds)
+	last_crew = crew_sent(index)
 	_send_home(index)
 	districts.take(index)
 	taken.emit(districts.buildings[index])

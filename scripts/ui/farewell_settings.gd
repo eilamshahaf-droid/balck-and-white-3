@@ -89,7 +89,7 @@ extends Resource
 
 @export_group("The stamps")
 ## In the order of Stamps.Stamp: the words, a line each, and what each is for.
-@export var stamp_words: Array[String] = ["ALL\nFREE", "ALL\nOURS", "PAPER-\nLESS", "TWO\nAT\nONCE",
+@export var stamp_words: Array[String] = ["ALL\nFREE", "ALL\nOURS", "NOTHING\nTO\nDECLARE", "TWO\nAT\nONCE",
 		"BEFORE\nLUNCH", "NO\nPIGEON\nHARMED"]
 @export var stamp_notes: Array[String] = ["Six blocks came over by themselves.", "Six blocks taken, none freed.",
 		"No inspector ever got a paper.", "Two blocks won in the same minute.", "Won in 25 minutes.",

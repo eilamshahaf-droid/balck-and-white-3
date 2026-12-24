@@ -42,6 +42,10 @@ var _signs: Dictionary[PlotLawn, Rect2] = {}   # where they hang on the screen
 var _tag := Rect2()
 var _photo := Rect2()
 var _early := EarlyClick.new()
+var _back := Button.new()
+var _from := Vector3.INF    # how the city was seen before the lawn: turned, from above, how far away
+var _from_at := Vector3.ZERO
+var _seen_at := Vector3.INF   # where the camera stands before the lawn, once it is there
 
 @onready var s: PlotSettings = plots.settings
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
@@ -55,6 +59,15 @@ func _ready() -> void:
 	pictures = PlotPictures.new(s)
 	add_child(pictures)
 	add_child(_early)
+	_back.theme_type_variation = &"TapeButton"
+	_back.text = "Back"
+	_back.focus_mode = Control.FOCUS_NONE
+	_back.visible = false
+	_back.pressed.connect(_go_back)
+	add_child(_back)
+	_back.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_back.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_back.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, s.back_margin)
 	hand.papers.append(_lawn_at)
 	plots.changed.connect(func(k: int) -> void:
 		if k == _choosing and not plots.asks(k):
@@ -126,8 +139,8 @@ func _buy(k: int, place: int, kind: PlotKind) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel") and is_open():
-		put_away()
+	if event.is_action_pressed(&"ui_cancel") and (is_open() or _back.visible):
+		_go_back()
 		get_viewport().set_input_as_handled()
 
 
@@ -181,8 +194,31 @@ func _choose_for(k: int) -> void:
 		opened.emit()
 
 
+## The papers go, and the city is seen as before.
+func _go_back() -> void:
+	put_away()
+	if _from.is_finite():
+		hand.rig.turn_to(Vector2(_from.x, _from.y))
+		hand.rig.fly_to(_from_at, false, _from.z)
+		_from = Vector3.INF
+
+
+## "Back" is there until the player leaves the lawn by themselves.
+func _look_after_back() -> void:
+	if not _from.is_finite() or hand.rig.is_flying():
+		_seen_at = Vector3.INF
+	elif not _seen_at.is_finite():
+		_seen_at = hand.rig.target_pivot
+	elif _seen_at.distance_to(hand.rig.target_pivot) > s.back_until:
+		_from = Vector3.INF
+	_back.visible = _from.is_finite()
+
+
 ## The camera comes near and round to where nothing hides `lawn`, which comes to lie over the cards.
 func _look_at(lawn: PlotLawn) -> void:
+	if not _from.is_finite():
+		_from = Vector3(hand.rig.target_yaw, hand.rig.target_pitch, hand.rig.target_distance)
+		_from_at = hand.rig.target_pivot
 	var spots: Array[Vector3] = [lawn.global_position + Vector3.UP * 0.5]
 	for corner in lawn.corners():   # and what is round it, so the camera stands in the open
 		spots.append(corner + Vector3.UP * 0.5)
@@ -209,7 +245,8 @@ func _close_tag() -> void:
 func _process(delta: float) -> void:
 	var mouse := get_viewport().get_mouse_position()
 	var on_paper := _has_point(mouse)
-	Pointer.ask(self, on_paper and economy.in_city)
+	_look_after_back()
+	Pointer.ask(self, (on_paper or _back.visible and _back.is_hovered()) and economy.in_city)
 	var before := _over
 	var place_before := _place
 	_over = null

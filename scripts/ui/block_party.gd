@@ -20,10 +20,12 @@ class Scrap:
 @export var economy: Economy
 @export var camera: Camera3D
 @export var held: HeldCards
+@export var campaigns: Campaigns
 
 var _sheet := Control.new()             # the banner and the confetti
 var _tape := PanelContainer.new()       # the row of blocks
 var _row := BlockRow.new(S.party_row_tall)
+var _fell := Label.new()                # how the block came over, under the row
 var _row_left := 0.0
 var _banner_block := -1                 # the block whose banner hangs or waits
 var _banner_left := 0.0
@@ -41,7 +43,13 @@ func _ready() -> void:
 	_tape.theme_type_variation = &"TapeStrip"
 	_tape.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tape.visible = false
-	_tape.add_child(_row)
+	var lines := VBoxContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tape.add_child(lines)
+	_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_fell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lines.add_child(_row)
+	lines.add_child(_fell)
 	_sheet.add_child(_tape)
 	districts.block_changed.connect(_on_block_changed)
 	set_process(false)
@@ -60,6 +68,9 @@ func _on_block_changed(block: int, state: Districts.State) -> void:
 	var free := districts.freed_count()
 	_row.newest_free = _was_free
 	_row.show_blocks(free, won - free)
+	_fell.text = S.party_fell_free if _was_free \
+			else S.party_fell_taken % S.party_reps[clampi(campaigns.last_crew, 0, S.party_reps.size() - 1)]
+	_fell.visible = won > 1   # the banner says it
 	_row.arrival = 0.0
 	_row_left = S.party_row_seconds
 	_waiting = S.party_scraps_later
@@ -153,7 +164,7 @@ func _draw_banner() -> void:
 		ring = Vector2(_sheet.size.x / 2.0, 0.0)
 	var box := S.party_banner
 	var mid := (ring + Vector2(0.0, S.party_string + box.y / 2.0)).clamp(
-			box * 0.6 + Vector2(0.0, S.party_row_top), _sheet.size - box * 0.6)
+			box * 0.6 + Vector2(0.0, _tape.get_rect().end.y if _tape.visible else S.party_row_top), _sheet.size - box * 0.6)
 	var tilt := deg_to_rad(S.party_tilt_degrees)
 	for side: float in [-1.0, 1.0]:
 		_sheet.draw_line(ring + Vector2(side * S.party_halo_wide / 2.0, 0.0),
@@ -164,7 +175,7 @@ func _draw_banner() -> void:
 	var title := (S.party_free if state == Districts.State.FREE else S.party_taken) \
 			% districts.block_name(_banner_block)
 	_centred(title, &"Heading", 36, -4.0)
-	_centred(S.party_line % S.number_word(StageProfile.now().blocks_to_win - districts.settled_count()), &"Label", 20, 32.0)
+	_centred(_fell.text, &"Label", 20, 32.0)
 	_sheet.draw_set_transform(Vector2.ZERO)
 
 

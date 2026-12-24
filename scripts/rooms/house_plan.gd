@@ -117,6 +117,8 @@ static func _repeat(from: int, index: int, rooms: Rooms, economy: Economy) -> Ho
 	for piece: BuildingLayout.Piece in wanted:
 		plan.stood = maxf(plan.stood, piece.age)
 		var kind := piece.kind
+		if kind.sort == RoomKind.Sort.UTILITY and there.has_open(kind.id):   # a tenant's will do
+			continue
 		if rooms.why_not_stand(index, kind, piece.origin) != "":
 			plan.blocked.append(piece)
 			continue

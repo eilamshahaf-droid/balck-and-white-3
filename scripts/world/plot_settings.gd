@@ -73,6 +73,9 @@ extends Resource
 ## How near the camera comes for the cards, and how far below the middle of the screen the
 ## lawn's middle is left (as a share of that distance).
 @export var look_from := 16.0
+## "Back" in the corner, until the camera has moved on so far (metres).
+@export var back_margin := 36
+@export var back_until := 2.0
 @export var look_down := 0.24
 ## From where it may look: turned so many degrees from now, and so steep. The first that sees most.
 @export var look_turns: Array[float] = [0.0, 30.0, -30.0, 60.0, -60.0, 90.0, -90.0, 120.0, -120.0, 150.0, -150.0, 180.0]
