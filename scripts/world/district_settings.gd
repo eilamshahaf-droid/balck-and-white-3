@@ -76,6 +76,8 @@ extends Resource
 @export var mission_choose := "Choose a block to win over"
 @export var mission_choose_hint := "Click an office with a red sign."
 @export var mission_inspector := "An inspector. Throw him!"
+## From the first won block on, when a throw is seen (Witnesses).
+@export var mission_inspector_later := "An inspector. He's all yours."
 @export var mission_inspector_hint := "Nobody comes over while he looks around."
 ## Once, after the first block: the other thing to do with him (Surprise).
 @export var mission_surprise_hint := "Or let him inspect them."

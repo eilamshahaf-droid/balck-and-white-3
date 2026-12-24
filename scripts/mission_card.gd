@@ -262,10 +262,11 @@ func _process(delta: float) -> void:
 	elif _glad > 0.0:
 		_show(0, S.mission_answered, "", 0.0)
 	elif not _threw and not inspectors.out.is_empty():
-		_show(0, S.mission_inspector, S.mission_inspector_hint, 0.0)
+		_show(0, S.mission_inspector if districts.settled_count() < Witnesses.I.seen_from_blocks else S.mission_inspector_later,
+				S.mission_inspector_hint, 0.0)
 	elif _surprise > 0.0 and surprise.can_be_told():
 		_surprise -= UI.refresh
-		_show(0, S.mission_inspector, S.mission_surprise_hint, 0.0)
+		_show(0, S.mission_inspector_later, S.mission_surprise_hint, 0.0)
 	elif _open_office() >= 0:
 		_open_for[_open_office()] = _open_for.get(_open_office(), 0.0) + UI.refresh
 		_show(0, S.mission_open % districts.key_name(_open_office()), (S.mission_open_hint if population.missionary_count > 0
