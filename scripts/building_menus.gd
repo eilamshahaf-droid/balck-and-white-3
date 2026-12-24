@@ -51,12 +51,24 @@ func choose(id: StringName, building: Node3D) -> bool:
 		&"floors": return decrees.issue(&"floors", building)
 		&"rooms": rooms_requested.emit(building)
 		&"sign": return campaigns.put_first(i)
-		&"send": return campaigns.send(i)
+		&"send": return campaigns.send_all(i) if districts.is_key(i) else campaigns.send(i)
 		&"form": return pull.fill_form()
 		&"win": return pull.aim(districts.block_of(i))
 		&"fixer", &"fixer_here": return breaches.send(building)
 		&"fixer_else": return breaches.send(breaches.other_than(building))
 	return true
+
+
+## Seconds until tag `id` on `building` can be paid, when that is all it waits for; else INF.
+func soon(id: StringName, building: Node3D) -> float:
+	var sheets := Pull.S.form_paperwork
+	var money := 0.0
+	if id == &"floors" and not decrees.is_done(&"floors", building):
+		sheets = decrees.cost(&"floors", building)
+		money = decrees.money_cost(&"floors", building)
+	elif id != &"form" or not pull.lacks_paper():
+		return INF
+	return economy.rooms.wait_of(money, sheets, economy.money_rate, economy.paperwork_rate).seconds
 
 
 func _own_items(building: Node3D, i: int) -> Array[Dictionary]:
@@ -131,13 +143,20 @@ func _fixer_tags(building: Node3D) -> Array[Dictionary]:
 
 func _send_tag(i: int) -> Dictionary:
 	var why := campaigns.why_not(i)
-	if why == "" and not campaigns.has_free_rep():
+	var free := campaigns.free_count()
+	if why == "" and free == 0:
 		why = "no free Rep: fit a Rep Center"
+	if not districts.is_key(i):
+		return _tag(&"send", "Send a Rep", REP, why, "twice as fast")
+	var wanted := Campaigns.S.office_reps - campaigns.crew_sent(i)
+	if wanted <= 0:
+		why = UI.send_enough
 	var joined := districts.joined_in(districts.block_of(i))
-	var does := "twice as fast"
-	if districts.is_key(i):
-		does = "takes the office" if joined == 0 else "The %d who joined will\nhave to sign over again" % joined
-	return _tag(&"send", "Send a Rep", REP, why, does)
+	var go := mini(free, wanted)
+	var out := _tag(&"send", UI.send_words % go if go > 1 else "Send a Rep", REP, why, UI.send_free % free,
+			"" if joined == 0 else "The %d who joined will\nhave to sign over again" % joined)
+	out.main = why == ""
+	return out
 
 
 func _why_not_next(i: int) -> String:

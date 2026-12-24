@@ -434,6 +434,10 @@ func _test_form() -> void:
 	_economy.points = 280.0
 	_faith.belief_pool = 99.0
 	_check(not _pull.fill_form(), "nor with less than 100 paperwork")
+	_economy.paperwork_rate = 2.0
+	_check(is_equal_approx(_menus.soon(&"form", first), 0.5), "the last paper is half a second away")
+	_economy.paperwork_rate = 0.0
+	_check(_menus.soon(&"form", first) == INF and _menus.soon(&"win", first) == INF, "or never comes")
 	_check(_ids(_districts.buildings[_pull.order_of(block)[2]]) == [&"form", &"win"],
 			"any house of the block offers the next one's form")
 	_faith.belief_pool = 150.0
@@ -489,7 +493,12 @@ func _test_taking() -> void:
 	_check(_districts.is_key_open(key), "a full bar opens it")
 	exposure = _faith.exposure
 	_check(_is_taken_near(key), "a Rep set down in the street before it means the office")
-	_check(_campaigns.send(key) and _campaigns.send(key), "both Reps go")
+	var tag: Dictionary = _menus.items(office).back()
+	_check(tag.id == &"send" and tag.main and tag.label == "Send 2 Reps", "one yellow tag sends both Reps")
+	var slip: MissionCard = _main.get_node("HUD/Desk/Mission")
+	_check(slip._open_office() == key, "and the slip says that it is open")
+	_check(_menus.choose(&"send", office) and _campaigns.crew_sent(key) == 2, "both go")
+	_check(slip._open_office() == -1 and not _menus.choose(&"send", office), "two are enough")
 	_check(_campaigns.progress_of(key) == 0.0, "nothing moves until they are there")
 	for r: Citizen in _campaigns._crews[key]:
 		await _walk_to(r, r.global_position)
@@ -583,9 +592,22 @@ func _test_inspectors() -> void:
 	var left := _main.get_node("Leavings").get_children()
 	_check(inspector.is_walking() and not inspector._hat.visible and left.size() == 1
 			and left[0].is_in_group("god_grabbable"), "goes home without it, and leaves a note")
+	var helmet := _inspectors.send_to(_districts.buildings[plain], Inspector.Look.HELMET)
+	helmet.on_grabbed()
+	helmet.on_released(Vector3.UP)
+	_check(helmet._hat.visible and helmet._down < 1.0, "a helmet takes the first throw")
+	_live(helmet, 2.0)
+	helmet.on_grabbed()
+	helmet.on_released(Vector3.UP)
+	_check(not helmet._hat.visible and helmet._down > 2.0, "and flies off at the second")
+	var neighbour := _inspectors.send_to(_districts.buildings[plain], Inspector.Look.NEIGHBOUR)
+	_check(neighbour.is_hiding(), "one passes for a neighbour")
+	neighbour.arrived = true
+	_check(not neighbour.is_hiding(), "until he is at the door")
 	for key in _districts.keys:
 		for i in _districts.block_members(_districts.block_of(key)):
 			_districts.join(i)
+	_check(_inspectors._learned == Inspector.Look.NEIGHBOUR, "City Hall learned it with the blocks you won")
 	var clock := _inspectors.next_in
 	_run(_inspectors, 10.0)
 	_check(is_equal_approx(_inspectors.next_in, clock), "with every office won his clock stands still")
@@ -834,6 +856,16 @@ func _test_appeal_free() -> void:
 	_check(_asking(block).size() == (0 if _districts._asks[house] == 1 else 1), "the house that asks you still does")
 	_districts.join(house)
 	_check(_districts.settled_count() == 3 and _asking(block).size() == 1, "and it is free again")
+	var asks: int = _asking(block)[0]
+	var numbers: HouseNumbers = _main.get_node("HouseNumbers")
+	_check(_districts.number_of(asks) == 0, "a house that asks has no number")
+	_rich()
+	_rooms.place_anywhere(asks, _kind(&"mail"))
+	_check(_districts.number_of(asks) == 2 and numbers._labels.has(asks), "with your first room there it gets one")
+	_districts.lose(asks)
+	_check(not numbers._labels.has(asks), "City Hall takes it off")
+	_districts.join(asks)
+	_check(_districts.number_of(asks) == 2 and numbers._labels.has(asks), "and it comes back with the house")
 
 
 ## An ordinary house in the block of office `index`.

@@ -49,6 +49,11 @@ func _on_released(body: Node3D, speed: float) -> void:
 ## Whose lines `body` shouts; &"" for a thing that has nothing to say.
 func _voice_of(body: Node3D) -> StringName:
 	if body is Inspector:
+		match (body as Inspector).look:
+			Inspector.Look.HELMET:
+				return &"helmet"
+			Inspector.Look.NEIGHBOUR:
+				return &"neighbour"
 		return &"inspector"
 	if body is Taxi:
 		return &"taxi"

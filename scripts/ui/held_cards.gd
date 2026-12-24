@@ -2,7 +2,7 @@ class_name HeldCards
 extends Control
 ## What City Hall holds: under the name of every closed office that keeps a kind of room from
 ## the player hangs its picture and its name, with a strip of City Hall's printed red tape
-## across it. They go up when the player is to choose a block. When the block is won the tape
+## across it, until the Fixer has opened it. They go up when the player is to choose a block. When the block is won the tape
 ## tears and the card falls, while the desk's other papers step back (Rooms has the kind from
 ## then on).
 
@@ -17,6 +17,7 @@ const NAME_GAP := 14.0   # round a name
 @export var petition: Petition
 @export var editor: RoomEditor
 @export var mission: MissionCard
+@export var hand: GodHand
 @export var step_back: Array[CanvasItem]   # while a card falls
 
 var _hung := {}      # office index -> the RoomKind on its card
@@ -35,6 +36,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	districts.layout_ready.connect(_hang)
 	districts.block_changed.connect(_on_block_changed)
+	hand.papers.append(_building_at)
 
 
 func _process(delta: float) -> void:
@@ -49,6 +51,14 @@ func _process(delta: float) -> void:
 			_hung.erase(office)
 			_clear_desk(false)
 	queue_redraw()
+
+
+## The office whose card is at `at`, or null: the hand on the card is the hand on the office.
+func _building_at(at: Vector2) -> Node3D:
+	for office: int in _shown:
+		if _shown[office].has_point(at) and not _falling.has(office):
+			return districts.buildings[office]
+	return null
 
 
 ## What hangs at `office` now, or null.
@@ -107,20 +117,21 @@ func _draw() -> void:
 		var building := districts.buildings[office]
 		if breaches.has_fixer(building):   # the pink card over it says more
 			continue
-		var edge := _edge_of(building)
+		var edge := edge_of(building)
 		if edge.is_empty():
 			continue
-		var r := _card_at(edge, _hung[office])
+		var r := _card_at(edge, office)
 		if not get_rect().intersects(r) or not _falling.has(office) and (frame.is_covered(r, null)
 				or petition.visible and petition.get_rect().intersects(r)):
 			continue
 		_shown[office] = r
-		_draw_card(r, edge, _hung[office], _falling.get(office, 0.0))
+		_draw_card(r, edge, office, _falling.get(office, 0.0))
 
 
 ## The edge of the roof over the wall that faces the camera most: its middle, and how far on
-## the screen it is to either end. Empty when it can't be seen.
-func _edge_of(building: Node3D) -> PackedVector2Array:
+## the screen it is to either end; or the line so many metres `down` that wall. Empty when it
+## can't be seen.
+func edge_of(building: Node3D, down := 0.0) -> PackedVector2Array:
 	var half := BuildingBox.size_of(building) / 2.0
 	var to_camera := (camera.global_position - building.global_position) * building.global_basis
 	var side := Vector3(0.0, 0.0, signf(to_camera.z) * half.z)
@@ -130,17 +141,18 @@ func _edge_of(building: Node3D) -> PackedVector2Array:
 		along = Vector3(0.0, 0.0, half.z)
 	var out := PackedVector2Array()
 	for way: float in [0.0, -1.0, 1.0]:
-		var p := building.global_transform * (side + along * way + Vector3.UP * half.y)
+		var p := building.global_transform * (side + along * way + Vector3.UP * (half.y - down))
 		if camera.is_position_behind(p):
 			return PackedVector2Array()
 		out.append(camera.unproject_position(p))
 	return out
 
 
-func _card_at(edge: PackedVector2Array, kind: RoomKind) -> Rect2:
+func _card_at(edge: PackedVector2Array, office: int) -> Rect2:
+	var kind: RoomKind = _hung[office]
 	var wide := clampf(absf(edge[2].x - edge[1].x) * S.held_share, _least_width(kind), S.held_most)
 	var picture := _picture_size(kind, wide)
-	var tall := picture.y + S.held_edge * 2.0 + _tape_height(wide)
+	var tall := picture.y + S.held_edge * 2.0 + _tape_height(office, wide)
 	if wide >= S.held_words_from:
 		tall += S.held_line_tall
 	if _corner_of(kind).x < 0:
@@ -161,7 +173,10 @@ func _least_width(kind: RoomKind) -> float:
 	return maxf(S.held_least, (word + NAME_GAP) * places + S.held_edge * 2.0)
 
 
-static func _tape_height(wide: float) -> float:
+## The tape across the card of `office`; none once that is open.
+func _tape_height(office: int, wide: float) -> float:
+	if districts.is_key_open(office):
+		return 0.0
 	return S.held_tape if wide >= S.held_words_from else S.held_tape_small
 
 
@@ -175,7 +190,8 @@ static func _corner_of(kind: RoomKind) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-func _draw_card(r: Rect2, edge: PackedVector2Array, kind: RoomKind, fallen: float) -> void:
+func _draw_card(r: Rect2, edge: PackedVector2Array, office: int, fallen: float) -> void:
+	var kind: RoomKind = _hung[office]
 	var words := r.size.x >= S.held_words_from
 	var drop := Vector2(0.0, S.held_drop * fallen * fallen)
 	var turn := deg_to_rad(S.held_turn) * fallen
@@ -206,14 +222,17 @@ func _draw_card(r: Rect2, edge: PackedVector2Array, kind: RoomKind, fallen: floa
 		y += S.held_line_tall
 	if words:
 		_centred(_body, S.held_how, Vector2(0.0, card.end.y - 9.0), 16, S.ink * clear)
-	_draw_tape(y + _tape_height(r.size.x) / 2.0 - 2.0, r.size.x, words, fallen)
+	var tape := _tape_height(office, r.size.x)
+	if tape > 0.0:
+		_draw_tape(Rect2(-r.size.x / 2.0, y - 2.0, r.size.x, tape), words, fallen)
 	draw_set_transform(Vector2.ZERO)
 
 
-## City Hall's tape at `y`, printed, straight and flat; torn in two once the card falls.
-func _draw_tape(y: float, wide: float, words: bool, fallen: float) -> void:
-	var tall := _tape_height(wide)
-	var reach := wide / 2.0 + S.held_over
+## City Hall's tape over `room`, printed, straight and flat; torn in two once the card falls.
+func _draw_tape(room: Rect2, words: bool, fallen: float) -> void:
+	var tall := room.size.y
+	var y := room.get_center().y
+	var reach := room.size.x / 2.0 + S.held_over
 	if fallen > 0.0:
 		for side: float in [-1.0, 1.0]:
 			var half := Rect2(0.0 if side > 0.0 else -reach, y - tall / 2.0, reach, tall)

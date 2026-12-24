@@ -112,7 +112,9 @@ func _refresh() -> void:
 
 
 static func _order(form: AuditForm) -> float:
-	return -1.0 if form.leaving or not is_instance_valid(form.inspector) else form.inspector.seconds_away()
+	if form.leaving or not is_instance_valid(form.inspector):
+		return -1.0
+	return INF if form.inspector.is_hiding() else form.inspector.seconds_away()
 
 
 ## Where the paper under the last form begins.

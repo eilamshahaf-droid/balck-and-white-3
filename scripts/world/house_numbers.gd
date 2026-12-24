@@ -1,7 +1,8 @@
 class_name HouseNumbers
 extends Node3D
 ## The number of every house of yours (Districts.number_of), painted flat on its roof in gold
-## with a brown edge. It lies the way the roof does, and of its four sides on the one that is
+## with a brown edge; in the colour of what is free on a house that is theirs and asked you in,
+## once you have furnished it. It lies the way the roof does, and of its four sides on the one that is
 ## read from where the camera is.
 
 const S: DistrictSettings = preload("res://data/districts.tres")
@@ -22,7 +23,9 @@ var _yaw := INF                              # the camera's, when they were turn
 
 
 func _ready() -> void:
-	districts.building_changed.connect(_on_building_changed)
+	districts.building_changed.connect(func(index: int, _yours: bool) -> void: _look_at(index))
+	for change: Signal in [districts.house_numbered, districts.building_joined, districts.building_lost]:
+		change.connect(_look_at)
 	decrees.roof_moved.connect(_on_roof_moved)
 
 
@@ -35,15 +38,19 @@ func _process(_delta: float) -> void:
 		_face(index, true)
 
 
-func _on_building_changed(index: int, yours: bool) -> void:
-	if yours and not _labels.has(index):
+func _look_at(index: int) -> void:
+	var has := districts.number_of(index) > 0 and districts.plans(index)
+	if has and not _labels.has(index):
 		_labels[index] = _paint(districts.number_of(index))
 		_face(index, false)
-	elif not yours and _labels.has(index):
+	elif not has and _labels.has(index):
 		_labels[index].queue_free()
 		_labels.erase(index)
 		_side.erase(index)
-	if yours:
+	if has:
+		var yours := districts.is_yours(index)
+		_labels[index].modulate = S.number_color if yours else S.number_free
+		_labels[index].outline_modulate = S.number_edge_color if yours else S.number_free_edge
 		_lay(index)
 
 
@@ -66,8 +73,6 @@ func _paint(number: int) -> Label3D:
 	label.font = FONT
 	label.font_size = PIXELS
 	label.outline_size = roundi(PIXELS * S.number_edge)
-	label.modulate = S.number_color
-	label.outline_modulate = S.number_edge_color
 	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	label.shaded = false
 	label.double_sided = false

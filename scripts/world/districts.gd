@@ -18,6 +18,8 @@ signal building_joined(index: int)
 signal building_lost(index: int)
 ## Building `index` of a block just freed asks you to plan its rooms. It stays theirs.
 signal house_asked(index: int)
+## You furnished house `index`, which had asked you in: it has a number now.
+signal house_numbered(index: int)
 ## Block `block` has another state now.
 signal block_changed(block: int, state: State)
 
@@ -134,7 +136,8 @@ func plans(index: int) -> bool:
 
 
 ## Which of your houses building `index` is, in the order they came: the headquarters is 1.
-## A house keeps its number, even if it is lost and comes back; 0 before it was ever yours.
+## A house that asked you in gets one with the first room you put there. It keeps its number, even
+## if it is lost and comes back; 0 before it was ever yours.
 func number_of(index: int) -> int:
 	return _number[index]
 
@@ -252,6 +255,13 @@ func take(index: int) -> void:
 		for i in block_members(block):   # who had come over by himself signs over like the rest
 			_joined[i] = 0
 		_set_state(block, State.TAKEN)
+
+
+## A room of yours stands in house `index`, which asked for it: from now on it can be found again.
+func furnish(index: int) -> void:
+	if asks(index) and _number[index] == 0:
+		_count_in(index)
+		house_numbered.emit(index)
 
 
 func _count_in(index: int) -> void:

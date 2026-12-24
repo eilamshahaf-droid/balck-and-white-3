@@ -148,7 +148,7 @@ func warning_for(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece
 	if missing != "":
 		return "Needs %s: half empty without" % missing
 	if not leaving.is_empty() and plan(index, kind, leaving).homes_lacking > plan(index).homes_lacking:
-		return "Homes here still need what goes"
+		return "Homes here need it"
 	return ""
 
 
@@ -173,7 +173,8 @@ func needs_of(index: int, kind: RoomKind) -> String:
 	return " and ".join(out)
 
 
-## Who is missing at the work in `piece`: "3 of 4 workers", "1 of 2 lv.2"; "" for nobody.
+## Who is missing at the work in `piece` (IconText): "3 of 4 workers", "1 of 2" and a dashed man
+## with a hat; "" for nobody.
 func workers_line(piece: BuildingLayout.Piece) -> String:
 	return short_line(piece.kind, piece.working - piece.skilled, piece.skilled) \
 			if piece.working < piece.kind.seats() else ""
@@ -181,7 +182,7 @@ func workers_line(piece: BuildingLayout.Piece) -> String:
 
 ## Who is there of the people `kind` needs at work: the level that is short.
 func short_line(kind: RoomKind, plain: int, skilled: int) -> String:
-	return "%d of %d lv.2" % [skilled, kind.skilled_workers] if skilled < kind.skilled_workers \
+	return "%d of %d{missing_skilled}" % [skilled, kind.skilled_workers] if skilled < kind.skilled_workers \
 			else "%d of %d workers" % [plain, kind.workers]
 
 
@@ -320,8 +321,7 @@ func missing_in(index: int) -> PackedStringArray:
 		short += missing
 		short_skilled += mini(missing, piece.kind.skilled_workers - piece.skilled)
 	if short_skilled > 0:
-		out.append("%d lv.2 worker%s missing: build better homes here" % [short_skilled,
-				"" if short_skilled == 1 else "s"])
+		out.append("%d{missing_skilled}missing: build better homes here" % short_skilled)
 	elif short > 0:
 		out.append("%d worker%s missing: build homes here" % [short, "" if short == 1 else "s"])
 	if layout.is_untouched():
@@ -338,6 +338,22 @@ func missing_pictures(index: int) -> Array[UiIcon.Kind]:
 				if not needs.has(id):
 					needs.append(id)
 	return RoomSigns.missing(needs, rooms.layout_of(index))
+
+
+## The first room of building `index` with too few workers, or null.
+func short_room(index: int) -> BuildingLayout.Piece:
+	for piece in rooms.layout_of(index).pieces:
+		if _short_of(index, piece) > 0:
+			return piece
+	return null
+
+
+## How many workers building `index` lacks.
+func short_count(index: int) -> int:
+	var n := 0
+	for piece in rooms.layout_of(index).pieces:
+		n += _short_of(index, piece)
+	return n
 
 
 ## Workers an open room lacks that nobody moving in now will bring.

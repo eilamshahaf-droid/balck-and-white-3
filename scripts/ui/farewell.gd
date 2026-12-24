@@ -42,6 +42,8 @@ var _papers: Control      # the certificate and what goes with it
 var _dark: MeshInstance3D
 var _door: MeshInstance3D
 var _clerk: Clerk
+var _before := Vector3.INF   # where the player looked before: how it was turned, and how far away
+var _before_at := Vector3.ZERO   # and at what
 
 
 func _ready() -> void:
@@ -106,6 +108,8 @@ func begin() -> void:
 			Sfx.ui.bind(get_tree(), &"last_block"))
 	party.clear()
 	var office := districts.buildings[districts.left_office()]
+	_before = Vector3(rig.target_yaw, rig.target_pitch, rig.target_distance)
+	_before_at = rig.target_pivot
 	_fly_before(office)
 	_clear_view(office)
 	_show = create_tween()
@@ -414,6 +418,10 @@ func keep_playing() -> void:
 	_papers.queue_free()
 	desk.visible = true
 	Pointer.ask(self, false)
+	if _before.is_finite():   # not down in the street, before the office's door
+		rig.target_yaw = _before.x
+		rig.target_pitch = _before.y
+		rig.fly_to(_before_at, false, _before.z)
 	saving.save()
 
 

@@ -78,7 +78,7 @@ extends Resource
 @export var mission_choose_hint := "Click an office with a red sign."
 @export var mission_inspector := "An inspector. Throw him!"
 @export var mission_inspector_hint := "Nobody comes over while he looks around."
-@export var mission_win := "Two ways to win a block. Or both at once."
+@export var mission_win := "Two ways to win a block. Or both, on two blocks."
 ## After the first block won, freed or taken (its houses): the first room there.
 @export var mission_asked := "One of them asks you in. Plan it."
 @export var mission_asked_hint := "Click WOULD YOU DO OURS?"
@@ -96,6 +96,20 @@ extends Resource
 @export var mission_full_better := "No room left. A laundry, then a better flat. Or add a floor."
 ## Seconds the Secretary says what is on the slip, when touched.
 @export var mission_spoken := 5.0
+## What the Secretary has to say after that, a line for every further click, in turn.
+@export var secretary_news: Array[String] = [
+	"Someone asked what we believe in. I said: lunch.",
+	"The pigeons have applied for a licence. We are against it.",
+	"I counted us. Then I counted again, for pleasure.",
+	"City Hall wrote. I filed it under Z.",
+	"A gentleman flew past at 10:14. He is in the minutes.",
+	"The god looked at us today. I wrote down how long.",
+]
+## An office the Fixer has opened, until Reps are sent there or so many seconds are over.
+@export var mission_open := "The %s is open."
+@export var mission_open_hint := "%s Reps can take it."
+@export var mission_open_none := "%s Reps can take it. Fit a Rep Center."
+@export var mission_open_seconds := 60.0
 ## The first time a taken office stands open with nothing in it for a second Fixer, and there is
 ## money for him (dollars); it goes when he is trained, or after a while (seconds).
 @export var mission_second := "A second Fixer fits in here."
@@ -122,6 +136,8 @@ extends Resource
 @export var number_edge := 0.11
 @export var number_color := Color("ffc93c")
 @export var number_edge_color := Color("6b4210")
+@export var number_free := Color("f7f0dc")
+@export var number_free_edge := Color("1c6f69")
 @export var number_turn := 0.25
 @export var headquarters_name := "Headquarters, %s"
 ## The tape on the ground round a block you hold.
@@ -200,3 +216,8 @@ func opening_direction(i: int) -> String:
 
 func opening_line(i: int) -> String:
 	return opening_lines[i]
+
+
+## Line `k` of the Secretary's news; after the last comes the first.
+func news(k: int) -> String:
+	return secretary_news[k % secretary_news.size()]

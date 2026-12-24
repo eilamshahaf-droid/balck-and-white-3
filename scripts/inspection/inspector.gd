@@ -3,7 +3,8 @@ extends RigidBody3D
 ## One City Hall inspector: he walks the streets from a key building to the door he was
 ## sent to. The hand can lift him and set him down (or throw him) somewhere else; he
 ## lies there a moment, gets up and starts walking again. Inspectors decides what
-## happens when he arrives.
+## happens when he arrives. City Hall learns: later ones wear a helmet, which the first throw
+## only dents, and the last come as a neighbour, whom only their case gives away (Look).
 
 ## The hand let go of him (thrown or set down).
 signal thrown
@@ -13,8 +14,11 @@ signal set_out
 signal had_enough
 ## He sat for a moment and gets up to go home for good.
 signal got_up
+## A pink sheet fell out of his case at `at` (Leavings).
+signal sheet_lost(at: Vector3)
 
 enum State { WALKING, HELD, FLYING, SITTING }
+enum Look { HAT, HELMET, NEIGHBOUR }
 
 const I: InspectorSettings = preload("res://data/inspectors.tres")
 const BODY := Vector3(0.6, 1.0, 0.4)
@@ -40,6 +44,8 @@ var took := 0.0
 var inspecting_left := I.inspect_seconds
 ## Fell off the world.
 var lost := false
+## What he learned to wear.
+var look := Look.HAT
 
 var _state := State.WALKING
 var _throws := 0
@@ -51,7 +57,10 @@ var _route: Array[Vector3] = []
 var _rest := 0.0
 var _body := Node3D.new()   # what is seen of him, apart from his physics
 var _hint: Tween
-var _hat: MeshInstance3D
+var _hat: Node3D             # or his helmet, or his moustache: what flies off
+var _hat_size := HAT
+var _hat_at := HAT_AT
+var _sheet_in := I.sheet_every
 var _legs: MeshInstance3D
 var _hat_off: LostThing   # it flew off his head
 
@@ -74,6 +83,37 @@ func build(coat: Material, skin: Material) -> void:
 	_part(HEAD, Vector3(0.0, 0.5 + BODY.y + HEAD.y / 2.0, 0.0), skin)
 	_hat = _part(HAT, HAT_AT, coat)
 	_legs = _part(Vector3(BODY.x * 0.8, 0.5, BODY.z), LEGS_AT, coat)
+
+
+## In a coat, a red tie and with his case, and with what `p_look` puts on his head.
+func dress(p_look: Look) -> void:
+	look = p_look
+	var hides := look == Look.NEIGHBOUR
+	build(InspectorLooks.paint(I.disguise_shirts.pick_random() if hides else I.coat_color),
+			InspectorLooks.paint(I.skin_color))
+	InspectorLooks.give_tie(_body)
+	InspectorLooks.give_eyes(_body)
+	InspectorLooks.give_case(_body)
+	if look == Look.HAT:
+		return
+	_hat.free()
+	if hides:
+		_legs.material_override = InspectorLooks.paint(I.coat_color)
+		InspectorLooks.box(_body, InspectorLooks.HAIR, InspectorLooks.HAIR_AT, I.moustache_color)
+		_hat = InspectorLooks.moustache()
+		_hat_size = InspectorLooks.MOUSTACHE * Vector3(2.4, 1.0, 1.0)
+		_hat_at = InspectorLooks.MOUSTACHE_AT
+	else:
+		_hat = InspectorLooks.helmet()
+		_hat_size = InspectorLooks.HELMET * Vector3(1.0, 8.0, 1.0)
+		_hat_at = InspectorLooks.HELMET_AT
+	_hat.position = _hat_at
+	_body.add_child(_hat)
+
+
+## He passes for a neighbour until he stands at a door.
+func is_hiding() -> bool:
+	return look == Look.NEIGHBOUR and not arrived and not _goes_home
 
 
 ## Larger than life by `factor`, to be seen from far away (his physics stay as they are).
@@ -177,9 +217,12 @@ func on_grabbed() -> void:
 
 
 func on_released(throw_velocity: Vector3) -> void:
-	if throw_velocity != Vector3.ZERO and _hat_off == null:
+	var saved := look == Look.HELMET and _throws == 0
+	if saved and throw_velocity != Vector3.ZERO:
+		_dent()
+	elif throw_velocity != Vector3.ZERO and _hat_off == null:
 		_throw_hat(throw_velocity * I.hat_share + Vector3.UP * I.hat_up)
-	lie_down(I.stun_seconds * pow(1.0 - I.stun_shortens, _throws))
+	lie_down(I.dent_seconds if saved else I.stun_seconds * pow(1.0 - I.stun_shortens, _throws))
 	_throws += 1
 	thrown.emit()
 
@@ -220,6 +263,11 @@ func _walk(delta: float) -> void:
 	if to_point.length() <= reach:
 		_route.pop_front()
 		return
+	if is_hiding():
+		_sheet_in -= delta
+		if _sheet_in <= 0.0:
+			_sheet_in = I.sheet_every
+			sheet_lost.emit(_body.to_global(InspectorLooks.CASE_AT))
 	var dir := to_point.normalized()
 	rotation = Vector3(0.0, atan2(dir.x, dir.z), 0.0)
 	global_position = Vector3(global_position.x + dir.x * I.speed * delta, 0.0,
@@ -253,12 +301,21 @@ func _has_had_enough() -> bool:
 
 
 func _throw_hat(velocity: Vector3) -> void:
-	_hat_off = LostThing.new(HAT, _hat.material_override, I.hat_mass)
+	var there: Node3D = _hat.duplicate()
+	there.position = Vector3.ZERO
+	_hat_off = LostThing.new(_hat_size, there, I.hat_mass)
 	get_parent().add_child(_hat_off)
-	_hat_off.global_transform = Transform3D(global_basis.orthonormalized(), _body.to_global(HAT_AT))
+	_hat_off.global_transform = Transform3D(global_basis.orthonormalized(), _body.to_global(_hat_at))
 	_hat_off.linear_velocity = velocity
 	_hat_off.angular_velocity = Vector3(randf_range(-9.0, 9.0), 6.0, randf_range(-9.0, 9.0))
 	_hat.visible = false
+
+
+## The helmet did its work: it leans and has a crack.
+func _dent() -> void:
+	_hat.rotation.z = I.dent_lean
+	_hat.scale.y = I.dent_squash
+	(_hat.get_node(^"Dent") as Node3D).visible = true
 
 
 ## It hops back onto his head.
@@ -266,7 +323,7 @@ func _fetch_hat() -> void:
 	if is_instance_valid(_hat_off):
 		_hat.global_position = _hat_off.global_position
 		_hat_off.queue_free()
-		create_tween().tween_property(_hat, ^"position", HAT_AT, I.hat_back) \
+		create_tween().tween_property(_hat, ^"position", _hat_at, I.hat_back) \
 				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_hat_off = null
 	_hat.visible = true
@@ -294,7 +351,7 @@ func _part(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
 ## What a saved city keeps of him (Saving). One who is in the air or lies on the street is
 ## on his feet again when it opens.
 func to_save() -> Dictionary:
-	return {"at": Vector2(global_position.x, global_position.z), "age": age, "throws": _throws,
+	return {"at": Vector2(global_position.x, global_position.z), "age": age, "throws": _throws, "look": look,
 			"asked": asked, "took": took, "inspecting_left": inspecting_left}
 
 
@@ -302,6 +359,8 @@ func from_save(saved: Dictionary) -> void:
 	global_position = Vector3(saved.at.x, 0.0, saved.at.y)
 	age = saved.age
 	_throws = saved.throws
+	if look == Look.HELMET and _throws > 0:
+		_dent()
 	asked = saved.asked
 	took = saved.get("took", 0.0)
 	inspecting_left = saved.inspecting_left

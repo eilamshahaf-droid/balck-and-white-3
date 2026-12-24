@@ -140,9 +140,21 @@ func send(index: int) -> bool:
 	return true
 
 
+## Send as many Reps to the office `index` as can still share the work there. False when none goes.
+func send_all(index: int) -> bool:
+	var sent := false
+	for k in S.office_reps - crew_sent(index):
+		sent = send(index) or sent
+	return sent
+
+
 ## Is there a Rep to send.
 func has_free_rep() -> bool:
 	return population.free_reps().any(_is_free)
+
+
+func free_count() -> int:
+	return population.free_reps().filter(_is_free).size()
 
 
 ## `r` is on his feet and at no door, or on his way home from one.

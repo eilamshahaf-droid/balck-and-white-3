@@ -323,6 +323,7 @@ func _fit(index: int, kind: RoomKind, origin: Vector2i, living := 0) -> Building
 		var most := Economy.housed_by(kind, not layout_of(index).has_all(kind.needs))
 		piece.moved_in = minf((living + 0.01) / most, 1.0)
 	_count(index)
+	districts.furnish(index)
 	placed.emit(index, piece)
 	if not _built.has(kind.id):
 		_built[kind.id] = true

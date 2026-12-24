@@ -68,6 +68,11 @@ func picked() -> FixerAction:
 	return _actions[highlighted] if highlighted >= 0 else null
 
 
+## Where the card under the hand is.
+func card_under_hand() -> Rect2:
+	return _rects[highlighted] if highlighted >= 0 else Rect2()
+
+
 ## Is the hand on a card, or on the button under them.
 func is_on_one() -> bool:
 	return highlighted >= 0 or _bury.is_hot()

@@ -65,7 +65,10 @@ func refresh(index: int, change: Change) -> void:
 			else "%d of %d" % [sum.residents - sum.skilled, now.residents - now.skilled])
 	if now.skilled + then.skilled > 0:
 		people += "   {skilled} %s" % _to(now.skilled, then.skilled)
-	_lines = [people, settings.card_working % _to(now.working, then.working),
+	# Who is still on the way isn't at work yet.
+	var working := _to(now.working, then.working) if change or sum.working == now.working \
+			else "%d of %d" % [sum.working, now.working]
+	_lines = [people, settings.card_working % working,
 			"{coin} " + _rates(sum.money - sum.upkeep, then.money - then.upkeep, change, PayScrap.money_a_second),
 			"{paper} " + _rates(sum.paperwork - sum.upkeep_paperwork, then.paperwork - then.upkeep_paperwork,
 					change, PayScrap.pages_a_second)]

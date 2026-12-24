@@ -9,16 +9,17 @@ var _speaker: Node3D
 var _left := 0.0
 
 
-## Let `speaker` say `line` for `seconds`.
-static func say(speaker: Node3D, line: String, seconds: float) -> void:
+## Let `speaker` say `line` for `seconds`; returns the scrap, null for none.
+static func say(speaker: Node3D, line: String, seconds: float) -> SpeechScrap:
 	var layer := speaker.get_tree().get_first_node_in_group(FloatingNote.LAYER)
 	if layer == null:
-		return
+		return null
 	var scrap := SpeechScrap.new()
 	scrap.text = line
 	scrap._speaker = speaker
 	scrap._left = seconds
 	layer.add_child(scrap)
+	return scrap
 
 
 func _ready() -> void:

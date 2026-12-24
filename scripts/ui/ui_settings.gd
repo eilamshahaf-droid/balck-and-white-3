@@ -239,6 +239,33 @@ extends Resource
 	&"form": 0, &"win": 1, &"fixer_else": 2, &"fixer": 3,
 }
 
+## A tag that was chosen stays so many seconds with a tick (pixels) on it, and takes the clicks
+## that fall on it, so that none reaches the house behind.
+@export var tag_used_seconds := 1.0
+@export var tag_tick := 30.0
+## A click on a price that is only a moment too early waits so many seconds for the rest, while
+## the price shakes: seconds, times a second, pixels.
+@export var early_seconds := 1.0
+@export var early_shakes := 0.45
+@export var early_speed := 7.0
+@export var early_px := 7.0
+## The tag that sends Reps to an office the Fixer has opened.
+@export var send_words := "Send %d Reps"
+@export var send_free := "{rep} %d free"
+@export var send_enough := "enough Reps are on their way"
+
+@export_group("An office opened")
+## City Hall's tape across its front (pixels): how high, how far down the wall (a share of it),
+## the seconds before it snaps and while it falls, how far it swings (degrees) and drops, and
+## the little dashes where it snapped.
+@export var opened_tape := 26.0
+@export var opened_down := 0.35
+@export var opened_snap := 0.35
+@export var opened_fall := 1.5
+@export var opened_swing := 68.0
+@export var opened_drop := 620.0
+@export var opened_dash := 16.0
+
 @export_group("Cuff tag")
 ## Metres above the hand's origin where its cuff is.
 @export var cuff_lift := 1.6
@@ -427,6 +454,7 @@ extends Resource
 @export var strip_rest_seconds := 6.0
 @export var strip_signing := "joins you in %d s"
 @export var strip_rep := "send a Rep to it"
+@export var strip_rep_comes := "a Rep is on the way"
 @export var strip_taking := "yours in %d s"
 ## With somebody there who came over by himself.
 @export var strip_again := ", %d sign again"
@@ -496,10 +524,17 @@ extends Resource
 ## without them; from which camera distance that is, and how much of its foot lies over the hands.
 @export var sign_near := Vector2(256, 160)
 @export var sign_far := Vector2(160, 100)
+## Only the house that asked last has it so large; the others wait with it so small, and so do
+## all while City Hall appeals.
+@export var sign_waits := Vector2(80, 50)
 @export var sign_words_until := 120.0
 @export var sign_grip := 0.09
 ## On the sign of a house with something missing, under the hand.
 @export var picket_look := "LOOK INSIDE"
+## The one of a room with too few workers: its card, its words, and a place of the room's shape.
+@export var picket_short := Vector2(104, 66)
+@export var picket_missing := "%d missing"
+@export var picket_shape := 13.0
 @export var ticket_size := Vector2(206, 82)
 @export var ticket_title := "Training a %s"
 @export var ticket_line := "%d%% · %d s left"
@@ -510,10 +545,19 @@ extends Resource
 ## What somebody says hangs this high over the ground (metres), and that much higher (pixels).
 @export var speech_lift := 2.3
 @export var speech_gap := 8.0
+## The Secretary's news, on a card beside them (pixels): how wide, how far from their head, and
+## how long it stays (seconds).
+@export var news_header := "THE SECRETARY"
+@export var news_width := 300.0
+@export var news_beside := 34.0
+@export var news_seconds := 6.0
 ## What people the hand throws shout, and an inspector set down gently says.
 @export var shout_lines := {
 	&"inspector": ["In writing, please!", "This is going in the report!", "My hat!",
 			"I have an appointment!", "Is this your building?"],
+	&"helmet": ["In writing, please!", "This is going in the report!", "I have an appointment!",
+			"Is this your building?"],
+	&"neighbour": ["I live here!"],
 	&"fixer": ["I was never here."],
 	&"rep": ["On my way!"],
 	&"secretary": ["That is not in the minutes."],

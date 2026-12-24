@@ -25,6 +25,7 @@ const UI: UiSettings = preload("res://data/ui.tres")
 @export var population: Population
 @export var treasury: Treasury
 @export var appeals: Appeals
+@export var news: NewsCard
 
 var _timer := 0.0
 var _item := 0
@@ -51,14 +52,18 @@ var _was_appeal := false  # City Hall's first appeal is on
 var _appealed := false    # and over
 var _furnished := false   # a room in a house of a block that was won
 var _second := S.mission_second_seconds   # seconds the hint about a second Fixer still has
+var _second_done := false # it was trained, not put off
 var _began := false       # a home or a Secret Office since a block was chosen
+var _open_for := {}       # office index -> seconds the slip has said that it is open
+var _said := ""           # the task the Secretary told last
+var _scrap: SpeechScrap   # and what they said it on
+var _news := 0            # the next of their news
 
 
 func _ready() -> void:
 	campaigns.taken.connect(func(_b: Node3D) -> void: _signed = true)
 	inspectors.thrown.connect(func(_i: Inspector) -> void: _threw = true)
-	population.secretary_asked.connect(func() -> void:
-		SpeechScrap.say(population.priest.body, _task.replace("[", "").replace("]", ""), S.mission_spoken))
+	population.secretary_asked.connect(_on_secretary_asked)
 	rooms.placed.connect(func(i: int, piece: BuildingLayout.Piece) -> void:
 		_furnished = _furnished or districts.state_of(districts.block_of(i)) != Districts.State.OPEN
 		_began = _began or _item == WIN and (piece.kind.sort == RoomKind.Sort.HOME or piece.kind.fixers > 0))
@@ -135,6 +140,10 @@ func _process(delta: float) -> void:
 		_show(0, S.mission_appeal, S.mission_appeal_hint, 0.0)
 	elif not _threw and not inspectors.out.is_empty():
 		_show(0, S.mission_inspector, S.mission_inspector_hint, 0.0)
+	elif _open_office() >= 0:
+		_open_for[_open_office()] = _open_for.get(_open_office(), 0.0) + UI.refresh
+		_show(0, S.mission_open % districts.key_name(_open_office()), (S.mission_open_hint if population.missionary_count > 0
+				else S.mission_open_none) % UI.number_word(Campaigns.S.office_reps), 0.0)
 	elif not economy.fitted:
 		_show(1, S.mission_build, S.mission_build_hint, _share(first), first)
 	elif not _signed:
@@ -168,6 +177,28 @@ func _process(delta: float) -> void:
 	_bar.visible = not _item in [BLOCKS, WIN, SECOND]
 
 
+## The Secretary was touched: what is on the slip, and once that is said, news.
+func _on_secretary_asked() -> void:
+	if is_instance_valid(_scrap):
+		_scrap.queue_free()
+	if _said != _task and _task != "":
+		_said = _task
+		_scrap = SpeechScrap.say(population.priest.body, _task.replace("[", "").replace("]", ""), S.mission_spoken)
+		return
+	news.tell(population.priest.body, S.news(_news))
+	_news += 1
+
+
+## An office the Fixer has opened and nobody was sent to yet, while the slip says so; or -1.
+func _open_office() -> int:
+	for index in districts.keys:
+		if districts.is_key_open(index) and not districts.is_yours(index) and campaigns.crew_sent(index) == 0 \
+				and districts.state_of(districts.block_of(index)) == Districts.State.CLOSED \
+				and _open_for.get(index, 0.0) < S.mission_open_seconds:
+			return index
+	return -1
+
+
 ## A taken office stands open, there is money, and one Secret Office at most: worth saying for
 ## a while, and then never again.
 func _is_room_for_second() -> bool:
@@ -181,6 +212,7 @@ func _is_room_for_second() -> bool:
 		secret += int(there)
 	if secret < 2 and place:
 		return true
+	_second_done = secret >= 2
 	if _second < S.mission_second_seconds:   # it was on the slip, and is done
 		_second = 0.0
 	return false
@@ -268,7 +300,7 @@ func _forced(soon := false) -> float:
 ## in square brackets those that are `done` are struck through.
 func _show(item: int, title: String, hint: String, value: float, done: Array = []) -> void:
 	if _task != title:
-		if item == 0 or _item == 0 and not _threw:   # put off, not done
+		if item == 0 or _item == 0 and not _threw or _item == SECOND and not _second_done:   # put off, not done
 			_done.text = ""
 		elif _task != "":
 			_done.text = _task.replace("[", "").replace("]", "")
@@ -335,7 +367,8 @@ func to_save() -> Dictionary:
 	return {"item": _item, "title": _task,
 			"signed": _signed,
 			"shop": _shop, "shops": _shops, "chose": _chose, "threw": _threw, "began": _began,
-			"appeal": _was_appeal, "appealed": _appealed, "furnished": _furnished, "second": _second}
+			"appeal": _was_appeal, "appealed": _appealed, "furnished": _furnished, "second": _second,
+			"news": _news}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -353,3 +386,4 @@ func from_save(saved: Dictionary) -> void:
 	_was_appeal = saved.get("appeal", false)
 	_appealed = saved.get("appealed", false)
 	_second = saved.get("second", _second)
+	_news = saved.get("news", 0)

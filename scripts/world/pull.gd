@@ -58,13 +58,22 @@ func _go_on(share: float) -> void:
 
 ## Why the form for the next building can't be filled in now; "" when it can.
 func why_not_form() -> String:
+	return "needs %d paperwork" % roundi(S.form_paperwork) if lacks_paper() else _why_not_sign()
+
+
+## Only the paperwork is missing for it.
+func lacks_paper() -> bool:
+	return _why_not_sign() == "" and faith.belief_pool < S.form_paperwork
+
+
+func _why_not_sign() -> String:
 	if not is_pulling():
 		return "not enough pull yet"
 	if inspectors.is_watching():
 		return "an inspector is watching"
 	if _form:
 		return "signing already"
-	return "" if faith.belief_pool >= S.form_paperwork else "needs %d paperwork" % roundi(S.form_paperwork)
+	return ""
 
 
 ## Fill in the form for the next building: it joins as soon as it is written.

@@ -3,7 +3,7 @@ extends PanelContainer
 ## City Hall's pink card about one inspector on his way: the number of the house he is after
 ## (or the name of the office), when he gets there and what he takes of what there is; the
 ## first one also what to do about it. The whole card is a button that goes to him. Folded, it
-## is one line.
+## is one line. Of one who passes for a neighbour it only knows that he is somewhere.
 
 ## A click on it: go to him.
 signal pressed
@@ -80,7 +80,12 @@ func _gui_input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	if button and button.button_index == MOUSE_BUTTON_LEFT and button.pressed:
 		accept_event()
-		pressed.emit()
+		if not _is_hiding():
+			pressed.emit()
+
+
+func _is_hiding() -> bool:
+	return is_instance_valid(inspector) and inspector.is_hiding()
 
 
 func _on_pointed(on: bool) -> void:
@@ -92,7 +97,7 @@ func _on_pointed(on: bool) -> void:
 
 ## Under the hand the card has a yellow edge.
 func _draw() -> void:
-	if _is_hot and not leaving:
+	if _is_hot and not leaving and not _is_hiding():
 		draw_rect(Rect2(Vector2.ZERO, size), S.yellow, false, S.form_edge)
 
 
@@ -115,7 +120,13 @@ func close_case() -> void:
 func update(cost: float, have: float) -> void:
 	var words := I.form_delayed
 	var left := -1.0
-	if inspector.arrived:
+	var hides := inspector.is_hiding()
+	_plate.visible = not hides and _plate.number > 0
+	_target.visible = not hides and _plate.number == 0
+	_link.visible = not hides and _head.visible
+	if hides:
+		words = I.form_hidden
+	elif inspector.arrived:
 		words = I.form_watching
 		left = inspector.inspecting_left
 	elif inspector.is_walking():
@@ -139,7 +150,7 @@ func _say(label: Label, words: String) -> void:
 func fold(on: bool) -> void:
 	_head.visible = not on
 	_wants.visible = not on
-	_link.visible = not on
+	_link.visible = not on and not _is_hiding()
 	_show_advice()
 
 

@@ -6,7 +6,8 @@ extends Node3D
 ## building of yours and takes the paperwork he demands; with too little he takes what
 ## there is, and either way looks around for inspect_seconds, during which nobody comes
 ## over to you. The hand can lift him and throw him far away, which buys time (he lies a
-## shorter while each throw); the third throw sends him home. Paperwork also buries the file, which lowers the exposure. A
+## shorter while each throw); the third throw sends him home. City Hall learns from it: the
+## more blocks are won, the newer the trick of all who come (Inspector.Look). Paperwork also buries the file, which lowers the exposure. A
 ## loud action of the Fixer's sends one to his door, and with no papers there the Fixer is
 ## sent back. When the last office gives up everybody out turns round, and nobody comes any more.
 
@@ -47,18 +48,16 @@ var next_in := I.first_seconds
 var buried := 0
 
 var _timer := 0.0
-var _coat := StandardMaterial3D.new()
-var _skin := StandardMaterial3D.new()
+var _learned := Inspector.Look.HAT
 
 @onready var city: City = get_parent()
 
 
 func _ready() -> void:
-	_coat.albedo_color = I.coat_color
-	_skin.albedo_color = I.skin_color
 	districts.building_changed.connect(_on_building_changed)
 	breaches.loud.connect(func(b: Node3D) -> void: send_to(b))
 	districts.block_changed.connect(func(_b: int, state: Districts.State) -> void:
+		_learn()
 		if state == Districts.State.LEFT:
 			_call_off())
 
@@ -124,12 +123,12 @@ func is_watching() -> bool:
 ## Send one inspector to `building` now (a building of yours, or the Fixer at its door),
 ## from the key building nearest to it other than itself. Null when there is no key
 ## building left to send one.
-func send_to(building: Node3D) -> Inspector:
+func send_to(building: Node3D, look := _learned) -> Inspector:
 	var from := _nearest_key(building)
 	if from == null:
 		return null
 	var inspector := Inspector.new()
-	inspector.build(_coat, _skin)
+	inspector.dress(look)
 	inspector.building = building
 	inspector.thrown.connect(func() -> void: thrown.emit(inspector))
 	inspector.had_enough.connect(_send_home.bind(inspector))
@@ -139,6 +138,15 @@ func send_to(building: Node3D) -> Inspector:
 	out.append(inspector)
 	sent.emit(inspector, from)
 	return inspector
+
+
+## What City Hall knows it doesn't forget, whatever block it gets back.
+func _learn() -> void:
+	var won := districts.settled_count()
+	if won >= I.disguise_from:
+		_learned = Inspector.Look.NEIGHBOUR
+	elif won >= I.helmet_from:
+		_learned = maxi(_learned, Inspector.Look.HELMET) as Inspector.Look
 
 
 ## Buildings of yours an inspector may walk to: not one another is after, and the
@@ -240,7 +248,7 @@ func _nearest_key(to: Node3D) -> Node3D:
 ## What a saved city keeps of this (Saving): the timer, the file, and every inspector out
 ## with the building he is after.
 func to_save() -> Dictionary:
-	return {"next_in": next_in, "buried": buried,
+	return {"next_in": next_in, "buried": buried, "learned": _learned,
 			"out": out.map(func(inspector: Inspector) -> Dictionary:
 				return {"building": districts.index_of(inspector.building),
 						"walk": inspector.to_save()})}
@@ -249,9 +257,10 @@ func to_save() -> Dictionary:
 ## Back to a saved city: after Breaches, whose Fixer one of them may be after.
 func from_save(saved: Dictionary) -> void:
 	next_in = saved.next_in
+	_learned = saved.get("learned", _learned)
 	buried = saved.get("buried", 0)
 	files_counted.emit(buried)
 	for one: Dictionary in saved.out:
-		var inspector := send_to(districts.buildings[one.building])
+		var inspector := send_to(districts.buildings[one.building], one.walk.get("look", _learned))
 		if inspector:
 			inspector.from_save(one.walk)

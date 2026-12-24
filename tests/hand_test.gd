@@ -191,6 +191,27 @@ func _test_wheel_focus_loss() -> void:
 	await _test_opening(home)
 	await _test_closed_office()
 	await _test_asked_in()
+	await _test_used_tag(home)
+
+
+## The tag that was chosen stays a moment, and a second click doesn't go through it.
+func _test_used_tag(home: Node3D) -> void:
+	(_main.get_node("Treasury") as Treasury).add_money(500.0)
+	var tags: ActionTags = (_tools as HandTools).get("_wheel")
+	_tools.call("_open", {"collider": home}, get_viewport().get_mouse_position())
+	_tools.call("_stay")
+	var spot: Vector2 = tags.get("_spots")[1]
+	_move(spot)
+	await _physics(3)
+	await _press()
+	await _release()
+	_check(tags.is_kept() and home.get_meta(&"decree_floors", 0) == 1, "a floor is bought, and its tag stays a moment")
+	await _press()
+	await _release()
+	_check(_hand.get("_point_anchor") == Vector3.INF and home.get_meta(&"decree_floors", 0) == 1,
+			"a second click on it does nothing")
+	await get_tree().create_timer(1.1).timeout
+	_check(not tags.visible, "then it goes")
 
 
 ## Let go, the tags stay: a click on one picks it, a click beside them puts them away.

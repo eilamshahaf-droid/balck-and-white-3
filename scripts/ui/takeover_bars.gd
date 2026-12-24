@@ -133,7 +133,8 @@ func _add(index: int, line: String) -> void:
 	strip.pins = campaigns.crew_at(index)
 	strip.coming_pins = campaigns.crew_sent(index) - strip.pins
 	strip.fast = campaigns.is_at_work(index) and campaigns.is_watched(index)
-	strip.line = line % ceili(campaigns.seconds_left(index)) if campaigns.is_at_work(index) else S.strip_rep
+	strip.line = line % ceili(campaigns.seconds_left(index)) if campaigns.is_at_work(index) \
+			else (S.strip_rep_comes if strip.coming_pins > 0 else S.strip_rep)
 	_strips.append(strip)
 
 

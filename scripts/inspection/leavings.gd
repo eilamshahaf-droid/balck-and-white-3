@@ -1,7 +1,8 @@
 class_name Leavings
 extends Node3D
-## What an inspector who has had enough leaves on the street: a pink note that says the case
-## is closed, and his hat. They stay there; when there are too many the oldest goes.
+## What inspectors leave on the street. One who has had enough: a pink note that says the case
+## is closed, and his hat. They stay there; when there are too many the oldest goes. One who
+## came as a neighbour loses pink sheets out of his case all the way, and those blow away.
 
 const I: InspectorSettings = preload("res://data/inspectors.tres")
 const STAMP_FONT: Font = preload("res://assets/fonts/SpecialElite-Regular.woff2")
@@ -19,11 +20,17 @@ var _paper := StandardMaterial3D.new()
 func _ready() -> void:
 	_paper.albedo_color = I.closed_paper
 	inspectors.sent_home.connect(func(who: Inspector) -> void: who.got_up.connect(_on_got_up.bind(who)))
+	inspectors.sent.connect(func(who: Inspector, _from: Node3D) -> void: who.sheet_lost.connect(_drop_sheet))
 
 
 func _on_got_up(who: Inspector) -> void:
 	_keep(who.lose_hat())
-	var note := LostThing.new(Vector3(I.closed_size.x, THICK, I.closed_size.y), _paper, NOTE_MASS)
+	var size := Vector3(I.closed_size.x, THICK, I.closed_size.y)
+	var sheet := MeshInstance3D.new()
+	sheet.mesh = SharedMeshes.box(Vector3.ONE)
+	sheet.material_override = _paper
+	sheet.scale = size
+	var note := LostThing.new(size, sheet, NOTE_MASS)
 	_write(note, I.closed_stamp, STAMP_FONT, I.closed_red, -0.3, 0.75)
 	_write(note, I.closed_words, HAND_FONT, I.grave_ink, 0.14, 0.8)
 	add_child(note)
@@ -33,6 +40,24 @@ func _on_got_up(who: Inspector) -> void:
 	note.global_position = who.global_position + Vector3(I.closed_beside, THICK, 0.0).rotated(Vector3.UP, turn)
 	note.rotation.y = turn + I.closed_tilt
 	_keep(note)
+
+
+## A pink sheet sails from `from` to the street.
+func _drop_sheet(from: Vector3) -> void:
+	var sheet := MeshInstance3D.new()
+	sheet.mesh = SharedMeshes.box(Vector3.ONE)
+	sheet.material_override = _paper
+	sheet.scale = Vector3(I.sheet_size.x, 0.03, I.sheet_size.y)
+	add_child(sheet)
+	sheet.global_position = from
+	sheet.rotation = Vector3(0.6, randf() * TAU, 0.4)
+	var down := Vector3(from.x + randf_range(-0.8, 0.8), THICK, from.z + randf_range(-0.8, 0.8))
+	var way := create_tween()
+	way.tween_property(sheet, ^"position", down, I.sheet_falls).set_trans(Tween.TRANS_SINE)
+	way.parallel().tween_property(sheet, ^"rotation", Vector3(0.0, sheet.rotation.y + 1.5, 0.0), I.sheet_falls)
+	way.tween_interval(I.sheet_stays)
+	way.tween_property(sheet, ^"scale", Vector3.ONE * 0.01, I.sheet_falls)
+	way.tween_callback(sheet.queue_free)
 
 
 func _keep(thing: LostThing) -> void:

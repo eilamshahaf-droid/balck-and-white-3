@@ -5,7 +5,8 @@ extends Node
 ## one of yours opens its rooms
 ## (BuildingMenus); at the office building the Fixer stands at, his cards (FixerCards).
 ## Sliding to one and letting go picks it; let go beside them and they stay, for a click to
-## pick one. A click elsewhere, Esc or moving the camera closes them.
+## pick one. A click elsewhere, Esc or moving the camera closes them. The one chosen stays a
+## moment, and no click goes through it to the house behind.
 
 const Sfx = preload("res://scripts/sfx.gd")
 const UI: UiSettings = preload("res://data/ui.tres")
@@ -24,6 +25,8 @@ enum Mode { NONE, BUILDING, FIXER }
 @export var breaches: Breaches
 ## The Fixer's cards, in place of the tags at the key building he is at.
 @export var cards: FixerCards
+## What City Hall holds: a click on such a card is one on its office.
+@export var held: HeldCards
 
 @onready var hand: GodHand = get_node("../GodHand")
 
@@ -33,6 +36,9 @@ var _target := {}              # the raycast hit the tags were opened on
 var _hung_at := Vector2.ZERO   # where its building was on screen then
 var _outline := StandardMaterial3D.new()
 var _renew_in := 0.0   # seconds until the tags say what is so by then
+var _used := Rect2()    # the card of the Fixer's that was just chosen
+var _used_until := 0    # and until when it takes the clicks (ms)
+var _eaten := false     # the button went down on something just chosen
 
 
 func _ready() -> void:
@@ -77,12 +83,25 @@ func _notification(what: int) -> void:
 ## click that picks one.
 func _input(event: InputEvent) -> void:
 	if _mode == Mode.NONE:
+		_eat(event as InputEventMouseButton)
 		return
 	if event.is_action_pressed(&"ui_cancel"):
 		_close()
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
 		_on_button(event as InputEventMouseButton)
+
+
+## A second click on what was just chosen does nothing.
+func _eat(click: InputEventMouseButton) -> void:
+	if click == null or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if click.pressed:
+		_eaten = _wheel.is_on_kept(click.position) \
+				or Time.get_ticks_msec() < _used_until and _used.has_point(click.position)
+	if _eaten:
+		get_viewport().set_input_as_handled()
+		_eaten = click.pressed
 
 
 func _on_button(click: InputEventMouseButton) -> void:
@@ -169,7 +188,8 @@ func _on_paper_clicked(what: Node3D) -> void:
 		hand.rig.fly_to(what.global_position, false)
 	elif districts.plans(districts.index_of(what)):
 		menus.choose(&"rooms", what)
-	elif breaches.has_fixer(what) and cards.cases.takes_orders(what):
+	elif breaches.has_fixer(what) and cards.cases.takes_orders(what) \
+			or held.rect_of(districts.index_of(what)).has_point(hand.get_viewport().get_mouse_position()):
 		_on_building_clicked({"collider": what}, hand.get_viewport().get_mouse_position())
 	else:
 		hand.rig.fly_to(what.global_position, false)
@@ -189,6 +209,8 @@ func _choose_card() -> void:
 	var action := cards.picked()
 	var building := BuildingBox.building_of(_target.collider)
 	var why := breaches.why_not_act(building, action)
+	_used = cards.card_under_hand()
+	_used_until = Time.get_ticks_msec() + roundi(UI.tag_used_seconds * 1000.0)
 	var done := breaches.act(building, action)
 	Sfx.ui(get_tree(), &"choose" if done else &"error")
 	_close()
@@ -198,14 +220,39 @@ func _choose_card() -> void:
 
 func _choose() -> void:
 	var why := _wheel.refusal()
+	var wanted := _wheel.wanted()
 	var id: StringName = _wheel.close()
 	var building: Node3D = BuildingBox.building_of(_target.collider) if is_instance_valid(_target.collider) else null
 	_close()
-	if why != "":
+	if why != "" and building and menus.soon(wanted, building) <= UI.early_seconds:
+		_wait_for(wanted, building, why)
+	elif why != "":
 		Sfx.ui(get_tree(), &"error")
 		refused.emit(building, why)
 	elif id != &"" and building:
-		Sfx.ui(get_tree(), &"choose" if menus.choose(id, building) else &"error")
+		_carry_out(id, building)
+
+
+func _carry_out(id: StringName, building: Node3D) -> bool:
+	var done := menus.choose(id, building)
+	Sfx.ui(get_tree(), &"choose" if done else &"error")
+	if done and id != &"rooms":   # that has a screen of its own
+		_wheel.keep(true)
+	return done
+
+
+## The money for tag `id` is a moment away: it shakes until then.
+func _wait_for(id: StringName, building: Node3D, why: String) -> void:
+	_wheel.keep(false)
+	while menus.soon(id, building) > 0.0:
+		await get_tree().process_frame
+		if _mode != Mode.NONE:   # something else is open by now
+			return
+		if not _wheel.is_kept():
+			Sfx.ui(get_tree(), &"error")
+			refused.emit(building, why)
+			return
+	_carry_out(id, building)
 
 
 func _close() -> void:

@@ -5,7 +5,8 @@ extends Control
 ## in a red dashed outline, and for every inspector out a sign over his head, a white ring on
 ## the ground round him and a named brass tack on the roof he is after (red push pins are Reps
 ## only; his way there is InspectorTrails). The sign is a handle: the hand on it lifts him. The
-## clerk who appeals has one too, in grey.
+## clerk who appeals has one too, in grey. One who passes for a neighbour has nothing of all that
+## until he stands at the door: only, under the hand, his name, and that is typed.
 ## One Control draws them all over the city and under the paper, and draws again only
 ## while something moves.
 
@@ -72,12 +73,15 @@ func _draw() -> void:
 			draw_polyline(hull, S.ink, S.mark_width + 4.0, true)
 			draw_polyline(hull, S.yellow, S.mark_width, true)
 	for inspector in inspectors.out:
-		if is_instance_valid(inspector.building):
+		if is_instance_valid(inspector.building) and not inspector.is_hiding():
 			_draw_tack(inspector.building)
 	if is_instance_valid(_refused):
 		_outline(_refused)
 	for inspector in inspectors.out:
-		_draw_alert(inspector)
+		if not inspector.is_hiding():
+			_draw_alert(inspector)
+		elif hand.hovered == inspector and inspector.is_walking():
+			_draw_name(inspector)
 	if appeals.clerk and _sign_of(appeals.clerk).has_area():   # out of sight the label on the ribbon says where
 		_draw_alert(appeals.clerk)
 
@@ -151,7 +155,7 @@ func _draw_tack(building: Node3D) -> void:
 ## The inspector whose sign is at `at` on screen, or null.
 func _inspector_at(at: Vector2) -> Node3D:
 	for inspector in inspectors.out:
-		if _has_sign_at(inspector, at):
+		if not inspector.is_hiding() and _has_sign_at(inspector, at):
 			return inspector
 	return appeals.clerk if appeals.clerk and _has_sign_at(appeals.clerk, at) else null
 
@@ -164,7 +168,7 @@ func _has_sign_at(inspector: Inspector, at: Vector2) -> bool:
 ## The inspector out of sight whose sign at the edge of the screen is at `at`, or null.
 func _far_inspector_at(at: Vector2) -> Node3D:
 	for inspector in inspectors.out:
-		if not _sign_of(inspector).has_area() and _edge_sign_of(inspector).has_point(at):
+		if not inspector.is_hiding() and not _sign_of(inspector).has_area() and _edge_sign_of(inspector).has_point(at):
 			return inspector
 	return null
 
@@ -187,6 +191,17 @@ func _sign_of(inspector: Inspector) -> Rect2:
 	var foot := camera.unproject_position(head) - Vector2(0.0, S.alert_above)
 	return Rect2(foot - Vector2(S.alert_size.x / 2.0, S.alert_size.y), S.alert_size) \
 			if get_rect().has_point(foot) else Rect2()
+
+
+## On tape over his head, in type.
+func _draw_name(inspector: Inspector) -> void:
+	var font := get_theme_font(&"font", &"Number")
+	var wide := font.get_string_size(inspector.I.disguise_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 20.0
+	var head := camera.unproject_position(inspector.global_position + HEAD)
+	var tape := Rect2(head - Vector2(wide / 2.0, S.alert_above + S.scrap_height), Vector2(wide, S.scrap_height + 4.0))
+	draw_line(Vector2(head.x, tape.end.y), head, Color.WHITE, 3.0)
+	Ink.paper(self, tape, S.tape_color, S.ink)
+	draw_string(font, tape.position + Vector2(10.0, 19.0), inspector.I.disguise_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 
 
 ## The sign over the inspector and the ring round him; when he is off the screen only the

@@ -8,8 +8,6 @@ extends Inspector
 const F: FarewellSettings = preload("res://data/farewell.tres")
 const A: AppealSettings = preload("res://data/appeals.tres")
 const CROWN := Vector3(0.36, 0.26, 0.36)
-const CASE := Vector3(0.2, 0.5, 0.7)
-const CASE_AT := Vector3(-0.45, 0.42, 0.05)
 const PAPERS_AT := Vector3(0.0, 1.25, 0.42)
 const DETOUR := 1.3   # a way through the streets against the straight line
 
@@ -28,7 +26,7 @@ static func dressed() -> Clerk:
 	# On the brim, which is a box of one metre pressed flat.
 	crown.scale = CROWN / HAT
 	crown.position.y = (CROWN.y + HAT.y) / 2.0 / HAT.y
-	clerk._part(CASE, CASE_AT, _plain(F.case_color))
+	InspectorLooks.give_case(clerk._body)
 	clerk._papers = clerk._part(A.paper_size, PAPERS_AT, _plain(A.cream))
 	clerk._papers.rotation.x = -0.5
 	clerk._papers.visible = false

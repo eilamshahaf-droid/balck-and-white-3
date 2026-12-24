@@ -4,8 +4,9 @@ extends Node
 ##
 ## Run headless:
 ##   godot --headless --path . res://tests/pace_sim.tscn -- --way=free --minutes=40
-## --way=free wins blocks over with homes, --way=take with the Fixer and Reps.
-## --every=15 seconds between its looks at the city. --lift=0.8 the share of inspectors it
+## --way=free wins blocks over with homes, --way=take with the Fixer and Reps (the Balance
+## Tester's conqueror: a second office before the Fixer, two Fixers, the file buried early).
+## --every=5 seconds between its looks at the city. --lift=0.8 the share of inspectors it
 ## carries off (each once), 0 for a player who ignores them. --seed for another run.
 ## --answer=0 for one who lets City Hall's clerks have what they came for; else it pays them.
 ## It prints a line every two minutes, then the minute of each event (EventLog), the
@@ -20,6 +21,11 @@ const ENOUGH_MORE := 1.2      # and so much more for each one won
 ## Where the conqueror puts things in the headquarters, so everything fits (grid 5 x 5).
 const HQ_TAKE: Array[Array] = [[&"mail", Vector2i(2, 0)], [&"small_apartment", Vector2i(0, 0)],
 		[&"office", Vector2i(3, 3)]]
+const FIXERS := 2             # Secret Offices the conqueror wants
+const PAPER := 2.0            # paperwork a second before it sends them
+const PAPER_MORE := 1.0       # and so much more for each block won
+const BURY_AT := 0.55         # exposure at which it buries the file
+const ORDERS := 60.0          # dollars it keeps for what the Fixer does
 const HQ_REP := Vector2i(0, 3)
 const HQ_SECRET := Vector2i(0, 1)
 
@@ -41,7 +47,7 @@ var _population: Population
 var _events: EventLog
 var _way := "free"
 var _minutes := 40.0
-var _every := 15.0
+var _every := 5.0
 var _lift := 0.8
 var _answer := true
 var _clock := 0.0
@@ -146,11 +152,10 @@ func _paper_step() -> void:
 	if _answer:
 		_appeals.pay()
 	var spare := _faith.belief_pool - _inspectors.demand_cost()
-	if _way == "free" and spare >= Pull.S.form_paperwork and _pull.fill_form():
+	if _way == "take" and _faith.exposure >= BURY_AT:
+		_inspectors.bury()   # one demand short is cheaper than a Fixer who does nothing
+	elif _way == "free" and spare >= Pull.S.form_paperwork and _pull.fill_form():
 		_forms += 1
-	elif _way == "take" and _faith.exposure >= _breaches.settings.gate_exposure \
-			and (spare >= Inspectors.I.bury_paperwork or _faith.belief_pool >= Economy.S.paperwork_cap - 1.0):
-		_inspectors.bury()
 
 
 ## What comes in before it turns to winning the next block.
@@ -192,15 +197,40 @@ func _take_step() -> bool:
 		return _rooms.place(hq, _rooms.settings.kind(&"secret"), HQ_SECRET)
 	if _count_in(hq, &"rep_center") == 0:
 		return _rooms.place(hq, _rooms.settings.kind(&"rep_center"), HQ_REP)
+	if _economy.paperwork_rate < PAPER + PAPER_MORE * _districts.settled_count():
+		var done := _desk_step()
+		if done or _saving:
+			return done
 	_attack()
+	var secrets := 0
+	for index in _rooms.layouts():
+		secrets += _count_in(index, &"secret")
 	for building in _districts.converted_buildings():
 		var i := _districts.index_of(building)
 		if i == hq or not _districts.is_office(i):
 			continue
 		for id: StringName in [&"mail", &"small_apartment", &"office", &"secret"]:
-			if _count_in(i, id) == 0:
+			if _count_in(i, id) == 0 and (id != &"secret" or secrets < FIXERS):
 				return _place(i, id)
 	return _earn_step()
+
+
+## One more office at work, or the home (and mail room) for its people: the Fixer waits for papers.
+func _desk_step() -> bool:
+	var office := _rooms.settings.kind(&"office")
+	for building in _districts.converted_buildings():
+		var i := _districts.index_of(building)
+		if not _districts.is_office(i) or not _rooms.has_place(i, office):
+			continue
+		if _count_in(i, &"mail") == 0:
+			return _place(i, &"mail")
+		if _economy.hands_for(i, office).all() == office.seats():
+			return _place(i, &"office")
+		if _count_in(i, &"small_apartment") > _count_in(i, &"office"):
+			continue   # they are moving in
+		if _place(i, &"small_apartment") or _saving:
+			return not _saving
+	return false
 
 
 ## The next shop where there are hands for it, or the home (and mail room) that brings
@@ -271,14 +301,12 @@ func _rows(building: Node3D) -> int:
 func _attack() -> void:
 	for key in _districts.keys:
 		if _districts.is_key_open(key) and not _districts.is_yours(key):
-			_campaigns.send(key)
-			_campaigns.send(key)
-			return
+			_campaigns.send_all(key)
 	if _breaches.targets().size() < _population.agent_count:
 		for key in _districts.keys:
 			var office := _districts.buildings[key]
 			if not _breaches.has_fixer(office) and _breaches.send(office):
-				return
+				break
 	for office in _breaches.targets():
 		_fix(office)
 
@@ -305,7 +333,8 @@ func _place(i: int, id: StringName) -> bool:
 	var layout := _rooms.layout_of(i)
 	if _rooms.is_locked(kind):
 		return false
-	if _rooms.has_place(i, kind) and _rooms.is_too_dear(kind):
+	var orders := ORDERS if _way == "take" and _population.agent_count > 0 else 0.0
+	if _rooms.has_place(i, kind) and (_rooms.is_too_dear(kind) or _treasury.money < kind.money + orders):
 		_saving = true
 		return false
 	var rows := range(layout.rows)

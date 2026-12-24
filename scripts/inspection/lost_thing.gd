@@ -1,13 +1,14 @@
 class_name LostThing
 extends RigidBody3D
-## Something small of an inspector's that lies on the street: his hat, his pink note. The
-## hand can throw it once it is nobody's (`leave`).
+## Something small of an inspector's that lies on the street: his hat (or what he wears for
+## one), his pink note. The hand can throw it once it is nobody's (`leave`).
 
 const LAYER_PROPS := 4
 const LOST_BELOW := -30.0
 
 
-func _init(size: Vector3, material: Material, p_mass: float) -> void:
+## Something of `size` that looks like `look`.
+func _init(size: Vector3, look: Node3D, p_mass: float) -> void:
 	mass = p_mass
 	collision_layer = LAYER_PROPS
 	set_meta("surface", &"paper")
@@ -16,11 +17,7 @@ func _init(size: Vector3, material: Material, p_mass: float) -> void:
 	box.size = size
 	shape.shape = box
 	add_child(shape)
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = SharedMeshes.box(Vector3.ONE)
-	mesh.material_override = material
-	mesh.scale = size
-	add_child(mesh)
+	add_child(look)
 
 
 ## Nobody comes back for it: the hand may have it.

@@ -3,6 +3,20 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.14.0 (2026-12-24): the inspectors learn
+- **Two blocks won, and they come with a helmet.** The first throw only dents it and he is up again at once; the second takes it off, and he lies there like before.
+- **Four blocks won, and they come as a neighbour**: a bright shirt, a moustache that is far too big, still the red tie and the case. No red trail, no clock on his card, only "somewhere". A pink sheet falls out of his case every few seconds. "I live here!" Nobody in the game says any of this.
+- **An office that is open says so.** City Hall's red tape across it snaps and falls, the slip says "The Licence Desk is open. Two Reps can take it.", and one yellow tag sends both.
+- **The Secretary has news.** Touch them once for the task, and again for a line from the minutes, on a card of their own.
+- **The tag you chose stays a second with a tick** and takes the clicks on it, so none falls on the house behind. A block is chosen on its tag and nowhere else.
+- **Too early by a moment?** The price of a signature or a floor shakes its head, and if the rest comes within a second your click counts.
+- **A house you furnished for a free block has a number**, white and green, so you can find it again.
+- A click on what City Hall holds is a click on its office. "At work" counts who is there, not who is on the way. The sign over a shop without workers shows the shop and "2 missing". After the certificate "Keep playing" goes back to where you looked before.
+- Of several houses that ask, only the last one holds a large sign; the others wait with a small one. A shop short of better workers shows the little man with the hat instead of "lv.2".
+- Fixed: a script error when the pull turned to a smaller block; "A second Fixer fits in here" crossed out as done when it was only put away.
+- The bot for the Fixer's way is the Balance Tester's now, and plays better. Seed 1: six free blocks in 33 minutes, six taken ones in 32 (34 and 46 in 0.13.0), so neither way is the slow one any more.
+- Try it: win two blocks, then throw an inspector.
+
 ## Trial 0.13.0 (2026-12-24): seven houses with a character
 - **The house that asks you in has somebody in it already.** One in each closed block, and their room stays: a barber on the ground floor, a postman, a newsletter nobody asked for, a laundry that never closes, three sisters under the roof, a sale that ends in 1987 and a family of eleven. Every one of them cuts the house in another way, so every house wants another plan.
 - **Each holds a sign of its own** on the roof, on their own paper, in their own ink. From far away only the drawing, near by the words too. The sisters stand there all three.

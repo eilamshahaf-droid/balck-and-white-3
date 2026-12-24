@@ -17,11 +17,13 @@ var _building: Node3D
 var _full := false   # no place in the house is empty
 var _wait: Rooms.Wait
 var _hot := false
+var _early := EarlyClick.new()
 
 
 func _init() -> void:
 	mouse_entered.connect(_warm.bind(true))
 	mouse_exited.connect(_warm.bind(false))
+	add_child(_early)
 
 
 ## Stand on the roof of building `index`, whose top edge is `roof` in the view.
@@ -45,7 +47,13 @@ func _gui_input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	if button and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
+		if not _can_pay():
+			_early.press(_can_pay, pressed.emit)
 		pressed.emit()
+
+
+func _can_pay() -> bool:
+	return rooms.decrees.can_afford(&"floors", _building)
 
 
 func _warm(on: bool) -> void:
@@ -68,5 +76,5 @@ func _draw() -> void:
 			price += "   " + settings.wait_text(_wait.seconds)
 		button.x = settings.next_floor_button_wide
 	button.x = minf(button.x, r.size.x - 12.0)
-	PayButton.draw(self, Rect2(r.get_center() - button / 2.0, button), price, can, _hot,
+	PayButton.draw(self, Rect2(r.get_center() - button / 2.0 + Vector2(_early.shift(), 0.0), button), price, can, _hot,
 			U.yellow if _full else settings.paper)

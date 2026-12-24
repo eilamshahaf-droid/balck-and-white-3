@@ -31,6 +31,7 @@ var _hot := false        # and on the button
 var _on_left := true
 var _timer := 0.0
 var _next := 0           # the line signed next
+var _early := EarlyClick.new()
 
 @onready var _head: Font = get_theme_font(&"font", &"FormHeader")
 @onready var _title: Font = get_theme_font(&"font", &"Heading")
@@ -43,6 +44,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	set_process(false)
+	add_child(_early)
 	tooltip.pointed.connect(_on_pointed)
 
 
@@ -56,7 +58,13 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
 		if _button().has_point((event as InputEventMouseButton).position) and not pull.is_signing():
-			Sfx.ui(get_tree(), &"choose" if pull.fill_form() else &"error")
+			if pull.lacks_paper():
+				_early.press(func() -> bool: return pull.why_not_form() == "", _sign)
+			_sign()
+
+
+func _sign() -> void:
+	Sfx.ui(get_tree(), &"choose" if pull.fill_form() else &"error")
 
 
 func _on_pointed(building: Node3D) -> void:
@@ -150,8 +158,9 @@ func _signers() -> int:
 
 
 func _draw() -> void:
-	if pull.target < 0:
+	if pull.target < 0 or districts.joined_in(pull.target) >= _signers():
 		return
+	_next = districts.joined_in(pull.target)   # the block may be another one since the last look
 	Ink.paper(self, Rect2(Vector2.ZERO, size), S.note_paper, Color(S.ink, 0.35))
 	var left := S.petition_inset
 	var count := _signers()
@@ -163,7 +172,9 @@ func _draw() -> void:
 	for k in count:
 		_draw_line(k, order[k], joined)
 	if Pull.S.form_on:
-		PayButton.draw(self, _button(), "%s {paper} %d" % [sign_words(population.head_of(
+		var button := _button()
+		button.position.x += _early.shift()
+		PayButton.draw(self, button, "%s {paper} %d" % [sign_words(population.head_of(
 				districts.buildings[order[_next]]), districts.is_key(order[_next])), roundi(Pull.S.form_paperwork)],
 				pull.why_not_form() == "" or pull.is_signing(), _hot)
 	if pull.is_signing() or pull.why_not_form() == "" and Pull.S.form_on:

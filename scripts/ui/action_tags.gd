@@ -11,7 +11,7 @@ extends Control
 ##
 ## Items: {"id": StringName, "label": String (two lines at most), "color": Color, optional
 ## "note": String (IconText), "effect": String (a line more), "enabled": bool, "pale": bool
-## (it can be had, but isn't the one to pick), "shape": RoomKind (drawn before the note), "bar":
+## (it can be had, but isn't the one to pick), "main": bool (it is: yellow), "shape": RoomKind (drawn before the note), "bar":
 ## float (0 to 1, how far along what it waits for is)}.
 
 const S: UiSettings = preload("res://data/ui.tres")
@@ -31,6 +31,9 @@ var _left := false
 var _stays := false    # the button came up over none of them: a click picks
 var _learnt := false   # a tag was chosen once
 var _slide := 0.0      # seconds the button has been held with the glove showing how
+var _kept := -1        # the tag that was just chosen, alone; -1 for none
+var _ticked := false   # it is done; or it still waits for its price, and shakes
+var _since := 0.0      # seconds it has been kept
 
 
 func _ready() -> void:
@@ -49,6 +52,7 @@ func open(at: Vector2, p_items: Array[Dictionary]) -> void:
 	size = get_viewport().get_visible_rect().size
 	_lay_out()
 	highlighted = -1
+	_kept = -1
 	_stays = false
 	_slide = 0.0
 	visible = true
@@ -72,11 +76,35 @@ func stay() -> void:
 	_stays = true
 
 
+## Closed, but the tag that was pointed at stays a while: with a tick, or shaking its head.
+func keep(ticked: bool) -> void:
+	_kept = highlighted
+	_ticked = ticked
+	_since = 0.0
+	visible = true
+	set_process(true)
+
+
+## Is only the tag that was chosen left.
+func is_kept() -> bool:
+	return visible and _kept >= 0
+
+
+## Is `at` on it.
+func is_on_kept(at: Vector2) -> bool:
+	return is_kept() and Rect2(_spots[_kept] - S.tag_size / 2.0, S.tag_size).has_point(at)
+
+
 ## Why the tag pointed at can't be had; "" when it can, or when none is pointed at.
 func refusal() -> String:
 	if highlighted < 0 or items[highlighted].get("enabled", true):
 		return ""
 	return items[highlighted].get("note", "")
+
+
+## The id of the tag pointed at, whether it can be had or not.
+func wanted() -> StringName:
+	return items[highlighted].id if highlighted >= 0 else &""
 
 
 ## Close the tags and return the chosen id (&"" for none).
@@ -90,6 +118,13 @@ func close() -> StringName:
 
 
 func _process(delta: float) -> void:
+	if _kept >= 0:
+		_since += delta
+		if _since > S.tag_used_seconds:
+			visible = false
+			set_process(false)
+		queue_redraw()
+		return
 	if not _learnt:
 		_slide += delta
 		queue_redraw()
@@ -158,9 +193,13 @@ func _draw() -> void:
 	var paper: Texture2D = S.tag_texture
 	var side := -1.0 if _left else 1.0
 	for i in items.size():
+		if _kept >= 0 and i != _kept:
+			continue
 		var item: Dictionary = items[i]
 		var enabled: bool = item.get("enabled", true)
 		var mid := _spots[i]
+		if i == _kept and not _ticked:
+			mid.x += EarlyClick.shake(_since)
 		var grow := S.tag_grow if i == highlighted else 1.0
 		# The hole faces the fingertip: on the left the tag hangs the other way round.
 		var hole := mid - Vector2(tag_size.x * 0.42 * side, 0.0) * grow
@@ -171,7 +210,7 @@ func _draw() -> void:
 		draw_set_transform(mid, tilt, Vector2(side * grow, grow))
 		var pale: bool = not enabled or item.get("pale", false)
 		draw_texture_rect(paper, Rect2(-tag_size / 2.0, tag_size), false, S.tag_pale if pale
-				else (S.tag_hot if i == highlighted else Color.WHITE))
+				else (S.tag_hot if i == highlighted or item.get("main", false) else Color.WHITE))
 		draw_set_transform(mid, tilt, Vector2.ONE * grow)
 		_write(item, -tag_size.x * (0.46 if _left else 0.29), tag_size.x * 0.73, S.tag_pale_ink if pale else S.ink)
 		if item.has("bar"):
@@ -179,8 +218,12 @@ func _draw() -> void:
 					tag_size.x * 0.73, S.tag_bar)
 			draw_rect(bar, S.tag_pale_ink.lightened(0.3))
 			draw_rect(Rect2(bar.position, bar.size * Vector2(clampf(item.bar, 0.0, 1.0), 1.0)), S.ink)
+		if i == _kept and _ticked:
+			var foot := Vector2(tag_size.x * (0.36 if side > 0.0 else 0.2), S.tag_tick * 0.4)
+			draw_polyline(PackedVector2Array([foot + Vector2(-0.45, -0.4) * S.tag_tick, foot,
+					foot + Vector2(0.7, -1.0) * S.tag_tick]), S.blue, 6.0, true)
 		draw_set_transform(Vector2.ZERO)
-	if not _learnt and highlighted < 0 and not _spots.is_empty():
+	if not _learnt and _kept < 0 and highlighted < 0 and not _spots.is_empty():
 		var far := smoothstep(0.0, 0.8, fmod(_slide / S.teach_seconds, 1.0))
 		var tip := center.lerp(_spots[0], far)
 		draw_texture_rect(S.glove_texture, Rect2(tip - Vector2(S.teach_size.x * 0.45, 0.0), S.teach_size), false,

@@ -42,6 +42,29 @@ extends Resource
 @export var hat_mass := 0.3
 @export var hat_back := 0.35
 
+@export_group("What they learn")
+## From so many blocks won on they come with a helmet, and from so many as neighbours.
+@export var helmet_from := 2
+@export var disguise_from := 4
+## The first throw only dents the helmet: he lies there so long, and it leans and gives so much.
+@export var dent_seconds := 0.5
+@export var dent_lean := 0.3
+@export var dent_squash := 0.8
+@export var helmet_color := Color("fbf8f0")
+@export var tie_color := Color("c2281f")
+@export var lock_color := Color("dba23a")
+@export var moustache_color := Color("2b2724")
+@export var disguise_shirts: Array[Color] = [Color("58a9dc"), Color("6aa84f"), Color("e8833a"), Color("7d5fb2")]
+## Under the hand, typed: neighbours write by hand.
+@export var disguise_name := "Mr. Normal, neighbour"
+## A pink sheet falls out of his case every so many seconds of walking, of this size (metres),
+## and lies there so long.
+@export var sheet_every := 3.5
+@export var sheet_size := Vector2(0.7, 0.95)
+@export var sheet_stays := 14.0
+@export var sheet_falls := 0.7
+
+@export_group("His way")
 ## His way is red dots on the street: this wide, one every so many metres, this far over
 ## the ground.
 @export var trail_dot := 0.7
@@ -108,6 +131,7 @@ extends Resource
 @export var form_wants := "{paper} takes %d of your %d"
 @export var form_took := "{paper} took %d"
 @export var form_advice := "He takes it at the door. Or lift him off the street."
+@export var form_hidden := "somewhere#"
 @export var form_watching := "looks round #"
 @export var good_color := Color(0.75, 0.9, 1.0)
 @export var bad_color := Color(1.0, 0.4, 0.35)

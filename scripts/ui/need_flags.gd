@@ -7,7 +7,8 @@ extends Control
 ## first rooms are there. A sign is a button: under the hand it is yellow
 ## and shows the house, and a click opens its rooms. A house of a free block that asked for you
 ## has a written sign over the neighbour on its roof (Askers) until a room stands in it: one of
-## its own if it has a character (HouseTenant), from far away only the drawing on it.
+## its own if it has a character (HouseTenant), from far away only the drawing on it, and small
+## while a later one asks too or City Hall appeals.
 
 ## A sign went up over `building`, or the one there says something else now.
 signal raised(building: Node3D, lack: Economy.Lack)
@@ -25,6 +26,7 @@ const D: DistrictSettings = preload("res://data/districts.tres")
 
 var _lacks := {}   # building -> Economy.Lack
 var _hot: Node3D   # its sign is under the hand
+var _asked_last: Node3D
 var _seen := Transform3D()
 
 @onready var _font: Font = get_theme_font(&"font", &"Number")
@@ -35,6 +37,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	economy.changed.connect(_look)
+	districts.house_asked.connect(func(index: int) -> void: _asked_last = districts.buildings[index])
 	hand.papers.append(_building_at)
 
 
@@ -82,7 +85,11 @@ func _host_of(building: Node3D) -> HouseTenant:
 func _sign_size(building: Node3D) -> Vector2:
 	if _host_of(building) == null:
 		return S.ask_card
-	return S.sign_near if building == _hot or _is_near(building) else S.sign_far
+	if building == _hot:
+		return S.sign_near
+	if districts.appealed >= 0 or building != _asked_last and _lacks.has(_asked_last):
+		return S.sign_waits
+	return S.sign_near if _is_near(building) else S.sign_far
 
 
 ## Can the words on its sign be read from here.
@@ -105,6 +112,8 @@ func _card_of(building: Node3D, foot: Vector2) -> Rect2:
 		r = Rect2(Vector2(-card.x / 2.0, -card.y - S.ask_up), card)
 		if _host_of(building):
 			r.position.y += card.y * S.sign_grip
+	elif _lacks[building] == Economy.Lack.WORKERS:
+		r = Rect2(Vector2(-S.picket_short.x / 2.0, -S.picket_stick - 6.0), S.picket_short)
 	if not get_rect().has_point(foot):
 		return r
 	# A sign lies over the hands that hold it: only what is under it must stay clear.
@@ -160,8 +169,7 @@ func _draw_picket(foot: Vector2, lack: Economy.Lack, building: Node3D) -> void:
 	var middle := card.get_center()
 	match lack:
 		Economy.Lack.NEEDS: _draw_needs(card, building)
-		Economy.Lack.WORKERS: Ink.missing_peg(self, card.position + Vector2(card.size.x / 2.0, card.size.y - 4.0),
-				card.size.y - 8.0, S.ink)
+		Economy.Lack.WORKERS: _draw_short(card, districts.index_of(building))
 		Economy.Lack.ROOMS: _write(middle + Vector2(0.0, 6.0), S.picket_empty)
 		_:
 			_write(middle - Vector2(0.0, 3.0), S.picket_closed)
@@ -222,6 +230,24 @@ func _draw_hot(foot: Vector2, building: Node3D) -> void:
 func _write(at: Vector2, words: String) -> void:
 	var wide := _font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.picket_font).x
 	draw_string(_font, at - Vector2(wide / 2.0, 0.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.picket_font, S.ink)
+
+
+## Its room with too few workers, a dashed one beside it, and how many are missing.
+func _draw_short(card: Rect2, index: int) -> void:
+	var room := economy.short_room(index)
+	if room == null:   # somebody has just come
+		return
+	var foot := card.position + Vector2(card.size.x / 2.0, card.size.y - 24.0)
+	var wide := 0.0
+	for c in room.kind.cells:
+		wide = maxf(wide, (c.x + 1) * S.picket_shape)
+	for c in room.kind.cells:
+		var cell := Rect2(foot + Vector2(c.x * S.picket_shape - wide - 6.0, -(c.y + 1) * S.picket_shape),
+				Vector2.ONE * S.picket_shape)
+		draw_rect(cell, room.kind.color)
+		draw_rect(cell, S.ink, false, 1.2)
+	Ink.missing_peg(self, foot + Vector2(16.0, 0.0), S.picket_shape * 2.6, S.ink)
+	_write(Vector2(foot.x, card.end.y - 6.0), S.picket_missing % economy.short_count(index))
 
 
 ## What its homes lack, crossed out: post, laundry or both.

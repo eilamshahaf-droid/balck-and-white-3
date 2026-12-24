@@ -2,7 +2,7 @@ class_name InspectorTrails
 extends Node3D
 ## The way of every inspector out, as red dots on the streets from where he stands to
 ## the door he is after, and that of the clerk who appeals, as pale footprints with an arrow at
-## the door. They lie in the city, so buildings hide them. The dots are laid from the door back,
+## the door. One who passes for a neighbour has none. They lie in the city, so buildings hide them. The dots are laid from the door back,
 ## and those he has walked over are simply not drawn.
 
 const I: InspectorSettings = preload("res://data/inspectors.tres")
@@ -27,7 +27,9 @@ func _ready() -> void:
 	_foot.material = _paint(A.step_color)
 	_arrow.size = Vector3(A.arrow_size, A.arrow_size, 0.04)
 	_arrow.material = _foot.material
-	inspectors.sent.connect(func(inspector: Inspector, _from: Node3D) -> void: _follow(inspector))
+	inspectors.sent.connect(func(inspector: Inspector, _from: Node3D) -> void:
+		if inspector.look != Inspector.Look.NEIGHBOUR:
+			_follow(inspector))
 	appeals.started.connect(func(clerk: Clerk, _from: Node3D, _to: Node3D) -> void: _follow(clerk))
 	set_process(false)
 

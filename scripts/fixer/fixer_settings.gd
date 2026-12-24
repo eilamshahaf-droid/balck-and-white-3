@@ -37,7 +37,6 @@ extends Resource
 @export_group("Look")
 @export var line := "Nothing to see here."
 @export var line_color := Color(0.75, 0.6, 1.0)
-@export var open_note := "Open: send a Rep"
 @export var caught_note := "Fixer sent back to the office"
 @export var left_note := "no Fixer"
 @export var case_header := "OFFICE BUILDING"

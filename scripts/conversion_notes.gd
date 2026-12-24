@@ -38,8 +38,6 @@ func _ready() -> void:
 	districts.building_joined.connect(func(i: int) -> void:
 		_over(districts.buildings[i], "They came over!", FloatingNote.Look.GAIN))
 	campaigns.rep_sent.connect(func(_rep: Citizen, b: Node3D) -> void: _over(b, "A Rep is on his way"))
-	breaches.opened.connect(func(b: Node3D) -> void:
-		_over(b, breaches.settings.open_note))
 	inspectors.fixer_caught.connect(func(b: Node3D) -> void:
 		_over(b, breaches.settings.caught_note, FloatingNote.Look.BAD))
 	appeals.answered.connect(func(b: Node3D, _how: Appeals.How) -> void:

@@ -164,7 +164,7 @@ func _write_title() -> void:
 	if _index >= 0:
 		_title.text = districts.name_of(_index).to_upper()
 		_number.text = str(districts.number_of(_index))
-		_number.visible = districts.number_of(_index) > 0   # a house that only asked has none
+		_number.visible = districts.number_of(_index) > 0   # a house that only asked has none yet
 		_number.reset_size()
 		number_wide = _number.size.x + S.title_gap if _number.visible else 0.0
 	_title.reset_size()
