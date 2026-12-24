@@ -38,7 +38,7 @@ func play() -> void:
 		tween.tween_method(func(down: float) -> void:
 			_down[stamp] = down
 			queue_redraw(), 0.0, 1.0, F.stamp_falls).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-		tween.tween_callback(func() -> void: Sfx.ui(get_tree(), &"stamp"))
+		tween.tween_callback(func() -> void: Sfx.ui(get_tree(), &"stamp_earned"))
 
 
 func _gui_input(event: InputEvent) -> void:

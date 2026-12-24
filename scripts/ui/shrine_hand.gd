@@ -46,7 +46,8 @@ func _look() -> void:
 	var have := shrine.yawns()
 	if have > _had and visible and not FloatingNote.quiet:
 		_clock = S.yawns_every - S.yawns_for   # the new one yawns at once
-		Sfx.ui(get_tree(), &"yawn")
+		if not BackgroundSound.is_hushed():
+			Sfx.ui(get_tree(), &"yawn")
 	_had = have
 	_lay()
 	queue_redraw()

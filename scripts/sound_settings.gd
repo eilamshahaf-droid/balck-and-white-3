@@ -47,12 +47,12 @@ extends Resource
 @export var song_fade := 4.0
 ## Seconds it takes to make room for an ending (`BackgroundSound.make_room`).
 @export var song_makes_room := 0.8
-## While something else speaks the song is so much lower (dB), goes down and comes back in so many seconds.
-@export var duck_db := -6.0
-@export var duck_down := 0.3
-@export var duck_up := 1.5
-## The god's own yawn lasts so long.
-@export var yawn_seconds := 3.7
+## When the god yawns song and city stop in mid-bar, in so many seconds; the yawn comes so much later, and after
+## so long they go on where they stopped, back in so many seconds.
+@export var hush_down := 0.03
+@export var hush_yawn_after := 0.1
+@export var hush_for := 7.0
+@export var hush_up := 2.0
 @export var song_rest := Vector2(60.0, 90.0)
 
 ## Whoever comes down this fast is heard at full loudness (metres a second).
@@ -75,6 +75,15 @@ extends Resource
 ## Money that goes or comes at once by at least this much clinks (a purchase, a gift),
 ## so the takings and the upkeep, a little each tick, stay quiet.
 @export var coins_min := 5.0
+## Coins for a room come so many seconds after it.
+@export var coins_after_room := 0.08
+## A room so soon after the last one is so much quieter (dB), up to so much; after a rest it is as loud as ever.
+@export var row_gap := 0.8
+@export var row_step := 1.5
+@export var row_most := 4.5
+@export var row_ends := 1.5
+## What is missing calls no sooner than this after a room was placed.
+@export var need_after_room := 1.5
 
 
 ## The files `event` plays one of, with their folder; none: Sfx makes the sound in code.

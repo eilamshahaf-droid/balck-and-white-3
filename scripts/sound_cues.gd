@@ -22,9 +22,16 @@ const JOIN_STEPS := 6   # joined_1 to joined_6
 @export var lawns: PlotLawns
 @export var tapes: Tapes
 @export var grants: Grants
+@export var pencil: Pencil
 
 var _money := 0.0
 var _need_wait := 0.0   # seconds until another building may call for something missing
+var _clock := 0.0
+var _room_at := -100.0    # when the last room stood,
+var _room_frame := -1     # in which picture,
+var _drawn_frame := -1    # and when that was a drawing that was paid for
+var _quieter := 0.0       # dB: rooms one after another
+var _bought_at := -100.0  # the coins were heard then
 
 @onready var _s: SoundSettings = Sfx.settings()
 
@@ -32,7 +39,9 @@ var _need_wait := 0.0   # seconds until another building may call for something 
 func _ready() -> void:
 	Sfx.watch_buttons(get_tree())
 	_money = treasury.money
-	rooms.placed.connect(func(i: int, _p: BuildingLayout.Piece) -> void: _at(i, &"room_placed"))
+	rooms.placed.connect(func(i: int, _p: BuildingLayout.Piece) -> void: _on_room_placed(i))
+	pencil.built.connect(func(_i: int, _p: BuildingLayout.Piece, _d: BuildingLayout.Piece) -> void:
+		_drawn_frame = Engine.get_process_frames())
 	rooms.room_closed.connect(func(i: int, _p: BuildingLayout.Piece, _l: StringName) -> void:
 		_at(i, &"room_closed"))
 	rooms.room_reopened.connect(func(i: int, _p: BuildingLayout.Piece) -> void:
@@ -42,7 +51,10 @@ func _ready() -> void:
 		_at(i, &"tape_off")
 		get_tree().create_timer(_s.rip_seconds, false).timeout.connect(_ui.bind(&"coins")))
 	treasury.money_changed.connect(_on_money_changed)
-	economy.pay_noticed.connect(func(_seconds: float) -> void: _later(_s.notice_after, &"pay_notice"))
+	economy.pay_noticed.connect(func(_seconds: float) -> void:
+		get_tree().create_timer(_s.notice_after, false).timeout.connect(func() -> void:
+			if not districts.is_won():
+				_on_beat(&"pay_notice")))
 	economy.pay_ended.connect(func() -> void: _on_beat(&"pay_ended"))
 	grants.applied.connect(_ui.bind(&"grant_sent"))
 	grants.approved.connect(func(_count: int) -> void: _ui(&"grant_arrives"))
@@ -93,6 +105,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_need_wait -= delta
+	_clock += delta
 
 
 func _ui(event: StringName) -> void:
@@ -131,7 +144,29 @@ func _on_joined(index: int) -> void:
 func _on_sign_raised(building: Node3D, lack: Economy.Lack) -> void:
 	if _need_wait <= 0.0 and lack in [Economy.Lack.NEEDS, Economy.Lack.WORKERS]:
 		_need_wait = _s.need_every
-		_near(building, &"need_unmet")
+		_call_for.call_deferred(building, lack)
+
+
+## Not on top of the room just placed, and not at all when the thing is there by then.
+func _call_for(building: Node3D, lack: Economy.Lack) -> void:
+	var rest := _room_at + _s.need_after_room - _clock
+	if rest > 0.0:
+		await get_tree().create_timer(rest, false).timeout
+		if economy.lack_of(districts.index_of(building)) != lack:
+			return
+	_near(building, &"need_unmet")
+
+
+## One after another they get quieter, so that ten in a row aren't a machine gun.
+func _on_room_placed(index: int) -> void:
+	var since := _clock - _room_at
+	if since >= _s.row_ends:
+		_quieter = 0.0
+	elif since < _s.row_gap:
+		_quieter = minf(_quieter + _s.row_step, _s.row_most)
+	_room_at = _clock
+	_room_frame = Engine.get_process_frames()
+	_near(districts.buildings[index], &"room_placed", db_to_linear(-_quieter))
 
 
 ## Only a swing swishes. Whoever is set down is heard when his feet touch the ground.
@@ -147,9 +182,9 @@ func _on_landed(who: Inspector, speed: float) -> void:
 		_near(who, &"set_down")
 
 
-func _near(node: Node3D, event: StringName) -> void:
+func _near(node: Node3D, event: StringName, loudness := 1.0) -> void:
 	if is_instance_valid(node):
-		Sfx.play(get_tree(), node.global_position, event)
+		Sfx.play(get_tree(), node.global_position, event, loudness)
 
 
 func _at(index: int, event: StringName) -> void:
@@ -159,13 +194,30 @@ func _at(index: int, event: StringName) -> void:
 
 func _on_money_changed(money: float) -> void:
 	if absf(money - _money) >= _s.coins_min and not grants.is_paying():   # the envelope has coins of its own
-		_ui(&"coins")
+		_clink.call_deferred()   # by then it is known whether a room was bought
 	_money = money
+
+
+## Coins; under a room they are only heard with the first of a row, and a drawing that is paid for says enough itself.
+func _clink() -> void:
+	var now := Engine.get_process_frames()
+	if now == _drawn_frame:
+		return
+	if now != _room_frame:
+		_ui(&"coins")
+	elif _clock - _bought_at >= _s.row_ends:
+		_bought_at = _clock
+		get_tree().create_timer(_s.coins_after_room, false).timeout.connect(_ui.bind(&"purchase"))
 
 
 ## Paperwork handed over rustles.
 func _on_paperwork_spent(amount: float, use: StringName) -> void:
 	if amount >= 1.0 and not use in [&"appeal", &"grant"]:   # those have a sound of their own
+		_rustle.call_deferred()
+
+
+func _rustle() -> void:
+	if Engine.get_process_frames() != _drawn_frame:
 		_ui(&"pages")
 
 

@@ -18,7 +18,7 @@ var _walk: Tween
 
 func _ready() -> void:
 	favour.changed.connect(_on_changed)
-	favour.came.connect(func() -> void: Sfx.play(get_tree(), global_position, &"hatch_open"))
+	favour.came.connect(func() -> void: Sfx.ui(get_tree(), &"hatch_open"))
 
 
 func _on_changed() -> void:

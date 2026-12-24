@@ -3,6 +3,14 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.37.1 (2026-12-24): what you hear
+The Sound Designer listened to the films of the feel round; these are the twelve changes.
+- **The yawn starts in silence.** The music and the city stop in mid-bar when you let it go, and go on from the same note seven seconds later.
+- **Rooms in a row are easier on the ear**: quieter to begin with, quieter the faster they follow, and coins only with the first. "Something is missing" waits a moment, and says nothing when you have built it by then. A drawing that gets paid makes one sound, not three.
+- **An inspector rustles when you lift him**, and you hear him land from farther away, thrown or set down. The clerk sent home by hand is louder too.
+- The stamps on the certificate and the cellar hatch are softer. No holiday pay notice once the district is won. Opening a house has no footstep in it.
+- How to try it: put down five rooms quickly; in the second district, let the god yawn.
+
 ## Trial 0.37.0 (2026-12-24): who lives there
 - **People have names in their rooms.** The hand on somebody in the planner shows who it is: "Aisha Lindqvist. Sells milk at 2.", "Oscar Yilmaz. Looking for work.", "Mr. Ueda. Not moving." Whoever signed for a house lives in its first home afterwards, and works in the shop downstairs. Nothing to click.
 - **One post on every roof.** Everything a house has to say hangs on one stick, one under the other, the most urgent on top. A sign your hand is near stands still, and a quick click still counts when it has just moved.

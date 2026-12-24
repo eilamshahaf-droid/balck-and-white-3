@@ -397,7 +397,7 @@ func _snatch() -> void:
 
 
 func _knock_at_house() -> void:
-	_knock(_press_hit.position, Sfx.surface_of(_press_hit.collider))
+	_knock(_press_hit.position, &"" if is_instance_valid(_press_yours) else Sfx.surface_of(_press_hit.collider))   # it opens, and that is heard
 	_click_building()
 
 
@@ -464,7 +464,10 @@ func _grab(obj: Node3D) -> void:
 	held = obj
 	_by_sign = false
 	_press = Press.HOLDING
-	Sfx.play(get_tree(), obj.global_position, Sfx.surface_of(obj), 0.5)
+	if obj is Inspector:
+		Sfx.play(get_tree(), obj.global_position, &"lifted")
+	else:
+		Sfx.play(get_tree(), obj.global_position, Sfx.surface_of(obj), 0.5)
 	if held is RigidBody3D:
 		_hold_rigid(held)
 	if held.has_method("on_grabbed"):
@@ -552,7 +555,8 @@ func _tap(obj: Node3D) -> void:
 ## A tap on a wall or the street: the nearest door swings open and people nearby look.
 func _knock(where: Vector3, surface: StringName) -> void:
 	_tap_timer = 0.25
-	Sfx.play(get_tree(), where, surface, 0.8)
+	if surface:
+		Sfx.play(get_tree(), where, surface, 0.8)
 	var best: Node3D = null
 	for door in get_tree().get_nodes_in_group("doors"):
 		var d: float = door.global_position.distance_to(where)

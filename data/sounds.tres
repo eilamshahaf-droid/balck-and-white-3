@@ -52,6 +52,7 @@ volumes = {
 &"close": -6.0,
 &"error": -6.0,
 &"room_placed": -2.0,
+&"soft": 4.0,
 &"coins": -4.0,
 &"pages": -4.0,
 &"inspector_out": -4.0,
@@ -132,7 +133,10 @@ desk_files = {
 &"district_free": PackedStringArray("district_free.ogg"),
 &"coins": PackedStringArray("coins_1.ogg", "coins_2.ogg"),
 &"pages": PackedStringArray("pages_1.ogg", "pages_2.ogg", "pages_3.ogg"),
-&"set_down": PackedStringArray("set_down.ogg")
+&"set_down": PackedStringArray("set_down.ogg"),
+&"lifted": PackedStringArray("lifted_1.ogg", "lifted_2.ogg", "lifted_3.ogg"),
+&"purchase": PackedStringArray("coins_1.ogg", "coins_2.ogg"),
+&"stamp_earned": PackedStringArray("stamp_1.ogg", "stamp_2.ogg")
 }
 desk_spreads = {
 &"yawn": 0.03,
@@ -161,7 +165,7 @@ desk_volumes = {
 &"open": -6.0,
 &"close": -6.1,
 &"error": -4.0,
-&"room_placed": -2.1,
+&"room_placed": -6.0,
 &"pencil": -4.9,
 &"pencil_rub": -5.8,
 &"ticket": -4.1,
@@ -178,7 +182,7 @@ desk_volumes = {
 &"seal_torn": -2.0,
 &"grant_sent": -3.0,
 &"grant_arrives": -1.0,
-&"hatch_open": -2.0,
+&"hatch_open": -7.0,
 &"seal_broken": -4.0,
 &"room_closed": -2.9,
 &"room_reopened": -3.1,
@@ -200,13 +204,16 @@ desk_volumes = {
 &"appeal_start": 0.0,
 &"appeal_door": 1.0,
 &"appeal_won": -0.1,
-&"appeal_sent_home": -0.1,
+&"appeal_sent_home": 6.0,
 &"appeal_office_lost": 2.0,
 &"appeal_building_lost": -2.0,
 &"district_control": 3.0,
 &"district_free": 3.0,
 &"coins": -3.7,
 &"pages": -1.2,
-&"set_down": -4.0
+&"set_down": 1.0,
+&"lifted": -7.0,
+&"purchase": -12.0,
+&"stamp_earned": -7.0
 }
 songs = Array[AudioStream]([ExtResource("2"), ExtResource("3")])

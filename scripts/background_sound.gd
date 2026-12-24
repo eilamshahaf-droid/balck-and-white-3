@@ -6,6 +6,8 @@ extends Node
 
 const Sfx := preload("res://scripts/sfx.gd")
 const HUM_SECONDS := 6.0
+const SILENT := -80.0       # dB,
+const HALF_HEARD := -40.0   # and where it comes back from
 
 var _s: SoundSettings
 var _hum := AudioStreamPlayer.new()
@@ -14,7 +16,7 @@ var _clock := 0.0
 var _song := -1
 var _turn: Tween
 var _level := 0.0   # of the song, in dB,
-var _ducked := 0.0  # and how much lower it is while something speaks
+var _ducked := 0.0  # and how much lower everything is while the god yawns
 var _duck: Tween
 
 
@@ -46,14 +48,14 @@ func _exit_tree() -> void:
 ## The street swells and falls back, slowly.
 func _process(delta: float) -> void:
 	_clock += delta
-	_hum.volume_db = _s.ambience_db + _s.swell_db * sin(TAU * _clock / _s.swell_seconds)
+	_hum.volume_db = _ducked + _s.ambience_db + _s.swell_db * sin(TAU * _clock / _s.swell_seconds)
 	_music.volume_db = _level + _ducked
 
 
 ## Seconds until the song's next half beat, so that a tune can start in time with it; none
 ## while it rests.
 func until_beat() -> float:
-	if not _music.playing or _s.song_step <= 0.0:
+	if not _music.playing or _music.stream_paused or _s.song_step <= 0.0:
 		return 0.0
 	var now := _music.get_playback_position() + AudioServer.get_time_since_last_mix()
 	return _s.song_step - fposmod(now, _s.song_step)
@@ -66,16 +68,33 @@ func make_room() -> void:
 		_fade_out(_s.song_makes_room)
 
 
-## The song goes down while something speaks for so many seconds, and comes back.
-func duck(seconds: float) -> void:
+## Everything here stops, and goes on from where it stopped a while later.
+func hush() -> void:
 	if _s == null:
 		return
 	if _duck:
 		_duck.kill()
 	_duck = create_tween()
-	_duck.tween_property(self, ^"_ducked", _s.duck_db, _s.duck_down)
-	_duck.tween_interval(maxf(seconds - _s.duck_down, 0.0))
-	_duck.tween_property(self, ^"_ducked", 0.0, _s.duck_up)
+	_duck.tween_property(self, ^"_ducked", SILENT, _s.hush_down)
+	_duck.tween_callback(_stand.bind(true))
+	_duck.tween_interval(_s.hush_for - _s.hush_down)
+	_duck.tween_callback(_stand.bind(false))
+	_duck.tween_property(self, ^"_ducked", 0.0, _s.hush_up).set_trans(Tween.TRANS_SINE).from(HALF_HEARD)
+
+
+func is_hushed() -> bool:
+	return _duck != null and _duck.is_running()
+
+
+## The song waits in mid-bar, and its fade and rest with it.
+func _stand(still: bool) -> void:
+	_music.stream_paused = still
+	_hum.stream_paused = still
+	if _turn and _turn.is_valid():
+		if still:
+			_turn.pause()
+		else:
+			_turn.play()
 
 
 ## Play the next song from the top; one tween carries it through its plays, its fade and its rest.

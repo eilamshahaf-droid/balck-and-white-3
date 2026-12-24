@@ -111,8 +111,8 @@ func cast() -> void:
 		return
 	clock = 0.0
 	count += 1
-	Sfx.ui(get_tree(), &"yawn_god")
-	BackgroundSound.duck(Sfx.settings().yawn_seconds)
+	BackgroundSound.hush()
+	get_tree().create_timer(Sfx.settings().hush_yawn_after).timeout.connect(func() -> void: Sfx.ui(get_tree(), &"yawn_god"))
 	pause.still(true)
 	_set_state(State.FALLING)
 

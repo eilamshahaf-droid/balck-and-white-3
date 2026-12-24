@@ -1078,8 +1078,9 @@ camera = NodePath("../CameraRig")
 screens = NodePath("../StageScreens")
 appeals = NodePath("../Appeals")
 
-[node name="SoundCues" type="Node" parent="." node_paths=PackedStringArray("grants", "tapes", "lawns", "appeals", "districts", "rooms", "treasury", "faith", "campaigns", "inspectors", "population", "breaches", "economy", "flags")]
+[node name="SoundCues" type="Node" parent="." node_paths=PackedStringArray("pencil", "grants", "tapes", "lawns", "appeals", "districts", "rooms", "treasury", "faith", "campaigns", "inspectors", "population", "breaches", "economy", "flags")]
 script = ExtResource("83_sound_cues")
+pencil = NodePath("../Pencil")
 grants = NodePath("../Grants")
 tapes = NodePath("../Tapes")
 lawns = NodePath("../PlotLawns")

@@ -19,4 +19,6 @@ Which set plays is one line in `data/sounds.tres`: `use_desk_set`.
 
 `grant_sent`, `grant_arrives` and `hatch_open` (2026-12-24): an application stapled and sent off, the envelope that comes back with its own coins, and the cellar hatch the Fixer looks out of.
 
-`yawn_god`, `yawn_1` to `yawn_5` and `snore_1` to `snore_3` (2026-12-24) are the god's first miracle: the big yawn over which the music ducks, the neighbours who catch it, and the inspectors who sleep.
+`yawn_god`, `yawn_1` to `yawn_5` and `snore_1` to `snore_3` (2026-12-24) are the god's first miracle: the big yawn, for which the music and the city stop, the neighbours who catch it, and the inspectors who sleep.
+
+`lifted_1` to `lifted_3` (2026-12-24): an inspector is lifted off the street.
