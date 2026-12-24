@@ -245,7 +245,7 @@ func _draw_card(card: int) -> void:
 		draw_string(_body, line, _why[card], HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE, U.muted.darkened(0.25))
 	if kind.ground == RoomKind.Ground.ON:
 		FloorNumber.draw(self, Vector2(x + _head.get_string_size(kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE).x
-				+ settings.number_small + 7.0, top - 6.0), 1, settings.number_small, settings.slab, _head)
+				+ settings.number_small + 7.0, top - 6.0), "1", settings.number_small, settings.slab, _head)
 	var paperwork := roundi(rooms.paperwork_of(kind))
 	if not rooms.offers(_index, kind):
 		return

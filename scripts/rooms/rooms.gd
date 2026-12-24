@@ -104,6 +104,7 @@ func layout_of(index: int) -> BuildingLayout:
 		layout.rows = plan.stairs.size()
 		layout.stairs = plan.stairs.duplicate()
 		_layouts[index] = layout
+	_layouts[index].cellar = settings.cellar_rows if index == districts.headquarters else 0
 	return _layouts[index]
 
 
@@ -147,12 +148,15 @@ func why_not_stand(index: int, kind: RoomKind, origin: Vector2i) -> String:
 		return "only in an office building" if kind.where == RoomKind.Where.OFFICE \
 				else "not in an office building"
 	var layout := layout_of(index)
+	if layout.cellar > 0 and not kind.cellar and BuildingLayout.is_below(kind, origin):
+		return settings.cellar_refusal
 	if not layout.has_space(kind, origin):
 		return "does not fit there"
 	if not layout.stands_right(kind, origin):
-		return "must be on the ground floor" if kind.ground == RoomKind.Ground.ON \
+		return "does not fit there" if BuildingLayout.is_below(kind, origin) \
+				else "must be on the ground floor" if kind.ground == RoomKind.Ground.ON \
 				else "not on the ground floor"
-	return _why_not_another(index, kind)
+	return why_not_another(index, kind)
 
 
 ## Why `kind` can't take the place of the rooms at `origin` in building `index`; "" when it can.
@@ -181,11 +185,12 @@ func why_not_leave(index: int, piece: BuildingLayout.Piece) -> String:
 ## Why building `index` can't have another `kind` anywhere; "" when it can. The rooms
 ## `leaving` would make place for it and pay their share.
 func why_not_have(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> String:
-	var why := _why_not_another(index, kind, leaving)
+	var why := why_not_another(index, kind, leaving)
 	return why if why != "" else _short_of(kind, leaving)
 
 
-func _why_not_another(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> String:
+## The same whatever it costs.
+func why_not_another(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> String:
 	if is_locked(kind):
 		return kind.locked_words
 	var layout := layout_of(index)
@@ -261,10 +266,10 @@ func has_home_place() -> bool:
 	return _home_fits
 
 
-## The first place `kind` goes in building `index`, from the ground floor up, or (-1, -1).
+## The first place `kind` goes in building `index`, from the bottom up, or (-1, -1).
 func first_place(index: int, kind: RoomKind) -> Vector2i:
 	var layout := layout_of(index)
-	for y in layout.rows:
+	for y: int in layout.storeys():
 		for x in layout.columns:
 			if layout.fits(kind, Vector2i(x, y)):
 				return Vector2i(x, y)
@@ -280,7 +285,7 @@ func has_swap(index: int, kind: RoomKind) -> bool:
 func swaps(index: int, kind: RoomKind) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var layout := layout_of(index)
-	for y in layout.rows:
+	for y: int in layout.storeys():
 		for x in layout.columns:
 			var origin := Vector2i(x, y)
 			if not layout.could_stand(kind, origin):

@@ -115,6 +115,45 @@ extends Resource
 ## A pale one on the roof, so high however high the house is, and the room it needs over it.
 @export var next_floor := 46.0
 @export var next_floor_room := 28.0
+
+@export_group("Cellar")
+## A row of it is so much lower than a floor; its frame, and the pavement over it, in pixels.
+@export_range(0.0, 1.0) var cellar_high := 0.72
+@export var cellar_frame := 5.0
+@export var cellar_edge := Color("5a3a2c")
+@export var pavement := 16.0
+@export var pavement_over := 62.0
+@export var pavement_color := Color("8f9496")
+## Where a floor would be lower than this, only so many rows of the cellar look out from under
+## the street, and the house slides up in so many seconds.
+@export var cellar_floor_least := 84.0
+@export var cellar_peek := 0.5
+@export var cellar_slide := 0.3
+@export var cellar_bricks: Texture2D = preload("res://assets/ui/cellar/bricks.png")
+@export var cellar_light: Texture2D = preload("res://assets/ui/cellar/light.png")
+## Without the bulb.
+@export var cellar_dark := Color(0.05, 0.03, 0.03, 0.45)
+@export var cellar_mark := "B"
+@export var cellar_mark_paper := Color("3a2520")
+## What hangs and stands about in it (RoomSettings.cellar_spots), drawn for places this wide.
+@export var cellar_things: Array[Texture2D] = [preload("res://assets/ui/cellar/moustache.png"),
+		preload("res://assets/ui/cellar/barrel.png"), preload("res://assets/ui/cellar/boxes.png"),
+		preload("res://assets/ui/cellar/ladder.png")]
+@export var cellar_drawn_for := 262.0
+@export var cellar_bulb_picture: Texture2D = preload("res://assets/ui/cellar/bulb.png")
+@export var bulb_seconds := 2.6
+@export var bulb_swings := 2.5
+@export var bulb_degrees := 14.0
+## The rooms on its wall: the first, the second, and that one while it can't be had.
+@export var chalk := Color(0.953, 0.937, 0.894, 0.9)
+@export var chalk_faint := 0.5
+@export var chalk_first: Texture2D = preload("res://assets/ui/cellar/chalk_secret.png")
+@export var chalk_second: Texture2D = preload("res://assets/ui/cellar/chalk_rep.png")
+@export var chalk_later: Texture2D = preload("res://assets/ui/cellar/chalk_later.png")
+## The words keep so far from the outline's right side.
+@export var chalk_inside := 12.0
+@export var chalk_later_words := "%s later"
+@export var chalk_free := "free"
 @export var next_floor_pale := Color(1.0, 1.0, 1.0, 0.16)
 @export var next_floor_button := 250.0
 @export var next_floor_button_wide := 350.0

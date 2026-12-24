@@ -49,6 +49,8 @@ enum Ground { ANY, ON, OFF }
 @export var ground := Ground.ANY
 ## Only one in a building.
 @export var one_each := false
+## Goes into the cellar of the headquarters too.
+@export var cellar := false
 ## Rooms of these kinds must be open in the same building, or this one gives half.
 @export var needs: Array[StringName] = []
 ## Blocks that must be settled before it can be had.
@@ -63,6 +65,14 @@ enum Ground { ANY, ON, OFF }
 @export var first_free := false
 ## The very first one costs nothing at all: it comes with what opened it.
 @export var first_given := false
+
+
+## Its places with its corner at `origin`.
+func cells_at(origin: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for c in cells:
+		out.append(origin + c)
+	return out
 
 
 ## Everybody who works here.

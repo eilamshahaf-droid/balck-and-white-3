@@ -40,6 +40,7 @@ func _ready() -> void:
 	_test_residents()
 	_test_workers()
 	_test_refund()
+	_test_cellar()
 	_test_floors()
 	await _open()
 	_test_swap()
@@ -221,6 +222,23 @@ func _test_refund() -> void:
 	_rooms._physics_process(31.0)
 	_rooms.remove(_hq, spot)
 	_check(is_equal_approx(_treasury.money, 450.0), "later: half of it")
+
+
+func _test_cellar() -> void:
+	print("The cellar (after 0.18.0)")
+	_rich()
+	var layout := _rooms.layout_of(_hq)
+	var had := layout.free_cells()
+	var secret := _kind(&"secret")
+	_check(_why(_hq, &"small_apartment", Vector2i(0, -2)).contains(_rooms.settings.cellar_refusal), "nobody lives in the cellar")
+	_check(not layout.fits(secret, Vector2i(0, -1)), "no room goes through the street")
+	var plain := _rooms.layout_of(_plain_building())
+	_check(plain.cellar == 0 and not plain.fits(secret, Vector2i(0, -2)), "only the headquarters has one")
+	_rooms._built[&"secret"] = true
+	for id: StringName in _rooms.settings.cellar_chalk:
+		_check(_rooms.place(_hq, _kind(id), _rooms.settings.cellar_chalk[id]), "%s goes where its chalk is" % id)
+	_check(layout.free_cells() == had, "and the house over it is as empty as before")
+	_check(_rooms.first_place(_hq, _kind(&"rep_center")).y >= 0, "a second Rep Center goes upstairs")
 
 
 func _test_swap() -> void:

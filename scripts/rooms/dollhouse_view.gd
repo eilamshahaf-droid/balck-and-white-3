@@ -48,6 +48,9 @@ var plan: HousePlan:
 			queue_redraw()
 
 var _drafts: DraftPainter
+var _cellar: CellarPainter
+var _slid := 0.0       # how far the house is up, to show all of its cellar, 0 to 1
+var _is_up := false
 var _spot := Vector2.ZERO   # the hand, in places from the house's bottom left corner
 var _origins: Array[Vector2i] = []   # where the corner of the room in the hand could go
 var _fresh: BuildingLayout.Piece   # the room just placed, while the hand is still on it
@@ -72,8 +75,15 @@ func _ready() -> void:
 	_note_box.shadow_size = 3
 	_note_box.shadow_offset = Vector2(2, 3)
 	pictures.taken.connect(func(_id: StringName) -> void: queue_redraw())
-	resized.connect(queue_redraw)
+	resized.connect(func() -> void:
+		_fit_in()
+		queue_redraw())
 	_drafts = DraftPainter.new(self, _rect, _slot, _number)
+	_cellar = CellarPainter.new(self, _rect)
+	_cellar.settings = settings
+	_cellar.rooms = rooms
+	_cellar.head = _head
+	_cellar.number = _number
 	_drafts.settings = settings
 	_drafts.pencil = pencil
 	_drafts.drawings = PencilPictures.new(settings, pictures)
@@ -159,19 +169,65 @@ func wave() -> void:
 		queue_redraw(), 1.0, 0.0, settings.wave_seconds)
 
 
+## The planner was opened on this house: what waves waves, what swings swings.
+func greet() -> void:
+	wave()
+	_slid = 0.0
+	_is_up = false
+	if rooms.layout_of(index).cellar > 0:
+		_cellar.swing()
+
+
+## The chalk room under the empty hand (CellarPainter), or null.
+func chalk_under() -> RoomKind:
+	return _cellar.chalk_at(index, hover) if ghost == null and not taking_out and plan == null and hover.x >= 0 \
+			and hover.y < 0 else null
+
+
+## Where only the top of the cellar shows: slide the house `up` to see all of it, or back. True when
+## it moves.
+func slide(up: bool) -> bool:
+	if up == _is_up or up and not _is_peeking():
+		return false
+	_is_up = up
+	var move := create_tween()
+	move.tween_method(func(far: float) -> void:
+		_slid = far
+		queue_redraw(), _slid, float(up), settings.cellar_slide).set_trans(Tween.TRANS_SINE)
+	move.tween_callback(func() -> void: point_to(get_local_mouse_position()))
+	return true
+
+
+## Is there no height for all of the cellar under floors that can be read.
+func _is_peeking() -> bool:
+	return rooms.layout_of(index).cellar > 0 and _storey(rooms.layout_of(index).cellar) < settings.cellar_floor_least
+
+
+func _fit_in() -> void:
+	clip_contents = index >= 0 and _is_peeking()
+
+
+## What `clip_contents` leaves: the pale floor stands over the edge at the top, and with the house
+## up the strip under a room may hang over the one at the bottom.
+func _open_edges() -> void:
+	var over := settings.next_floor * (1.0 - _slid)
+	RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), clip_contents,
+			Rect2(-size.x, -over, size.x * 3.0, size.y + over + settings.strip_height * _slid))
+
+
 ## The hand is at screen point `at` now; true when that changes what is shown.
 func point_to(at: Vector2) -> bool:
 	var before := hover
 	var aimed := aim
+	_next_at = at
 	hover = cell_at(at)
 	if hover.x >= 0:
-		var house := _house()
-		_spot = Vector2(at.x - house.position.x, house.end.y - at.y) / _pitch()
+		var corner := _rect(hover)
+		_spot = Vector2(hover) + Vector2(at.x - corner.position.x, corner.end.y - at.y) / corner.size
 		_take_aim()
 	if _fresh and not _fresh.cells().has(hover):
 		_fresh = null
 	elif _fresh and ghost:
-		_next_at = at
 		queue_redraw()
 	var is_new := _drafts.point_to(null if _fresh or hover.x < 0 else rooms.layout_of(index).drawing_at(hover), at)
 	if hover == before and aim == aimed and not is_new:
@@ -210,6 +266,7 @@ func stir() -> void:
 
 ## Look again for the places the room in the hand could go.
 func find_open() -> void:
+	_fit_in()
 	_open.clear()
 	_swaps.clear()
 	_origins.clear()
@@ -220,7 +277,7 @@ func find_open() -> void:
 	if ghost == null:
 		return
 	var layout := rooms.layout_of(index)
-	for y in layout.rows:
+	for y: int in layout.storeys():
 		for x in layout.columns:
 			if layout.fits(ghost, Vector2i(x, y)):
 				_origins.append(Vector2i(x, y))
@@ -239,6 +296,10 @@ func cell_at(at: Vector2) -> Vector2i:
 		return Vector2i(-1, -1)
 	var layout := rooms.layout_of(index)
 	var house := _house()
+	var cellar := _cellar_rect()
+	if cellar.has_point(at):
+		var place := ((at - cellar.position) / cellar.size * Vector2(layout.columns, layout.cellar)).floor()
+		return Vector2i(mini(int(place.x), layout.columns - 1), -1 - mini(int(place.y), layout.cellar - 1))
 	if not house.has_point(at):
 		return Vector2i(-1, -1)
 	var local := (at - house.position) / _pitch()
@@ -256,13 +317,17 @@ func _take_aim() -> void:
 		return
 	var layout := rooms.layout_of(index)
 	aim = hover - ghost.cells[0]
-	if _origins.has(aim):
+	if hover.y < 0 and ghost.cellar:
+		aim.y = mini(aim.y, -RoomPictures.box_of(ghost).y)   # not through the street
+	if _origins.has(aim) or hover.y < 0 and not ghost.cellar:   # that says why
 		return
 	var held := aim
 	var on_room := layout.piece_at(hover) != null
 	var reach := settings.swap_edge if on_room else 1.0
 	var least := INF
 	for origin in _origins:
+		if BuildingLayout.is_below(ghost, origin) != (hover.y < 0):
+			continue
 		var aside := INF
 		for c in ghost.cells:
 			var corner := Vector2(origin + c)
@@ -290,14 +355,39 @@ func _bay() -> Vector2:
 	var layout := rooms.layout_of(index)
 	var shape := rooms.settings.bay_width / rooms.settings.floor_height
 	var free := size.x - settings.gutter - settings.frame_width * 2.0
-	var wide := minf(settings.bay_most, minf(free / layout.columns, (_high() / layout.rows - _strip()) * shape))
+	var tall := (_high() - _street() - layout.rows * _strip()) / (layout.rows + _cellar_shown() * settings.cellar_high)
+	var wide := minf(settings.bay_most, minf(free / layout.columns, tall * shape))
 	return Vector2(wide, wide / shape).floor()
 
 
 ## How high the edge of a floor is: in a house of many low floors there is no room for names.
 func _strip() -> float:
-	var storey := _high() / rooms.layout_of(index).rows
+	var storey := _storey(_cellar_shown())
 	return settings.strip_height if storey - settings.strip_height >= settings.strip_floor else settings.slab_width
+
+
+## The height of a floor and its edge when `below` rows of the cellar show.
+func _storey(below: float) -> float:
+	return (_high() - _street()) / (rooms.layout_of(index).rows + below * settings.cellar_high)
+
+
+## The rows of the cellar that show when the house stands as it should.
+func _cellar_shown() -> float:
+	var all := rooms.layout_of(index).cellar
+	return settings.cellar_peek if all > 0 and _is_peeking() else float(all)
+
+
+## The height of the pavement and all else that isn't a room between the house and the bottom.
+func _street() -> float:
+	return settings.pavement + settings.cellar_frame * 2.0 if rooms.layout_of(index).cellar > 0 else 0.0
+
+
+## All of the cellar.
+func _cellar_rect() -> Rect2:
+	var layout := rooms.layout_of(index)
+	var house := _house()
+	return Rect2(house.position.x, house.end.y + settings.frame_width + settings.pavement + settings.cellar_frame,
+			house.size.x, floorf(_bay().y * settings.cellar_high) * layout.cellar)
 
 
 ## The height there is for the floors, under the pale one on the roof.
@@ -314,25 +404,42 @@ func _pitch() -> Vector2:
 func _house() -> Rect2:
 	var layout := rooms.layout_of(index)
 	var area := _pitch() * Vector2(layout.columns, layout.rows)
-	return Rect2(((size + Vector2(0.0, settings.next_floor_room) - area) / 2.0).floor(), area)
+	var row := _bay().y * settings.cellar_high
+	var under := _street() + row * _cellar_shown()
+	var at := (size + Vector2(0.0, settings.next_floor_room - under) - area) / 2.0
+	at.y -= _slid * row * (layout.cellar - _cellar_shown())
+	return Rect2(at.floor(), area)
 
 
 ## Where the picture of the place `cell` is.
 func _rect(cell: Vector2i) -> Rect2:
+	if cell.y < 0:
+		var cellar := _cellar_rect()
+		var place := Vector2(_bay().x, cellar.size.y / maxi(rooms.layout_of(index).cellar, 1))
+		return Rect2(cellar.position + Vector2(cell.x, -1 - cell.y) * place, place)
 	return Rect2(_house().position
 			+ Vector2(cell.x, rooms.layout_of(index).rows - 1 - cell.y) * _pitch(), _bay())
 
 
 ## The place `cell` with the edge of the floor under it.
 func _slot(cell: Vector2i) -> Rect2:
-	return _rect(cell).grow_individual(0.0, 0.0, 0.0, _strip())
+	return _rect(cell).grow_individual(0.0, 0.0, 0.0, _strip() if cell.y >= 0 else 0.0)
+
+
+## The place `cell` as high as a floor: people are as tall in the cellar as anywhere.
+func _place_of_people(cell: Vector2i) -> Rect2:
+	var r := _rect(cell)
+	return r.grow_individual(0.0, _bay().y - r.size.y, 0.0, 0.0)
 
 
 func _draw() -> void:
 	if index < 0 or not rooms.districts.plans(index):
 		return
 	var layout := plan.layout if plan else rooms.layout_of(index)
+	_open_edges()
 	_draw_shell(layout)
+	if rooms.layout_of(index).cellar > 0:
+		_cellar.draw(index, _cellar_rect(), chalk_under())
 	for y in layout.rows:
 		for x in layout.columns:
 			var cell := Vector2i(x, y)
@@ -386,7 +493,10 @@ func _draw_shell(layout: BuildingLayout) -> void:
 		var at := Vector2(frame.position.x - settings.number_radius - 8.0,
 				_slot(Vector2i(0, y)).get_center().y)
 		var wanted := y == 0 and ghost != null and ghost.ground == RoomKind.Ground.ON
-		FloorNumber.draw(self, at, y + 1, settings.number_radius, U.yellow if wanted else settings.slab, _head)
+		FloorNumber.draw(self, at, str(y + 1), settings.number_radius, U.yellow if wanted else settings.slab, _head)
+	if rooms.layout_of(index).cellar > 0:
+		FloorNumber.draw(self, Vector2(frame.position.x - settings.number_radius - 8.0, _cellar_rect().get_center().y),
+				settings.cellar_mark, settings.number_radius, settings.cellar_mark_paper, _head, settings.slab)
 
 
 ## A free place: a wall, its skirting and the floor.
@@ -430,7 +540,8 @@ func _draw_room(piece: BuildingLayout.Piece) -> void:
 		for y in box.y:
 			var r := _rect(piece.origin + Vector2i(0, y))
 			r.size.x *= box.x
-			draw_texture_rect_region(picture, r, Rect2(0.0, (box.y - 1 - y) * high, picture.get_size().x, high))
+			var low := DraftPainter.lowered(r, Vector2(picture.get_size().x, high))
+			draw_texture_rect_region(picture, r, Rect2(0.0, (box.y - 1 - y + low) * high, picture.get_size().x, high * (1.0 - low)))
 	for cell in cells:
 		if picture == null:
 			draw_rect(_rect(cell), piece.kind.color)
@@ -469,7 +580,7 @@ func _outline(cell: Vector2i, cells: Array[Vector2i], inside := 0.0, width := se
 func _draw_people(layout: BuildingLayout) -> void:
 	for piece in layout.pieces:
 		if not away.has(piece) and not _drafts.is_rising(piece):
-			PegPeople.draw_room(self, piece, _rect, settings, pictures.people_of(piece.kind), 1.0 - _waving)
+			PegPeople.draw_room(self, piece, _place_of_people, settings, pictures.people_of(piece.kind), 1.0 - _waving)
 	_draw_first_people(layout)
 
 
@@ -589,7 +700,7 @@ func _hot_strip(r: Rect2, title: String, more: String) -> void:
 	if more != "":
 		wide += IconText.width(more, _number, settings.strip_font) + PAD * 2.0
 	r.size.x = maxf(r.size.x, wide)
-	r.position.x = clampf(r.position.x, 0.0, maxf(size.x - r.size.x, 0.0))
+	r.position = r.position.clamp(Vector2.ZERO, Vector2(maxf(size.x - r.size.x, 0.0), size.y))
 	draw_rect(Rect2(r.position + Vector2(2, 3), r.size), settings.shadow)
 	draw_rect(r, U.yellow)
 	draw_rect(r, U.ink, false, 1.5)
@@ -652,7 +763,7 @@ func _work_of(piece: BuildingLayout.Piece) -> String:
 ## The places the room in the hand can't take go dark, but for the rooms it helps or could
 ## take the place of.
 func _dim_closed(layout: BuildingLayout) -> void:
-	for y in layout.rows:
+	for y: int in layout.storeys():
 		for x in layout.columns:
 			var cell := Vector2i(x, y)
 			var piece := layout.piece_at(cell)
@@ -677,7 +788,7 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 	var cells: Array[Vector2i] = []
 	for c in ghost.cells:
 		var cell := aim + c
-		if Rect2i(0, 0, layout.columns, layout.rows).has_point(cell):
+		if Rect2i(0, -layout.cellar, layout.columns, layout.rows + layout.cellar).has_point(cell):
 			cells.append(cell)
 	var stay := leaving.filter(func(p: BuildingLayout.Piece) -> bool:
 		return p.kind == ghost or rooms.why_not_leave(index, p) != "")
@@ -686,7 +797,7 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		there.kind = ghost
 		there.origin = aim
 		_draw_room(there)
-		PegPeople.draw_room(self, there, _rect, settings, pictures.people_of(ghost))
+		PegPeople.draw_room(self, there, _place_of_people, settings, pictures.people_of(ghost))
 	elif why != "" and stay.is_empty():
 		for cell in cells:
 			draw_rect(_rect(cell), settings.tracing)
@@ -758,7 +869,10 @@ func _draw_draft_hover(draft: BuildingLayout.Piece) -> void:
 func _draw_hover(layout: BuildingLayout) -> void:
 	var piece := layout.piece_at(hover)
 	if piece == null:
-		if layout.is_free(hover) and not taking_out:
+		var chalk := chalk_under()
+		if chalk and rooms.is_locked(chalk):
+			_draw_note(_box(chalk.cells_at(rooms.settings.cellar_chalk[chalk.id])), [chalk.locked_words])
+		if hover.y >= 0 and layout.is_free(hover) and not taking_out:
 			_hot_strip(_strip_rect(hover, 1), settings.first_people, "")
 		return
 	_trace(piece.cells(), U.yellow)

@@ -13,4 +13,5 @@ stretches), for the hand's cuff on either side. `gold-seal.png` is drawn for the
 `placed.svg` and `undo.svg` are drawn after
 the UI designer's pages. `signs/` are the signs of the seven houses that ask you in, with the words and (`_far`)
 with the drawing alone, rendered from the UI designer's page `d20_houses.html`. `city_hall/` holds the signs over inspectors and the clerk,
-their heads for the pink slips and the hats that fall off, from the same designer's `d26_signs.html`. `title/` holds the title screen's pictures.
+their heads for the pink slips and the hats that fall off, from the same designer's `d26_signs.html`. `title/` holds the title screen's pictures. `cellar/` is the cellar under the headquarters (bricks, light, chalk
+outlines and what stands about), rendered from `d28_cellar.html`.

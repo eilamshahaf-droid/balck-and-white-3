@@ -109,7 +109,7 @@ static func _repeat(from: int, index: int, rooms: Rooms, economy: Economy) -> Ho
 	plan.layout.stairs = there.stairs
 	plan.layout.pieces = there.pieces.duplicate()
 	var like := rooms.layout_of(from)
-	var wanted := (like.pieces + like.drawings).filter(func(p: BuildingLayout.Piece) -> bool: return not p.tenant)
+	var wanted := (like.pieces + like.drawings).filter(func(p: BuildingLayout.Piece) -> bool: return not p.tenant and p.origin.y >= 0)   # only one house has a cellar
 	wanted.sort_custom(_goes_up_before)
 	for piece: BuildingLayout.Piece in wanted:
 		plan.stood = maxf(plan.stood, piece.age)

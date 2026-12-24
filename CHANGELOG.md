@@ -3,6 +3,14 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.21.0 (2026-12-24): the cellar
+- **The headquarters has a cellar**: two low rows of brick under the street, a bare bulb, no stairs. The Secret Office and the Rep Center fit in it exactly, and leave the floors to people. Nothing else goes there: "Nobody lives down here. Officially."
+- **Chalk on its wall shows where**: "Secret Office, $800 later". Click the outline and the room is in your hand. Behind the dashes is a "?" until your first Fixer; then "Rep Center, free".
+- Both rooms still go upstairs too, and in any other office of yours. A saved city gets its cellar empty.
+- In a tall house on a small window only the top of the cellar looks out from under the street; a click on it slides the house up.
+- It changes nothing in the pace: the bot takes the district in 30 to 40 minutes with the cellar and without it (six games each), and frees it in 30 (28 to 30 before).
+- Try it: open the headquarters and click the chalk.
+
 ## Trial 0.20.0 (2026-12-24): one paper open at a time
 - **One open paper on the desk.** Whatever you open (the tags of a building, the petition, an appeal's answers, the lawn's cards, H) is the only one. Everything else folds on its own house to one short line: "1 missing", a magnet with "8%", a strip of red tape for what City Hall holds. An appeal opens nothing by itself any more: click its house, its label or the clerk.
 - **City Hall's mistake ends in one line.** The pink slip says why, for six seconds; after that an arrow stands behind the money: "→ -$1.9/s in 1:23". The hand on it says why again.

@@ -111,7 +111,7 @@ func _draw() -> void:
 	for k in _lines.size():
 		var y := settings.card_top + (k + 1) * settings.line_height
 		var last := k == _lines.size() - 1
-		if last:   # what is in hand, under its own line
+		if last and k > 0:   # what is in hand, under its own line
 			draw_line(Vector2(0.0, y - settings.line_height + 6.0), Vector2(size.x, y - settings.line_height + 6.0),
 					settings.rule_red, 1.5)
 			y += 8.0

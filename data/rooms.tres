@@ -114,6 +114,7 @@ money = 300.0
 upkeep = 0.4
 upkeep_paperwork = 0.5
 reps = 2
+cellar = true
 where = 2
 after_room = &"secret"
 locked_words = "Opens with your first Fixer"
@@ -131,6 +132,7 @@ money = 800.0
 upkeep = 0.8
 upkeep_paperwork = 1.0
 fixers = 1
+cellar = true
 where = 2
 one_each = true
 

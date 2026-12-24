@@ -151,6 +151,13 @@ static func _top_places(kind: RoomKind) -> Array[Vector2i]:
 	return [first, last]
 
 
+## How much of the top of a picture of the shape `part` doesn't show in the place `r`: in the cellar
+## the ceiling is lower, and what stands in a room is as large as anywhere.
+static func lowered(r: Rect2, part: Vector2) -> float:
+	var low := 1.0 - r.size.y * part.x / (part.y * r.size.x)
+	return low if low > 0.05 else 0.0
+
+
 ## The part of the drawing over `risen` (0 the floor, 1 the ceiling) of the whole room.
 func _draw_picture(drawing: BuildingLayout.Piece, risen: float) -> void:
 	var picture := drawings.picture(drawing.kind)
@@ -165,7 +172,8 @@ func _draw_picture(drawing: BuildingLayout.Piece, risen: float) -> void:
 			_on.draw_rect(r, settings.tracing_paper)
 			continue
 		var part := picture.get_size() / Vector2(box)
-		_on.draw_texture_rect_region(picture, r, Rect2(part * Vector2(c.x, box.y - 1 - c.y), part * Vector2(1.0, left)))
+		var low := lowered(_place.call(drawing.origin + c), part)
+		_on.draw_texture_rect_region(picture, r, Rect2(part * Vector2(c.x, box.y - 1 - c.y + low), part * Vector2(1.0, left * (1.0 - low))))
 
 
 ## One line of pencil round the whole room, whatever its shape.

@@ -31,10 +31,7 @@ class Piece:
 	var tenant := false
 
 	func cells() -> Array[Vector2i]:
-		var out: Array[Vector2i] = []
-		for c in kind.cells:
-			out.append(origin + c)
-		return out
+		return kind.cells_at(origin)
 
 	## A home that everybody has moved into: only then does it count for the pull.
 	func is_full() -> bool:
@@ -43,6 +40,8 @@ class Piece:
 
 var columns := 0
 var rows := 0
+## Rows under the ground floor (-1 the upper one), without stairs, for the kinds that go there.
+var cellar := 0
 ## The staircase: its column on every floor. Nothing fits over it.
 var stairs := PackedInt32Array()
 var pieces: Array[Piece] = []
@@ -95,8 +94,20 @@ func has_space(kind: RoomKind, origin: Vector2i) -> bool:
 	return true
 
 
-## Does `kind` with its corner at `origin` stand where it must: on the ground, or off it.
+## Is any of `kind` under the ground with its corner at `origin`.
+static func is_below(kind: RoomKind, origin: Vector2i) -> bool:
+	return kind.cells.any(func(c: Vector2i) -> bool: return origin.y + c.y < 0)
+
+
+## The rows there are, from the lowest up.
+func storeys() -> Array:
+	return range(-cellar, rows)
+
+
+## Does `kind` with its corner at `origin` stand where it must: on the ground, off it, or all of it in the cellar.
 func stands_right(kind: RoomKind, origin: Vector2i) -> bool:
+	if is_below(kind, origin):
+		return kind.cellar and kind.cells.all(func(c: Vector2i) -> bool: return origin.y + c.y < 0)
 	if kind.ground == RoomKind.Ground.ANY:
 		return true
 	var grounded := kind.cells.any(func(c: Vector2i) -> bool: return origin.y + c.y == 0)
@@ -112,7 +123,7 @@ func is_free(cell: Vector2i) -> bool:
 	return is_place(cell) and piece_at(cell) == null and drawing_at(cell) == null
 
 
-## Is any place empty.
+## Is any place over the ground empty.
 func has_free() -> bool:
 	for y in rows:
 		for x in columns:
@@ -123,7 +134,7 @@ func has_free() -> bool:
 
 ## `cell` is inside the grid and off the stairs.
 func is_place(cell: Vector2i) -> bool:
-	return cell.x >= 0 and cell.y >= 0 and cell.x < columns and cell.y < rows and not is_stairs(cell)
+	return cell.x >= 0 and cell.y >= -cellar and cell.x < columns and cell.y < rows and not is_stairs(cell)
 
 
 func is_stairs(cell: Vector2i) -> bool:
@@ -166,11 +177,11 @@ func has_all(ids: Array[StringName]) -> bool:
 	return ids.all(has_open)
 
 
-## Cells with no room in them.
+## Cells over the ground with no room in them.
 func free_cells() -> int:
 	var used := 0
 	for p in pieces:
-		used += p.kind.cells.size()
+		used += 0 if is_below(p.kind, p.origin) else p.kind.cells.size()
 	return columns * rows - stairs.size() - used
 
 

@@ -151,7 +151,7 @@ func open(building: Node3D) -> void:
 	_view.point_to(Vector2(-1.0, -1.0))
 	_offer()
 	_hold(null)
-	_view.wave()
+	_view.greet()
 	_show(true)
 	_opened_at = Time.get_ticks_msec()
 	Sfx.ui(get_tree(), &"open")
@@ -274,6 +274,7 @@ func _hold(kind: RoomKind) -> void:
 	_view.taking_out = false
 	if kind:
 		_view.stir()
+		_view.slide(kind.cellar)
 	_view.find_open()
 	_set_hint("" if _placed >= S.hint_rooms else _hint_place())
 	_take_out.set_pressed_no_signal(false)
@@ -337,7 +338,7 @@ func _on_gui_input(event: InputEvent) -> void:
 
 
 func _click(cell: Vector2i) -> void:
-	if _view.is_resting() or cell.x < 0:
+	if _view.is_resting() or cell.x < 0 or _view.slide(cell.y < 0):
 		return
 	if _view.draft_under():
 		if _view.is_on_eraser():
@@ -372,10 +373,21 @@ func _click(cell: Vector2i) -> void:
 				_palette.jump_price()
 				_pointer.wag()
 			Sfx.ui(get_tree(), &"error")
+	elif _view.chalk_under():
+		_take_chalk(_view.chalk_under())
 	else:
 		var piece := rooms.layout_of(_index).piece_at(cell)
 		if piece and not piece.open and not rooms.reopen(_index, piece):
 			Sfx.ui(get_tree(), &"error")
+
+
+## The outline on the cellar's wall was clicked: that room is in the hand, over it.
+func _take_chalk(kind: RoomKind) -> void:
+	if rooms.is_locked(kind):
+		_view.shake()
+		Sfx.ui(get_tree(), &"error")
+	else:
+		_on_picked(kind)
 
 
 ## The hand keeps the room while another of its kind could go into the house.

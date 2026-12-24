@@ -355,7 +355,7 @@ func _place(i: int, id: StringName) -> bool:
 	if _rooms.has_place(i, kind) and (_rooms.is_too_dear(kind) or _treasury.money < _rooms.money_of(kind) + orders):
 		_saving = true
 		return false
-	var rows := range(layout.rows)
+	var rows := layout.storeys()   # the cellar first, for what goes there
 	if not _districts.is_office(i) and kind.ground != RoomKind.Ground.ON:
 		rows.reverse()
 		rows.pop_back()

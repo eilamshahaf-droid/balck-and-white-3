@@ -10,6 +10,19 @@ extends Resource
 @export var bay_width := 4.0
 @export var floor_height := 3.2
 
+## The cellar of the headquarters: its rows, and what is said about a room that doesn't go there.
+@export var cellar_rows := 2
+@export var cellar_refusal := "Nobody lives down here. Officially."
+## The rooms on its wall in chalk: id -> the corner of each, and in which of its places the words
+## stand (from its corner, and in z over how many).
+@export var cellar_chalk: Dictionary[StringName, Vector2i] = {&"secret": Vector2i(0, -2), &"rep_center": Vector2i(3, -2)}
+@export var cellar_words: Dictionary[StringName, Vector3i] = {&"secret": Vector3i(2, 1, 1), &"rep_center": Vector3i(0, 0, 2)}
+## The place under its bulb, and for each thing standing about (DollhouseSettings.cellar_things)
+## where in the row (x, in places), which row (y) and how far down it (z, 1 on the floor).
+@export var cellar_bulb := Vector2i(1, -1)
+@export var cellar_spots: Array[Vector3] = [Vector3(0.45, -1, 0.35), Vector3(0.45, -2, 0.97), Vector3(2.4, -2, 0.97),
+		Vector3(4.5, -1, 0.0)]
+
 @export_group("Taking a room out")
 ## All of the price within this many seconds of placing it, this share of the money later.
 @export var regret_seconds := 30.0
