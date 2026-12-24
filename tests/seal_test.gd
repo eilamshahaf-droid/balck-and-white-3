@@ -2,7 +2,8 @@ extends Node
 ## Checks the second district in the real main scene: its profile and map, and the floors City
 ## Hall sealed there (Seals; the Designer's workers-brief.md, part B, whose rule numbers are
 ## used here): where they are, what can't be done on them, both ways to open one, what is behind
-## it, what is seen of it in the planner and on the street, and that a saved city keeps them.
+## it, what is seen of it in the planner and on the street, that a saved city keeps them, and that
+## they all fall when City Hall gives up.
 ##
 ## Run headless:
 ##   godot --headless --fixed-fps 60 --path . res://tests/seal_test.tscn
@@ -29,6 +30,8 @@ func _ready() -> void:
 	_test_opening()
 	await _test_planner()
 	await _test_saved()
+	await _test_inspectors()
+	await _test_falling()
 	StageProfile.choose(StageProfile.FIRST)
 	await _open()
 	_check(_seals.on.is_empty(), "the first district has no seals")
@@ -106,14 +109,14 @@ func _test_building() -> void:
 
 ## B4, B6, B9.
 func _test_opening() -> void:
-	_check(_seals.price() == 120.0, "the first opened with papers cost 60, the next costs 120")
-	_faith.belief_pool = 119.0
+	_check(_seals.price() == 90.0, "the first opened with papers cost 60, the next costs 90")
+	_faith.belief_pool = 89.0
 	_faith.exposure = 0.2
 	var i := _house(1)
 	var seal := _seals.of(i)
 	_check(not _seals.open(i) and _seals.of(i) != null, "one paper short it stays shut")
 	_check(_seals.tear(i) and is_equal_approx(_faith.exposure, 0.5), "torn by hand it costs 30% exposure")
-	_check(_faith.belief_pool == 119.0 and _seals.price() == 120.0, "and no papers, nor does the price rise")
+	_check(_faith.belief_pool == 89.0 and _seals.price() == 90.0, "and no papers, nor does the price rise")
 	var room := _rooms.layout_of(i).piece_at(seal.origin)
 	_check(room != null and room.kind == seal.kind and room.runs() and room.found, "the room behind it is yours")
 	var money := (_main.get_node("Treasury") as Treasury).money
@@ -122,6 +125,12 @@ func _test_opening() -> void:
 	_faith.exposure = 0.7
 	_check(not _seals.tear(_house(1)), "from 70% exposure they are watching")
 	_check(not _seals.open(_districts.keys[0]), "a house that isn't yours can't be opened")
+
+
+	var filed := _seals.filed
+	_seals.filed = 9
+	_check(_seals.price() == 180.0, "and none costs more than 180")
+	_seals.filed = filed
 
 
 func _test_planner() -> void:
@@ -157,6 +166,54 @@ func _test_saved() -> void:
 			var marked := _districts.buildings[i].has_meta(Seals.MARK)
 			return _rooms.layout_of(i).seal == _seals.of(i) and marked == (_seals.of(i) != null)),
 			"in the rooms and on the houses too")
+	DirAccess.remove_absolute(PATH)
+
+
+## Two from the start, never more than three; from the second mark on they come sooner.
+func _test_inspectors() -> void:
+	var inspectors: Inspectors = _main.get_node("Inspectors")
+	_faith.exposure = 0.1
+	_check(inspectors.at_once() == 2 and not inspectors.is_hurried(), "two inspectors at a time")
+	_check(inspectors.brings(0.3) == 3, "a loud thing would bring a third")
+	_faith.exposure = 0.95
+	_check(inspectors.at_once() == 3 and inspectors.is_hurried(), "never more than three")
+	inspectors.next_in = 0.0
+	await _frames(30)
+	_check(is_equal_approx(roundf(inspectors.next_in / 5.0) * 5.0, 90.0), "but every 90 seconds")
+	_check(inspectors.out.size() == 3, "three are out")
+	inspectors.next_in = 0.0
+	await _frames(30)
+	_check(inspectors.out.size() == 3 and inspectors._waiting.size() == 3, "the others wait in their office")
+	inspectors._remove(inspectors.out[0])
+	await _frames(30)
+	_check(inspectors.out.size() == 3 and inspectors._waiting.size() == 2, "until one is back")
+
+
+## When City Hall gives up every seal comes off, also those saved half-way down the street.
+func _test_falling() -> void:
+	var fell: Array[int] = []
+	_seals.fell.connect(func(index: int, _turn: int) -> void: fell.append(index))
+	var mine := _house(0)
+	var first_free := _districts.block_of(_districts.keys[1])
+	for i in _districts.block_members(first_free):
+		_districts.join(i)
+	_check(Array(_districts.block_members(first_free)).any(func(i: int) -> bool: return _seals.of(i) != null),
+			"a free block keeps its seals")
+	for key in _districts.keys:
+		for i in _districts.block_members(_districts.block_of(key)):
+			if not _districts.is_won():
+				_districts.join(i)
+	await _frames(60)
+	_check(_districts.is_won() and not fell.is_empty() and not _seals.on.is_empty(), "one after another falls")
+	var saving: Saving = _main.get_node("Saving")
+	_check(saving.write(PATH), "filed meanwhile")
+	await _open()
+	(_main.get_node("Saving") as Saving).restore(Saving.read(PATH))
+	await _frames(60 * 30)
+	_check(_seals.on.is_empty(), "all of them are off")
+	var room := _rooms.layout_of(mine).pieces.filter(func(p: BuildingLayout.Piece) -> bool: return p.found)
+	_check(_rooms.layout_of(mine).seal == null and room.size() == 1, "and the room behind yours is yours")
+	_check((_main.get_node("SealPapers") as SealPapers)._papers.is_empty(), "no paper is left on the street")
 	DirAccess.remove_absolute(PATH)
 
 

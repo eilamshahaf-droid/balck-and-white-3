@@ -1,7 +1,7 @@
 class_name HeardNames
 extends Control
 ## The Fixer filled a part of his bar, and somebody in that block heard of it: the name of who
-## signs now hangs on a scrap under the mark on City Hall's card (KeyCases), with a tick, and then
+## signs now hangs on a scrap under City Hall's card (KeyCases), below the mark, with a tick, and then
 ## flies to their line on the petition, or to their house while that is not open.
 
 const S: UiSettings = preload("res://data/ui.tres")
@@ -42,6 +42,7 @@ func _on_heard(index: int, part: int) -> void:
 	flight.from = cases.mark_at(office, part)
 	if flight.from == Vector2.INF:   # out of sight
 		return
+	flight.from.y = cases.card_of(office).end.y   # nothing on the card is covered
 	var who := population.head_of(flight.house)
 	flight.words = S.petition_office if index == districts.office_of(flight.block) \
 			else who.full_name() if who else S.petition_nobody

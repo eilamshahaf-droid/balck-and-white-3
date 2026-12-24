@@ -4,7 +4,7 @@ extends Control
 ## white and written by hand, the picture of the thing, what it takes from here, the houses that
 ## sign anyway and those that wait, and at its corner what City Hall holds there. The cards pop up
 ## one after another when the wishes are written; one whose office is out of sight waits at the
-## edge until it was seen. Under the hand a card says who asks, and a click opens the petition.
+## edge until it was seen. The rooms on them are photographed first, while the banner still hangs. Under the hand a card says who asks, and a click opens the petition.
 ## Near by, or while a paper is open, only the picture is left.
 
 const S: UiSettings = preload("res://data/ui.tres")
@@ -44,7 +44,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	wishes.written.connect(func() -> void:
 		_age = -1.0
-		_unseen.assign(wishes.all.keys()))
+		_unseen.assign(wishes.all.keys())
+		_ask_for_pictures())
 	wishes.granted.connect(func(_block: int) -> void: _timer = 0.0)
 	hand.papers.append(func(at: Vector2) -> Node3D:
 		var block := block_at(at)
@@ -56,7 +57,7 @@ func _process(delta: float) -> void:
 		return
 	if _age >= 0.0:
 		_age += delta
-	elif not party.is_on() and economy.in_city:   # the banner first
+	elif not party.is_on() and economy.in_city and not held.editor.is_picturing():   # the banner first
 		_age = 0.0
 	var hot := _under_hand()
 	_timer -= delta
@@ -65,6 +66,14 @@ func _process(delta: float) -> void:
 	_timer = S.refresh
 	_hot = hot
 	queue_redraw()
+
+
+## Have every room that will be on a card or a petition photographed.
+func _ask_for_pictures() -> void:
+	for block in wishes.all:
+		for id: StringName in [wishes.of(block).kind.room, held.kind_at(districts.office_of(block))]:
+			if held.rooms.settings.kind(id):
+				held.editor.picture_of(held.rooms.settings.kind(id))
 
 
 ## Does a card say how `block` stands: then nothing else over its office does.
@@ -283,10 +292,12 @@ func _draw_price(words: String, foot: Vector2) -> void:
 func _draw_houses(block: int, top: Vector2) -> void:
 	var n := districts.block_members(block).size()
 	var joined := districts.joined_in(block)
-	var step := S.wish_house.x + 4.0
-	var s := S.wish_house
+	# Many make themselves small, so that the card keeps an edge.
+	var part := minf((S.wish_card.x - S.wish_houses_edge * 2.0) / (n * (S.wish_house.x + 4.0) - 4.0), 1.0)
+	var step := (S.wish_house.x + 4.0) * part
+	var s := S.wish_house * part
 	for k in n:
-		var at := top + Vector2((k - n / 2.0) * step + 2.0, 0.0)
+		var at := top + Vector2((k - n / 2.0) * step + 2.0 * part, S.wish_house.y - s.y)
 		var shape := PackedVector2Array([at + Vector2(0.0, s.y), at + Vector2(0.0, s.y * 0.35), at + Vector2(s.x / 2.0, 0.0),
 				at + Vector2(s.x, s.y * 0.35), at + s])
 		var waits := k >= maxi(joined, wishes.anyway(block)) and not wishes.of(block).is_true

@@ -56,11 +56,11 @@ func _process(delta: float) -> void:
 		else:
 			_arm.rotation.z = deg_to_rad(S.quiet_arm + S.quiet_wave * sin(_clock * TAU * S.quiet_waves))
 		return
-	if not economy.in_city or frame.is_open() or not bars.is_empty() or districts.is_won():
+	if not economy.in_city or frame.is_open() or districts.is_won():
 		_quiet = 0.0
 		return
 	_quiet += delta
-	if _quiet >= S.quiet_seconds and _waits <= 0.0 and is_instance_valid(population.priest.body):
+	if _quiet >= S.quiet_seconds and _waits <= 0.0 and not bars.is_nearly_done() and is_instance_valid(population.priest.body):
 		_raise(population.priest.body)
 
 

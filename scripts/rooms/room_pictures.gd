@@ -85,6 +85,11 @@ func picture(kind: RoomKind, old := false) -> Texture2D:
 	return _pictures.get(key)
 
 
+## Is one being taken, or waiting to be.
+func is_busy() -> bool:
+	return _busy
+
+
 ## Where the people of `kind` stand in its design, x in places and y in floors; empty where it
 ## doesn't say.
 func people_of(kind: RoomKind) -> Array[Vector2]:

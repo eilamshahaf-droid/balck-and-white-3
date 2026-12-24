@@ -139,9 +139,6 @@ func _words(plan: Pencil.Plan, is_hot: bool) -> String:
 		if pencil.waits_for_hand():
 			return settings.ticket_hand if _has_room(plan.drawing, settings.ticket_hand, eraser) else settings.ticket_hand_short
 		var so_far := settings.ticket_next_sum % pencil.sum_on_ticket(plan)
-		if _has_room(plan.drawing, so_far, eraser):
-			return so_far
-		so_far = settings.ticket_next_short % pencil.sum_on_ticket(plan)
 		return so_far if _has_room(plan.drawing, so_far, eraser) else settings.ticket_next
 	if not is_hot:
 		return _sum(plan)

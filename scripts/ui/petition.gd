@@ -11,6 +11,7 @@ extends Control
 ## What a block wants (Wishes) lies on it as a white slip, between those who sign anyway and those
 ## who wait for it, with the button that leads there (WishHelp). A click on the card with that wish
 ## (WishCards) opens the petition too, also of a block the homes don't pull at yet. Esc puts it away.
+## Once it is true the slip is soon only a line.
 
 const Sfx := preload("res://scripts/sfx.gd")
 const S: UiSettings = preload("res://data/ui.tres")
@@ -49,6 +50,7 @@ var _ends := PackedFloat32Array()   # where every line ends
 var _slip_top := 0.0     # where the wish lies
 var _form_top := 0.0     # and the button for the next line, or for the block; 0 for none
 var _early := EarlyClick.new()
+var _told: Dictionary[int, float] = {}   # block -> seconds its wish, come true, was read
 
 @onready var _head: Font = get_theme_font(&"font", &"FormHeader")
 @onready var _title: Font = get_theme_font(&"font", &"Heading")
@@ -157,6 +159,8 @@ func _process(delta: float) -> void:
 		_show(false)
 		return
 	Pointer.ask(self, under)
+	if wishes.is_glad(_block):
+		_told[_block] = _told.get(_block, 0.0) + delta
 	_timer -= delta
 	var hot := _button_at(get_local_mouse_position()) if under else Part.NONE
 	if _timer > 0.0 and hot == _hot and not pull.is_signing(_block):
@@ -204,6 +208,16 @@ func _screen() -> Vector2:
 	return get_viewport_rect().size
 
 
+## How much room the slip with what they want takes.
+func _wish_height() -> float:
+	return S.petition_wish_line if _is_told() else S.petition_wish
+
+
+## They have it, and the player has read so.
+func _is_told() -> bool:
+	return _told.get(_block, 0.0) >= S.petition_wish_folds
+
+
 ## Where everything lies: the lines, under the next one the button that signs it, before the first
 ## that waits what they want, and under all the button that turns the homes to a block they don't
 ## pull at. Many houses share the height there is.
@@ -212,7 +226,7 @@ func _lay_out() -> void:
 	_next = districts.joined_in(_block)
 	var waits_from := wishes.anyway(_block) if wishes.of(_block) else -1
 	var signs := _is_aimed() and Pull.S.form_on and not wishes.holds_back(_block)
-	var rest := S.petition_words + S.petition_foot + (S.petition_wish if waits_from >= 0 else 0.0) \
+	var rest := S.petition_words + S.petition_foot + (_wish_height() if waits_from >= 0 else 0.0) \
 			+ (S.petition_form if signs or not _is_aimed() else 0.0)
 	var line := clampf((_screen().y - S.petition_margin - S.petition_highest - rest) / count, S.petition_line_least, S.petition_line)
 	var y := S.petition_words
@@ -221,7 +235,7 @@ func _lay_out() -> void:
 	for k in count:
 		if k == waits_from:
 			_slip_top = y
-			y += S.petition_wish
+			y += _wish_height()
 		y += line
 		_ends[k] = y
 		if k == _next and signs:
@@ -248,7 +262,7 @@ func _button() -> Rect2:
 ## The slip with what they want.
 func _slip() -> Rect2:
 	var from := _left_of_lines() - 4.0
-	return Rect2(from, _slip_top + 7.0, S.petition_width - 10.0 - from, S.petition_wish - 14.0)
+	return Rect2(from, _slip_top + 7.0, S.petition_width - 10.0 - from, _wish_height() - 14.0)
 
 
 func _wish_button() -> Rect2:
@@ -325,6 +339,11 @@ func _draw_wish(wish: Wishes.Wish) -> void:
 	draw_set_transform(slip.get_center(), deg_to_rad(S.petition_wish_tilt))
 	Ink.paper(self, Rect2(-slip.size / 2.0, slip.size), S.note_paper.lightened(0.5), S.ink)
 	draw_set_transform(Vector2.ZERO)
+	if _is_told():
+		var tick := Rect2(slip.position + Vector2(8.0, 2.0), Vector2.ONE * (slip.size.y - 4.0))
+		WishCards.draw_tick(self, tick)
+		_write(_pen, Vector2(tick.end.x + 8.0, slip.end.y - 9.0), (S.wish_heard % wish.kind.heard).replace("\n", " "), S.petition_hand - 1, S.blue)
+		return
 	var picture := Rect2(slip.position + Vector2(10.0, (slip.size.y - S.petition_wish_picture.y) / 2.0), S.petition_wish_picture)
 	cards.draw_picture(self, picture, wish.kind)
 	var at := Vector2(picture.end.x + 12.0, slip.position.y + 26.0)

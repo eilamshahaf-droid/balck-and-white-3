@@ -86,7 +86,8 @@ sort = 3
 title = "A word with them"
 asks = "We'll sign when somebody\nhas a word with that office."
 wanted = "a word with that office"
-heard = "somebody had a word"
+heard = "somebody
+had a word"
 button = "Send the Fixer"
 once = "once your Fixer\ndid a job there."
 

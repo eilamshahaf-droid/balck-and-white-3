@@ -69,6 +69,7 @@ func _let_fall() -> void:
 	_falling.sort_custom(func(a: int, b: int) -> bool:
 		return districts.buildings[a].global_position.distance_squared_to(from) \
 				> districts.buildings[b].global_position.distance_squared_to(from))
+	_next_falls = S.falls_after
 	set_process(true)
 
 

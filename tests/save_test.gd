@@ -19,6 +19,7 @@ var _won := -1      # the block coming over
 var _opened := -1   # the office a Fixer works on
 var _lost := -1     # a house of a free block that City Hall got back
 var _asked := -1    # the free house that asked the player in
+var _half := -1     # the block whose wish is half true
 
 
 func _ready() -> void:
@@ -145,10 +146,21 @@ func _play() -> void:
 	_give()
 	_check(plots.build(1, 0, plots.settings.kind(&"park")) and plots.build(1, 3, plots.settings.kind(&"park")),
 			"two pieces of a park stand in a free block")
+	var wishes: Wishes = _main.get_node("Wishes")
+	_half = districts.block_of(districts.keys[4])
+	wishes._give(_half, wishes.settings.kind(&"homes"))
+	_check(districts.converted_buildings().map(districts.index_of).any(func(i: int) -> bool:
+			return i != empty and rooms.place_anywhere(i, rooms.settings.kind(&"cozy_apartment"))), "a Cozy Apartment is fitted")
+	breaches._bar[key] = 0.3   # somebody heard a word already
+	breaches._told[key] = 1
 	(_main.get_node("Treasury") as Treasury).money = 432.0
 	(_main.get_node("Faith") as Faith).belief_pool = 87.0
+	for n in 2:
+		inspectors.send_to(districts.start_building())
+	inspectors._waiting = [Inspectors.ANY]
 	await _frames(120)
-	_check(inspectors.out.size() >= 1, "an inspector is out")
+	_check(inspectors.out.size() == 3 and inspectors._waiting.size() == 1, "three inspectors are out, one waits")
+	_check(wishes.missing(wishes.of(_half).kind) == 1, "a wish is half true")
 	_check((_main.get_node("Appeals") as Appeals).clerk != null, "a clerk is after the office you took")
 	_check((_main.get_node("Training") as Training).courses.size() == 1, "somebody is in training")
 
@@ -174,9 +186,15 @@ func _go_on(before: Dictionary) -> void:
 			"the red tape is still on")
 	_check((_main.get_node("Graves") as Graves).newest() != Vector3.ZERO, "the buried file has its stone")
 	_check((_main.get_node("Pull") as Pull).target == _won, "the homes still pull at the block")
+	var wishes: Wishes = _main.get_node("Wishes")
+	_check(wishes.says(_half) == wishes.of(_half).kind.last and not wishes.is_glad(_half), "half a wish is still half true")
+	var parts: Array[int] = []
+	breaches.part_filled.connect(func(_building: Node3D, part: int) -> void: parts.append(part))
+	_check(appeals.race_share() < 1.0, "the race with the clerk goes on")
 	_give()
 	await _frames(60 * 60)
-	_check(breaches.bar_of(districts.buildings[_opened]) > 0.0, "and the Fixer finishes what he was at")
+	_check(breaches.bar_of(districts.buildings[_opened]) > 0.3, "and the Fixer finishes what he was at")
+	_check(not parts.has(1), "who heard a word doesn't hear it twice")
 	_check(population.missionary_count == 4, "the course ends (%d Reps)" % population.missionary_count)
 	for piece in rooms.layout_of(districts.headquarters).pieces:
 		if piece.kind.reps > 0:

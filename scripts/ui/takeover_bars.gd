@@ -75,9 +75,9 @@ func _watch_press() -> void:
 		_pressed = 0.0
 
 
-## Is nothing signing over, being taken or about to join.
-func is_empty() -> bool:
-	return not _strips.any(func(strip: Strip) -> bool: return strip.share > 0.0)
+## Is a house all but yours, or about to join: something is just about to happen.
+func is_nearly_done() -> bool:
+	return _strips.any(func(strip: Strip) -> bool: return strip.share > S.quiet_nearly)
 
 
 ## Is there a strip over `building`.

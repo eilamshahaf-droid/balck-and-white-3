@@ -697,6 +697,7 @@ func _test_taking() -> void:
 
 func _test_inspectors() -> void:
 	print("Inspectors (6b, 17)")
+	_check(_inspectors._targets() == [_districts.start_building()], "the headquarters is a target while it is all you have")
 	_check(is_equal_approx(_inspectors.next_in, 210.0), "the first after three and a half minutes")
 	_check(is_equal_approx(_inspectors.demand_cost(), 48.0), "he asks 45, and 3 for every building")
 	var plain := _plain_building()

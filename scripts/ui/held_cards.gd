@@ -71,6 +71,11 @@ func title_at(office: int) -> String:
 	return _title(_hung.get(office, &""))
 
 
+## The kind of room that hangs there, or the envelope or the lawn.
+func kind_at(office: int) -> StringName:
+	return _hung.get(office, &"")
+
+
 ## Is a card coming down.
 func is_falling() -> bool:
 	return not _falling.is_empty()

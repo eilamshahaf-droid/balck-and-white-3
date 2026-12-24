@@ -14,8 +14,9 @@ extends Resource
 @export_range(0.0, 1.0) var tear_gate := 0.7
 
 @export_group("When City Hall gives up")
-## They all fall, one after the other down the street from the last office on: the first of them
-## so many seconds apart, the last so many.
+## They all fall, one after the other down the street from the last office on: once the camera is
+## there (seconds), the first of them so many apart, the last so many.
+@export var falls_after := 2.0
 @export var falls_apart := 0.43
 @export var falls_apart_last := 0.12
 ## So many of the first have a sound of their own, each higher; and so many more are heard.

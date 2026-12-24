@@ -12,6 +12,7 @@ var economy: Economy
 var districts: Districts
 var pull: Pull
 var inspectors: Inspectors
+var cards: WishCards   # the picture and the price of what a block waits for
 
 var _more := 0.0   # points the room in the hand would add (or take)
 
@@ -69,8 +70,13 @@ func _draw_half(block: int, bar: Rect2, will: float) -> void:
 	_mark(bar, block)
 	draw_string(_body, Vector2(bar.position.x, 116.0), districts.block_name(block), HORIZONTAL_ALIGNMENT_LEFT,
 			bar.size.x, 16, U.ink)
-	IconText.draw(self, Vector2(bar.position.x, 136.0), U.pull_waits if pull.wishes.holds_back(block)
-			else "{pull}" + pull.words(block), _body, 16, U.ink)
+	if pull.wishes.holds_back(block):
+		var picture := Rect2(Vector2(bar.position.x, 121.0), settings.pull_wish)
+		cards.draw_picture(self, picture, pull.wishes.of(block).kind)
+		draw_rect(picture, U.ink, false, 1.0)
+		IconText.draw(self, Vector2(picture.end.x + 6.0, 136.0), cards.help.price(block), _body, 16, U.ink)
+	else:
+		IconText.draw(self, Vector2(bar.position.x, 136.0), "{pull}" + pull.words(block), _body, 16, U.ink)
 
 
 ## A part of `bar` for every building of `block`, with a tick where it has come over.

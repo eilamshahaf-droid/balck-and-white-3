@@ -32,10 +32,10 @@ static func at(building: Node3D, first: bool) -> void:
 			camera.global_position.distance_to(building.global_position) / S.wave_distance, 1.0, S.wave_most)
 	var half := BuildingBox.size_of(building) / 2.0
 	var to_camera := (camera.global_position - building.global_position) * building.global_basis
-	# On the wall the player sees most of, rather a long one with its windows; there the node's z points out of the wall.
+	# On the long wall the player sees, among its windows; there the node's z points out of the wall.
 	var out := Vector3(0.0, 0.0, signf(to_camera.z))
 	var far := half.z
-	if absf(to_camera.x) / half.x * S.wave_long > absf(to_camera.z) / half.z:
+	if absf(to_camera.z) - half.z < absf(to_camera.x) * S.wave_long:
 		out = Vector3(signf(to_camera.x), 0.0, 0.0)
 		far = half.x
 	building.get_parent().add_child(wave)
@@ -50,10 +50,10 @@ func _make(scraps: int) -> void:
 	_sheet = _piece(SharedMeshes.box(Vector3(S.wave_sheet.x, S.wave_sheet.y, 0.05)), _paint)
 	for k in scraps:
 		var scrap := _piece(SharedMeshes.box(Vector3(0.45, 0.03, 0.3)), _scrap_paints[k % _scrap_paints.size()])
-		scrap.position = Vector3(randf_range(-1.0, 1.0), randf_range(0.0, 1.0), 0.5) * _large
+		scrap.position = Vector3(randf_range(-1.2, 1.2), randf_range(1.6, 3.0), 0.5) * _large   # over the sheet, and down behind it
 		scrap.scale = Vector3.ONE * _large
 		_scraps.append(scrap)
-		_speeds.append(Vector3(randf_range(-2.5, 2.5), randf_range(0.5, 4.0), randf_range(1.0, 3.5)) * _large)
+		_speeds.append(Vector3(randf_range(-1.5, 1.5), randf_range(0.0, 2.5), randf_range(-0.1, 0.1)) * _large)
 	_process(0.0)
 
 

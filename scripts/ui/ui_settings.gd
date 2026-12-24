@@ -209,6 +209,8 @@ extends Resource
 @export var quiet_seconds := 40.0
 @export var quiet_asks := 20.0
 @export var quiet_again := 180.0
+## Not while a house has signed so much of its name.
+@export var quiet_nearly := 0.7
 @export var quiet_words := "%s: ask me"
 ## The arm: where its shoulder is on them and how long it is (metres), how it leans and waves.
 @export var quiet_shoulder := Vector3(0.45, 1.9, 0.0)
@@ -530,7 +532,6 @@ extends Resource
 @export var hire_words := "Know a man for this?"
 @export var hire_price := "hire a Fixer, $%d"
 @export var pull_wish := "waits for %s"
-@export var pull_waits := "waits"
 ## What a whole block that nobody has signed for asks now, and once another one is won.
 @export var price_ahead := "%d now\n%d after your next block"
 @export var price_stays := "%d\n%d of %d signed. It stays %d."
@@ -578,6 +579,9 @@ extends Resource
 ## tilted, and the least height of a line when there are many.
 @export var petition_wish := 118.0
 @export var petition_wish_picture := Vector2(126, 84)
+## Once it is true it is a line so high, after so many seconds.
+@export var petition_wish_line := 46.0
+@export var petition_wish_folds := 4.0
 @export var petition_wish_tilt := -0.6
 @export var petition_line_least := 27.0
 @export var petition_highest := 88.0
@@ -613,6 +617,7 @@ extends Resource
 @export var wish_prize_turn := 5.0
 @export var wish_prize_word := "you get"
 @export var wish_house := Vector2(18, 17)
+@export var wish_houses_edge := 8.0   # free on each side of them
 @export var wish_signs := Color("b9ded6")
 @export var wish_word_picture: Texture2D
 @export var wish_full_picture: Texture2D
@@ -637,15 +642,16 @@ extends Resource
 ## How far up the house (of half its height), the camera distance from which it grows and how much
 ## at most, and the light in the window.
 @export var wave_height := 0.75
-@export var wave_long := 0.5
+## It is on a long wall, where the windows are; on a gable only when the long one is seen so flat.
+@export var wave_long := 0.15
 @export var wave_distance := 90.0
 @export var wave_most := 2.5
 @export var wave_light := Color("ffd98a")
 ## Who signs because the Fixer had a word: seconds the name hangs on his bar and then flies.
 @export var heard_hangs := 1.6
 @export var heard_flies := 0.8
-@export var heard_string := 46.0
-@export var heard_note := "They heard somebody had a word."
+@export var heard_string := 12.0
+@export var heard_note := "They heard somebody\nhad a word."
 @export var fixer_left := "I was nearly in. They were nicer."
 
 @export_group("Marks on buildings")

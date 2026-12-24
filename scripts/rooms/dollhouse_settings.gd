@@ -92,8 +92,7 @@ extends Resource
 @export var ticket_choose := "make it next"
 @export var ticket_choose_short := "next?"
 @export var ticket_next := "{coin}next"
-@export var ticket_next_sum := "{coin}next: %s"
-@export var ticket_next_short := "{coin}%s"
+@export var ticket_next_sum := "{coin}%s"
 @export var ticket_paid := "paid"
 ## There is enough for it, but nothing is built while a room is in the hand.
 @export var ticket_hand := "waits for your hand"
@@ -355,6 +354,7 @@ func plan_tilt(k: int) -> float:
 @export_group("Pull card")
 @export var pull_paper := Color("ecdeb4")
 @export var pull_size := Vector2(372, 148)
+@export var pull_wish := Vector2(28, 18)   # the picture of what a block waits for
 @export var pull_title := "Pull on %s"
 ## With two blocks: the title, and the space between their bars.
 @export var pull_both := "Pull on two blocks"

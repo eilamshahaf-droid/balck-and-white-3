@@ -30,6 +30,7 @@ const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK or ESC stop"
 @export var mission: MissionCard
 @export var pencil: Pencil
 @export var rig: GodCamera
+@export var wish_cards: WishCards
 
 var _board := CuttingMat.new()
 var _title := Label.new()
@@ -247,6 +248,11 @@ func close() -> void:
 ## The picture of `kind`, or null while it is being taken (HeldCards).
 func picture_of(kind: RoomKind) -> Texture2D:
 	return _pictures.picture(kind)
+
+
+## Are photographs of rooms still being taken.
+func is_picturing() -> bool:
+	return _pictures.is_busy()
 
 
 ## Take the first room's picture before anybody asks (WarmUp).
@@ -583,6 +589,7 @@ func _build_side() -> void:
 	_pull.districts = districts
 	_pull.pull = pull
 	_pull.inspectors = inspectors
+	_pull.cards = wish_cards
 	_side.add_child(_pull)
 	_likes.settings = S
 	_likes.rooms = rooms
