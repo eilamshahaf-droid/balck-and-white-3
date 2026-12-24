@@ -15,6 +15,7 @@ Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-
 - A name flies from the Fixer's card to the petition when his work wins a house, and a string shows which.
 - Fixed: a click on a card at the edge of the screen could fly the camera into a house when it stood close before (the whole screen went blue). "They heard two houses are full" ran over the edge of the petition. A drawing said "waits for your hand" and meant "put the card down first".
 - What the old economy left behind is gone: 27 models, the gestures of the right button, witnesses, needs and traits.
+- The bot, as before: free 30 to 32 minutes, taking 28 to 34; second district 36 to 38.
 - How to try it: open the address and count to four.
 
 ## Trial 0.27.0 (2026-12-24): the neighbours want something
