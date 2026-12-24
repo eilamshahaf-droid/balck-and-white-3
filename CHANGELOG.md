@@ -3,6 +3,20 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.28.0 (2026-12-24): quicker to the first click
+- **The browser shows the title after 10 MB instead of 58.** The furniture, the props and the wallpapers come in a second pack (27 MB) while you read it, and the game's files are loaded one by one meanwhile. On a line of 50 Mbit the title is there after four seconds; it was twelve. Whoever clicks faster than that sees "The furniture is on its way: 50%" on the loading card.
+- **A full city is as quick as an empty one**: with every block won, scripts take 1.4 to 1.6 thousandths of a second a frame (1.0 at the start), and there are 510 things to draw instead of 337 (second district 650 instead of 460).
+- **When City Hall gives up in the second district, the seals fall**: house after house the brown paper slides to the pavement and the wax breaks in two, each with a note higher than the last. The houses of a free block throw their wax away at once.
+- **Opening a floor with papers costs 60, then 30 more each time, never over 180**; and never more than three inspectors are out at once. When the exposure calls for more, they come every 90 seconds instead of every 120.
+- **The Secretary raises a hand** when nothing has happened for a while. Touched, they say what to do in full.
+- City Hall's mistake is one line under the money, "overpaid $2.7/s 1:12", and opens under the hand. A pink slip folds to one line when there are more.
+- The street before a block that can't be won yet has yellow tape across it, and its tag says which one comes first.
+- The cards of the wishes have the photographs of the rooms from the first moment. A wish that came true folds to one line on the petition. In the planner the pull card says what the petition still waits for, and its price.
+- A name flies from the Fixer's card to the petition when his work wins a house, and a string shows which.
+- Fixed: a click on a card at the edge of the screen could fly the camera into a house when it stood close before (the whole screen went blue). "They heard two houses are full" ran over the edge of the petition. A drawing said "waits for your hand" and meant "put the card down first".
+- What the old economy left behind is gone: 27 models, the gestures of the right button, witnesses, needs and traits.
+- How to try it: open the address and count to four.
+
 ## Trial 0.27.0 (2026-12-24): the neighbours want something
 - **Every closed block writes one wish** once three blocks are won, all at the same moment. A card over each office shows it: one shop of a kind, two better apartments, two more full houses, something on a lawn, or a word with that office. Half of a block's houses sign as before; the others only when the wish is true. A wish that was true for a moment stays true, and no two blocks want the same.
 - **When it comes true they sign ten seconds apart**, and the house waves: a window lights up, the signed sheet waves out of it, a few scraps fall.

@@ -106,7 +106,7 @@ func _ready() -> void:
 			_glad = S.mission_answered_seconds)
 	wishes.granted.connect(func(block: int) -> void:
 		_heard = S.mission_heard_seconds
-		_heard_what = wishes.of(block).kind.heard)
+		_heard_what = wishes.of(block).kind.heard.replace("\n", " "))
 	_ways.asked.connect(func(way: int) -> void: way_asked.emit(_place_for(way)))
 	rooms.placed.connect(func(i: int, _piece: BuildingLayout.Piece) -> void:
 		_furnished = _furnished or districts.state_of(districts.block_of(i)) != Districts.State.OPEN)

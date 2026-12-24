@@ -340,9 +340,9 @@ func _draw_wish(wish: Wishes.Wish) -> void:
 	Ink.paper(self, Rect2(-slip.size / 2.0, slip.size), S.note_paper.lightened(0.5), S.ink)
 	draw_set_transform(Vector2.ZERO)
 	if _is_told():
-		var tick := Rect2(slip.position + Vector2(8.0, 2.0), Vector2.ONE * (slip.size.y - 4.0))
-		WishCards.draw_tick(self, tick)
-		_write(_pen, Vector2(tick.end.x + 8.0, slip.end.y - 9.0), (S.wish_heard % wish.kind.heard).replace("\n", " "), S.petition_hand - 1, S.blue)
+		var wide := slip.size.y - 4.0
+		WishCards.draw_tick(self, Rect2(slip.end - Vector2(wide + 8.0, wide + 2.0), Vector2.ONE * wide))
+		_write(_pen, Vector2(slip.position.x + 12.0, slip.end.y - 9.0), wish.kind.title, S.petition_hand - 1, S.blue)
 		return
 	var picture := Rect2(slip.position + Vector2(10.0, (slip.size.y - S.petition_wish_picture.y) / 2.0), S.petition_wish_picture)
 	cards.draw_picture(self, picture, wish.kind)

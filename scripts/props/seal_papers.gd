@@ -53,6 +53,7 @@ func _add(mesh: ArrayMesh, index: int) -> MeshInstance3D:
 	var out := MeshInstance3D.new()
 	out.mesh = mesh
 	out.material_override = _paint
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # the house has one there
 	add_child(out)
 	out.global_transform = districts.buildings[index].global_transform
 	return out

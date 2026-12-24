@@ -203,7 +203,7 @@ func _test_falling() -> void:
 		for i in _districts.block_members(_districts.block_of(key)):
 			if not _districts.is_won():
 				_districts.join(i)
-	await _frames(60)
+	await _frames(ceili((_seals.S.falls_after + 1.0) * 60.0))
 	_check(_districts.is_won() and not fell.is_empty() and not _seals.on.is_empty(), "one after another falls")
 	var saving: Saving = _main.get_node("Saving")
 	_check(saving.write(PATH), "filed meanwhile")

@@ -19,8 +19,8 @@ enum Sort { ROOMS, FULL_HOUSE, LAWN, WORD }
 @export_multiline var asks := ""
 ## After "The others want" and "waits for".
 @export var wanted := ""
-## After "They heard" once it is true.
-@export var heard := ""
+## After "They heard" once it is true, the second line on a line of its own.
+@export_multiline var heard := ""
 ## After "The rest", on the tag of its card, in two lines.
 @export_multiline var once := ""
 ## On its button, before the price.

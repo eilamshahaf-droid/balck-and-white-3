@@ -30,6 +30,7 @@ extends Resource
 @export var smoothing := 10.0               # how fast the camera catches up with its target
 @export var fly_duration := 1.5
 @export var fly_distance_ground := 70.0
+@export var fly_distance_least := 45.0      # to a building, however near the camera was: never into it
 @export var fly_distance_object := 20.0
 @export var bounds_margin := 60.0           # how far past the city edge the camera may go
 @export var fade_radius := 1.4              # how wide a tube between camera and hand clears buildings

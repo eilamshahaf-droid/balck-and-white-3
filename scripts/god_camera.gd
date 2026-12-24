@@ -139,7 +139,8 @@ func fly_to(point: Vector3, close: bool, to_distance := -1.0) -> void:
 	_fly_from_pivot = target_pivot
 	_fly_to_pivot = point
 	_fly_from_distance = target_distance
-	_fly_to_distance = S.fly_distance_object if close else minf(target_distance, S.fly_distance_ground)
+	_fly_to_distance = S.fly_distance_object if close \
+			else clampf(target_distance, S.fly_distance_least, S.fly_distance_ground)
 	if to_distance > 0.0:
 		_fly_to_distance = to_distance
 
@@ -339,6 +340,8 @@ func _find_blockers() -> void:
 	wanted.erase(hand.pointed_part)
 	for body in _bodies_between(pivot, pivot + Vector3.UP * 0.1, S.fade_keep_radius):
 		wanted.erase(body)
+	for body in _bodies_between(cam, cam + Vector3.UP * 0.1, 0.1):
+		wanted[body] = true   # except when the camera is in it
 	var inspector: Node3D = hand.near_inspector()
 	if inspector:
 		for body in _bodies_between(cam, inspector.global_position + Vector3.UP * 1.5, 0.3):

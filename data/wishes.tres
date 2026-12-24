@@ -11,7 +11,8 @@ room = &"stationery"
 title = "A Stationery Shop"
 asks = "We'll sign for\na Stationery Shop."
 wanted = "a Stationery Shop"
-heard = "about the shop"
+heard = "about
+the shop"
 button = "Build one"
 once = "once there is a\nStationery Shop."
 
@@ -23,7 +24,8 @@ room = &"clothing"
 title = "A Clothing Shop"
 asks = "We'll sign for\na Clothing Shop."
 wanted = "a Clothing Shop"
-heard = "about the shop"
+heard = "about
+the shop"
 button = "Build one"
 once = "once there is a\nClothing Shop."
 
@@ -43,7 +45,8 @@ count = 2
 title = "Two Cozy Apartments"
 asks = "We'll sign for two\nCozy Apartments."
 wanted = "two Cozy Apartments"
-heard = "about the apartments"
+heard = "about
+the apartments"
 button = "Build one"
 once = "once two Cozy\nApartments stand."
 last = SubResource("homes_last")
@@ -63,7 +66,8 @@ count = 2
 title = "Two more full houses"
 asks = "We'll sign when two\nmore houses are full."
 wanted = "two more full houses"
-heard = "two houses are full"
+heard = "two
+houses are full"
 button = "Fill"
 once = "once two more\nhouses are full."
 last = SubResource("full_house_last")
@@ -75,7 +79,8 @@ sort = 2
 title = "Something on a lawn"
 asks = "We'll sign for\nsomething on a lawn."
 wanted = "something on a lawn"
-heard = "about the lawn"
+heard = "about
+the lawn"
 button = "Go to the lawn"
 once = "once something\nstands on a lawn."
 
