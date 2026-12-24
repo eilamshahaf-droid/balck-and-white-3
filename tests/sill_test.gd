@@ -31,7 +31,7 @@ func _ready() -> void:
 	await _test_sweep()
 	await _test_floor()
 	await _test_plan()
-	await _test_saved()
+	_test_saved()
 	StageProfile.choose(StageProfile.FIRST)
 	await _open()
 	_check(not _sills.is_open(_home), "the first district has none of it")

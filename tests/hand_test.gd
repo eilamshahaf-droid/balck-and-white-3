@@ -283,7 +283,7 @@ func _test_tags_stay(home: Node3D) -> void:
 	editor.close()
 	_move(roof)
 	await _physics(3)
-	_check(BuildingBox.building_of(_hand.call("_raycast_mouse").get("collider")) == home, "the hand is back on the roof")
+	_check(BuildingBox.building_of(_hand.reach.ray().get("collider")) == home, "the hand is back on the roof")
 
 
 ## A click on a closed office opens its tags, and they stay; the click that puts them away does
@@ -346,7 +346,7 @@ func _test_opening(home: Node3D) -> void:
 	while over:   # to the first place beside its wall
 		_move(get_viewport().get_mouse_position() + Vector2(4.0, 0.0))
 		await _physics(1)
-		over = BuildingBox.building_of(_hand.call("_raycast_mouse").get("collider")) == home
+		over = BuildingBox.building_of(_hand.reach.ray().get("collider")) == home
 	await _press()
 	await _release()
 	_check(editor.visible, "a click just beside it opens it too")

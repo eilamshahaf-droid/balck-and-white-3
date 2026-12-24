@@ -45,7 +45,7 @@ func _ready() -> void:
 	hand.released.connect(_hush.unbind(2))
 	hand.carried_to.connect(_hush.unbind(1))
 	hand.building_clicked.connect(_speak.unbind(2))
-	hand.own_building_clicked.connect(_speak.unbind(2))
+	hand.own_building_clicked.connect(_speak.unbind(1))
 	districts.house_asked.connect(func(index: int) -> void: _last = districts.buildings[index])
 	wishes.granted.connect(func(block: int) -> void: _last = districts.buildings[districts.office_of(block)])
 
