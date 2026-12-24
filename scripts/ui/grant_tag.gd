@@ -41,7 +41,9 @@ func _process(delta: float) -> void:
 
 ## Hang it at `at`, as it stands now.
 func refresh(at: Vector2) -> void:
-	var asks := grants.can_apply() and _open_for <= 0.0
+	var asks := grants.can_apply() and not grants.is_paying()
+	if asks:   # the drawer is full again: the next one can go at once
+		_open_for = 0.0
 	visible = economy.in_city and (asks or grants.left > 0.0 or _open_for > 0.0)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if asks else Control.CURSOR_ARROW
 	if not visible or not asks:

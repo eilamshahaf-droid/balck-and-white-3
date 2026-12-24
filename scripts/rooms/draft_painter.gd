@@ -52,6 +52,9 @@ func draw_tickets(layout: BuildingLayout) -> void:
 			continue
 		_draw_ticket(drawing, _words(pencil.line[place]), pencil.line[place] == pencil.next() and not pencil.is_asking(pencil.line[place]), 0.0)
 		_draw_eraser(drawing)
+		var seconds := pencil.waits_for_hand(pencil.line[place])
+		if seconds > 0:
+			_draw_waiting(drawing, settings.ticket_waits % seconds)
 
 
 ## All drawings of the house but those in the cellar while they stand rolled up.
@@ -134,6 +137,18 @@ func _words(plan: Pencil.Plan) -> String:
 	var eraser := _eraser_rect(plan.drawing).size.x + settings.eraser_inset.x * 2.0
 	var so_far := settings.ticket_next_sum % pencil.sum_on_ticket(plan)
 	return so_far if _has_room(plan.drawing, so_far, eraser) else so_far.replace(", ", "\n")
+
+
+## A strip of tape over the lower edge of `drawing`, with `words`.
+func _draw_waiting(drawing: BuildingLayout.Piece, words: String) -> void:
+	var r: Rect2 = _place.call(drawing.origin)
+	for cell in drawing.cells():
+		if cell.y == drawing.origin.y:
+			r = r.merge(_place.call(cell))
+	var tape := Rect2(Vector2.ZERO, Vector2(IconText.width(words, _number, TICKET_FONT) + 16.0, TICKET_LINE + 6.0))
+	tape.position = Vector2(r.get_center().x - tape.size.x / 2.0, r.end.y - tape.size.y * 0.7)
+	Ink.paper(_on, tape, U.tape_color)
+	IconText.draw(_on, tape.position + Vector2(8.0, tape.size.y / 2.0 + TICKET_FONT * 0.36), words, _number, TICKET_FONT, U.ink)
 
 
 ## Would a click on the one under the hand put it first.

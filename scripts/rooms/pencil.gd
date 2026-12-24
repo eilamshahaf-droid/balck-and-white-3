@@ -156,6 +156,14 @@ func put_next(drawing: BuildingLayout.Piece) -> bool:
 	return true
 
 
+## Seconds the room in the hand still keeps `plan` from being built, which is paid for already; 0 when it waits for
+## anything else.
+func waits_for_hand(plan: Plan) -> int:
+	if _held <= 0.0 or line.is_empty() or plan != next() or is_asking(plan) or wait(plan).share < 1.0:
+		return 0
+	return ceili(_held)
+
+
 ## The one that is built next: what the player chose, or the one whose ticket says so. That is whichever
 ## can be paid soonest when the one before is up; from then on nothing passes it, unless it can never be paid.
 func next() -> Plan:

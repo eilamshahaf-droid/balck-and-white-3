@@ -2,7 +2,7 @@ class_name LastPhoto
 extends Control
 ## While the player plans, the last house of a block sends a photograph a few seconds before it comes over:
 ## a live picture of it, with its ring. A click goes there; whoever stays sees it happen in the photograph,
-## which then slides off the mat.
+## which then slides off the mat. A house whose neighbours sent City Hall away (Appeals) sends one too.
 
 signal asked(building: Node3D)
 
@@ -12,6 +12,7 @@ const UI: UiSettings = preload("res://data/ui.tres")
 var districts: Districts
 var pull: Pull
 var campaigns: Campaigns
+var appeals: Appeals
 var rig: GodCamera
 ## Where its lower right corner lies.
 var corner := Vector2.ZERO
@@ -20,7 +21,9 @@ var is_on := false:
 	set(on):
 		is_on = on
 		set_process(on)
-		if not on:
+		if on:
+			_said_no = appeals.said_no   # seen in the city
+		else:
 			_is_done = false
 			put_away()
 
@@ -28,6 +31,7 @@ var _index := -1        # the house on it
 var _left := 0.0        # seconds until it comes over
 var _is_final := false  # the last house of the whole district
 var _is_done := false
+var _said_no := -1      # the house that said no, once it has its photograph
 var _in := 0.0          # how far it has slid in, 0 to 1
 var _going: Tween
 var _timer := 0.0
@@ -90,6 +94,12 @@ func put_away() -> void:
 func _look() -> void:
 	if _is_done:
 		return
+	if _said_no != appeals.said_no and (appeals.said_no < 0 or appeals.is_said()):
+		_said_no = appeals.said_no
+		if _said_no >= 0 and _index < 0:
+			_put_down(_said_no)
+			_leave(S.last_no_stays)
+			return
 	var next := _due()
 	if next == _index:
 		return
@@ -131,8 +141,18 @@ func _put_down(index: int) -> void:
 func _on_over(index: int) -> void:
 	if index != _index or not visible:
 		return
+	_said_no = -1
+	_leave(S.last_stays)
+
+
+## It lies there `stays` seconds more, and nothing else takes its place.
+func _leave(stays: float) -> void:
 	_is_done = true
-	_slide(0.0, Tween.EASE_IN, S.last_stays)
+	if _going:
+		_going.kill()
+	_going = create_tween()
+	_going.tween_property(self, ^"_in", 1.0, S.last_slide * (1.0 - _in)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_going.tween_property(self, ^"_in", 0.0, S.last_slide).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN).set_delay(stays)
 	_going.tween_callback(func() -> void:
 		_is_done = false
 		put_away())
@@ -143,11 +163,11 @@ func _slide_off() -> void:
 	_going.tween_callback(put_away)
 
 
-func _slide(to: float, how: Tween.EaseType, after := 0.0) -> void:
+func _slide(to: float, how: Tween.EaseType) -> void:
 	if _going:
 		_going.kill()
 	_going = create_tween()
-	_going.tween_property(self, ^"_in", to, S.last_slide).set_trans(Tween.TRANS_CUBIC).set_ease(how).set_delay(after)
+	_going.tween_property(self, ^"_in", to, S.last_slide).set_trans(Tween.TRANS_CUBIC).set_ease(how)
 
 
 ## From the side the player last looked from, if the house can be seen from there.
@@ -180,9 +200,10 @@ func _draw() -> void:
 	_draw_ring(picture)
 	draw_rect(picture, UI.ink, false, 1.5)
 	var foot := picture.end.y
+	var is_no := _is_done and _index == _said_no
 	var words := S.last_final if _is_final else S.last_words % PayScrap.clock(_left)
-	_write(_hand, words if not _is_done else S.last_done, foot + 30.0, S.last_font, UI.blue)
-	if not _is_done:
+	_write(_hand, words if not _is_done else S.last_no if is_no else S.last_done, foot + 30.0, S.last_font, UI.blue)
+	if not _is_done or is_no:
 		_write(_type, S.last_look, foot + 54.0, 16, UI.ink)
 
 

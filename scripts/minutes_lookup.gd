@@ -45,6 +45,8 @@ func has_one_left(block: int) -> bool:
 ## more home and one more shop.
 func best_fitted() -> Array:
 	var best := [false, false, false, false, false]
+	var homes_all := 0
+	var shops_all := 0
 	for building in districts.planned_buildings():
 		var index := districts.index_of(building)
 		var have := {}
@@ -53,10 +55,14 @@ func best_fitted() -> Array:
 		if not districts.is_office(index) and not districts.is_guest(index):
 			var homes: int = have.get(RoomKind.Sort.HOME, 0)
 			var shops: int = have.get(RoomKind.Sort.SHOP, 0)
+			homes_all += homes
+			shops_all += shops
 			var done := [have.has(RoomKind.Sort.UTILITY), homes > 0, shops > 0, homes > 1, shops > 1]
 			if done.count(true) > best.count(true) or fitting < 0:
 				fitting = index
 				best = done
+	best[3] = homes_all > 1   # the second one of each may stand in any house
+	best[4] = shops_all > 1
 	return best
 
 

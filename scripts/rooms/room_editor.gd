@@ -708,6 +708,7 @@ func _build_side() -> void:
 	_last.districts = districts
 	_last.pull = pull
 	_last.campaigns = campaigns
+	_last.appeals = appeals
 	_last.rig = rig
 	_last.asked.connect(func(house: Node3D) -> void:
 		close()

@@ -7,6 +7,7 @@ extends Control
 signal asked(index: int)
 
 const U: UiSettings = preload("res://data/ui.tres")
+const DOLL: DollhouseSettings = preload("res://data/dollhouse.tres")
 const FONT_SIZE := 16
 const PAD := 14.0
 
@@ -14,6 +15,7 @@ var pencil: Pencil
 
 var _plan: Pencil.Plan
 var _words := ""
+var _sum := ""
 var _hot := false
 
 @onready var _font: Font = get_theme_font(&"font", &"Label")
@@ -34,8 +36,10 @@ func refresh() -> void:
 	if not visible:
 		return
 	_words = U.saving_words(_plan.drawing.kind.title)
+	var seconds := pencil.waits_for_hand(_plan)
+	_sum = DOLL.ticket_waits % seconds if seconds > 0 else pencil.sum_so_far(_plan)
 	var wide := maxf(_font.get_string_size(_words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_SIZE).x,
-			U.saving_bar.x + 10.0 + IconText.width(pencil.sum_so_far(_plan), _number, FONT_SIZE))
+			U.saving_bar.x + 10.0 + IconText.width(_sum, _number, FONT_SIZE))
 	size.x = PAD * 2.0 + wide
 	queue_redraw()
 
@@ -66,7 +70,7 @@ func _draw() -> void:
 	draw_string(_font, Vector2(PAD, y), _words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_SIZE, U.ink)
 	y += U.saving_line
 	draw_gauge(self, Vector2(PAD, y - FONT_SIZE * 0.36), pencil.wait(_plan).share)
-	IconText.draw(self, Vector2(PAD + U.saving_bar.x + 10.0, y), pencil.sum_so_far(_plan), _number, FONT_SIZE, U.ink)
+	IconText.draw(self, Vector2(PAD + U.saving_bar.x + 10.0, y), _sum, _number, FONT_SIZE, U.ink)
 
 
 ## The bar from `at`, the middle of its left end, `share` full.

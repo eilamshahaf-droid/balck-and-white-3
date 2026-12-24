@@ -3,6 +3,22 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.37.0 (2026-12-24): who lives there
+- **People have names in their rooms.** The hand on somebody in the planner shows who it is: "Aisha Lindqvist. Sells milk at 2.", "Oscar Yilmaz. Looking for work.", "Mr. Ueda. Not moving." Whoever signed for a house lives in its first home afterwards, and works in the shop downstairs. Nothing to click.
+- **One post on every roof.** Everything a house has to say hangs on one stick, one under the other, the most urgent on top. A sign your hand is near stands still, and a quick click still counts when it has just moved.
+- **"Buy now, $100" or "Draw, pay later"** stands on the room in your hand before you click, and on the four offers of a lawn.
+- **"Undo" lies on the room it undoes**: the old one is clipped to the corner of the new one, or lies in the hole it left; at a lawn over its place.
+- **What the blocks want hangs as pictures on the minutes**, with a tick on those that have it. "Three more, and City Hall gives up."
+- **The fake neighbour**: "One neighbour is a fake. He loses pink paper." A click there finds him, a click on him and his moustache slips. Lift him and it falls off for good.
+- **A paid drawing that waits because a room is in your hand says so**: "waits for your hand, 6 s".
+- **"They said no." sends a photograph** while you plan: the house whose neighbours sent City Hall away. A click goes there.
+- **The grant keeps its place**: "being read, 1:20", and once it is paid the next can go at once if the papers are full.
+- "Another apartment, another shop" counts them in any of your houses. Before, both had to stand in one.
+- **The house that comes along:** the picture where you choose it shows every house that can come; the line round a house is thin and dashed where another stands before it; the shutters of the unlicensed house go up when you can see it.
+- The moon over a yawn hangs so low that its whole face is in the picture.
+- The help card shows your hand on a house that joins: twice as fast.
+- How to try it: open a house with a shop and rest the hand on whoever stands behind the counter.
+
 ## Trial 0.36.1 (2026-12-24): the hand can't die
 - Fixed: **the hand stopped working** for up to half a minute when an inspector lost his patience while he hung from it. In the hand nobody gives up any more, and whatever is taken out of the city while you hold it leaves the hand free at once.
 - **"PLAN US" calls without money too**, as soon as you have drawn a room in pencil anywhere: drawing is free, so an empty house needn't wait for $170.

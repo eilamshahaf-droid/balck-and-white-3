@@ -29,7 +29,7 @@ extends Resource
 @export var form_takes := "TAKES"
 
 @export_group("The tape and the envelope")
-@export var sent := "grant {coin}$%d in "
+@export var sent := "grant {coin}$%d: being read, "
 @export var came := "grant {coin}$%d"
 @export var bar_high := 5.0
 @export var envelope_size := Vector2(46.0, 28.0)

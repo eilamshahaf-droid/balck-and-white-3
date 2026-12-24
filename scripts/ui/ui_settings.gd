@@ -165,9 +165,9 @@ extends Resource
 @export var help_ruled := Color(0.55, 0.68, 0.88, 0.45)
 @export var help_rule := 28.0
 @export var help_title := "YOUR HAND CAN"
-@export var help_heads: Array[String] = ["Throw him", "Any building", "Your house", "Stay close"]
+@export var help_heads: Array[String] = ["Throw him", "Any building", "Your house", "Joining you"]
 @export var help_lines: Array[String] = ["inspectors, as far\nas you can", "click, then choose\nwhat happens",
-		"click: its rooms\nhold: a floor more", "and work goes\ntwice as fast"]
+		"click: its rooms\nhold: a floor more", "your hand on it:\ntwice as fast"]
 @export var help_tags: Array[String] = ["Rooms", "Send", "+ Floor"]
 ## A key and what it does, by turns; and what the last one on the first row does.
 @export var help_keys: Array[String] = ["drag", "or", "W A S D", "move the city", "wheel", "zoom", "1", "home", "SPACE", "pause", "ESC", "menu"]

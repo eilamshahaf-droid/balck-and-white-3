@@ -233,6 +233,26 @@ func _test_workers() -> void:
 	_check(not _economy.leaves_little(i, _kind(&"small_apartment")), "a home costs nothing to run and isn't")
 	_check(is_equal_approx(_economy.paperwork_after(_hq, _kind(&"secret")), 1.0), "and what paperwork would be left")
 	_check(_economy.plan(i, _kind(&"row_apartment")).working == 6, "the plan says what one home more would do")
+	_test_names(i)
+
+
+## Who the pegs in building `i` are: one small home, a shop with two of them in it.
+func _test_names(i: int) -> void:
+	var names := PeopleNames.new(Control.new())
+	names.rooms = _rooms
+	names.population = _population
+	names.begin(i)
+	var home: BuildingLayout.Piece = null
+	var shop: BuildingLayout.Piece = null
+	for piece in _rooms.layout_of(i).pieces:
+		home = piece if piece.kind.id == &"small_apartment" else home
+		shop = piece if piece.working > 0 else shop
+	var head := names.who_is(home, 0)
+	_check(head.name == _population.head_of(_districts.buildings[i]).full_name(), "whoever signed for a house lives in its first home")
+	_check(head.at_house and head.line == shop.kind.job and names.who_is(shop, 0).name == head.name, "and works in the shop there")
+	_check(names.who_is(null, 3).line == PeopleNames.S.no_room and names.who_is(null, 3).name == names.who_is(null, 3).name,
+			"on a crate somebody waits for a room")
+	names._on.free()
 
 
 func _test_refund() -> void:
@@ -340,6 +360,7 @@ func _test_pencil() -> void:
 	pencil.hand_full = true
 	pencil._physics_process(5.0)
 	_check(pencil.line.size() == 2, "nor anything for a moment after a room was taken in the hand")
+	_check(pencil.waits_for_hand(pencil.line[1]) == 5 and pencil.waits_for_hand(pencil.line[0]) == 0, "and the one it waits with says so")
 	pencil._physics_process(6.0)
 	pencil.hand_full = false
 	_check(_rooms.layout_of(i).has_open(&"mail") and is_equal_approx(_treasury.money, 95.0 - mail.money)
@@ -1652,6 +1673,13 @@ func _test_end() -> void:
 	var photo: LastPhoto = (_main.get_node("RoomEditor") as RoomEditor)._last
 	_pull._set_targets([_districts.block_of(houses[0])] as Array[int])
 	_check(photo._due() == houses[0], "and sends a photograph")
+	_appeals.said_no = houses[1]
+	_appeals._said_left = 1.0
+	photo._look()
+	_check(photo.shows() == houses[1] and photo._is_done, "a house that sent City Hall away has one too")
+	photo.put_away()
+	photo._is_done = false
+	_appeals.said_no = -1
 	_economy.in_city = true
 	_pull._go_on(houses[0], 0.1)
 	_check(_districts.is_won() and _districts.left_office() == last and not _districts.has_closed(),

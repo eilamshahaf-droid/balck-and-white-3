@@ -34,7 +34,7 @@ func _draw() -> void:
 			0: _draw_throw()
 			1: _draw_hold()
 			2: _draw_rooms()
-			3: _draw_stay()
+			3: _draw_joining()
 		draw_set_transform(Vector2.ZERO)
 		_centred(r.get_center().x, r.position.y + 150.0, S.help_head(k), &"Heading", HEAD_SIZE)
 		var lines := S.help_line(k).split("\n")
@@ -101,10 +101,14 @@ func _draw_rooms() -> void:
 	_draw_glove(Vector2(44.0, 78.0), -0.6)
 
 
-func _draw_stay() -> void:
-	Ink.bar(self, Rect2(42.0, 14.0, 70.0, 12.0), 0.62, 0.0, S.freedom)
-	_write(Vector2(118.0, 27.0), "×2", &"Heading", 20, S.ink)
-	_draw_house(Rect2(54.0, 36.0, 46.0, 72.0), false)
+## The line round the house that joins next.
+func _draw_joining() -> void:
+	var house := Rect2(50.0, 30.0, 46.0, 72.0)
+	_draw_house(house, false)
+	var way := PackedVector2Array([house.position, Vector2(house.end.x, house.position.y), house.end, Vector2(house.position.x, house.end.y), house.position])
+	draw_polyline(way, S.note_paper, 9.0)
+	draw_polyline(way.slice(1, 4), S.freedom, 6.0)   # so far, as in the city
+	_write(Vector2(112.0, 48.0), "×2", &"Heading", 24, S.ink)
 	_draw_glove(Vector2(104.0, 80.0), -0.6)
 
 

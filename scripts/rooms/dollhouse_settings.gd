@@ -108,6 +108,8 @@ extends Resource
 ## The ticket: where in the room, and its least size.
 @export var ticket_at := Vector2(34, 8)
 @export var ticket_size := Vector2(50, 26)
+## Over the edge of a drawing that is paid for, while a room in the hand holds it up.
+@export var ticket_waits := "waits for your hand, %d s"
 @export var ticket_degrees := -3.0
 ## Paid: the seconds the colour takes from the floor to the ceiling, and how far the ticket falls.
 @export var rise_seconds := 0.4
@@ -452,6 +454,9 @@ func bare_picture(cell: Vector2i) -> Texture2D:
 @export var last_final := "The last one!"
 @export var last_done := "They're in!"
 @export var last_look := "go and look"
+## City Hall asked for a house back, and its neighbours sent him home: so long it lies there.
+@export var last_no := "They said no."
+@export var last_no_stays := 2.0
 ## Its camera: pixels taken for each on the screen, angle, sides tried, how steep, and how many houses away.
 @export var last_sharp := 2.0
 @export var last_fov := 40.0
