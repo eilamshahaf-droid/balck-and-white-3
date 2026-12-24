@@ -10,6 +10,9 @@ extends Node
 ## carries off (each once), 0 for a player who ignores them. --seed for another run.
 ## --first=2 the key building (by number) whose block it wins first, else the smallest.
 ## --tape=10 the seconds red tape stays on before it pulls that off, 0 to leave it.
+## --stage=workers for the second district. There --seals=papers opens the sealed floors with papers
+## (what the next inspector wants stays in the drawer), tear by hand, both whichever can be had,
+## 0 (the default) leaves them; --open=3 no more than so many.
 ## --answer=0 for one who lets City Hall's clerks have what they came for; else it pays them.
 ## It prints a line every two minutes, then the minute of each event (EventLog), the
 ## longest time with nothing bought, joined or started, and the share of the paperwork the
@@ -47,6 +50,10 @@ var _inspectors: Inspectors
 var _appeals: Appeals
 var _plots: Plots
 var _tapes: Tapes
+var _seals: Seals
+var _seal_way := "0"
+var _open_most := 100
+var _torn := 0
 var _answers: Array[int] = [0, 0, 0, 0]   # by Appeals.How
 var _losses := 0
 var _population: Population
@@ -80,6 +87,8 @@ func _ready() -> void:
 			"every": _every = float(parts[1])
 			"lift": _lift = float(parts[1])
 			"tape": _tape = float(parts[1])
+			"seals": _seal_way = parts[1]
+			"open": _open_most = int(parts[1])
 			"first": _first = int(parts[1])
 			"answer": _answer = parts[1] != "0"
 			"seed": seed(int(parts[1]))
@@ -98,6 +107,10 @@ func _ready() -> void:
 	_appeals = _main.get_node("Appeals")
 	_plots = _main.get_node("Plots")
 	_tapes = _main.get_node("Tapes")
+	_seals = _main.get_node("Seals")
+	_seals.opened.connect(func(_i: int, _s: FloorSeal, torn: bool) -> void:
+		_torn += int(torn)
+		_moved())
 	_plots.built.connect(func(_k: int, _p: int) -> void: _moved())
 	_appeals.answered.connect(func(_b: Node3D, how: Appeals.How) -> void: _answers[how] += 1)
 	_appeals.lost.connect(func(_b: Node3D, _office: bool) -> void: _losses += 1)
@@ -133,11 +146,12 @@ func _physics_process(delta: float) -> void:
 			_population.missionary_count, _population.agent_count, roundi(_faith.exposure * 100.0)])
 	if _clock >= _minutes * 60.0 or _districts.is_won():
 		_moved()
-		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried; %d rooms taped; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots" % [
+		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried; %d rooms taped; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots; %d floors opened with papers, %d torn open" % [
 				_districts.settled_count(), StageProfile.now().blocks_to_win, _clock / 60.0, roundi(_longest),
 				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0)), _forms, _inspectors.buried, _tapes.count,
 				_answers[Appeals.How.PAID], _answers[Appeals.How.HOMES], _losses,
-				_plots.all.reduce(func(n: int, plot: Plots.Plot) -> int: return n + plot.count(), 0)])
+				_plots.all.reduce(func(n: int, plot: Plots.Plot) -> int: return n + plot.count(), 0),
+				_seals.filed, _torn])
 		get_tree().quit()
 
 
@@ -157,6 +171,7 @@ func _act() -> void:
 				_rooms.reopen(index, piece)
 	_saving = false
 	_paper_step()
+	_seal_step()
 	_plot_step()
 	while not _saving and (_free_step() if _way == "free" else _take_step()):
 		pass
@@ -173,6 +188,20 @@ func _paper_step() -> void:
 	elif _way == "free" and spare >= Pull.S.form_paperwork and _pull.targets.any(
 			func(b: int) -> bool: return _pull.fill_form(b)):
 		_forms += 1
+
+
+## A sealed floor opened, in the first house that has one: a room for no money.
+func _seal_step() -> void:
+	if _seal_way == "0" or _seals.filed + _torn >= _open_most:
+		return
+	for building in _districts.planned_buildings():
+		var i := _districts.index_of(building)
+		if _seals.of(i) == null:
+			continue
+		if _seal_way != "tear" and _faith.belief_pool >= _seals.price() + _inspectors.demand_cost() and _seals.open(i):
+			return
+		if _seal_way != "papers" and _seals.tear(i):
+			return
 
 
 ## What comes in before it turns to winning the next block.
@@ -307,11 +336,11 @@ func _home_step() -> bool:
 	return _grow()
 
 
-## Every building is full: a floor more on the lowest one.
+## Every building is full: a floor more on the lowest one that has no seal.
 func _grow() -> bool:
 	var lowest: Node3D = null
 	for building in _districts.converted_buildings():
-		if not _decrees.is_done(&"floors", building) and (lowest == null
+		if not _decrees.is_done(&"floors", building) and not _decrees.is_sealed(building) and (lowest == null
 				or _rows(building) < _rows(lowest)):
 			lowest = building
 	return lowest != null and _decrees.issue(&"floors", lowest)

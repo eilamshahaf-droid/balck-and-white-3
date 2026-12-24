@@ -449,7 +449,7 @@ func _look_at_plans() -> void:
 		return
 	_view.plan = null
 	_likes.look(_index)
-	_take_out.visible = not rooms.layout_of(_index).is_untouched()
+	_take_out.visible = rooms.layout_of(_index).pieces.any(func(p: BuildingLayout.Piece) -> bool: return not p.tenant)
 
 
 func _on_plan_pointed(plan: HousePlan) -> void:
