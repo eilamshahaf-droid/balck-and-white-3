@@ -27,12 +27,17 @@ static func draw(on: CanvasItem, r: Rect2, layout: BuildingLayout, plan := false
 						Vector2(at.position.x + step.x, at.end.y - step.y), Vector2(at.end.x - step.x, at.end.y - step.y),
 						Vector2(at.end.x - step.x, at.position.y + step.y), Vector2(at.end.x, at.position.y + step.y)]),
 						S.house_step, 1.5)
+	if layout.seal:
+		for sheet in FloorSeal.sheets(layout.columns, layout.stairs[layout.seal.row]):
+			var paper := Rect2(inside.position + Vector2(sheet.x, layout.rows - 1 - layout.seal.row) * cell, cell * Vector2(sheet.y, 1.0))
+			on.draw_rect(paper, S.house_sealed)
+			on.draw_rect(paper, S.ink, false, 1.0)
 	# A line wherever one room ends and another begins.
 	for y in layout.rows:
 		for x in layout.columns:
 			var piece := _room_at(layout, Vector2i(x, y))
 			var at := Vector2(inside.position.x + x * cell.x, inside.end.y - (y + 1) * cell.y)
-			if x > 0 and (piece == null or piece != _room_at(layout, Vector2i(x - 1, y))):
+			if x > 0 and not layout.is_sealed(y) and (piece == null or piece != _room_at(layout, Vector2i(x - 1, y))):
 				on.draw_line(at, at + Vector2(0.0, cell.y), S.ink, 1.0)
 			if y + 1 < layout.rows and (piece == null or piece != _room_at(layout, Vector2i(x, y + 1))):
 				on.draw_line(at, at + Vector2(cell.x, 0.0), S.ink, 1.0)

@@ -39,6 +39,7 @@ func _ready() -> void:
 	await city_props.dressed
 	districts.building_changed.connect(_on_building_changed)
 	city_props.rig.seen_through.connect(_on_seen_through)
+	city_props.covered.connect(refresh)
 	if decrees:
 		decrees.roof_moved.connect(_on_roof_moved)
 	var touched := {}
@@ -133,7 +134,8 @@ func _on_windows(building: Node3D, size: Vector3, kind: PropKind, chance: float,
 				if rng.randf() >= chance or CityProps.slot_key(side, f, c) in units:
 					continue
 				var frame := CityProps.window_frame(building, size, side, f, c, height)
-				_add(building, kind, frame * wall, touched)
+				if not city_props.is_covered(building, frame.origin):
+					_add(building, kind, frame * wall, touched)
 
 
 func _banner(building: Node3D, size: Vector3, touched: Dictionary, drop := 0.0) -> void:

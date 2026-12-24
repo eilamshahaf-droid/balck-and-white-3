@@ -33,6 +33,8 @@ class Piece:
 	## Somebody who lived here before you came, and stays.
 	var tenant := false
 	var greeted := false   # a tenant who asked you in, and said so
+	## It stood behind City Hall's seal (Seals): nobody paid for it.
+	var found := false
 
 	func cells() -> Array[Vector2i]:
 		return kind.cells_at(origin)
@@ -55,6 +57,8 @@ var stairs := PackedInt32Array()
 var pieces: Array[Piece] = []
 ## Rooms that are only pencilled in (Pencil): they take their places and do nothing yet.
 var drawings: Array[Piece] = []
+## City Hall's seal on one floor, where nothing can be built, or null.
+var seal: FloorSeal
 
 
 ## The piece covering `cell`, or null.
@@ -75,7 +79,7 @@ func drawing_at(cell: Vector2i) -> Piece:
 
 ## Has the player built nothing here yet.
 func is_untouched() -> bool:
-	return pieces.all(func(p: Piece) -> bool: return p.tenant)
+	return pieces.all(func(p: Piece) -> bool: return p.tenant or p.found)
 
 
 ## The rooms `kind` would lie on with its corner at `origin`.
@@ -140,9 +144,14 @@ func has_free() -> bool:
 	return false
 
 
-## `cell` is inside the grid and off the stairs.
+## `cell` is inside the grid, off the stairs and not behind a seal.
 func is_place(cell: Vector2i) -> bool:
-	return cell.x >= 0 and cell.y >= -cellar and cell.x < columns and cell.y < rows and not is_stairs(cell)
+	return cell.x >= 0 and cell.y >= -cellar and cell.x < columns and cell.y < rows and not is_stairs(cell) \
+			and not is_sealed(cell.y)
+
+
+func is_sealed(row: int) -> bool:
+	return seal != null and seal.row == row
 
 
 func is_stairs(cell: Vector2i) -> bool:
@@ -185,12 +194,12 @@ func has_all(ids: Array[StringName]) -> bool:
 	return ids.all(has_open)
 
 
-## Cells over the ground with no room in them.
+## Cells over the ground with no room in them, but for a sealed floor: who lives there doesn't count.
 func free_cells() -> int:
 	var used := 0
 	for p in pieces:
 		used += 0 if is_below(p.kind, p.origin) else p.kind.cells.size()
-	return columns * rows - stairs.size() - used
+	return columns * rows - stairs.size() - used - (columns - 1 if seal else 0)
 
 
 ## What a saved city keeps of this building's rooms (Saving); Training keeps its people.
@@ -199,7 +208,7 @@ func to_save() -> Dictionary:
 	for p in pieces:
 		rooms.append({"kind": p.kind.id, "origin": p.origin, "open": p.open, "closed_for": p.closed_for,
 				"paid": p.paid, "paid_paperwork": p.paid_paperwork, "age": p.age,
-				"moved_in": p.moved_in, "course_left": p.course_left, "tenant": p.tenant, "greeted": p.greeted, "taped": p.taped, "shut_off": p.shut_off})
+				"moved_in": p.moved_in, "course_left": p.course_left, "tenant": p.tenant, "greeted": p.greeted, "found": p.found, "taped": p.taped, "shut_off": p.shut_off})
 	return {"columns": columns, "stairs": stairs, "rooms": rooms}
 
 
@@ -224,5 +233,6 @@ func from_save(saved: Dictionary, settings: RoomSettings) -> void:
 		piece.course_left = room.course_left
 		piece.tenant = room.get("tenant", false)
 		piece.greeted = room.get("greeted", false)
+		piece.found = room.get("found", false)
 		piece.taped = room.get("taped", 0.0)
 		piece.shut_off = room.get("shut_off", 0.0)

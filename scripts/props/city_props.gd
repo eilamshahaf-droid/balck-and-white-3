@@ -11,6 +11,8 @@ extends Node3D
 
 ## Every prop is placed (StateProps waits for the window units).
 signal dressed
+## What hangs on `building` where paper covers it changed (`cover`).
+signal covered(building: Node3D)
 
 const SETTINGS_PATH := "res://data/city_props.tres"
 const DecreeLooks := preload("res://scripts/decree_looks.gd")
@@ -36,6 +38,7 @@ var _rng := RandomNumberGenerator.new()
 var _placements: Array[Placement] = []
 var _roofs := {}        # building (Node3D) -> Array[Placement] on its roof
 var _on_building := {}  # building (Node3D) -> Array[Placement] on its facades and roof
+var _papered := {}     # building (Node3D) -> Vector2, from and to what height paper covers it
 var _ac_slots := {}     # building (Node3D) -> PackedInt32Array of slot_key()s with a unit
 var _blockers := {}     # Vector2i cell -> PackedVector4Array (x, y, z, clearance)
 var _walls: Array[Transform3D] = []   # the world as each building sees it
@@ -75,6 +78,8 @@ func _dress() -> void:
 		_line_sidewalk(building, size)
 		building.tree_exiting.connect(_on_building_gone.bind(building))
 	_draw_placements()
+	for building: Node3D in _papered:
+		_hang(building)
 	districts.building_changed.connect(func(index: int, _yours: bool) -> void: _make_room(index))
 	districts.house_asked.connect(_make_room)
 	for building in districts.planned_buildings():
@@ -104,6 +109,23 @@ static func window_frame(building: Node3D, size: Vector3, side: float, floor_ind
 	var y := -size.y / 2.0 + floor_index * size.y / grid.y + height
 	var facing := Basis(Vector3.UP, 0.0 if side > 0.0 else PI)
 	return building.global_transform * Transform3D(facing, Vector3(x, y, side * size.z / 2.0))
+
+
+## Paper goes round `building` between the heights `from` and `to` over the street (none when they are
+## the same), and nothing hangs on the wall there.
+func cover(building: Node3D, from: float, to: float) -> void:
+	if from < to:
+		_papered[building] = Vector2(from, to)
+	else:
+		_papered.erase(building)
+	_hang(building)
+	covered.emit(building)
+
+
+## Is there paper on `building` where something `at` would hang.
+func is_covered(building: Node3D, at: Vector3) -> bool:
+	var paper: Vector2 = _papered.get(building, Vector2.ZERO)
+	return at.y > paper.x - _s.paper_clear and at.y < paper.y + _s.paper_clear if paper.y > 0.0 else false
 
 
 ## The windows of `building` that have an air conditioner under them (slot_key()s).
@@ -187,9 +209,15 @@ func _on_roof_moved(building: Node3D, drop: float) -> void:
 
 ## A building the camera looks through is bare meanwhile.
 func _on_seen_through(building: Node3D, on: bool) -> void:
+	_hang(building, on)
+
+
+## Put everything on `building` where it belongs, or with `bare` nowhere.
+func _hang(building: Node3D, bare := false) -> void:
 	for p: Placement in _on_building.get(building, []):
-		p.multimesh.set_instance_transform(p.index, HIDDEN if on else p.transform)
-	if not on:
+		var gone := bare or p.on_facade and is_covered(building, p.transform.origin)
+		p.multimesh.set_instance_transform(p.index, HIDDEN if gone else p.transform)
+	if not bare:
 		_on_roof_moved(building, 0.0)
 
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=78 format=3]
+[gd_scene load_steps=80 format=3]
 
 [ext_resource type="Script" path="res://scripts/stamps.gd" id="99_stamps"]
 [ext_resource type="Script" path="res://scripts/world/plots.gd" id="102_plots"]
@@ -81,6 +81,8 @@
 [ext_resource type="Script" path="res://scripts/ui/way_home.gd" id="100_home"]
 [ext_resource type="Script" path="res://scripts/inspection/tapes.gd" id="103_tapes"]
 [ext_resource type="Script" path="res://scripts/ui/tape_scraps.gd" id="104_tape_scraps"]
+[ext_resource type="Script" path="res://scripts/rooms/seals.gd" id="105_seals"]
+[ext_resource type="Script" path="res://scripts/props/seal_papers.gd" id="105_seal_papers"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_city")
@@ -236,8 +238,21 @@ inspectors = NodePath("../Inspectors")
 [node name="Treasury" type="Node" parent="."]
 script = ExtResource("18_treasury")
 
-[node name="Rooms" type="Node" parent="." node_paths=PackedStringArray("districts", "treasury", "faith", "decrees")]
+[node name="Seals" type="Node" parent="." node_paths=PackedStringArray("districts", "faith")]
+script = ExtResource("105_seals")
+districts = NodePath("../Districts")
+faith = NodePath("../Faith")
+
+[node name="SealPapers" type="Node3D" parent="." node_paths=PackedStringArray("seals", "districts", "rig", "city_props")]
+script = ExtResource("105_seal_papers")
+city_props = NodePath("../CityProps")
+seals = NodePath("../Seals")
+districts = NodePath("../Districts")
+rig = NodePath("../CameraRig")
+
+[node name="Rooms" type="Node" parent="." node_paths=PackedStringArray("seals", "districts", "treasury", "faith", "decrees")]
 script = ExtResource("73_rooms")
+seals = NodePath("../Seals")
 districts = NodePath("../Districts")
 treasury = NodePath("../Treasury")
 faith = NodePath("../Faith")
@@ -712,8 +727,9 @@ rooms = NodePath("../Rooms")
 hand = NodePath("../GodHand")
 events = NodePath("../EventLog")
 
-[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("tapes", "plots", "stamps", "pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
+[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("seals", "tapes", "plots", "stamps", "pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
 script = ExtResource("95_saving")
+seals = NodePath("../Seals")
 tapes = NodePath("../Tapes")
 plots = NodePath("../Plots")
 stamps = NodePath("../Stamps")

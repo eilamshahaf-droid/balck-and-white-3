@@ -14,6 +14,8 @@ extends Resource
 @export_range(0.0, 1.0) var facade_chance := 0.2
 ## Metres from the bottom of a floor to the sill the unit rests on.
 @export var sill_height := 0.9
+## Nothing hangs so near, in metres, to paper round a floor (SealPapers).
+@export var paper_clear := 0.6
 ## Towers taller than this are glass curtain walls with no windows to open.
 @export var facade_max_height := 60.0
 

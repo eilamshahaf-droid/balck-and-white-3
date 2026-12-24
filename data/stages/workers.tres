@@ -18,4 +18,5 @@ at_once = 2
 one_to_office = true
 demand = 60.0
 demand_per_building = 2.0
+sealed = true
 open_rooms = Array[StringName]([&"row_apartment", &"normal_apartment", &"laundry"])

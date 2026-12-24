@@ -47,13 +47,13 @@ func _gui_input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	if button and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
-		if not _can_pay():
+		if not _can_pay() and not rooms.decrees.is_sealed(_building):
 			_early.press(_can_pay, pressed.emit)
 		pressed.emit()
 
 
 func _can_pay() -> bool:
-	return rooms.decrees.can_afford(&"floors", _building)
+	return rooms.decrees.can_afford(&"floors", _building) and not rooms.decrees.is_sealed(_building)
 
 
 func _warm(on: bool) -> void:
@@ -70,8 +70,11 @@ func _draw() -> void:
 	var price := settings.next_floor_words % [roundi(rooms.decrees.money_cost(&"floors", _building)),
 			roundi(rooms.decrees.cost(&"floors", _building))]
 	var button := Vector2(settings.next_floor_button, r.size.y - 6.0)
-	var can := _wait.share >= 1.0
-	if not can:
+	var is_sealed := rooms.decrees.is_sealed(_building)
+	var can := _wait.share >= 1.0 and not is_sealed
+	if is_sealed:
+		price = settings.next_floor_sealed
+	elif not can:
 		if _wait.seconds < INF:
 			price += "   " + settings.wait_text(_wait.seconds)
 		button.x = settings.next_floor_button_wide

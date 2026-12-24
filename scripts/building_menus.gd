@@ -63,7 +63,7 @@ func choose(id: StringName, building: Node3D) -> bool:
 func soon(id: StringName, building: Node3D) -> float:
 	var sheets := Pull.S.form_paperwork
 	var money := 0.0
-	if id == &"floors" and not decrees.is_done(&"floors", building):
+	if id == &"floors" and not decrees.is_done(&"floors", building) and not decrees.is_sealed(building):
 		sheets = decrees.cost(&"floors", building)
 		money = decrees.money_cost(&"floors", building)
 	elif id != &"form" or not pull.lacks_paper(districts.block_of(districts.index_of(building))):
@@ -179,6 +179,8 @@ func _why_not_next(i: int) -> String:
 func _why_not_floors(building: Node3D) -> String:
 	if decrees.is_done(&"floors", building):
 		return "as high as it goes"
+	if decrees.is_sealed(building):
+		return UI.floors_sealed
 	return "" if decrees.can_afford(&"floors", building) \
 			else "needs " + decrees.price(&"floors", building)
 

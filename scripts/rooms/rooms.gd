@@ -51,6 +51,7 @@ class Edit:
 @export var treasury: Treasury
 @export var faith: Faith
 @export var decrees: Decrees
+@export var seals: Seals
 
 # Loaded at run time: its typed array holds custom resources.
 var settings: RoomSettings = load("res://data/rooms.tres")
@@ -78,6 +79,7 @@ func _ready() -> void:
 	districts.block_changed.connect(_on_block_changed)
 	districts.list_lost.connect(_on_list_lost)
 	decrees.decree_issued.connect(_on_decree_issued)
+	seals.opened.connect(_on_seal_opened)
 	changed.connect(func(_i: int) -> void: _homes_asked = true)
 	kinds_opened.connect(func() -> void: _homes_asked = true)
 
@@ -103,6 +105,7 @@ func layout_of(index: int) -> BuildingLayout:
 		layout.columns = plan.columns
 		layout.rows = plan.stairs.size()
 		layout.stairs = plan.stairs.duplicate()
+		layout.seal = seals.of(index)
 		_layouts[index] = layout
 	_layouts[index].cellar = settings.cellar_rows if index == districts.headquarters else 0
 	return _layouts[index]
@@ -153,7 +156,8 @@ func why_not_stand(index: int, kind: RoomKind, origin: Vector2i) -> String:
 	if layout.cellar > 0 and not kind.cellar and BuildingLayout.is_below(kind, origin):
 		return settings.cellar_refusal
 	if not layout.has_space(kind, origin):
-		return "does not fit there"
+		return settings.sealed_refusal if kind.cells.any(func(c: Vector2i) -> bool:
+			return layout.is_sealed(origin.y + c.y)) else "does not fit there"
 	if not layout.stands_right(kind, origin):
 		return "does not fit there" if BuildingLayout.is_below(kind, origin) \
 				else "must be on the ground floor" if kind.ground == RoomKind.Ground.ON \
@@ -524,6 +528,16 @@ func tenant_of(index: int) -> HouseTenant:
 	return StageProfile.now().tenants.get(index)
 
 
+## The paper is off a floor of building `index`: the room behind it is yours, for nothing more.
+func _on_seal_opened(index: int, seal: FloorSeal, _torn: bool) -> void:
+	var layout := layout_of(index)
+	layout.seal = null
+	layout.add(seal.kind, seal.origin).found = true
+	_built[seal.kind.id] = true
+	districts.furnish(index)
+	_count(index)
+
+
 ## A building that signs over or asks you in may have tenants who stay.
 func _let_tenants_stay(index: int) -> void:
 	var who := tenant_of(index)
@@ -583,7 +597,8 @@ func from_save(saved: Dictionary) -> void:
 	for id: StringName in saved.get("built", []):
 		_built[id] = true
 	for index: int in saved.layouts:
-		layout_of(index).from_save(saved.layouts[index], settings)
+		layout_of(index).seal = seals.of(index)
+		_layouts[index].from_save(saved.layouts[index], settings)
 		for piece in _layouts[index].pieces:   # a city filed before this was kept
 			if not piece.tenant:
 				_built[piece.kind.id] = true

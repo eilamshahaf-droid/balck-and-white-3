@@ -52,6 +52,8 @@ static var _now: StageProfile
 @export_group("Rooms")
 ## Kinds that are open from the start, whatever they wait for elsewhere (RoomKind.after_blocks and the like).
 @export var open_rooms: Array[StringName] = []
+## City Hall sealed one floor in every house before you came (Seals).
+@export var sealed := false
 ## Who has a room in a building from the moment it signs over or asks you in, and stays: by the
 ## building's index in the map.
 @export var tenants: Dictionary[int, HouseTenant] = {}

@@ -78,13 +78,15 @@ func built_now(has_money: float, has_paperwork: float, leave: Vector2, rooms_of:
 	return n
 
 
-## The places crossed out: the stairs or the tenant's room where a room should stand, or all of a
+## The places crossed out (a sealed floor says so itself): the stairs or the tenant's room where a room should stand, or all of a
 ## room that can't stand there for another reason.
 func crossed() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for piece in blocked:
 		var taken := piece.cells().filter(func(c: Vector2i) -> bool:
 			return not layout.is_place(c) or layout.piece_at(c) != null)
+		if taken.any(func(c: Vector2i) -> bool: return layout.is_sealed(c.y)):
+			continue
 		for cell: Vector2i in piece.cells() if taken.is_empty() else taken:
 			if not out.has(cell):
 				out.append(cell)
@@ -107,6 +109,7 @@ static func _repeat(from: int, index: int, rooms: Rooms, economy: Economy) -> Ho
 	plan.layout.columns = there.columns
 	plan.layout.rows = there.rows
 	plan.layout.stairs = there.stairs
+	plan.layout.seal = there.seal
 	plan.layout.pieces = there.pieces.duplicate()
 	var like := rooms.layout_of(from)
 	var wanted := (like.pieces + like.drawings).filter(func(p: BuildingLayout.Piece) -> bool: return not p.tenant and p.origin.y >= 0)   # only one house has a cellar

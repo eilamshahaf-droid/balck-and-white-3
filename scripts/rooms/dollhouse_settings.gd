@@ -164,6 +164,7 @@ extends Resource
 @export var next_floor_button := 250.0
 @export var next_floor_button_wide := 350.0
 @export var next_floor_words := "+1 floor   $%d   {paper} %d"
+@export var next_floor_sealed := "+1 floor   not with a seal"
 ## When it comes the house gives way and springs back: how much of its height, how long.
 @export var next_floor_squash := 0.08
 @export var next_floor_seconds := 0.45

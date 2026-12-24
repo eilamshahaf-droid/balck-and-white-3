@@ -122,6 +122,7 @@ extends Resource
 @export var house_empty := Color("fffdf6")
 @export var house_stairs := Color("8a5a34")
 @export var house_step := Color("f0dcb8")
+@export var house_sealed := Color("9a7245")   # a floor behind City Hall's seal
 ## How far the color of a room only pencilled in is gone.
 @export var house_pale := 0.6
 ## On the tag of a house of yours, and on its sign under the hand.
@@ -349,6 +350,8 @@ extends Resource
 
 @export_group("The building under the hand")
 ## The hand is on a building that asks nothing of you.
+@export var sealed_line := "One floor sealed: %s"
+@export var floors_sealed := "not with a seal"
 @export var free_line := "Free. They run it themselves."
 ## A building of the block that gave up.
 @export var left_line := "Closed for good. Nobody misses it."

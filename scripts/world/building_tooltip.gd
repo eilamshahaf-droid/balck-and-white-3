@@ -136,6 +136,9 @@ func _describe(building: Node3D) -> String:
 		return ""
 	var block := districts.block_of(i)
 	var lines := PackedStringArray([districts.numbered_name(i)])
+	var seal := rooms.seals.of(i)
+	if seal:
+		lines.append(UI.sealed_line % seal.kind.title)
 	if districts.plans(i):
 		lines.append_array(_own_lines(i))
 		if districts.asks(i):

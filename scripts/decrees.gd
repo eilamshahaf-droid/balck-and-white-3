@@ -34,6 +34,11 @@ func is_done(_kind: StringName, building: Node3D) -> bool:
 	return building.get_meta(&"decree_floors", 0) >= D.max_floor_decrees
 
 
+## City Hall signs no extension for a building with a seal on it (Seals).
+func is_sealed(building: Node3D) -> bool:
+	return building.has_meta(Seals.MARK)
+
+
 ## Are there paperwork and money enough for `kind` on `building`?
 func can_afford(kind: StringName, building: Node3D) -> bool:
 	return faith.belief_pool >= cost(kind, building) and treasury.can_afford(money_cost(kind, building))
@@ -60,7 +65,8 @@ func price(kind: StringName, building: Node3D) -> String:
 ## Sign the floors decree (`kind` &"floors") for `building`. False when it is not yours,
 ## is done already, or can't be paid for.
 func issue(kind: StringName, building: Node3D) -> bool:
-	if not districts.plans(districts.index_of(building)) or is_done(kind, building) or not can_afford(kind, building):
+	if not districts.plans(districts.index_of(building)) or is_done(kind, building) or is_sealed(building) \
+			or not can_afford(kind, building):
 		return false
 	var money := money_cost(kind, building)
 	var paperwork := cost(kind, building)

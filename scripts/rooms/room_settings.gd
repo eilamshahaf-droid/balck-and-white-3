@@ -23,6 +23,9 @@ extends Resource
 @export var cellar_spots: Array[Vector3] = [Vector3(0.45, -1, 0.35), Vector3(0.45, -2, 0.97), Vector3(2.4, -2, 0.97),
 		Vector3(4.5, -1, 0.0)]
 
+## Why a room can't go where City Hall's seal is.
+@export var sealed_refusal := "sealed. Reason: see seal"
+
 @export_group("Taking a room out")
 ## All of the price within this many seconds of placing it, this share of the money later.
 @export var regret_seconds := 30.0
