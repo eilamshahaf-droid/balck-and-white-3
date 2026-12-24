@@ -60,6 +60,11 @@ func _ready() -> void:
 	districts.block_changed.connect(_on_block_changed)
 
 
+## Has `said_no` been silent long enough to be heard.
+func is_said() -> bool:
+	return said_no >= 0 and _said_left <= S.said_seconds - S.breath_seconds
+
+
 func _physics_process(delta: float) -> void:
 	_timer -= delta
 	if _timer > 0.0:

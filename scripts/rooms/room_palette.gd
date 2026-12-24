@@ -215,9 +215,11 @@ func _draw_card(card: int) -> void:
 	var fresh := rooms.unseen.has(kind)
 	var paper := U.yellow if card == _hover else (settings.paper_new if fresh else settings.paper)
 	if can or waits or held:
-		draw_rect(Rect2(r.position + Vector2(3, 4), r.size), settings.shadow)
-	draw_rect(r, paper if can or waits or card == _hover else settings.paper_pale)
-	draw_rect(r, U.ink if held else settings.paper_edge, false, 2.5 if held else 1.0)
+		r = Ink.button(self, r, paper, card == _hover)
+		if held:
+			draw_rect(r, U.ink, false, 2.5)
+	else:
+		Ink.paper(self, r, paper if card == _hover else settings.paper_pale)
 	RoomSigns.draw_shape(self, kind, Rect2(r.position + Vector2(8.0, 0.0), Vector2(settings.chips_width, r.size.y)),
 			settings.chip)
 	var x := r.position.x + settings.chips_width + 12.0
@@ -262,7 +264,6 @@ func _draw_card(card: int) -> void:
 	if fresh:
 		draw_set_transform(r.position + Vector2(-24.0, 2.0), deg_to_rad(-7.0))
 		var scrap := Rect2(0.0, -8.0, 50.0, 23.0)
-		draw_rect(Rect2(scrap.position + Vector2(1, 2), scrap.size), U.paper_shadow)
 		draw_rect(scrap, U.tape_color)
 		draw_string(_body, Vector2(9.0, 9.0), settings.new_word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE, U.ink)
 		draw_set_transform(Vector2.ZERO)

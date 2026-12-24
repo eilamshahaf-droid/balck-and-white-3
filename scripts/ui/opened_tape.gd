@@ -70,7 +70,6 @@ func _draw_strip(at: Vector2, angle: float, long: float, words: String, clear: f
 	var back := cos(angle) < 0.0
 	draw_set_transform(at, angle + (PI if back else 0.0))
 	var r := Rect2(-long if back else 0.0, -S.opened_tape / 2.0, long, S.opened_tape)
-	draw_rect(Rect2(r.position + Vector2(1.0, 3.0), r.size), Color(S.paper_shadow, S.paper_shadow.a * clear))
 	draw_rect(r, Color(S.red, clear))
 	var px := S.held_tape_font
 	var wide := _print.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x

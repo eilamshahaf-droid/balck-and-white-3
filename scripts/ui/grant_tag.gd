@@ -92,7 +92,7 @@ func _draw() -> void:
 		draw_set_transform(top - top.rotated(turn), turn)
 	Ink.hang(self, Vector2(S.money_row_pad if asks else S.money_row_pad * 2.0, 0.0), S.money_row_down)
 	if asks:
-		Ink.paper(self, Rect2(Vector2.ZERO, size), S.yellow if _hot else S.envelope_paper.lightened(0.18), S.ink if _hot else S.kraft_edge)
+		Ink.button(self, Rect2(Vector2.ZERO, size), S.yellow if _hot else S.envelope_paper.lightened(0.18), _hot)
 		draw_circle(Vector2(S.money_row_pad, size.y / 2.0), 4.0, S.kraft_edge)
 	else:
 		Ink.paper(self, Rect2(Vector2.ZERO, size), S.tape_color)

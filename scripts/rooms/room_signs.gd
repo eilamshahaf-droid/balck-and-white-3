@@ -52,7 +52,9 @@ static func made(kind: RoomKind, share := 1.0) -> String:
 
 ## Who is free to work in it and how many are still to be found, for a room that lacks some.
 static func to_find(kind: RoomKind, plain: int, skilled: int) -> String:
-	return _workers(kind, plain, skilled).trim_suffix("{arrow} ") + UiIcon.S.more_to_find % (kind.seats() - plain - skilled)
+	var hats := kind.skilled_workers - skilled
+	return _workers(kind, plain, skilled).trim_suffix("{arrow} ") + (UiIcon.S.more_to_find % (kind.seats() - plain - skilled) if hats <= 0
+			else UiIcon.S.hat_to_find if hats == 1 else UiIcon.S.hats_to_find % hats)
 
 
 ## Everybody it wants at work: "3{skilled}".

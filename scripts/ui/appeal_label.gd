@@ -113,19 +113,23 @@ func _draw_folded() -> void:
 		return
 	_shown = r
 	DeskFrame.tie(self, r, knot)
-	Ink.paper(self, r, A.green if late else S.yellow if r.has_point(get_local_mouse_position()) else S.pink,
-			S.freedom_ink if late else S.red)
+	var hot := r.has_point(get_local_mouse_position())
+	if late:
+		Ink.paper(self, r, A.green, S.freedom_ink)
+	else:
+		r = Ink.button(self, r, S.yellow if hot else S.pink, hot, S.red)
 	draw_string(_number, Vector2(r.position.x + 8.0, r.get_center().y + 6.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
 			S.fold_font, S.ink)
 
 
 func _draw() -> void:
 	_seen = camera.global_transform
-	_blank = appeals.clerk == null or not ribbon.visible
+	var is_over := appeals.clerk == null or not ribbon.visible
+	_blank = is_over and appeals.said_no < 0   # "They said no." has to be taken down too
 	_shown = Rect2()
-	if appeals.said_no >= 0:
+	if appeals.is_said():
 		_draw_no(appeals.districts.buildings[appeals.said_no])
-	if _blank:
+	if is_over:
 		return
 	var far := is_far()
 	var well := _well()
@@ -199,11 +203,13 @@ func _draw_no(house: Node3D) -> void:
 		return
 	var at := camera.unproject_position(roof)
 	var r := frame.inside(Rect2(at - Vector2(A.said_size.x / 2.0, A.label_string + A.said_size.y), A.said_size), at)
+	for sign_ in frame.flags.cards_but(house):
+		if sign_.intersects(r):
+			r.position.y = sign_.position.y - r.size.y - 6.0
 	if frame.is_covered(r, house):
 		return
 	Ink.tie(self, Vector2(at.x, r.end.y), at)
-	draw_rect(Rect2(r.position + Vector2(2.0, 3.0), r.size), S.paper_shadow)
-	draw_rect(r, S.tape_color)
+	Ink.paper(self, r, S.tape_color)
 	var font := get_theme_font(&"font", &"Label")
 	var wide := IconText.width(A.said_words, font, 20)
 	IconText.draw(self, Vector2(r.get_center().x - wide / 2.0, r.get_center().y + 7.0), A.said_words, font, 20, S.ink)

@@ -50,7 +50,9 @@ extends Resource
 @export var fade_look_every := 0.08         # seconds between looks for what is in the way
 @export var fade_near_camera := 6.0         # buildings this close to the camera fade too
 @export var fade_max_distance := 40.0         # only buildings this close to the camera ever fade
-@export var near_miss_px := 48.0           # a press this near an inspector takes him, not the ground
+@export var near_miss_px := 40.0           # a press this near somebody who can be lifted takes him, not the ground
+@export var missed_px := 110.0             # one this near closes the fingers on air for so long
+@export var snatch_seconds := 0.22
 @export var near_house_px := 26.0          # a click this near a building of yours is on it
 @export var glass_reach_px := 170.0         # what hides an inspector this near the hand on screen turns to glass
 @export var fade_keep_radius := 6.0         # buildings this close to the centre of the view never fade
@@ -91,11 +93,18 @@ extends Resource
 @export var wind_force := 30.0               # push on light things such as newspapers
 
 @export_group("Holding and throwing")
-@export var spring_stiffness := 120.0
+@export var spring_stiffness := 200.0       # for each kilogram, so that light and heavy hang alike
 @export_range(0.0, 2.0) var spring_damping := 0.6   # 1 = no wobble, lower = more wobble
+## How much of the hand's own speed the thing on it has at once: 0 hangs far behind, 1 not at all.
+@export_range(0.0, 1.0) var spring_lead := 0.65
 @export var throw_window := 0.1             # seconds of hand motion averaged for a throw
 @export var throw_multiplier := 1.0
 @export var throw_max_speed := 60.0
+@export var throw_lob := 0.25               # at most so much up for each metre along
+@export var thrown_weight := 3.0            # what flies falls so much faster than a thing that is put down
+@export var thrown_drag := 0.9              # the air: it leaves as fast as the hand was and comes down a street away
+@export var tumble_share := 0.2             # radians a second it turns for each metre a second it flies
+@export var tumble_max := 9.0
 @export var place_max_speed := 2.0          # slower than this on release = put down, not throw
 @export var place_max_mouse_speed := 150.0  # mouse slower than this (pixels/s) on release = put down
 @export var show_arc := true

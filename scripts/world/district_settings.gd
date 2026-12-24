@@ -112,6 +112,7 @@ extends Resource
 @export var mission_full_better := "No room left. A laundry, then a better flat. Or add a floor."
 ## What the Secretary says by themselves, once: when there are Reps (after the first block it is StageProfile.goal_news).
 @export var rep_news := "Two Reps at an open door, and the office is ours."
+@export var paper_news := "House 2 needs a shop. We have paper."
 @export var dearer_news := "The others saw that. Now they want more."
 ## And with so many inspectors out (or the clerk) and a yawn half lit, once in so many seconds.
 @export var candles_news := "More people in the drawers would light more candles."

@@ -1,7 +1,7 @@
 class_name FavourSettings
 extends Resource
 ## The Fixer's first job is a gift (Favour): when he comes, what he does, his words, and how the
-## hatch, the man in the cellar and the pale town look.
+## hatch and the man in the cellar look.
 
 ## He comes with so many blocks won, so many seconds later.
 @export var from_blocks := 2
@@ -11,6 +11,10 @@ extends Resource
 @export var said_seconds := 14.0
 ## What he does takes so long, and fills so much of the office's bar.
 @export var deed_seconds := 1.8
+## On his way there from where the hand let go: metres a second, and at most so many seconds.
+@export var walks_at := 16.0
+@export var walks_most := 4.0
+@export var steps := 11.0   # radians of his gait a second
 @export_range(0.0, 1.0) var share := 0.25
 @export var tick := 0.4
 
@@ -59,17 +63,6 @@ extends Resource
 @export var sway := 0.0007
 @export var sway_most := 0.5
 
-@export_group("The pale town")
-## Over all but the blocks he can go to; the yellow line round those is so far from their houses and
-## so wide, in metres, but never under so many pixels.
-@export var pale := Color(0.87, 0.863, 0.831, 0.72)
-@export var pales := 0.35
-@export var edge_far := 3.0
-@export var edge_wide := 1.0
-@export var edge_least := 7.0
-## A dot of the map of those blocks, in metres.
-@export var map_dot := 1.5
-
 @export_group("In the cellar")
 @export var man_waves: Texture2D = preload("res://assets/ui/cellar/man_waves.svg")
 @export var man_chalks: Texture2D = preload("res://assets/ui/cellar/man_chalks.svg")
@@ -80,6 +73,11 @@ extends Resource
 @export var chalks_at := 3.2
 @export var ladder_at := 4.5
 @export var man_high := 1.24
+## The player's drawing for the cellar, rolled up: how large (of a place), how it leans, its colours.
+@export var roll_size := Vector2(0.16, 1.1)
+@export var roll_leans := 0.14
+@export var roll_paper := Color("eef0ea")
+@export var roll_pencil := Color("9aa3a8")
 ## While he waits the light falls only on him: how dark it is far from the hatch, and from there down.
 @export var gloom := Color(0.04, 0.03, 0.03, 0.72)
 @export var beam := Color(1.0, 0.9, 0.66, 0.34)

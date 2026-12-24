@@ -7,6 +7,7 @@ extends RefCounted
 
 const U: UiSettings = preload("res://data/ui.tres")
 const TICKET_FONT := 17
+const TICKET_LINE := 19.0
 
 var settings: DollhouseSettings
 var pencil: Pencil
@@ -14,12 +15,13 @@ var drawings: PencilPictures
 ## The drawing under the hand, or null, and whether it is on its eraser.
 var hot: BuildingLayout.Piece
 var on_eraser := false
+## The man in the cellar waits (CellarGuest): the drawings there are put by.
+var is_cellar_rolled := false
 
 var _on: CanvasItem
 var _place: Callable   # a place -> where its picture is
 var _slot: Callable    # a place -> the same with the edge of the floor under it
 var _number: Font
-var _coin := {}        # the coin on its way to another ticket: from, to, how far
 var _rising := {}      # a room just built -> [its drawing, how far, 0 to 1]
 
 
@@ -32,7 +34,7 @@ func _init(on: CanvasItem, place: Callable, slot: Callable, number: Font) -> voi
 
 ## The drawings themselves: on the walls, under the names.
 func draw_pictures(layout: BuildingLayout) -> void:
-	for drawing in layout.drawings:
+	for drawing in _seen(layout):
 		_draw_picture(drawing, 0.0)
 
 
@@ -41,34 +43,21 @@ func draw_tickets(layout: BuildingLayout) -> void:
 	for piece: BuildingLayout.Piece in _rising:
 		if layout.pieces.has(piece):
 			_draw_rising(_rising[piece])
-	for drawing in layout.drawings:
+	for drawing in _seen(layout):
 		_draw_edge(drawing)
 		_draw_tapes(drawing, 0.0)
-	for drawing in layout.drawings:
+	for drawing in _seen(layout):
 		var place := pencil.place_of(drawing)
 		if place < 0:   # only shown, not in the line (HousePlan)
 			continue
-		var is_hot := drawing == hot and not on_eraser and pencil.line[place] != pencil.next()
-		_draw_ticket(drawing, _words(pencil.line[place], is_hot), is_hot, 0.0, pencil.line[place] != pencil.next())
+		_draw_ticket(drawing, _words(pencil.line[place]), pencil.line[place] == pencil.next() and not pencil.is_asking(pencil.line[place]), 0.0)
 		_draw_eraser(drawing)
-	if not _coin.is_empty():
-		var at := (_coin.from as Vector2).lerp(_coin.to, _coin.far) - Vector2(0.0, sin(_coin.far * PI) * settings.coin_arc)
-		UiIcon.draw_on(_on, UiIcon.Kind.MONEY, Rect2(at - Vector2.ONE * settings.coin_place, Vector2.ONE * settings.coin_place * 2.0))
 
 
-## The coin flies from the ticket of `from` (null: it lies in another house) to that of `to`.
-func fly_coin(from: BuildingLayout.Piece, to: BuildingLayout.Piece) -> void:
-	var there := ticket_rect(to).position + Vector2(settings.coin_place + 7.0, settings.ticket_size.y / 2.0)
-	var start := ticket_rect(from).position + Vector2(settings.coin_place + 7.0, settings.ticket_size.y / 2.0) if from \
-			else there - Vector2(0.0, settings.coin_arc * 2.0)
-	_coin = {"from": start, "to": there, "far": 0.0}
-	var tween := (_on as Node).create_tween()
-	tween.tween_method(func(far: float) -> void:
-		_coin.far = far
-		_on.queue_redraw(), 0.0, 1.0, settings.coin_seconds)
-	tween.tween_callback(func() -> void:
-		_coin = {}
-		_on.queue_redraw())
+## All drawings of the house but those in the cellar while they stand rolled up.
+func _seen(layout: BuildingLayout) -> Array[BuildingLayout.Piece]:
+	return layout.drawings.filter(func(drawing: BuildingLayout.Piece) -> bool: return drawing.origin.y >= 0) \
+			if is_cellar_rolled else layout.drawings
 
 
 ## Its ticket alone, on the room in the hand.
@@ -136,16 +125,21 @@ func ticket_rect(drawing: BuildingLayout.Piece) -> Rect2:
 			settings.ticket_size)
 
 
-## What the ticket says: its price, on the next one how much of it is there, or with the hand
-## on it what a click does.
-func _words(plan: Pencil.Plan, is_hot: bool) -> String:
-	var eraser := _eraser_rect(plan.drawing).size.x + settings.eraser_inset.x * 2.0
-	if plan == pencil.next():
-		var so_far := settings.ticket_next_sum % pencil.sum_on_ticket(plan)
-		return so_far if _has_room(plan.drawing, so_far, eraser) else settings.ticket_next
-	if not is_hot:
+## What the ticket says: its price, and on the next one how much of it is there, under "next" in a small room.
+func _words(plan: Pencil.Plan) -> String:
+	if pencil.is_asking(plan):
+		return pencil.rooms.settings.pencil_still % (StageProfile.now().blocks_to_win - pencil.districts.settled_count())
+	if plan != pencil.next():
 		return _sum(plan)
-	return settings.ticket_choose if _has_room(plan.drawing, settings.ticket_choose, eraser) else settings.ticket_choose_short
+	var eraser := _eraser_rect(plan.drawing).size.x + settings.eraser_inset.x * 2.0
+	var so_far := settings.ticket_next_sum % pencil.sum_on_ticket(plan)
+	return so_far if _has_room(plan.drawing, so_far, eraser) else so_far.replace(", ", "\n")
+
+
+## Would a click on the one under the hand put it first.
+func is_choosing() -> bool:
+	return hot != null and not on_eraser and pencil.place_of(hot) >= 0 \
+			and (pencil.next().drawing != hot or pencil.is_asking(pencil.next()))
 
 
 func _sum(plan: Pencil.Plan) -> String:
@@ -156,8 +150,7 @@ func _sum(plan: Pencil.Plan) -> String:
 ## Does a ticket with `words` leave `free` pixels of the room beside it.
 func _has_room(drawing: BuildingLayout.Piece, words: String, free: float) -> bool:
 	var last: Rect2 = _place.call(drawing.origin + _top_places(drawing.kind)[1])
-	var place := settings.coin_place * 2.0 + 6.0 if pencil.next() == null or pencil.next().drawing != drawing else 0.0
-	return ticket_rect(drawing).position.x + _ticket_wide(words) + place <= last.end.x - free
+	return ticket_rect(drawing).position.x + _ticket_wide(words) <= last.end.x - free
 
 
 func _ticket_wide(words: String) -> float:
@@ -233,24 +226,20 @@ func _draw_tape(at: Vector2, degrees: float, fallen: float) -> void:
 	_on.draw_set_transform(Vector2.ZERO)
 
 
-## With an `empty` place for the coin, when it isn't the next one.
-func _draw_ticket(drawing: BuildingLayout.Piece, words: String, is_hot: bool, fallen: float, empty := false) -> void:
+## Yellow on the one that `is_next`.
+func _draw_ticket(drawing: BuildingLayout.Piece, words: String, is_next: bool, fallen: float) -> void:
 	var r := ticket_rect(drawing)
-	var beside := settings.coin_place * 2.0 + 6.0 if empty else 0.0
-	var wide := IconText.width(words, _number, TICKET_FONT)
-	var paper := Rect2(-r.size / 2.0, Vector2(_ticket_wide(words) + beside, r.size.y))
+	var lines := words.split("\n")
+	var paper := Rect2(-r.size / 2.0, Vector2(_ticket_wide(lines[-1]), r.size.y + TICKET_LINE * (lines.size() - 1)))
 	var seen := 1.0 - fallen / settings.rise_drop
 	_on.draw_set_transform(r.get_center() + Vector2(0.0, fallen), deg_to_rad(settings.ticket_degrees + fallen * 0.5))
 	_on.draw_rect(Rect2(paper.position + Vector2(1.5, 2.5), paper.size), Color(settings.shadow, settings.shadow.a * seen))
-	_on.draw_rect(paper, Color(U.yellow if is_hot else Color.WHITE, seen))
-	if is_hot:
+	_on.draw_rect(paper, Color(U.yellow if is_next else Color.WHITE, seen))
+	if is_next:
 		_on.draw_rect(paper, U.ink, false, 1.5)
-	if empty:
-		var ring := Vector2(paper.position.x + settings.coin_place + 7.0, 0.0)
-		for k in 8:
-			_on.draw_arc(ring, settings.coin_place, TAU * k / 8.0, TAU * (k + 0.55) / 8.0, 4, settings.coin_ring, 2.0, true)
-	IconText.draw(_on, Vector2(paper.get_center().x + beside / 2.0 - wide / 2.0, TICKET_FONT * 0.36), words, _number, TICKET_FONT,
-			Color(U.ink, seen))
+	for k in lines.size():
+		var x := paper.get_center().x - IconText.width(lines[k], _number, TICKET_FONT) / 2.0 if k > 0 or lines.size() == 1 else paper.position.x + 7.0
+		IconText.draw(_on, Vector2(x, TICKET_FONT * 0.36 + TICKET_LINE * k), lines[k], _number, TICKET_FONT, Color(U.ink, seen))
 	_on.draw_set_transform(Vector2.ZERO)
 
 

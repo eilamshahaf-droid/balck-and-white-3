@@ -65,6 +65,8 @@ func _ready() -> void:
 	appeals.knocked.connect(func(b: Node3D) -> void: _near(b, &"appeal_door"))
 	appeals.thrown.connect(func(clerk: Clerk) -> void: _near(clerk, &"thrown"))
 	appeals.answered.connect(func(b: Node3D, how: Appeals.How) -> void:
+		if how == Appeals.How.HOMES:
+			await get_tree().create_timer(Appeals.S.breath_seconds, false).timeout
 		_near_on_beat(b, &"appeal_won" if how in [Appeals.How.PAID, Appeals.How.REP] else &"appeal_sent_home"))
 	appeals.lost.connect(func(b: Node3D, office: bool) -> void:
 		if office:

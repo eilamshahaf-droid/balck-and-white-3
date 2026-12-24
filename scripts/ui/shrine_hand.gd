@@ -135,7 +135,9 @@ func _draw_plate(have: int) -> void:
 	if have > 0:
 		wide = maxf(wide, _head.get_string_size(S.plate_title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20).x)
 	var r := Rect2(Vector2((size.x - wide) / 2.0 - 12.0, size.y - high), Vector2(wide + 24.0, high))
-	Ink.paper(self, r, U.yellow if _is_hot and have > 0 else U.god_paper, U.ink if have > 0 else U.god_ink)
-	if have > 0:
+	if have == 0:
+		Ink.paper(self, r, U.god_paper, U.god_ink)
+	else:
+		r = Ink.button(self, r, U.yellow if _is_hot else U.god_paper, _is_hot)
 		draw_string(_head, Vector2(0.0, r.position.y + 25.0), S.plate_title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, U.ink)
 	IconText.draw(self, Vector2((size.x - IconText.width(words, _number, 16)) / 2.0, r.end.y - 9.0), words, _number, 16, U.ink)

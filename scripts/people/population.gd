@@ -36,6 +36,7 @@ var missionary_count := 0
 var agent_count := 0
 
 var _by_home: Dictionary = {}     # building -> Array[Resident]
+var _movable: Array[Resident] = []   # the Reps and Fixers
 var _census: Census
 var _street := Street.new()
 var _rng := RandomNumberGenerator.new()
@@ -76,8 +77,8 @@ func _populate() -> void:
 	found_cult.call_deferred()
 
 
-## The hand set someone down at a building. A Rep at a building that is
-## not yours goes to work on it, the Fixer at a key building; nobody else takes orders.
+## The hand let go of someone. A Rep walks to the nearest house he can work on, the Fixer to the nearest
+## office he can go to (WayAhead shows which), unless it is on the headquarters; nobody else takes orders.
 func _on_set_down(c: Citizen) -> void:
 	var r := c.resident
 	if r == priest:
@@ -85,9 +86,11 @@ func _on_set_down(c: Citizen) -> void:
 	if not r.preaches() and r.rank != Resident.Rank.AGENT:
 		return
 	var p := c.global_position
-	var building := work_near(r, p)
-	if building == null:   # nothing there for him: say so about the house he stands at
-		building = _nearest(p, districts.buildings, _people.set_down_reach)
+	if nearest_of(p, [districts.start_building()], _people.set_down_reach):
+		return
+	var building := nearest_of(p, work_of(r))
+	if building == null:   # nothing anywhere for him: say so about the house he stands at
+		building = nearest_of(p, districts.buildings, _people.set_down_reach)
 	if building == null or districts.owns(building) and districts.index_of(building) != districts.appealed:
 		return
 	if r.rank == Resident.Rank.AGENT:
@@ -142,6 +145,15 @@ func free_reps() -> Array[Resident]:
 		return r.rank == Resident.Rank.MISSIONARY and _has_body(r))
 
 
+## The bodies of Reps and Fixers out on the street.
+func liftable() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for r in _movable:
+		if _has_body(r):
+			out.append(r.body)
+	return out
+
+
 ## The Fixers: one for every open Secret Office.
 func fixers() -> Array[Resident]:
 	return residents.filter(func(r: Resident) -> bool: return r.rank == Resident.Rank.AGENT)
@@ -176,23 +188,14 @@ func _has_body(r: Resident) -> bool:
 	return is_instance_valid(r.body) and r.body.is_inside_tree()
 
 
-## Where `r`, set down at `p`, would go to work: the nearest house with work for a Rep (one
-## that signs over, or an office the Fixer opened; in a closed block only its office), the
-## nearest office still to be opened for the Fixer. Null when there is none near, or when he
-## is put back into a house of yours.
-func work_near(r: Resident, p: Vector3) -> Node3D:
-	var here := _nearest(p, districts.buildings, _people.set_down_reach)
-	if here and districts.owns(here) and _nearest(p, [here], 0.1):
-		return null
-	var among: Array[Node3D] = []
+## The houses `r` can be sent to work at: every house for a Rep that signs over, or an office the Fixer
+## opened; the offices still to be opened for the Fixer.
+func work_of(r: Resident) -> Array[Node3D]:
+	var out: Array[Node3D] = []
 	for i in districts.buildings.size():
 		if _has_work(r, i):
-			among.append(districts.buildings[i])
-	if here:
-		var office := districts.buildings[districts.office_of(districts.block_of(districts.index_of(here)))]
-		if among.has(office):
-			return office
-	return _nearest(p, among, _people.office_reach)
+			out.append(districts.buildings[i])
+	return out
 
 
 func _has_work(r: Resident, index: int) -> bool:
@@ -209,7 +212,7 @@ func _has_work(r: Resident, index: int) -> bool:
 
 ## The one of `among` that `p` is in or nearest to, no farther than `reach` from its walls;
 ## null if none.
-static func _nearest(p: Vector3, among: Array[Node3D], reach: float) -> Node3D:
+static func nearest_of(p: Vector3, among: Array[Node3D], reach := INF) -> Node3D:
 	var best: Node3D = null
 	var best_d := reach
 	for b in among:
@@ -230,6 +233,8 @@ static func _nearest(p: Vector3, among: Array[Node3D], reach: float) -> Node3D:
 func _count_ranks() -> void:
 	missionary_count = 0
 	agent_count = 0
+	_movable.assign(residents.filter(func(r: Resident) -> bool:
+		return r.rank == Resident.Rank.MISSIONARY or r.rank == Resident.Rank.AGENT))
 	for r in residents:
 		missionary_count += int(r.rank == Resident.Rank.MISSIONARY)
 		agent_count += int(r.rank == Resident.Rank.AGENT)

@@ -3,6 +3,24 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.33.0 (2026-12-24): how it feels in the hand
+Every moment you do often was filmed at 60 pictures a second and looked at slowly. No new rules, two better ones.
+- **You see where he will go.** Lift a Rep, the Fixer or the man from the cellar: yellow dots run along the streets to the office he would walk to, and a paper there says "Let go: he walks there". Let him go anywhere and he does.
+- **Small people are easy to catch.** The hand takes a man from 40 pixels away, with a thick yellow ring round him first. Miss him and the fingers close on air, he looks up and stands still for a moment.
+- **He hangs from your fingers** instead of trailing half a street behind. **A throw** leaves as fast as your hand was, turns him over, and comes down about a street away; before, he sailed upright over half the town. So a throw buys City Hall's visitor less time than it did.
+- **"next" is next.** The yellow ticket says which drawing is built first and what is still missing, "next, $35 of 70", and it stays that one until it is built or you click another. The others only show their price.
+- **What can be pressed looks it**: every button is a flat card with a thick lower edge that goes down under the finger. A paper without one only says something.
+- "2 more to find" shows the missing people in red. "You built nothing here yet." On City Hall's houses the hand says once that it can't hurry them.
+- **A drawing becomes a room in 0.4 seconds**, from the floor up. The house fades in and out instead of cutting. "They said no." comes after half a second of silence and never on another sign.
+- **A shop says what it earns**: "$2.2/s" on its strip in the planner, or "$0, needs 7"; with the hand on it, and on the sign over its roof, what the missing people would bring: "3 more: $3.8/s". The slip says it once: "House 2 needs a shop. We have paper."
+- **The man in the cellar can always be clicked.** While he waits, your own drawing for down there stands rolled up in the corner. And a Secret Office pencilled in with one block to go asks before it spends your money: "still? 1 block to go". A click builds it.
+- **The last house of the district waits** until you are back in the city, so nobody misses the end.
+- **An inspector set down on a roof** sits there ("I'll wait here."), then climbs down over the door. Before your first block is won City Hall's own door says "Not without an appointment."
+- **The planner no longer stutters late in the game**: drawing the house takes a sixth of the time it did. And an error that could come up when an inspector left while his sign was being drawn is gone.
+- An open paper keeps its side of the house while you move the map, a sign under your hand steps beside a man's sign, and with somebody on the hand no sign opens.
+- The bot: free 28 to 30 minutes, taking 26; second district 34 to 42 both ways, the same as 0.32.1.
+- How to try it: lift the next inspector and throw him over the street.
+
 ## Trial 0.32.1 (2026-12-24): what the second district's player tripped over
 - **A house you click always opens**, even with a trash bag, a taxi or a passer-by under the hand.
 - **"Show me" shows it.** The camera ends where the house, the lawn or the man can really be seen: it comes closer, looks from another side, or turns what stands in the way to glass.

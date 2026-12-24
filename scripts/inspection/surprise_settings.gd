@@ -14,6 +14,8 @@ extends Resource
 
 @export_group("Words")
 @export var line := "Surprise inspection."
+## What the door says before the first block is won.
+@export var too_early := "Not without an appointment."
 @export var gain := "+1"
 @export var gain_words := "signature"
 @export var tag_title := "Set him down here"

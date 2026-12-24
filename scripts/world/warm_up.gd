@@ -39,8 +39,5 @@ func begin() -> void:
 	piece.material_override = PlotModels.paint(&"park", 0, 0.5)
 	piece.position = rig.pivot
 	add_child(piece)
-	var town := PaleTown.new()
-	add_child(town)
-	town.show_only([editor.districts.start_building()])
 	yawn.warm_up(rig.pivot)
 	editor.warm_up()

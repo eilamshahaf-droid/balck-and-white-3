@@ -39,6 +39,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var open: OpenPaper
 @export var favour: FavourPapers
 @export var surprise: SurprisePapers
+@export var way: WayPapers
 @export var yawn: YawnPapers
 @export var shrine_hand: ShrineHand
 
@@ -139,7 +140,7 @@ func is_on_paper(r: Rect2) -> bool:
 ## Does `building` stand in the block City Hall appeals for, or does an inspector inspect his own people there:
 ## nothing else is said there.
 func is_quiet(building: Node3D) -> bool:
-	if surprise.hides(building):
+	if surprise.hides(building) or way.hides(building):
 		return true
 	var districts := appeals.districts
 	var index := districts.index_of(building)

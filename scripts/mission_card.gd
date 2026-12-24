@@ -65,10 +65,10 @@ var _title := RichTextLabel.new()
 var _task := ""           # the step now, as it stands in the settings
 var _parts: Array = []    # which of its parts are done
 var _hint := Label.new()
-var _link := LinkButton.new()   # "Show me"
+var _link := Button.new()   # "Show me"
 var _uses := VBoxContainer.new()   # what full papers are good for
 var _sign_row: HBoxContainer       # one: a neighbour's signature
-var _grant_link: LinkButton        # and the other
+var _grant_link: Button        # and the other
 var _about: Node3D        # the house the step is about
 var _fitting := -1        # the ordinary house of yours that has most of its rooms
 var _is_out := false      # and it is out of sight
@@ -107,6 +107,7 @@ var _second_done := false # it was trained, not put off
 var _open_for := {}       # office index -> seconds the slip has said that it is open
 var _said := ""           # the task the Secretary told last
 var _news := 0            # the next of their news
+var _told_paper := false   # one office is plenty before the first shop
 var _told_reps := false   # what a Rep is: said once
 var _told_goal := false   # and how many blocks it takes
 var _told_dearer := false # and why the next one asks for more
@@ -160,8 +161,7 @@ func _ready() -> void:
 	_hint.theme_type_variation = &"SlipText"
 	box.add_child(_hint)
 	_link.text = S.mission_show
-	_link.theme_type_variation = &"SlipLink"
-	_link.underline = LinkButton.UNDERLINE_MODE_ALWAYS
+	_link.theme_type_variation = &"KraftButton"
 	_link.focus_mode = Control.FOCUS_NONE
 	_link.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_link.visible = false
@@ -196,10 +196,9 @@ func _make_uses() -> void:
 ## A row with a link and its price.
 func _use(words: String, price: String, does: Callable) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	var link := LinkButton.new()
+	var link := Button.new()
 	link.text = words
-	link.theme_type_variation = &"SlipLink"
-	link.underline = LinkButton.UNDERLINE_MODE_ALWAYS
+	link.theme_type_variation = &"KraftButton"
 	link.focus_mode = Control.FOCUS_NONE
 	link.pressed.connect(does)
 	row.add_child(link)
@@ -396,6 +395,19 @@ func _on_secretary_asked() -> void:
 		return
 	_tell(S.news(_news), Voice.When.NOW)
 	_news += 1
+
+
+## A room of `kind` was taken in the hand: paper alone buys nothing, said once.
+func on_room_taken(kind: RoomKind) -> void:
+	if _told_paper or _shop or kind.makes_paperwork <= 0.0 or not districts.converted_buildings().any(func(b: Node3D) -> bool:
+			return districts.number_of(districts.index_of(b)) == 2):
+		return
+	var makes := func(room: BuildingLayout.Piece) -> bool: return room.kind.makes_paperwork > 0.0
+	if districts.converted_buildings().any(func(b: Node3D) -> bool:
+			var layout := rooms.layout_of(districts.index_of(b))
+			return layout.pieces.any(makes) or layout.drawings.any(makes)):
+		_told_paper = true
+		_tell(S.paper_news, Voice.When.NOW)
 
 
 func _tell(line: String, when := Voice.When.IN_TURN) -> void:
@@ -760,7 +772,7 @@ func to_save() -> Dictionary:
 			"signed": _signed,
 			"shop": _shop, "shops": _shops, "chose": _chose, "threw": _threw,
 			"appeal": _was_appeal, "appealed": _appealed, "furnished": _furnished, "second": _second,
-			"news": _news, "told_reps": _told_reps, "told_goal": _told_goal, "told_dearer": _told_dearer, "two": _two, "wishes": _wishes, "plot": _plot, "surprise": _surprise, "idle": _idle}
+			"news": _news, "told_paper": _told_paper, "told_reps": _told_reps, "told_goal": _told_goal, "told_dearer": _told_dearer, "two": _two, "wishes": _wishes, "plot": _plot, "surprise": _surprise, "idle": _idle}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -778,6 +790,7 @@ func from_save(saved: Dictionary) -> void:
 	_appealed = saved.get("appealed", false)
 	_second = saved.get("second", _second)
 	_news = saved.get("news", 0)
+	_told_paper = saved.get("told_paper", true)
 	_told_reps = saved.get("told_reps", population.missionary_count > 0)
 	_told_goal = saved.get("told_goal", districts.settled_count() > 0)
 	_told_dearer = saved.get("told_dearer", districts.settled_count() > 0)

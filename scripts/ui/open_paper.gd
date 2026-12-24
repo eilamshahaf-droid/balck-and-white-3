@@ -26,6 +26,7 @@ var building: Node3D
 var by_hand := false
 
 var _lies := Rect2()   # where the open paper lies,
+var _side := -1   # on which side of its house,
 var _room := Vector2.ZERO   # and how large it is; zero while nobody has asked for a place
 var _blocked := false  # it would lie on something it must not
 var _free_for := 0.0   # seconds it wouldn't any more
@@ -60,6 +61,7 @@ func _process(delta: float) -> void:
 		return
 	building = under
 	_lies = Rect2()
+	_side = -1
 	# Those come with a paper beside them; whether there is room for it has to be known before.
 	_room = S.open_guess if under and (under == appeals.building() or districts.is_key(districts.index_of(under))) else Vector2.ZERO
 	_blocked = not here and _is_in_the_way()
@@ -85,8 +87,11 @@ func place(house: Node3D, room: Vector2) -> Rect2:
 	var kept_off := _kept_off(house)
 	var best := Rect2()
 	var least := INF
-	for at: Vector2 in [Vector2(box.position.x - S.open_gap - room.x, middle.y), Vector2(box.end.x + S.open_gap, middle.y),
-			Vector2(middle.x, box.position.y - S.open_gap - room.y), Vector2(middle.x, box.end.y + S.open_gap)]:
+	var sides: Array[Vector2] = [Vector2(box.position.x - S.open_gap - room.x, middle.y), Vector2(box.end.x + S.open_gap, middle.y),
+			Vector2(middle.x, box.position.y - S.open_gap - room.y), Vector2(middle.x, box.end.y + S.open_gap)]
+	var side := -1
+	for k in sides.size():
+		var at := sides[k]
 		var r := _kept_in(Rect2(at, room))
 		var off := r.position.distance_to(at) * room.y + _shared(r, box) * 4.0
 		for other: Rect2 in [frame.mission.get_global_rect() if frame.mission.visible else Rect2(), frame.outline.clear
@@ -94,11 +99,15 @@ func place(house: Node3D, room: Vector2) -> Rect2:
 			off += _shared(r, other) * 2.0
 		for other in kept_off:
 			off += _shared(r, other) * 3.0
+		if house == building and k == _side:   # it changes sides only when another is much better
+			off -= room.x * room.y * S.open_stays
 		if off < least:
 			least = off
 			best = r
+			side = k
 	if house == building:
 		_lies = best
+		_side = side
 	return best
 
 

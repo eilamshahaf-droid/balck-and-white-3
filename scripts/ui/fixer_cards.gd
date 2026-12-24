@@ -215,7 +215,10 @@ func _draw() -> void:
 		var color := S.button_off if why != "" else (S.yellow if hot else S.card)
 		if hot:
 			draw_rect(r.grow(3.0), S.ink)
-		Ink.paper(self, r, color, Color(S.ink, 0.6))
+		if why == "":
+			r = Ink.button(self, r, color, hot)
+		else:
+			Ink.paper(self, r, color, Color(S.ink, 0.6))
 		var ink := S.ink if why == "" else S.muted.darkened(0.2)
 		var x := r.position.x + 18.0
 		var y := r.position.y + 38.0

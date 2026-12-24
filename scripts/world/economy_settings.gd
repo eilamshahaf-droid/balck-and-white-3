@@ -8,6 +8,10 @@ extends Resource
 
 ## The rooms the headquarters asks for before any other building; any home will do for the small
 ## apartment.
+## What a room says of its work: what it would earn with everybody there, or how many it needs.
+@export var more_words := "%s more: %s"
+@export var nobody_words := "$0, needs %d"
+@export var needs_words := "needs %d"
 @export var first_rooms: Array[StringName] = [&"mail", &"small_apartment", &"office"]
 
 @export_group("Residents")

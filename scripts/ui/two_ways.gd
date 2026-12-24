@@ -70,7 +70,7 @@ func _draw() -> void:
 
 
 func _draw_card(i: int, r: Rect2) -> void:
-	Ink.paper(self, r, S.yellow if i == _hot else Color.WHITE, S.ink)
+	r = Ink.button(self, r, S.yellow if i == _hot else Color.WHITE, i == _hot)
 	var head := get_theme_font(&"font", &"Heading")
 	var body := get_theme_font(&"font", &"Label")
 	_centred(r, 38.0, S.way_picture(i), body, PICTURE_SIZE)

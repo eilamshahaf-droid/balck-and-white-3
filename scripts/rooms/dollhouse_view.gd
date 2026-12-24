@@ -64,6 +64,10 @@ var _fresh: BuildingLayout.Piece   # the room just placed, while the hand is sti
 var _fresh_at := Vector2.ZERO      # a drawing: where the hand was
 var _next_at := Vector2.ZERO        # and where the pointer is meanwhile
 var _tick_left := 0.0
+var _is_drawing := false   # while it is, the house doesn't change its place:
+var _bay_now := Vector2.ZERO
+var _strip_now := 0.0
+var _house_now := Rect2()
 var _open := {}   # places the room in the hand could cover (used as a set)
 var _swaps := {}   # and those it could take from other rooms
 var _note_box := StyleBoxFlat.new()
@@ -145,11 +149,6 @@ func rise(piece: BuildingLayout.Piece, drawing: BuildingLayout.Piece) -> void:
 	_drafts.rise(piece, drawing)
 	if _fresh == drawing:
 		_fresh = piece
-
-
-## The one under the hand is next now: the coin flies there from `before`, if that is in this house.
-func fly_coin(before: BuildingLayout.Piece) -> void:
-	_drafts.fly_coin(before if rooms.layout_of(index).drawings.has(before) else null, draft_under())
 
 
 ## The pencilled room under the hand, or null.
@@ -339,7 +338,8 @@ func point_to(at: Vector2) -> bool:
 		_fresh = null
 	elif _fresh and ghost:
 		queue_redraw()
-	var is_new := _drafts.point_to(null if _fresh or hover.x < 0 else rooms.layout_of(index).drawing_at(hover), at)
+	var is_put_by := hover.y < 0 and _cellar.guest.is_alone(index)
+	var is_new := _drafts.point_to(null if _fresh or hover.x < 0 or is_put_by else rooms.layout_of(index).drawing_at(hover), at)
 	is_new = _seal.point_to(index, at) or is_new
 	is_new = _cellar.guest.point_to(index, at) or is_new
 	if hover == before and aim == aimed and not is_new:
@@ -463,6 +463,8 @@ func _take_aim() -> void:
 
 ## One place on the screen, in the shape the rooms are furnished in: its picture only.
 func _bay() -> Vector2:
+	if _is_drawing:
+		return _bay_now
 	var layout := rooms.layout_of(index)
 	var shape := rooms.settings.bay_width / rooms.settings.floor_height
 	var free := size.x - settings.gutter - settings.frame_width * 2.0
@@ -473,6 +475,8 @@ func _bay() -> Vector2:
 
 ## How high the edge of a floor is: in a house of many low floors there is no room for names.
 func _strip() -> float:
+	if _is_drawing:
+		return _strip_now
 	var storey := _storey(_cellar_shown())
 	return settings.strip_height if storey - settings.strip_height >= settings.strip_floor else settings.slab_width
 
@@ -513,6 +517,8 @@ func _pitch() -> Vector2:
 
 ## The openings of the house and the edges of its floors, in the middle of the view.
 func _house() -> Rect2:
+	if _is_drawing:
+		return _house_now
 	var layout := rooms.layout_of(index)
 	var area := _pitch() * Vector2(layout.columns, layout.rows)
 	var row := _bay().y * settings.cellar_high
@@ -550,6 +556,16 @@ func _place_of_people(cell: Vector2i) -> Rect2:
 func _draw() -> void:
 	if index < 0 or not rooms.districts.plans(index):
 		return
+	# Every place on the wall asks for these, some hundreds of times in one drawing.
+	_bay_now = _bay()
+	_strip_now = _strip()
+	_house_now = _house()
+	_is_drawing = true
+	_draw_house()
+	_is_drawing = false
+
+
+func _draw_house() -> void:
 	var layout := plan.layout if plan else rooms.layout_of(index)
 	_open_edges()
 	_draw_shell(layout)
@@ -566,6 +582,7 @@ func _draw() -> void:
 	for piece in layout.pieces:
 		if not away.has(piece):
 			_draw_room(piece)
+	_drafts.is_cellar_rolled = _cellar.guest.is_alone(index)
 	_drafts.draw_pictures(layout)
 	if ghost and (_fresh or draft_under() == null):
 		_dim_closed(layout)
@@ -870,6 +887,8 @@ func _brief_of(piece: BuildingLayout.Piece, layout: BuildingLayout) -> String:
 		return trouble
 	if piece.course_left > 0.0 or piece.kind.id == RoomPictures.SHRINE:
 		return _work_of(piece)
+	if piece.kind.seats() > 0:
+		return economy.earns_line(index, piece)
 	return RoomSigns.of(piece.kind, 0, 0, rooms.settings.kinds).replace("   ", " ") \
 			if piece.kind.residents > 0 else ""
 
@@ -884,7 +903,7 @@ func _trouble_of(piece: BuildingLayout.Piece) -> String:
 		if _helps(piece):
 			return "%d → %d{person}" % [Economy.housed_by(piece.kind, true), piece.kind.residents]
 		return "%d of %d: needs %s" % [piece.living, piece.kind.residents, economy.needs_of(index, piece.kind)]
-	return economy.workers_line(piece)
+	return ""
 
 
 ## Is the room in the hand the last thing the home `piece` waits for.
@@ -906,7 +925,10 @@ func _work_of(piece: BuildingLayout.Piece) -> String:
 	if piece.course_left > 0.0:
 		return "Training: %d s" % ceili(piece.course_left)
 	if piece.kind.seats() > 0:
-		return "%d of %d workers" % [piece.working, piece.kind.seats()]
+		var lines := PackedStringArray([economy.earns_line(index, piece)])
+		if piece.working > 0:
+			lines.append(economy.more_line(index, piece))
+		return "  ".join(lines).strip_edges()
 	return RoomSigns.of(piece.kind, 0, 0, rooms.settings.kinds)
 
 
@@ -1010,11 +1032,13 @@ func _draw_blocked() -> void:
 		draw_line(Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), U.ink, 3.0, true)
 
 
-## The hand is on a pencilled room: its ticket says what a click does.
+## The hand is on a pencilled room: what a click does.
 func _draw_draft_hover(draft: BuildingLayout.Piece) -> void:
 	_trace(draft.cells(), U.yellow)
 	_draw_hot_strip(draft.kind, draft.origin, draft.kind.title,
 			settings.eraser_hint if _drafts.on_eraser or taking_out else economy.makes_line(index, draft.kind))
+	if not taking_out and _drafts.is_choosing():
+		_draw_note(_box(draft.cells()), [settings.ticket_still if pencil.is_asking(pencil.line[pencil.place_of(draft)]) else settings.ticket_choose])
 
 
 ## What the hand is on: the room's name and work, or what taking it out gives back.
@@ -1044,7 +1068,7 @@ func _draw_hover(layout: BuildingLayout) -> void:
 		var trouble := _trouble_of(piece)
 		parts.append(trouble if trouble != "" else _work_of(piece))
 		var cost := economy.bill_of(index, piece)
-		if cost > 0.0:
+		if cost > 0.0 and piece.kind.makes_money <= 0.0:   # what a shop earns is without it
 			parts.append(PayScrap.money_a_second(-cost))
 		if piece.kind.upkeep_paperwork > 0.0:
 			parts.append(PayScrap.paperwork_a_second(-piece.kind.upkeep_paperwork))

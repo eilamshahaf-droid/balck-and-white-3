@@ -191,10 +191,7 @@ func _draw_large() -> void:
 
 
 func _draw_paper(on: CanvasItem, r: Rect2, hot: bool) -> void:
-	on.draw_rect(Rect2(r.position + Vector2(4, 6), r.size), settings.shadow)
-	on.draw_rect(r, U.yellow if hot else Color.WHITE)
-	if hot or _in_house:
-		on.draw_rect(r, U.ink, false, 2.5 if hot else 1.5)
+	Ink.button(on, r, U.yellow if hot else Color.WHITE, hot)
 
 
 func _draw_house(on: CanvasItem, r: Rect2, plan: HousePlan) -> void:

@@ -107,6 +107,8 @@ func _on_lifted(body: Node3D) -> void:
 
 
 func _on_released(body: Node3D, speed: float) -> void:
+	if speed <= 0.0 and body is Inspector and inspectors.out.has(body) and _is_too_early():
+		_say_no.call_deferred()   # the last word, after his own
 	if _doors.is_empty():
 		return
 	var office := near() if speed <= 0.0 else null
@@ -114,6 +116,17 @@ func _on_released(body: Node3D, speed: float) -> void:
 	if office:
 		let_in(body as Inspector, office)
 	changed.emit()
+
+
+## Before the first block is won: was he set down at the door of an office of theirs all the same.
+func _is_too_early() -> bool:
+	return districts.settled_count() < S.from_blocks and Array(districts.keys).any(func(key: int) -> bool:
+		return districts.state_of(districts.block_of(key)) == Districts.State.CLOSED \
+				and BuildingBox.door_of(districts.buildings[key]).distance_to(hand.over()) < S.reach)
+
+
+func _say_no() -> void:
+	Voice.say_as(self, &"city_hall", S.too_early, Voice.When.NOW)
 
 
 func _can_go(key: int) -> bool:

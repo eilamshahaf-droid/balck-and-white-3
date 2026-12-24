@@ -86,7 +86,7 @@ func put_back() -> void:
 		_set_state(State.WAITING)
 
 
-## Set him down at `building`, a house of a block he can go to. False when he can't.
+## Send him to `building`, a house of a block he can go to. False when he can't.
 func do_at(building: Node3D) -> bool:
 	var at := office_for(building)
 	if state != State.CARRIED or at == null:
@@ -95,6 +95,11 @@ func do_at(building: Node3D) -> bool:
 	_left = S.deed_seconds
 	_set_state(State.WORKING)
 	return true
+
+
+## He is still on his way there for so many seconds.
+func wait_for(seconds: float) -> void:
+	_left += seconds
 
 
 ## He climbed out, or there is a Fixer now.

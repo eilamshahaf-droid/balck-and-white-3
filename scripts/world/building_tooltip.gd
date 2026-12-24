@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 	if _timer > 0.0:
 		return
 	_timer = S.tooltip_interval
-	var building := frame.open.building if frame.open.by_hand and not frame.is_taken() and not hand.held is Inspector else null
+	var building := frame.open.building if frame.open.by_hand and not frame.is_taken() and hand.held == null else null
 	if building and (note.visible or scraps.is_at_hand() or breaches.has_fixer(building) or _has_sign(building, mouse) and not is_at(mouse)):
 		building = null   # City Hall's pink card or a sign says it all
 	_in_line = line.is_under(camera, mouse, UI.cuff_line_reach)
@@ -74,8 +74,6 @@ func _process(delta: float) -> void:
 	_foot = ""
 	var words := UI.cuff_line if _in_line else _describe(building)
 	var i := districts.index_of(building)
-	if hand.held:   # a click lets go
-		_foot = ""
 	_layout = rooms.layout_of(i) if districts.plans(i) else null
 	gap_under_first = UI.house_on_tag.y + 8.0 if _layout else (UI.held_on_tag.y + 8.0 if _held >= 0 else 0.0)
 	custom_minimum_size.x = UI.house_on_tag.x + UI.cuff_hole_inset * 2.0 + 24.0 if _layout or _held >= 0 else 0.0

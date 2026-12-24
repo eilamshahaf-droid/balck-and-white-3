@@ -20,6 +20,8 @@ signal opened
 
 enum Mode { NONE, BUILDING, FIXER }
 
+const RESTS := 6.0   # pixels a hand at rest still moves
+
 @export var menus: BuildingMenus
 @export var districts: Districts
 @export var breaches: Breaches
@@ -49,6 +51,9 @@ var _renew_in := 0.0   # seconds until the tags say what is so by then
 var _used := Rect2()    # the card of the Fixer's that was just chosen
 var _used_until := 0    # and until when it takes the clicks (ms)
 var _eaten := false     # the button went down on something just chosen
+var _rest := Timer.new()
+var _rests_at := Vector2.INF   # where the hand lies still, and for how long
+var _rested := 0.0
 
 
 func _ready() -> void:
@@ -80,6 +85,10 @@ func _ready() -> void:
 	hand.paper_clicked.connect(_on_paper_clicked)
 	cards.gone.connect(_close)
 	set_process(false)
+	_rest.wait_time = UI.refresh
+	_rest.autostart = true
+	_rest.timeout.connect(_look_if_resting)
+	add_child(_rest)
 
 
 ## The camera moved on: the tags no longer hang beside their building.
@@ -95,6 +104,22 @@ func _process(delta: float) -> void:
 			_wheel.renew(items)
 		else:
 			cards.renew(_form_of(items))
+
+
+## A hand that rests on a house of a closed block, where only homes and the Fixer do anything, is told so, once.
+func _look_if_resting() -> void:
+	var at := get_viewport().get_mouse_position()
+	var house := hand.pointed_part
+	var index := districts.index_of(house) if house and hand.held == null and hand.carried == null and _mode == Mode.NONE else -1
+	if index < 0 or at.distance_to(_rests_at) > RESTS or districts.state_of(districts.block_of(index)) != Districts.State.CLOSED \
+			or menus.breaches.has_fixer(house) or menus.campaigns.crew_at(index) > 0:
+		_rests_at = at
+		_rested = 0.0
+		return
+	_rested += _rest.wait_time
+	if _rested >= UI.hurry_after:
+		_rest.stop()
+		refused.emit(house, UI.hurry_no)
 
 
 ## The window lost focus with the tags open: the button-up will never come.

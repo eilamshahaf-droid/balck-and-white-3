@@ -262,8 +262,7 @@ func _draw_card(block: int) -> void:
 	draw_set_transform(r.position, 0.0, Vector2.ONE * r.size.x / whole.x)
 	var card := Rect2(Vector2.ZERO, whole)
 	var wish := wishes.of(block)
-	Ink.paper(self, card, S.yellow if block == _hot else S.note_paper.lightened(0.5), S.ink)
-	draw_rect(card, S.ink, false, 2.0)
+	card = Ink.button(self, card, S.yellow if block == _hot else S.note_paper.lightened(0.5), block == _hot)
 	if _is_card(block):
 		frame.open.draw_tip(self, card, office, S.yellow)
 	if whole != S.wish_card:

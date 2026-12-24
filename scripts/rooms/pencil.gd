@@ -42,6 +42,7 @@ var hand_full := false:
 		hand_full = value
 		_held = rooms.settings.pencil_holds if value else 0.0
 
+var _next: Plan    # whose ticket says that it is next
 var _houses: Dictionary[int, int] = {}   # building the builders are at -> how many rooms it will have
 var _rest := 0.0   # seconds until it looks again
 var _held := 0.0   # seconds the room in the hand still holds the line up
@@ -61,6 +62,8 @@ func _physics_process(delta: float) -> void:
 	if _rest > 0.0 or line.is_empty() or _held > 0.0:
 		return
 	_rest = rooms.settings.pencil_look
+	if is_asking(next()):
+		return
 	var cost := price()
 	if treasury.can_afford(cost.x) and faith.belief_pool >= cost.y:
 		_rest = rooms.settings.pencil_gap
@@ -86,6 +89,7 @@ func draw(index: int, kind: RoomKind, origin: Vector2i) -> BuildingLayout.Piece:
 		return null
 	var drawing := rooms.layout_of(index).draw_in(kind, origin)
 	line.append(Plan.new(index, drawing))
+	next()   # the first one is, whatever is drawn after it
 	has_drawn = true
 	_tell(index)
 	return drawing
@@ -100,6 +104,8 @@ func draw_house(index: int, plan: HousePlan) -> bool:
 		if rooms.why_not_stand(index, room.kind, room.origin) == "":
 			line.append(Plan.new(index, layout.draw_in(room.kind, room.origin), true))
 			_houses[index] = _houses.get(index, 0) + 1
+	if not line.is_empty():
+		next()
 	_tell(index)
 	return _houses.has(index)
 
@@ -142,24 +148,38 @@ func rub_out(drawing: BuildingLayout.Piece) -> void:
 ## `drawing` is the next to be built, and the money is kept for it until then.
 func put_next(drawing: BuildingLayout.Piece) -> bool:
 	var place := place_of(drawing)
-	if place < 0 or next() == line[place]:
+	if place < 0 or next() == line[place] and not is_asking(line[place]):
 		return false
 	saving_for = line[place]
+	_next = saving_for
 	_tell(line[place].index)
 	return true
 
 
-## The one that is built next as things stand: what the player chose, or whichever can be paid
-## soonest.
+## The one that is built next: what the player chose, or the one whose ticket says so. That is whichever
+## can be paid soonest when the one before is up; from then on nothing passes it, unless it can never be paid.
 func next() -> Plan:
 	if saving_for:
 		return saving_for
+	if not line.has(_next) or wait(_next).seconds == INF or is_asking(_next):
+		_next = _soonest()
+	return _next
+
+
+## Is it too late in the game for `plan` to be built without a word: then it asks, and a click says yes.
+func is_asking(plan: Plan) -> bool:
+	var to_go := StageProfile.now().blocks_to_win - districts.settled_count()
+	return plan != saving_for and plan.drawing.kind.id == rooms.settings.pencil_late and to_go > 0 \
+			and to_go <= rooms.settings.pencil_late_blocks
+
+
+func _soonest() -> Plan:
 	var best := line[0]
-	var least := wait(best).seconds
+	var least := INF if is_asking(best) else wait(best).seconds
 	for k in range(1, line.size()):
 		if least <= 0.0:
 			break
-		var seconds := wait(line[k]).seconds
+		var seconds := INF if is_asking(line[k]) else wait(line[k]).seconds
 		if seconds < least:
 			best = line[k]
 			least = seconds
@@ -235,7 +255,7 @@ func to_save() -> Dictionary:
 	for plan in line:
 		out.append({"building": plan.index, "kind": plan.drawing.kind.id, "origin": plan.drawing.origin,
 				"of": _houses[plan.index] if plan.by_builders else 0})   # of so many rooms in the house
-	return {"line": out, "drawn": has_drawn, "saving": line.find(saving_for)}
+	return {"line": out, "drawn": has_drawn, "saving": line.find(saving_for), "next": line.find(_next)}
 
 
 ## Back to a saved city, after Rooms.
@@ -252,4 +272,6 @@ func from_save(saved: Dictionary) -> void:
 				_houses[room.building] = of
 	var kept: int = saved.get("saving", -1)
 	saving_for = line[kept] if kept >= 0 and kept < line.size() else null
+	var first: int = saved.get("next", -1)
+	_next = line[first] if first >= 0 and first < line.size() else null
 	changed.emit()

@@ -82,17 +82,11 @@ extends Resource
 @export var pencil_name := Color("8c9290")
 ## On a card when no more rooms can wait.
 @export var line_full := "line full"
-## On its ticket: its price; under the hand what a click does; on the one that is next how much of
-## the price is there, in a room wide enough; and when it was just paid.
-## The hollow place for the coin on the others: its radius and ink; and the way it flies there.
-@export var coin_place := 8.0
-@export var coin_ring := Color("a07a3a")
-@export var coin_seconds := 0.35
-@export var coin_arc := 26.0
-@export var ticket_choose := "make it next"
-@export var ticket_choose_short := "next?"
-@export var ticket_next := "{coin}next"
-@export var ticket_next_sum := "{coin}%s"
+## On its ticket: its price; on the one that is next how much of it is there, in a room wide enough; and
+## when it was just paid. Over the others under the hand: what a click does.
+@export var ticket_still := "Click: build it all the same."
+@export var ticket_choose := "Click: this one first. The rest waits."
+@export var ticket_next_sum := "next, %s"
 @export var ticket_paid := "paid"
 ## The eraser in its corner under the hand: its picture, how wide, how far from the corner, how
 ## large at least the place a click finds it, and the word on the wood.
@@ -116,10 +110,10 @@ extends Resource
 @export var ticket_size := Vector2(50, 26)
 @export var ticket_degrees := -3.0
 ## Paid: the seconds the colour takes from the floor to the ceiling, and how far the ticket falls.
-@export var rise_seconds := 0.8
+@export var rise_seconds := 0.4
 @export var rise_drop := 60.0
 ## The part of those seconds in which its ticket falls off.
-@export var rise_ticket := 0.35
+@export var rise_ticket := 0.6
 
 @export_group("The next floor")
 ## A pale one on the roof, so high however high the house is, and the room it needs over it.
@@ -412,8 +406,10 @@ func plan_tilt(k: int) -> float:
 @export var lock_seconds := 0.6
 @export var lock_falls := 90.0
 ## How the cards of new rooms slide in.
-@export var slide_seconds := 0.45
-@export var slide_gap := 0.12
+@export var slide_seconds := 0.3
+@export var slide_gap := 0.05
+## The mat comes over the city, and off it again, in so many seconds.
+@export var mat_seconds := 0.14
 
 
 ## How long a price still takes, `seconds` from now.

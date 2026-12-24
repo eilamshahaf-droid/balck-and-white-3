@@ -1,9 +1,9 @@
 class_name FavourPapers
 extends Control
 ## What the man with the favour (Favour) says in the city: a kraft tag beside the hatch he looks out
-## of, which like himself opens the headquarters on its cellar; and once he hangs from the hand a yellow
-## one with the office he would go to and what he does there. Meanwhile the city's other papers are out of
-## sight: a click sets him down, a right click or Esc has him wait in the cellar again. While City Hall is at the
+## of, which like himself opens the headquarters on its cellar; and him, hanging from the hand and at his work.
+## Meanwhile the city's other papers are out of sight but for where he can go (WayPapers): a click sends him on his
+## way there; on the headquarters, a right click or Esc has him wait in the cellar again. While City Hall is at the
 ## door of the headquarters only his hat looks out.
 
 ## He was taken along.
@@ -28,6 +28,7 @@ const CLICK := 8.0                     # a right button that moved farther turne
 @export var districts: Districts
 @export var economy: Economy
 @export var man: CellarMan
+@export var way: WayAhead
 @export var hand: GodHand
 @export var camera: Camera3D
 @export var frame: DeskFrame
@@ -97,7 +98,7 @@ func _on_changed() -> void:
 	var out := favour.is_out()
 	_clock = F.rises_from + F.rises   # unless he is only coming now
 	if out:
-		_quiet.hush([self], F.hushes)
+		_quiet.hush([self, frame.way, frame.way.marks], F.hushes)
 	else:
 		_quiet.speak(F.hushes)
 	set_process(out or favour.is_waiting())
@@ -137,10 +138,11 @@ func _input(event: InputEvent) -> void:
 			favour.put_back()
 
 
-func _on_carried_to(building: Node3D) -> void:
-	if favour.state == Favour.State.CARRIED and not favour.do_at(building):
-		_sway = F.sway_most   # he shakes his head, all of him
-		Sfx.ui(get_tree(), &"error")
+func _on_carried_to(_building: Node3D) -> void:
+	if favour.state != Favour.State.CARRIED:
+		return
+	if not favour.do_at(way.to):
+		favour.put_back()   # over the headquarters: he waits downstairs
 
 
 ## Is an inspector at the headquarters' door, or nearly.
@@ -178,6 +180,9 @@ func _draw() -> void:
 	var foot := camera.unproject_position(man.global_position)
 	var tall := _tall()
 	if favour.state == Favour.State.WORKING:
+		if man.is_walking():
+			_draw_man(Vector2(0.0, -absf(sin(_clock * F.steps)) * tall * 0.06), tall, INF, Transform2D(sin(_clock * F.steps) * 0.06, foot))
+			return
 		_draw_man(Vector2(0.0, 0.0), tall, INF, Transform2D(0.0, foot))
 		_write(_deed(favour.office), 1, S.yellow, foot + Vector2(0.0, -tall), tall)
 	elif not frame.is_taken() and not frame.is_covered(Rect2(foot - Vector2.ONE * tall / 2.0, Vector2.ONE * tall),
@@ -192,9 +197,6 @@ func _draw_hanging() -> void:
 	var at := get_local_mouse_position()
 	_draw_man(Vector2(0.0, F.man_least), F.man_least, INF, Transform2D(_sway, at))
 	draw_glove(self, at, PI * 0.96, F.glove_high)
-	var office := favour.office_for(hand.pointed_part)
-	if office:
-		_write(_deed(office), 1, S.yellow, at, F.man_least)
 
 
 func _deed(office: Node3D) -> Array:
@@ -240,14 +242,20 @@ func _draw_man(feet: Vector2, tall: float, floor_at: float, place: Transform2D) 
 
 ## The tag beside him, whose hat is at `hat` and who is `tall` high: `lines`, the first `loud` of them in marker.
 func _write(lines: Array, loud: int, color: Color, hat: Vector2, tall: float) -> void:
+	var beside := BESIDE * tall * (Vector2(2.4, 1.0) if favour.is_waiting() else Vector2.ONE)   # past the hatch's door
+	_shown = frame.inside(Rect2(hat + beside, _size_of(lines, loud)), Vector2.INF)
+	_fill_tag(_shown, lines, loud, color, favour.is_waiting() and _is_on_him(get_local_mouse_position()))
+
+
+func _size_of(lines: Array, loud: int) -> Vector2:
 	var wide := 0.0
 	for k in lines.size():
 		wide = maxf(wide, _face(k < loud).get_string_size(lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, _size(k < loud)).x)
-	var beside := BESIDE * tall * (Vector2(2.4, 1.0) if favour.is_waiting() else Vector2.ONE)   # past the hatch's door
-	var r := Rect2(hat + beside, Vector2(wide + F.tag_point + F.tag_pad * 2.0, F.tag_line * lines.size() + 18.0))
-	r = frame.inside(r, Vector2.INF)
-	_shown = r
-	draw_tag(self, r, color, favour.is_waiting() and _is_on_him(get_local_mouse_position()))
+	return Vector2(wide + F.tag_point + F.tag_pad * 2.0, F.tag_line * lines.size() + 18.0)
+
+
+func _fill_tag(r: Rect2, lines: Array, loud: int, color: Color, hot: bool) -> void:
+	draw_tag(self, r, color, hot)
 	for k in lines.size():
 		draw_string(_face(k < loud), r.position + Vector2(F.tag_point + F.tag_pad, 28.0 + F.tag_line * k), lines[k],
 				HORIZONTAL_ALIGNMENT_LEFT, -1.0, _size(k < loud), S.ink)

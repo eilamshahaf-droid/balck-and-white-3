@@ -1,17 +1,27 @@
 class_name Ink
 extends RefCounted
-## Small things drawn the same way all over the desk: a sheet of paper with its shadow,
-## and a bar that is solid for what is done and hatched for what would be added.
+## Small things drawn the same way all over the desk: a sheet of paper to read, which lies flat, one to
+## press, which has a thick lower edge, and a bar that is solid for what is done and hatched for what would be added.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const HATCH := 6.0   # pixels between two hatching lines
 
 
 static func paper(on: CanvasItem, r: Rect2, color: Color, edge := Color.TRANSPARENT) -> void:
-	on.draw_rect(Rect2(r.position + Vector2(2, 4), r.size), S.paper_shadow)
 	on.draw_rect(r, color)
-	if edge.a > 0.0:
-		on.draw_rect(r, edge, false, 1.5)
+	on.draw_rect(r, edge if edge.a > 0.0 else Color(S.ink, S.paper_edge * color.a), false, 1.5 if edge.a > 0.0 else 1.0)
+
+
+## What a click does something with: it stands on a thick darker edge and sinks into it while it is pressed,
+## `hot` under the hand. Returns where its face lies now.
+static func button(on: CanvasItem, r: Rect2, color: Color, hot := false, edge := S.ink) -> Rect2:
+	var down := S.button_sinks if hot and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) else 0.0
+	var whole := Rect2(r.position + Vector2(0.0, down), r.size + Vector2(0.0, S.button_edge - down))
+	var face := Rect2(whole.position, r.size)
+	on.draw_rect(whole, color.darkened(S.button_dark))
+	on.draw_rect(face, color)
+	on.draw_rect(whole, edge, false, 1.5)
+	return face
 
 
 ## A string from a label down to a brass dot on the roof it is about.

@@ -135,10 +135,17 @@ func _draw_z(corner: Vector2) -> void:
 
 
 func _draw_ring(inspector: Inspector) -> void:
-	draw_set_transform(camera.unproject_position(inspector.global_position), 0.0, Vector2(1.0, _flatness()))
-	draw_arc(Vector2.ZERO, S.alert_ring, 0.0, TAU, 40, Color(S.ink, 0.45), S.alert_ring_width + 2.0, true)
-	draw_arc(Vector2.ZERO, S.alert_ring, 0.0, TAU, 40, Color.WHITE, S.alert_ring_width, true)
-	draw_set_transform(Vector2.ZERO)
+	draw_ring_on(self, camera, inspector.global_position, hand.hovered == inspector)
+
+
+## The ring on the ground at `foot` round somebody the hand can lift: thick and yellow while a press would
+## take him.
+static func draw_ring_on(on: CanvasItem, from: Camera3D, foot: Vector3, caught: bool) -> void:
+	on.draw_set_transform(from.unproject_position(foot), 0.0, Vector2(1.0, maxf(absf(from.global_basis.z.y), 0.2)))
+	var wide := S.caught_ring_width if caught else S.alert_ring_width
+	on.draw_arc(Vector2.ZERO, S.alert_ring, 0.0, TAU, 40, Color(S.ink, 1.0 if caught else 0.45), wide + (4.0 if caught else 2.0), true)
+	on.draw_arc(Vector2.ZERO, S.alert_ring, 0.0, TAU, 40, S.way_color if caught else Color.WHITE, wide, true)
+	on.draw_set_transform(Vector2.ZERO)
 
 
 func _draw_sign(inspector: Inspector, texture: Texture2D, r: Rect2) -> void:
@@ -317,8 +324,8 @@ func taken() -> Array[Rect2]:
 
 ## Would the sign over somebody stand on `r`, if nothing had moved it.
 func would_cover(r: Rect2) -> bool:
-	for inspector: Inspector in _spots:
-		if is_instance_valid(inspector) and Rect2(_foot_of(inspector) - Vector2(S.alert_size.x / 2.0, S.alert_size.y), S.alert_grab).intersects(r):
+	for inspector in inspectors.out:   # not over _spots: who left it since is freed, and that would end the walk
+		if _spots.has(inspector) and Rect2(_foot_of(inspector) - Vector2(S.alert_size.x / 2.0, S.alert_size.y), S.alert_grab).intersects(r):
 			return true
 	return false
 

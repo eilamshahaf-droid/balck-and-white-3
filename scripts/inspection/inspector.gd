@@ -14,6 +14,8 @@ signal set_out
 signal had_enough
 ## He sat for a moment and gets up to go home for good.
 signal got_up
+## He came to rest on a roof, and sits there.
+signal sat_on_roof
 ## A pink sheet fell out of his case at `at` (Leavings).
 signal sheet_lost(at: Vector3)
 
@@ -22,6 +24,7 @@ enum Look { HAT, HELMET, NEIGHBOUR }
 ## What is on his head at the moment, as his sign and his slip show it.
 enum Wear { HAT, HELMET, DENTED, BARE, NEIGHBOUR }
 
+const ON_A_ROOF := 3.0   # metres up: that is no street
 const I: InspectorSettings = preload("res://data/inspectors.tres")
 const BODY := Vector3(0.6, 1.0, 0.4)
 const HEAD := Vector3(0.38, 0.38, 0.38)
@@ -68,6 +71,10 @@ var _hat_size := HAT
 var _hat_at := HAT_AT
 var _sheet_in := I.sheet_every
 var _legs: MeshInstance3D
+var _stands_for := 0.0   # seconds he still looks up at the hand
+var _house: Node3D       # whose roof he sits on
+var _climb: Tween        # his way down from there
+var _looks_again := 0.0  # his age from which he would once more
 var _hat_off: LostThing   # it flew off his head
 
 
@@ -135,6 +142,18 @@ func show_liftable(on: bool) -> void:
 		_hint.kill()
 	_hint = create_tween()
 	_hint.tween_property(_body, ^"position:y", (I.hover_lift if on else 0.0) - (SEAT if is_asleep else 0.0), I.hover_seconds)
+
+
+## The hand is over him: he stops for a moment and leans back to see it, but not again and again.
+func look_up() -> void:
+	if _state != State.WALKING or is_hiding() or age < _looks_again or _route.is_empty():
+		return
+	_looks_again = age + I.look_up_again
+	_stands_for = I.look_up_seconds
+	var lean := create_tween()
+	lean.tween_property(_body, ^"rotation:x", -I.look_up_lean, 0.1)
+	lean.tween_interval(I.look_up_seconds - 0.2)
+	lean.tween_property(_body, ^"rotation:x", 0.0, 0.1)
 
 
 ## The corners of the walk left, from where he stands to the door; empty when he isn't
@@ -255,11 +274,15 @@ func _notification(what: int) -> void:
 
 
 func on_grabbed() -> void:
+	_house = null
 	_lifted_from = global_position
 	_lifted_as = _state
 	_state = State.HELD
 	arrived = false
 	freeze = false
+	if _climb:
+		_climb.kill()
+	_sit(false)
 
 
 func on_released(throw_velocity: Vector3) -> void:
@@ -324,6 +347,9 @@ func _walk(delta: float) -> void:
 		if _goes_home:
 			queue_free()
 		return
+	if _stands_for > 0.0:
+		_stands_for -= delta
+		return
 	var to_point := _route[0] - global_position
 	to_point.y = 0.0
 	var reach := I.arrive_radius if _route.size() == 1 else I.speed * delta + 0.5
@@ -350,9 +376,43 @@ func _fly(delta: float) -> void:
 		_rest = 0.0
 		return
 	_rest += delta
-	if _rest < _down:
+	if _house == null and _rest >= I.roof_rest and global_position.y > ON_A_ROOF:
+		_house = _house_under()
+		if _house:
+			freeze = true
+			rotation = Vector3(0.0, rotation.y, 0.0)
+			_sit(true)
+			sat_on_roof.emit()
+	if _rest < (_down if _house == null else maxf(_down, I.roof_seconds)):
 		return
 	freeze = true
+	if _house:
+		_climb_down()
+	else:
+		_get_up()
+
+
+## The building he lies on, or null.
+func _house_under() -> Node3D:
+	var from := global_position + Vector3.UP
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 5.0, 1))
+	return BuildingBox.building_of(hit.collider) if hit else null
+
+
+## Over the edge above the door, down the wall, and on his feet.
+func _climb_down() -> void:
+	_state = State.SITTING
+	_rest = INF
+	_sit(false)
+	var door := BuildingBox.door_of(_house)
+	_house = null
+	_climb = create_tween()
+	_climb.tween_property(self, ^"global_position", Vector3(door.x, global_position.y, door.z), I.roof_crosses)
+	_climb.tween_property(self, ^"global_position", door, I.roof_climbs)
+	_climb.tween_callback(_get_up)
+
+
+func _get_up() -> void:
 	global_position.y = 0.0
 	if _has_had_enough():
 		rotation = Vector3(0.0, rotation.y, 0.0)

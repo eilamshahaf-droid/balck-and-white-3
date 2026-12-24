@@ -23,6 +23,7 @@ enum Part { NONE, WAITS, SHOW, CERTIFICATE }
 @export var rig: GodCamera
 @export var city: City
 @export var party: BlockParty
+@export var pull: Pull
 @export var boards: KeyMarkers
 @export var marks: BlockMarks
 @export var desk: CanvasLayer
@@ -59,6 +60,7 @@ func _ready() -> void:
 	_root.draw.connect(_draw_strings)
 	add_child(_root)
 	districts.block_changed.connect(_on_block_changed)
+	pull.last_waits.connect(func() -> void: Voice.say_as(self, &"secretary", F.knock_words))
 	set_process(false)
 
 

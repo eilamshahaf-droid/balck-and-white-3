@@ -193,17 +193,30 @@ func needs_of(index: int, kind: RoomKind) -> String:
 	return " and ".join(out)
 
 
-## Who is missing at the work in `piece` (IconText): "3 of 4 workers", "1 of 2" and a dashed man
-## with a hat; "" for nobody.
-func workers_line(piece: BuildingLayout.Piece) -> String:
-	return short_line(piece.kind, piece.working - piece.skilled, piece.skilled) \
-			if piece.working < piece.kind.seats() else ""
+## What `piece` of building `index` earns with those who work in it now, its upkeep taken off (IconText):
+## "$2.2/s"; with nobody there "$0, needs 7". "" for a room where nothing is earned.
+func earns_line(index: int, piece: BuildingLayout.Piece) -> String:
+	if piece.working == 0 and piece.kind.seats() > 0:
+		return S.needs_words % piece.kind.seats() if earns_with(index, piece, 1) == "" else S.nobody_words % piece.kind.seats()
+	return earns_with(index, piece, piece.working)
 
 
-## Who is there of the people `kind` needs at work: the level that is short.
-func short_line(kind: RoomKind, plain: int, skilled: int) -> String:
-	return "%d of %d{missing_skilled}" % [skilled, kind.skilled_workers] if skilled < kind.skilled_workers \
-			else "%d of %d workers" % [plain, kind.workers]
+## What the missing ones would make of it: "3 more: $3.8/s"; "" when nobody is missing.
+func more_line(index: int, piece: BuildingLayout.Piece) -> String:
+	var missing := piece.kind.seats() - piece.working
+	var then := earns_with(index, piece, piece.kind.seats())
+	if missing <= 0:
+		return ""
+	var who := "%d{missing_skilled}" % missing if piece.skilled < piece.kind.skilled_workers else str(missing)
+	return S.more_words % [who, then] if then != "" else S.needs_words % missing
+
+
+## The same with `working` people in it.
+func earns_with(index: int, piece: BuildingLayout.Piece, working: int) -> String:
+	var share := float(working) / maxi(piece.kind.seats(), 1)
+	if piece.kind.makes_money > 0.0:
+		return "$%.1f/s" % maxf(piece.kind.makes_money * share - bill_of(index, piece), 0.0)
+	return "%.1f{paper}/s" % (piece.kind.makes_paperwork * share) if piece.kind.makes_paperwork > 0.0 else ""
 
 
 ## What building `index` comes to once everybody has moved in, with the room `adding` in
@@ -351,7 +364,7 @@ func missing_in(index: int) -> PackedStringArray:
 	elif short > 0:
 		out.append("%d worker%s missing: build homes here" % [short, "" if short == 1 else "s"])
 	if layout.is_untouched() and not districts.is_gift(index):
-		out.append("Nothing built here yet")
+		out.append("You built nothing here yet")
 	return out
 
 

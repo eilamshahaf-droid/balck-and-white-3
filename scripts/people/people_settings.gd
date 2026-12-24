@@ -41,9 +41,6 @@ extends Resource
 @export_group("Set down by the hand")
 ## Somebody set down on a building, or this close to its walls, is taken to mean it.
 @export var set_down_reach := 3.0
-## An office that waits for a Rep, or for the Fixer, takes him from farther off: he may be set
-## down in the street before it, or by the house beside it.
-@export var office_reach := 9.0
 
 @export_group("The Secretary")
 ## Drawn this many times larger, so the crowd can pick them out.

@@ -37,6 +37,11 @@ extends Resource
 ## Metres he rises while the hand is over him, and how long that takes.
 @export var hover_lift := 0.35
 @export var hover_seconds := 0.12
+## With the hand over him he stands still for so long and leans back by so much (radians), and not again
+## within so many seconds.
+@export var look_up_seconds := 0.5
+@export var look_up_lean := 0.35
+@export var look_up_again := 5.0
 ## His hat flies off when he is thrown: this share of his speed and so much up (metres a
 ## second), and the seconds it takes to be back on his head when he gets up.
 @export var hat_share := 0.75
@@ -138,6 +143,12 @@ extends Resource
 ## After so many throws he goes home (0: never), and what he says then.
 @export var throws_home := 3
 @export var home_words := "I'll write that nobody was in."
+## On a roof he sits down, says this, and after so many seconds climbs down over the door.
+@export var roof_words := "I'll wait here."
+@export var roof_rest := 0.3
+@export var roof_seconds := 3.0
+@export var roof_crosses := 0.6
+@export var roof_climbs := 0.9
 @export var shift_words := "My shift is over."
 ## Before he goes he sits this long, and then sticks a pink note to the street, of this size
 ## (metres), so far beside him and a little askew. So many notes and hats stay about.

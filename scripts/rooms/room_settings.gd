@@ -43,10 +43,14 @@ extends Resource
 @export var pencil_look := 0.2
 ## A room taken in the hand, or put down from it, holds the line up for so many seconds.
 @export var pencil_holds := 10.0
-@export var pencil_money := "$%d/$%d"
-@export var pencil_paper := "%d/%d{paper}"
+@export var pencil_money := "$%d of %d"
+@export var pencil_paper := "%d of %d{paper}"
 ## From so many settled blocks on an empty house can have another's plan (HousePlan).
 @export var plans_from := 1
+## A drawing of this room isn't built by itself any more with so few blocks to go: its ticket asks.
+@export var pencil_late := &"secret"
+@export var pencil_late_blocks := 1
+@export var pencil_still := "still?\n%d block to go"
 @export var pencil_full := "%d rooms are waiting already"
 
 @export_group("Opening a closed room")

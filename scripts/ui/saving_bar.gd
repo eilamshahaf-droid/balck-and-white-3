@@ -66,8 +66,8 @@ func _draw() -> void:
 		return
 	if on_tape:
 		Ink.hang(self, Vector2(PAD * 2.0, 0.0), U.money_row_down)
-		Ink.paper(self, Rect2(Vector2.ZERO, size), U.yellow if _hot else U.tape_color)
-		draw_string(_font, Vector2(PAD, U.money_row_base), _words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, U.money_row_font, U.ink)
+		var face := Ink.button(self, Rect2(Vector2.ZERO, size), U.yellow if _hot else U.tape_color, _hot)
+		draw_string(_font, Vector2(PAD, face.position.y + U.money_row_base), _words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, U.money_row_font, U.ink)
 		return
 	if _hot:
 		draw_rect(Rect2(Vector2.ZERO, size), U.yellow)

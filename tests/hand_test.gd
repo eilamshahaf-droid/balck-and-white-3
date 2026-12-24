@@ -41,6 +41,7 @@ func _ready() -> void:
 	await _test_wheel_focus_loss()
 	await _test_bag_squash()
 	await _test_red_tape()
+	await _test_near_miss()
 	print("HAND TEST: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -58,6 +59,28 @@ func _test_pick_and_throw() -> void:
 	_check(_hand.held == null, "release lets go")
 	_check(person.velocity.length() > 1.0, "a fast release throws")
 	await _frames(240)
+
+
+## A man is small: the hand takes him from a little way off, and thrown he turns over and stays near.
+func _test_near_miss() -> void:
+	var man := (_main.get_node("Inspectors") as Inspectors).send_to((_main.get_node("Districts") as Districts).start_building())
+	(_main.get_node("CameraRig") as GodCamera).fly_to(man.global_position, true, 60.0)
+	await _frames(90)
+	var beside := Vector2(S.near_miss_px * 0.6, 0.0)
+	_move(_camera.unproject_position(man.aim_point()) + beside)
+	await _frames(2)
+	_check(_hand._near_man() == man, "an inspector is caught from beside him")
+	_check(_hand._near_man(beside.x * 0.5) == null, "but not from anywhere")
+	_hand._grab(man)
+	await _physics(30)
+	_check(man.global_position.distance_to(_hand.global_position) < 4.0, "and hangs close under the fingers")
+	await _drag(Vector2(220, 0), 6)
+	var from := man.global_position
+	_hand._release()
+	_check(man.angular_velocity.length() > 1.0, "thrown he turns over")
+	await _physics(60 * 5)
+	var away := Vector2(man.global_position.x - from.x, man.global_position.z - from.z).length()
+	_check(away > 8.0 and away < 75.0, "and lands about a street away (%.0f m)" % away)
 
 
 func _test_focus_loss_while_holding() -> void:

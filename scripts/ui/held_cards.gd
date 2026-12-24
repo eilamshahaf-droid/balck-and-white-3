@@ -200,7 +200,7 @@ func _draw_pin(r: Rect2, roof: Vector2, building: Node3D, office: int) -> void:
 	Ink.stick(self, r, roof)
 	if frame.open.is_at(building) or r.has_point(get_local_mouse_position()):
 		draw_rect(r.grow(4.0), S.yellow)
-	Ink.paper(self, r, S.note_paper.lightened(0.5))
+	r = Ink.button(self, r, S.note_paper.lightened(0.5), r.has_point(get_local_mouse_position()))
 	draw_held(self, office, Rect2(r.position + Vector2.ONE * 3.0, r.size - Vector2(6.0, 6.0 + S.pin_foot)))
 	var foot := Rect2(r.position.x, r.end.y - S.pin_foot, r.size.x, S.pin_foot)
 	draw_rect(foot, S.red)
@@ -347,7 +347,6 @@ func _draw_envelope(on: CanvasItem, room: Rect2, clear: Color) -> void:
 
 ## City Hall's tape over `room` of any paper `on`, printed.
 func draw_tape(on: CanvasItem, room: Rect2) -> void:
-	on.draw_rect(Rect2(room.position + Vector2(1.0, 3.0), room.size), S.paper_shadow)
 	on.draw_rect(room, S.red)
 	on.draw_string(_print, Vector2(room.position.x, room.get_center().y + S.held_tape_font * 0.34), S.held_tape_words,
 			HORIZONTAL_ALIGNMENT_CENTER, room.size.x, S.held_tape_font, S.note_paper)

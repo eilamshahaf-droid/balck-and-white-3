@@ -174,8 +174,7 @@ static func warning(of: Inspectors, more: float) -> String:
 func _draw() -> void:
 	var scrap := _scrap()
 	if _line != "":
-		draw_rect(Rect2(scrap.position + Vector2(1, 3), scrap.size), S.paper_shadow)
-		draw_rect(scrap, S.tape_color)
+		Ink.paper(self, scrap, S.tape_color)
 	_centred(_line, scrap.get_center().x, scrap.position.y + 22.0, S.ink)
 	if _clock_only:
 		return

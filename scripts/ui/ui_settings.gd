@@ -23,6 +23,12 @@ extends Resource
 @export var god_paper := Color("e7e3f8")
 @export var god_ink := Color("5a5290")
 @export var paper_shadow := Color(0.08, 0.05, 0.02, 0.35)
+## The hairline round a paper that is only to read.
+@export var paper_edge := 0.22
+## What can be pressed: how thick its lower edge is, how much darker, and how far it sinks (pixels).
+@export var button_edge := 4.0
+@export_range(0.0, 1.0) var button_dark := 0.38
+@export var button_sinks := 3.0
 
 @export_group("Desk")
 ## Seconds between updates of the numbers on screen.
@@ -200,6 +206,8 @@ extends Resource
 @export_group("Shops")
 ## On a room's card, after its workers.
 @export var more_to_find := " %d more to find"
+@export var hats_to_find := " %d hats to find"
+@export var hat_to_find := " 1 hat to find"
 
 @export_group("What the pull asks")
 @export var pull_next := "next {house} at %d"
@@ -377,6 +385,9 @@ extends Resource
 @export var note_clear := 10.0
 @export var note_fade := 0.2
 @export var note_title := "Not yet."
+## The hand rested so many seconds on a house that nothing hurries, as if that helped: said once in a game.
+@export var hurry_after := 5.0
+@export var hurry_no := "City Hall's block: your hand can't hurry it"
 
 @export_group("What City Hall holds: the card under the name of a closed office")
 ## As wide as this share of the wall it hangs on, at least (and wide enough for its name) and
@@ -527,6 +538,8 @@ extends Resource
 ## An open paper stands so far beside its house, with an edge so long that points at it (pixels);
 ## a pin is so large, stands so high over its roof, and City Hall's have a red foot so high.
 @export var open_gap := 26.0
+## The open paper stays on its side of the house until another is better by this share of the paper.
+@export_range(0.0, 1.0) var open_stays := 0.25
 @export var open_tip := 22.0
 @export var pin := Vector2(52, 54)
 @export var pin_string := 40.0
@@ -755,8 +768,7 @@ extends Resource
 @export var picket_rooms := "%d of %d"
 @export var picket_next := "next: $%d"
 @export var picket_next_paper := "next: %d{paper}"
-@export var picket_short := Vector2(104, 66)
-@export var picket_missing := "%d missing"
+@export var picket_short := Vector2(156, 66)
 @export var picket_shape := 13.0
 @export var ring_radius := 21.0
 @export var ring_width := 5.0
@@ -774,6 +786,21 @@ extends Resource
 @export var float_fade := 0.5
 @export var float_rise := 26.0
 @export var float_widest := 320.0
+
+@export_group("Somebody on the hand")
+## The way he walks when it lets go (WayAhead): dots so wide and so far apart on the street, in metres, and
+## what stands beside the house he goes to and on the others.
+@export var way_dot := 1.1
+@export var way_apart := 2.2
+@export var way_lift := 0.12
+## Seen from farther than this (metres) the dots grow, so that the way can still be read.
+@export var way_near := 110.0
+@export var way_color := Color("ffd400")
+@export var way_go := "Let go: he walks there"
+@export var way_signs := "%d houses sign"
+@export var way_signs_one := "1 house signs"
+## This near the headquarters (metres) he stays.
+@export var way_home_reach := 3.0
 
 @export_group("World marks")
 ## Dashed outlines round a building: line width, dash, and how far off its walls (pixels).
@@ -810,6 +837,8 @@ extends Resource
 ## The white ring on the ground round him: how wide in pixels, and its line.
 @export var alert_ring := 34.0
 @export var alert_ring_width := 4.0
+## Yellow and so wide round whoever a press would take.
+@export var caught_ring_width := 7.0
 ## What falls off a sign, how large, how fast it starts and turns (radians a second); a sign
 ## falling over; how fast both get faster (pixels a second, each second) and are gone.
 @export var hat_off: Texture2D

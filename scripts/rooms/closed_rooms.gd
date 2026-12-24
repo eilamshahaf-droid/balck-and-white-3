@@ -129,16 +129,13 @@ func _draw_card(kinds: Array, r: Rect2) -> void:
 	var tape := Rect2(r.end.x - wide + 8.0, r.get_center().y - 14.0, wide, 28.0)
 	draw_set_transform(tape.get_center(), deg_to_rad(-1.2))
 	tape.position = -tape.size / 2.0
-	draw_rect(Rect2(tape.position + Vector2(1, 3), tape.size), U.paper_shadow)
 	draw_rect(tape, settings.slab)
 	draw_string(_body, tape.position + Vector2(9.0, 19.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE, U.ink)
 	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_held(kind: RoomKind, r: Rect2, hot: bool) -> void:
-	draw_rect(Rect2(r.position + Vector2(3, 4), r.size), settings.shadow)
-	draw_rect(r, U.yellow if hot else settings.paper_pale)
-	draw_rect(r, U.ink if hot else settings.paper_edge, false, 2.0 if hot else 1.0)
+	r = Ink.button(self, r, U.yellow if hot else settings.paper_pale, hot)
 	RoomSigns.draw_shape(self, kind, Rect2(r.position + Vector2(8.0, 0.0), Vector2(settings.chips_width, r.size.y)),
 			settings.chip)
 	var x := r.position.x + settings.chips_width + 12.0
@@ -147,7 +144,6 @@ func _draw_held(kind: RoomKind, r: Rect2, hot: bool) -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE, U.ink)
 	var tape := Rect2(-settings.held_tape / 2.0, settings.held_tape)
 	draw_set_transform(Vector2(r.end.x - tape.size.x / 2.0 + 6.0, r.get_center().y), deg_to_rad(-3.0))
-	draw_rect(Rect2(tape.position + Vector2(1, 3), tape.size), U.paper_shadow)
 	draw_rect(tape, U.red)
 	var wide := _print.get_string_size(U.held_tape_word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE).x
 	draw_string(_print, Vector2(-wide / 2.0, 5.0), U.held_tape_word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE, U.note_paper)

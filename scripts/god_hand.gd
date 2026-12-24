@@ -53,6 +53,7 @@ enum Press { NONE, PENDING_GROUND, PENDING_OBJECT, DRAG_GROUND, HOLDING, PULLING
 
 @export var districts: Districts
 @export var inspectors: Inspectors
+@export var population: Population
 
 @onready var rig: Node3D = get_node("../CameraRig")
 
@@ -63,6 +64,8 @@ var hovered: Node3D = null
 var carried: Node3D = null
 ## Where on the screen that is set down, from the fingertip.
 var carried_foot := Vector2.ZERO
+## While that hangs there a drag doesn't move the city.
+var keeps_map := false
 ## Smoothed hand velocity; drives wind and throws.
 var hand_velocity := Vector3.ZERO
 ## The one building under the cursor, or whose paper is, not its whole unit (kept solid by the camera).
@@ -92,6 +95,7 @@ var _press_time := 0.0
 var _press_pos := Vector2.ZERO
 var _press_hit := {}
 var _press_target: Node3D = null
+var _is_near_miss := false   # the press was only beside him
 var _press_paper: Node3D = null   # the building whose paper was pressed
 var _pressed_end: Node3D = null   # what the hand pulls at; null once that is off
 var _by_sign := false   # what the hand holds it took by his sign
@@ -105,6 +109,7 @@ var _windy := {}           # wind_reactive nodes the wind reached last tick (use
 var _pick_query := PhysicsShapeQueryParameters3D.new()
 var _wind_query := PhysicsShapeQueryParameters3D.new()
 var _tap_timer := 0.0
+var _snatch_timer := 0.0
 var _point_anchor := Vector3.INF   # while a wheel is open: where the hand stays
 var _point_from := Vector2.ZERO     # the wheel's centre on screen
 var _point_zoom := 1.0              # how much bigger the hand is drawn while pointing
@@ -183,6 +188,8 @@ func _physics_process(delta: float) -> void:
 	var target: Node3D = null
 	if not held and carried == null and not on_paper and _press != Press.DRAG_GROUND and _point_anchor == Vector3.INF:
 		target = _pick_target(hit)
+		if target == null and not get_tree().paused:
+			target = _near_man()
 
 	# Sit on the mouse ray, a little in front of the surface, so the fingertip
 	# is drawn exactly where the cursor points.
@@ -199,7 +206,7 @@ func _physics_process(delta: float) -> void:
 	rotation.y = rig.yaw - _point_angle()
 	_update_point_zoom(delta)
 	_record_history()
-	hand_velocity = _throw_velocity() / S.throw_multiplier if S.throw_multiplier > 0.0 else Vector3.ZERO
+	hand_velocity = _motion().limit_length(S.throw_max_speed)
 	_blow()
 
 	if held:
@@ -342,7 +349,7 @@ func _on_press(event: InputEventMouseButton) -> void:
 		return
 	var hit := _raycast_mouse(0xFFFFFFFF, true, carried_foot if carried else Vector2.ZERO)
 	var paper := paper_at(event.position) if carried == null else null
-	if carried == null and paper == null and shields.any(func(is_at: Callable) -> bool: return is_at.call(event.position)):
+	if carried == null and paper == null and _near_man() == null and shields.any(func(is_at: Callable) -> bool: return is_at.call(event.position)):
 		_press = Press.PENDING_GROUND   # the city can still be dragged by it
 		_press_time = _time()
 		_press_frame = Engine.get_process_frames()
@@ -368,8 +375,10 @@ func _on_press(event: InputEventMouseButton) -> void:
 	_press_paper = paper
 	# While the player has the game paused nothing can be lifted: the city stands still.
 	_press_target = null if get_tree().paused or paper or carried else _pick_target(hit)
-	if _press_target == null and not get_tree().paused and not paper and carried == null:
-		_press_target = near_inspector(S.near_miss_px)   # a near miss never drags the city
+	_is_near_miss = false
+	if _press_target == null and not get_tree().paused and carried == null:
+		_press_target = _near_man()   # a near miss never drags the city
+		_is_near_miss = _press_target != null
 	# Over empty sky the city can still be grabbed: the grip goes on the street plane.
 	_press = Press.PENDING_OBJECT if _press_target else Press.PENDING_GROUND
 
@@ -393,7 +402,9 @@ func _own_building_at(paper: Node3D) -> Node3D:
 func _on_release() -> void:
 	match _press:
 		Press.PENDING_OBJECT:
-			if _is_house_meant():
+			if _is_near_miss and is_instance_valid(_press_paper):
+				paper_clicked.emit(_press_paper)
+			elif _is_house_meant():
 				_knock_at_house()
 			else:
 				_tap(_press_target)
@@ -404,6 +415,8 @@ func _on_release() -> void:
 			elif not _press_hit.is_empty():
 				if is_instance_valid(_press_paper):
 					paper_clicked.emit(_press_paper)
+				elif BuildingBox.building_of(_press_hit.collider) == null and _near_man(S.missed_px):
+					_snatch()
 				else:
 					_knock_at_house()
 		Press.DRAG_GROUND:
@@ -425,8 +438,14 @@ func _is_house_meant() -> bool:
 	if not is_instance_valid(_press_yours) and BuildingBox.building_of(_press_hit.get("collider")) == null:
 		return false
 	var who := _press_target as Citizen
-	return is_instance_valid(_press_target) and not _press_target is Inspector \
+	return is_instance_valid(_press_target) and (_is_near_miss or not _press_target is Inspector) \
 			and (who == null or who.resident.rank == Resident.Rank.BELIEVER)
+
+
+## He was just out of reach: the fingers close on air.
+func _snatch() -> void:
+	_snatch_timer = S.snatch_seconds
+	Sfx.play(get_tree(), _press_hit.position, &"cloth", 0.8)
 
 
 func _knock_at_house() -> void:
@@ -479,7 +498,7 @@ func _update_press() -> void:
 			_grab(_press_target)
 		else:
 			_press = Press.NONE
-	elif _press == Press.PENDING_GROUND and moved:
+	elif _press == Press.PENDING_GROUND and moved and not (carried and keeps_map):
 		rig.begin_ground_drag(_press_pos)
 		_press = Press.DRAG_GROUND
 		_press_yours = null
@@ -508,6 +527,7 @@ func _grab(obj: Node3D) -> void:
 func _hold_rigid(body: RigidBody3D) -> void:
 	body.gravity_scale = 0.0
 	body.angular_damp = 6.0
+	body.linear_damp = 0.0
 	body.sleeping = false
 
 
@@ -518,12 +538,13 @@ func _pull_held(delta: float) -> void:
 		held.global_position = anchor  # stuck behind something; don't stretch forever
 		to_anchor = Vector3.ZERO
 	var m := _mass(held)
-	var k: float = S.spring_stiffness
+	var k: float = S.spring_stiffness * m
 	var c := 2.0 * S.spring_damping * sqrt(k * m)
+	var with_hand := _motion() * S.spring_lead
 	if held is RigidBody3D:
-		held.apply_central_force(k * to_anchor - c * held.linear_velocity)
+		held.apply_central_force(k * to_anchor - c * (held.linear_velocity - with_hand))
 	else:
-		held.velocity += (k * to_anchor - c * held.velocity) / m * delta
+		held.velocity += (k * to_anchor - c * (held.velocity - with_hand)) / m * delta
 
 
 func _release(allow_throw := true) -> void:
@@ -534,9 +555,11 @@ func _release(allow_throw := true) -> void:
 	if v.length() < S.place_max_speed or _mouse_speed() < S.place_max_mouse_speed:
 		v = Vector3.ZERO
 	if held is RigidBody3D:
-		held.gravity_scale = 1.0
+		held.gravity_scale = S.thrown_weight if v != Vector3.ZERO else 1.0
 		held.angular_damp = 0.0
+		held.linear_damp = S.thrown_drag if v != Vector3.ZERO else 0.0
 		held.linear_velocity = v
+		held.angular_velocity = Vector3.UP.cross(v).normalized() * minf(v.length() * S.tumble_share, S.tumble_max)
 	if held.has_method("on_released"):
 		held.on_released(v)
 	var body := held
@@ -560,13 +583,21 @@ func _put_back() -> void:
 
 
 func _throw_velocity() -> Vector3:
+	var v := _motion() * S.throw_multiplier
+	# The hand hops up onto every roof it passes: that is no part of the throw.
+	var along := Vector2(v.x, v.z).length()
+	v.y = clampf(v.y, -along, along * S.throw_lob)
+	return v.limit_length(S.throw_max_speed)
+
+
+## How fast the hand moves, over its last tenth of a second.
+func _motion() -> Vector3:
 	var oldest := _throw_window_start()
 	if oldest < 0:
 		return Vector3.ZERO
 	var last := _history_time.size() - 1
 	var dt := _history_time[last] - _history_time[oldest]
-	var v := (_history_pos[last] - _history_pos[oldest]) / dt * S.throw_multiplier
-	return v.limit_length(S.throw_max_speed)
+	return (_history_pos[last] - _history_pos[oldest]) / dt
 
 
 func _record_history() -> void:
@@ -744,6 +775,22 @@ func near_inspector(reach: float = S.glass_reach_px) -> Node3D:
 	return best
 
 
+## Whoever may be lifted (an inspector, a Rep, the Fixer) and is nearest to the hand on the screen,
+## near enough for a press to take him, or null. One who hides has to be hit.
+func _near_man(reach := S.near_miss_px) -> Node3D:
+	var camera := get_viewport().get_camera_3d()
+	var mouse := get_viewport().get_mouse_position()
+	var best: Node3D = null
+	var least := reach
+	for body: Node3D in inspectors.out + population.liftable():
+		var at := body.global_position + Vector3.UP
+		var far := camera.unproject_position(at).distance_to(mouse)
+		if far < least and not camera.is_position_behind(at) and not (body is Inspector and (body as Inspector).is_hiding()):
+			best = body
+			least = far
+	return best
+
+
 ## An object's grab sphere, measured once from its meshes: position = centre in
 ## the object's own space, size.x = radius.
 func _pick_bounds(obj: Node3D) -> AABB:
@@ -784,6 +831,9 @@ func _update_hover(h: Node3D) -> void:
 		_set_outline(hovered, true)
 		if hovered is Inspector:
 			(hovered as Inspector).show_liftable(true)
+			(hovered as Inspector).look_up()
+		elif hovered is Citizen:
+			(hovered as Citizen).notice(global_position)
 
 
 func _set_outline(node: Node, on: bool) -> void:
@@ -817,7 +867,7 @@ func _update_arc() -> void:
 		return
 	if not (held is RigidBody3D or held is Citizen):
 		return  # rooted things don't fly
-	var g: float = RIGID_GRAVITY if held is RigidBody3D else (held as Citizen).fall_gravity
+	var g: float = RIGID_GRAVITY * S.thrown_weight if held is RigidBody3D else (held as Citizen).fall_gravity
 	var space := get_world_3d().direct_space_state
 	var p: Vector3 = held.global_position
 	var step := 0.05
@@ -840,9 +890,10 @@ func _update_arc() -> void:
 
 func _update_pose(delta: float) -> void:
 	_tap_timer -= delta
+	_snatch_timer -= delta
 	if _tap_timer > 0.0:
 		_visual.set_pose(HandVisual.Pose.TAP)
-	elif held or _press == Press.DRAG_GROUND or _press == Press.PULLING:
+	elif held or _press == Press.DRAG_GROUND or _press == Press.PULLING or _snatch_timer > 0.0:
 		_visual.set_pose(HandVisual.Pose.GRAB)
 	elif _visual.is_wagging():
 		_visual.set_pose(HandVisual.Pose.POINT)

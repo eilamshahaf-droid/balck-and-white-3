@@ -15,6 +15,7 @@ var _last := ""
 func _ready() -> void:
 	hand.released.connect(_on_released)
 	inspectors.sent_home.connect(func(who: Inspector) -> void: Voice.say(who, I.home_words, Voice.When.NOW))
+	inspectors.sat_on_roof.connect(func(who: Inspector) -> void: Voice.say(who, I.roof_words, Voice.When.NOW))
 	inspectors.shift_over.connect(func(who: Inspector) -> void: Voice.say(who, I.shift_words))
 
 

@@ -149,7 +149,7 @@ func _draw_scrap(tape: RoomTape, r: Rect2) -> void:
 		return
 	if tape.hot:
 		draw_rect(r.grow(4.0), S.yellow)
-	Ink.paper(self, r, S.yellow if tape.hot else S.note_paper, S.ink)
+	r = Ink.button(self, r, S.yellow if tape.hot else S.note_paper, tape.hot)
 	draw_texture_rect(S.icon(UiIcon.Kind.HAND), Rect2(r.position + Vector2(10.0, (r.size.y - S.tape_hand) / 2.0),
 			Vector2.ONE * S.tape_hand), false)
 	var at := r.position + Vector2(S.tape_hand + 20.0, 27.0)

@@ -30,6 +30,8 @@ signal thrown(inspector: Inspector)
 signal sent_home(inspector: Inspector)
 ## He woke from the god's yawn, and that is enough for today.
 signal shift_over(inspector: Inspector)
+## He came down on a roof and sits there.
+signal sat_on_roof(inspector: Inspector)
 ## A file went into the ground: less exposure.
 signal file_buried
 ## So many files are in the ground now.
@@ -186,6 +188,7 @@ func send_to(building: Node3D, look := _learned) -> Inspector:
 	inspector.dress(look)
 	inspector.building = building
 	inspector.thrown.connect(func() -> void: thrown.emit(inspector))
+	inspector.sat_on_roof.connect(func() -> void: sat_on_roof.emit(inspector))
 	inspector.had_enough.connect(_send_home.bind(inspector))
 	add_child(inspector)
 	inspector.global_position = BuildingBox.door_of(from)

@@ -15,6 +15,8 @@ extends Node
 signal targets_changed
 ## Building `index` signed because the Fixer filled the `part`-th part of its office's bar.
 signal heard_a_word(index: int, part: int)
+## The last house of the district is ready to join, but the player is in a house: it waits till they come out.
+signal last_waits
 
 const S: PullSettings = preload("res://data/pull.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
@@ -40,6 +42,7 @@ var _done: Dictionary[int, float] = {}   # building -> how far it has come over,
 var _kept: Dictionary[int, float] = {}   # block -> what a building asked when the first one signed
 var _form := -1   # the building whose form is being filled in; -1 for none
 var _timer := 0.0
+var _has_knocked := false
 
 
 func _ready() -> void:
@@ -72,10 +75,22 @@ func _go_on(index: int, share: float) -> void:
 	_done[index] = minf(progress_of(index) + share, 1.0)
 	if _done[index] < 1.0:
 		return
+	if not economy.in_city and _is_last(index):
+		if not _has_knocked:
+			_has_knocked = true
+			last_waits.emit()
+		return
 	_done.erase(index)
 	if index == _form:
 		_form = -1
 	districts.join(index)
+
+
+## Is the district won once `index` joins.
+func _is_last(index: int) -> bool:
+	var block := districts.block_of(index)
+	return districts.settled_count() + 1 == StageProfile.now().blocks_to_win \
+			and districts.joined_in(block) + 1 == districts.block_members(block).size()
 
 
 ## How many blocks the homes can pull at at once.

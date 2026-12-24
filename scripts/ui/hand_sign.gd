@@ -10,7 +10,7 @@ const D: DistrictSettings = preload("res://data/districts.tres")
 
 ## Draw it over `card`: `words` in lines, `px` high; `n` picks the colours of the tape.
 static func draw(on: Control, card: Rect2, paper: Color, words: String, px: int, n: int) -> void:
-	Ink.paper(on, card, paper, S.ink)
+	card = Ink.button(on, card, paper)
 	var pen := on.get_theme_font(&"font", &"Handwriting")
 	var lines := words.split("\n")
 	for k in lines.size():
@@ -34,7 +34,7 @@ static func line_size(on: Control, words: String) -> Vector2:
 static func draw_line_on(on: Control, r: Rect2, words: String, hot: bool) -> void:
 	on.draw_set_transform(r.get_center(), deg_to_rad(S.picket_tilt * 0.5))
 	var card := Rect2(-r.size / 2.0, r.size)
-	Ink.paper(on, card, S.yellow if hot else S.note_paper.lightened(0.6), S.ink)
-	on.draw_string(on.get_theme_font(&"font", &"Handwriting"), Vector2(card.position.x, S.ask_fold_font * 0.33), words.replace("\n", " "),
+	card = Ink.button(on, card, S.yellow if hot else S.note_paper.lightened(0.6), hot)
+	on.draw_string(on.get_theme_font(&"font", &"Handwriting"), Vector2(card.position.x, card.get_center().y + S.ask_fold_font * 0.33), words.replace("\n", " "),
 			HORIZONTAL_ALIGNMENT_CENTER, card.size.x, S.ask_fold_font, S.ask_ink)
 	on.draw_set_transform(Vector2.ZERO)

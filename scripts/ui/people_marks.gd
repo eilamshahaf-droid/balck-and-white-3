@@ -72,6 +72,9 @@ func _head(r: Resident) -> Vector3:
 func _draw() -> void:
 	var scraps: Array[Rect2] = []
 	_names.clear()
+	var caught := hand.hovered as Citizen
+	if caught and caught.resident and caught.resident.rank > Resident.Rank.BELIEVER and hand.held == null:
+		InspectorSigns.draw_ring_on(self, camera, caught.global_position, true)
 	for r in _marked:
 		if is_instance_valid(r.body) and r.rank != Resident.Rank.MISSIONARY and _on_screen(r.body.global_position):
 			scraps.append(_draw_scrap(camera.unproject_position(r.body.global_position), _title_of(r),
@@ -132,7 +135,6 @@ func _draw_scrap(at: Vector2, line: String, color: Color, others: Array[Rect2]) 
 	scrap = frame.outline.off(scrap)
 	if frame.is_under_sign(scrap):
 		return Rect2()
-	draw_rect(Rect2(scrap.position + Vector2(1, 3), scrap.size), S.paper_shadow)
-	draw_rect(scrap, color)
+	Ink.paper(self, scrap, color)
 	draw_string(font, scrap.position + Vector2(9.0, 17.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 	return scrap

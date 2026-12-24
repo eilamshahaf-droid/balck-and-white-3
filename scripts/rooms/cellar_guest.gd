@@ -34,6 +34,11 @@ func is_here(index: int) -> bool:
 			and (favour.is_waiting() or favour.state == Favour.State.LEAVING)
 
 
+## He waits, and nothing else in the cellar speaks: the player's own drawings there stand rolled up.
+func is_alone(index: int) -> bool:
+	return is_here(index) and favour.is_waiting()
+
+
 ## How much is written on the wall: 0 while he waits.
 func written(index: int) -> float:
 	return clampf(_clock / S.writes, 0.0, 1.0) if is_here(index) else 1.0
@@ -89,14 +94,16 @@ func _shade(from: float, to: float, cellar: Rect2, a: Color, b: Color) -> void:
 
 ## He waits under the hatch, or where a room is there already, beside it.
 func _stands_at(index: int) -> float:
-	var is_free := rooms.layout_of(index).is_free(Vector2i(floori(S.stands_at), -2))
-	return S.stands_at if is_free else S.stands_aside
+	var is_built := rooms.layout_of(index).piece_at(Vector2i(floori(S.stands_at), -2)) != null
+	return S.stands_aside if is_built else S.stands_at
 
 
 func draw(index: int) -> void:
 	if not is_here(index):
 		return
 	if favour.is_waiting():
+		if rooms.layout_of(index).drawings.any(func(drawing: BuildingLayout.Piece) -> bool: return drawing.origin.y < 0):
+			_draw_roll()
 		_draw_man(_stands_at(index), S.man_waves)
 		_draw_tag(index)
 		return
@@ -107,6 +114,20 @@ func draw(index: int) -> void:
 	var walk := clampf((clock - S.waits) / S.walks, 0.0, 1.0)
 	_draw_man(lerpf(S.chalks_at, S.ladder_at, walk), S.man_stands,
 			maxf(clock - S.waits - S.walks, 0.0) / S.climbs, absf(sin(walk * PI * 4.0)) * 0.03)
+
+
+## The player's own drawing for down here, tracing paper with a red band, leans in the corner till he is gone.
+func _draw_roll() -> void:
+	var place: Rect2 = _place.call(Vector2i(rooms.layout_of(favour.districts.headquarters).columns - 1, -2))
+	var size := place.size.y * S.roll_size
+	_on.draw_set_transform(Vector2(place.end.x - size.y * 0.35, place.end.y), -S.roll_leans)
+	var roll := Rect2(Vector2(-size.x / 2.0, -size.y), size)
+	_on.draw_rect(roll, S.roll_paper)
+	for k: float in [0.3, 0.62]:
+		_on.draw_line(roll.position + size * Vector2(k, 0.12), roll.position + size * Vector2(k, 0.9), S.roll_pencil, 1.0)
+	_on.draw_rect(Rect2(roll.position + size * Vector2(0.0, 0.45), size * Vector2(1.0, 0.09)), U.red)
+	_on.draw_circle(Vector2(0.0, -size.y), size.x / 2.0, S.roll_paper.darkened(0.12))
+	_on.draw_set_transform(Vector2.ZERO)
 
 
 ## He at `along` the row, `up` the ladder (1: out of the cellar).

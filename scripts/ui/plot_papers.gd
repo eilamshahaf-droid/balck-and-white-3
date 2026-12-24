@@ -383,7 +383,10 @@ func _draw_card(n: int) -> void:
 	var r := _card_rect(n)
 	var elsewhere := plots.where_is(kind) >= 0
 	var hot := n == _hot_card
-	Ink.paper(self, r, U.yellow if hot else (U.note_paper if elsewhere else s.card_paper), U.ink)
+	if elsewhere:
+		Ink.paper(self, r, U.yellow if hot else U.note_paper, U.ink)
+	else:
+		r = Ink.button(self, r, U.yellow if hot else s.card_paper, hot)
 	if hot:
 		draw_rect(r, U.ink, false, 3.0)
 	var inner := Rect2(r.position + Vector2.ONE * 9.0, Vector2(r.size.x - 18.0, s.card_picture))

@@ -317,19 +317,18 @@ func _test_pencil() -> void:
 	var second := pencil.draw(i, mail, _rooms.first_place(i, mail))
 	pencil._physics_process(5.0)
 	_check(pencil.line.size() == 2 and _rooms.layout_of(i).piece_at(spot) == null, "nothing is built before it is paid")
-	_check(pencil.next().drawing == second and not pencil.put_next(second), "the cheap one is next")
-	_check(pencil.put_next(first) and pencil.next().drawing == first, "a click on another ticket makes that the next")
+	_check(pencil.next().drawing == first and not pencil.put_next(first), "the first one drawn stays the next")
 	_treasury.money = 95.0
 	pencil._physics_process(5.0)
-	_check(pencil.line.size() == 2, "and then nothing else is built")
-	pencil.saving_for = null
+	_check(pencil.line.size() == 2, "and nothing goes past it")
+	_check(pencil.put_next(second) and pencil.next().drawing == second, "a click on another ticket makes that the next")
 	pencil.hand_full = true
 	pencil._physics_process(5.0)
 	_check(pencil.line.size() == 2, "nor anything for a moment after a room was taken in the hand")
 	pencil._physics_process(6.0)
 	pencil.hand_full = false
 	_check(_rooms.layout_of(i).has_open(&"mail") and is_equal_approx(_treasury.money, 95.0 - mail.money)
-			and pencil.place_of(second) < 0, "without it the dear one lets the cheap one past")
+			and pencil.place_of(second) < 0 and pencil.next().drawing == first, "then it is built, and the first is next again")
 	pencil._physics_process(5.0)
 	_check(pencil.line.size() == 1, "the next waits for its own")
 	_treasury.money = flat.money + mail.money
@@ -770,6 +769,17 @@ func _test_inspectors() -> void:
 	_run(_inspectors, 1.0)
 	_check(is_zero_approx(_faith.belief_pool) and _inspectors.is_watching(), "short of it he takes what there is, and stays")
 	inspector = _inspectors.send_to(_districts.buildings[plain])
+	var roof := _districts.buildings[plain]
+	inspector.on_grabbed()
+	inspector.global_position = roof.global_position + Vector3.UP * (BuildingBox.size_of(roof).y / 2.0 + 0.1)
+	inspector.on_released(Vector3.ZERO)
+	_live(inspector, 1.0)
+	_check(inspector._house == roof and inspector._legs.rotation.x > 1.0, "on a roof he sits down")
+	inspector.on_grabbed()
+	inspector.global_position = BuildingBox.door_of(roof)
+	_check(inspector._house == null and inspector._legs.rotation.x == 0.0, "the hand can take him from there")
+	inspector.put_back()
+	inspector = _inspectors.send_to(_districts.buildings[plain])
 	for n in 3:
 		inspector.on_grabbed()
 		inspector.on_released(Vector3.UP)
@@ -948,8 +958,12 @@ func _test_surprise() -> void:
 	var inspector := _inspectors.send_to(home)
 	hand.lifted.emit(inspector)
 	_check(surprise.offices().is_empty(), "no door opens before the first block is won")
+	hand.global_position = BuildingBox.door_of(_districts.buildings[_districts.keys[0]])
+	hand._surface = hand.global_position
+	_check(surprise._is_too_early(), "but it has an answer for whoever is set down there")
 	hand.released.emit(inspector, 0.0)
 	_free(0)
+	_check(not surprise._is_too_early(), "and none afterwards")
 	_check(surprise.can_be_told(), "after it the slip has a word on that")
 	hand.lifted.emit(inspector)
 	var office := surprise.offices()[0]
@@ -1064,14 +1078,18 @@ func _test_favour() -> void:
 	favour.put_back()
 	_check(hand.carried == null and favour.is_waiting(), "a right click, and he waits again")
 	favour.take()
+	papers.way.to = null
 	hand.carried_to.emit(_districts.buildings[_hq])
-	_check(favour.state == Favour.State.CARRIED, "he has no business in a house of yours")
+	_check(favour.is_waiting(), "let go over the headquarters he waits downstairs")
+	favour.take()
 	var office := favour.offices()[0]
 	var block := _districts.block_of(_districts.index_of(office))
 	wishes._give(block, wishes._word())
 	var joined := _districts.joined_in(block)
-	hand.carried_to.emit(_districts.buildings[_districts.block_members(block)[0]])
-	_run(favour, Favour.S.deed_seconds + 0.5)
+	papers.way.to = office
+	hand.carried_to.emit(null)
+	_check(favour.state == Favour.State.WORKING and favour.office == office, "let go anywhere else he goes where the way led")
+	_run(favour, Favour.S.deed_seconds + Favour.S.walks_most + 0.5)
 	_check(_districts.joined_in(block) == joined + 1 and is_equal_approx(_breaches.bar_of(office), 0.25),
 			"one house signs, and a quarter of the bar is full")
 	_check(_faith.belief_pool == 0.0 and _faith.exposure == 0.0, "for nothing, and nobody saw it")
@@ -1254,10 +1272,13 @@ func _test_appeal_free() -> void:
 	_check(_appeals.homes_answer(), "and then they do")
 	_run(_appeals, 0.5)
 	_check(_appeals.clerk == null and _districts.settled_count() == 3 and _appeals.said_no == house, "they say no, and he turns round")
+	_check(not _appeals.is_said(), "for a breath nobody hears it yet")
 	var line: AnswerLine = _main.get_node("AnswerLine")
 	line._timer = 0.0
 	line._process(STEP)
 	_check(line.multimesh.instance_count == _districts.block_members(block).size() - 1, "and his neighbours stand there")
+	_run(_appeals, Appeals.S.breath_seconds)
+	_check(_appeals.is_said(), "then it stands over the house")
 	_run(_appeals, Appeals.S.said_seconds + 0.5)
 	_check(_appeals.said_no < 0, "and that is that")
 	_economy.points = 0.0
@@ -1526,9 +1547,26 @@ func _test_end() -> void:
 		else:
 			_free(k)
 	_check(not _districts.is_won() and _districts.has_closed(), "five blocks are not enough")
+	var pencil: Pencil = _main.get_node("Pencil")
+	var secret := _kind(&"secret")
+	_treasury.money = 0.0
+	pencil.draw(_hq, secret, _rooms.settings.cellar_chalk[&"secret"])
+	_rich()
+	pencil._physics_process(20.0)
+	_check(pencil.line.size() == 1 and pencil.is_asking(pencil.line[0]), "with one block to go a Secret Office isn't built without a word")
+	_check(pencil.put_next(pencil.line[0].drawing), "a click says yes")
+	pencil._physics_process(20.0)
+	_check(pencil.line.is_empty(), "and it is built")
 	var last := _districts.keys[6]
 	var inspector := _inspectors.send_to(_districts.start_building())
-	_free(5)
+	var houses := Array(_districts.block_members(_districts.block_of(_districts.keys[5])))
+	for i: int in houses.slice(1):
+		_districts.join(i)
+	_economy.in_city = false
+	_pull._go_on(houses[0], 1.0)
+	_check(not _districts.is_joined(houses[0]) and not _districts.is_won(), "the last house waits while the player is in one")
+	_economy.in_city = true
+	_pull._go_on(houses[0], 0.1)
 	_check(_districts.is_won() and _districts.left_office() == last and not _districts.has_closed(),
 			"with the sixth the last office gives up")
 	_check(_districts.settled_count() == 6, "which counts for nobody")
@@ -1644,7 +1682,7 @@ func _is_taken_near(key: int) -> bool:
 	var rep := _population.free_reps()[0]
 	var was := rep.body.global_position
 	rep.body.global_position = office.to_global(Vector3(0.0, 0.0, -BuildingBox.size_of(office).z / 2.0 - 6.0))
-	var meant := _population.work_near(rep, rep.body.global_position)
+	var meant := Population.nearest_of(rep.body.global_position, _population.work_of(rep))
 	rep.body.global_position = was
 	return meant == office
 

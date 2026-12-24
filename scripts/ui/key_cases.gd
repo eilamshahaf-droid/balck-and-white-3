@@ -181,9 +181,10 @@ func _draw_pin(building: Node3D) -> void:
 func _draw_face(building: Node3D, r: Rect2) -> void:
 	var index := districts.index_of(building)
 	var fixer := breaches.has_fixer(building)
-	if r.has_point(get_local_mouse_position()):
+	var hot := r.has_point(get_local_mouse_position())
+	if hot:
 		draw_rect(r.grow(4.0), S.yellow)
-	Ink.paper(self, r, S.yellow if _is_waiting(building) else S.pink)
+	r = Ink.button(self, r, S.yellow if _is_waiting(building) else S.pink, hot)
 	var icon := UiIcon.Kind.FIXER if fixer else (UiIcon.Kind.REP if campaigns.crew_at(index) > 0 else UiIcon.Kind.KEY)
 	var room := Rect2(r.position, S.pin - Vector2(0.0, S.pin_foot)).grow(-4.0)
 	UiIcon.draw_on(self, icon, room)
@@ -210,9 +211,7 @@ func _draw_edge(building: Node3D, r: Rect2) -> void:
 
 ## A yellow button over `r`.
 func _draw_button(r: Rect2, word: String) -> void:
-	draw_rect(Rect2(r.position + Vector2(1, 3), r.size), S.paper_shadow)
-	draw_rect(r, S.yellow)
-	draw_rect(r, S.ink, false, 2.0)
+	r = Ink.button(self, r, S.yellow, r.has_point(get_local_mouse_position()))
 	var wide := get_theme_font(&"font", &"Label").get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18).x
 	_write(Vector2(r.get_center().x - wide / 2.0, r.get_center().y + 6.0), word, &"Label", 18)
 

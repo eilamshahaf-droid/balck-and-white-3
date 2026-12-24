@@ -1,7 +1,7 @@
 class_name WorldMarks
 extends Control
 ## What a message on the desk points at in the city (the UI brief): the house of yours under
-## the hand in a yellow line, or the one the Rep or Fixer in the hand would go to, the refused building
+## the hand in a yellow line, or the one that who hangs from it will walk to (WayAhead), the refused building
 ## in a red dashed outline, and a named brass tack on the roof every inspector is after (red push
 ## pins are Reps only; his way there is InspectorTrails, the sign over him InspectorSigns).
 ## One Control draws them all over the city and under the paper, and draws again only
@@ -13,11 +13,10 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var districts: Districts
 @export var camera: Camera3D
 @export var hand: GodHand
-@export var population: Population
+@export var way: WayAhead
 
 var _refused: Node3D
 var _under: Node3D           # the house of yours under the hand, or where who is in it would go
-var _timer := 0.0
 var _seen := Transform3D()   # the camera when this was last drawn
 var _blank := true
 
@@ -38,15 +37,14 @@ func clear_refused() -> void:
 	queue_redraw()
 
 
-func _process(delta: float) -> void:
-	_timer -= delta
+func _process(_delta: float) -> void:
 	var held := hand.held as Citizen
 	var under := _under
+	under = null
 	if held == null or held.resident == null:
 		under = hand.pointed_part if hand.pointed_part and districts.plans(districts.index_of(hand.pointed_part)) else null
-	elif _timer <= 0.0:
-		_timer = S.refresh
-		under = population.work_near(held.resident, held.global_position)
+	if way.to:
+		under = way.to
 	if under != _under:
 		_under = under
 		queue_redraw()

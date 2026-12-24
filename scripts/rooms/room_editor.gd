@@ -36,6 +36,8 @@ const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK or ESC stop"
 @export var yawns: Yawns
 
 var _board := CuttingMat.new()
+var _leaving := CuttingMat.new()   # the empty mat, going off the city
+var _fading: Tween
 var _title := Label.new()
 var _number := Label.new()         # the house's own, as on its roof
 var _forms := AuditForms.new()     # City Hall's cards, as in the city
@@ -78,6 +80,13 @@ func _ready() -> void:
 	_board.resized.connect(_lay_out)
 	add_child(_board)
 	add_child(_pictures)
+	var after := CanvasLayer.new()   # this layer is out of sight as soon as the house is left
+	after.layer = layer
+	add_child(after)
+	_leaving.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_leaving.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_leaving.visible = false
+	after.add_child(_leaving)
 	_build_house()
 	_build_side()
 	_board.add_child(_pointer)
@@ -281,13 +290,29 @@ func warm_up() -> void:
 	_view.warm_up(rooms.settings.kinds[0])
 
 
+## The mat comes in over the city, and an empty one goes off it again.
+func _fade(on: bool) -> void:
+	if _fading:
+		_fading.kill()
+	get_viewport().disable_3d = false
+	_leaving.visible = not on
+	var mat: Control = _board if on else _leaving
+	mat.modulate.a = 0.0 if on else 1.0
+	_fading = create_tween()
+	_fading.tween_property(mat, ^"modulate:a", 1.0 if on else 0.0, S.mat_seconds)
+	_fading.tween_callback(func() -> void:
+		_leaving.visible = false
+		get_viewport().disable_3d = on)
+
+
 ## The mat hides the whole city, so nothing of it is drawn while the editor is up.
 func _show(on: bool) -> void:
+	if visible != on:
+		_fade(on)
 	visible = on
 	pencil.hand_full = on and _view.ghost != null
 	set_process(on)
 	economy.in_city = not on
-	get_viewport().disable_3d = on
 	rig.set_process(not on)   # nor do the wheel and the keys move a city nobody sees
 	rig.set_process_unhandled_input(not on)
 
@@ -347,6 +372,7 @@ func _on_picked(kind: RoomKind) -> void:
 	Sfx.ui(get_tree(), &"click")
 	_view.point_to(_view.get_local_mouse_position())   # the hand is on the card, not where it left the house
 	_hold(kind)
+	mission.on_room_taken(kind)
 
 
 func _on_take_out(on: bool) -> void:
@@ -467,11 +493,8 @@ func _click(cell: Vector2i) -> void:
 	if _view.draft_under():
 		if _view.is_on_eraser() or _view.taking_out:
 			_rub_out()
-		else:
-			var before := pencil.next().drawing
-			if pencil.put_next(_view.draft_under()):
-				_view.fly_coin(before)
-				Sfx.ui(get_tree(), &"ticket")
+		elif pencil.put_next(_view.draft_under()):
+			Sfx.ui(get_tree(), &"ticket")
 	elif _view.taking_out:
 		var gone := rooms.remove(_index, cell)
 		Sfx.ui(get_tree(), &"room_removed" if gone else &"error")
