@@ -1,7 +1,7 @@
 class_name JoinOutline
 extends Control
 ## Round the one house that signs over or joins next, or the one under the hand while it does,
-## runs a line drawn over everything in the city, and it is the bar: white, filling between its
+## runs a line drawn over everything in the city (thin where another house stands before it), and it is the bar: white, filling between its
 ## white edges with green-blue, from the top left on. One paper stands beside the house and says how
 ## long it takes (what signing for it costs is on the petition). No other paper lies on that house
 ## (`clear`), and those near it fold to pins (`is_near`). Where the hand hurries it the paper is a button: the hand
@@ -17,9 +17,10 @@ const Sfx := preload("res://scripts/sfx.gd")
 @export var camera: Camera3D
 @export var hand: GodHand
 
-## The house on the screen with a little room round it; empty while there is none.
+## The house on the screen, what one can see of it, with a little room round it; empty while there is none.
 var clear := Rect2()
 
+var _line := HouseLine.new()
 var _paper := Rect2()   # that says how long,
 var _is_left := false   # and on which side
 var _seen := Transform3D()
@@ -81,7 +82,7 @@ func _beside() -> Node3D:
 	var at := get_local_mouse_position()
 	if not clear.grow(S.join_beside).has_point(at):
 		return null
-	var line := marks.outline_of(strip.building)
+	var line := _line.points
 	if Geometry2D.is_point_in_polygon(at, line):
 		return strip.building
 	for k in line.size() - 1:
@@ -123,13 +124,16 @@ func off(r: Rect2) -> Rect2:
 func _find() -> void:
 	clear = Rect2()
 	_paper = Rect2()
+	_line = HouseLine.new()
 	var strip := bars.needed
 	if strip == null or not is_instance_valid(strip.building):
 		return
 	var box := marks.bounds_of(strip.building)
 	if not get_rect().intersects(box) or box.size.x > size.x * S.join_too_wide:   # or the camera is right before it
 		return
-	clear = box.grow(S.join_line)
+	_line = HouseLine.of(camera, strip.building, hand.rig.faded_rids())
+	var is_behind := _line.hidden_share() > S.line_hidden
+	clear = (_line.seen_bounds() if is_behind else box).grow(S.join_line)
 	var words := _words(strip)
 	var wide := 0.0
 	for line in words:
@@ -142,12 +146,17 @@ func _find() -> void:
 		return r.position.x > S.frame_edge and r.end.x < frame.forms.clear_to(r.position.y, r.end.y) - S.frame_edge \
 				and not frame.is_covered(r, strip.building) and not frame.is_on_paper(r.grow(S.frame_gap))
 	var sides: Array = [left, right] if _is_left else [right, left]   # it stays where it is as long as it can
+	if is_behind:   # beside it stands the house that hides it: over its roof, if there is room
+		sides.push_front(Rect2(Vector2(clear.get_center().x - room.x / 2.0, clear.position.y - S.frame_gap - room.y), room))
 	var good: Array = sides.filter(fits)
 	var free: Array = good.filter(func(r: Rect2) -> bool: return not frame.signs.would_cover(r))
 	_paper = free[0] if not free.is_empty() else good[0] if not good.is_empty() else right
 	_is_left = _paper == left
 	_paper.position.y = clampf(_paper.position.y, frame.top_over(_paper), maxf(size.y - S.edge_foot - room.y, 0.0))
 	_paper.position.x = clampf(_paper.position.x, S.frame_edge, maxf(size.x - S.frame_edge - room.x, 0.0))
+	for other: Rect2 in [frame.shrine_hand.taken(), frame.mission.said.taken()]:
+		if _paper.intersects(other):
+			_paper.position.y = other.position.y - S.frame_gap - room.y
 
 
 func _font() -> Font:
@@ -172,14 +181,11 @@ func _draw() -> void:
 	var strip := bars.needed
 	if not clear.has_area() or strip == null:
 		return
-	var line := marks.outline_of(strip.building)
-	if line.is_empty():
+	if _line.is_empty():
 		return
-	draw_polyline(line, S.ink, S.join_line + 3.0, true)
-	draw_polyline(line, S.note_paper, S.join_line, true)
-	var done := part_of(line, strip.share)
-	if done.size() > 1:
-		draw_polyline(done, S.freedom, S.join_line - S.join_edge * 2.0, true)
+	_line.draw(self, S.ink, S.join_line + 3.0, S.line_thin + 2.0)
+	_line.draw(self, S.note_paper, S.join_line, S.line_thin)
+	_line.draw(self, S.freedom, S.join_line - S.join_edge * 2.0, S.line_thin, strip.share)
 	if frame.is_taken() or frame.is_under_sign(_paper):
 		return
 	var face := _paper
@@ -206,30 +212,3 @@ func _draw_spring() -> void:
 		line[k] = middle + (line[k] - middle) * grown
 	draw_polyline(line, Color(S.note_paper, 1.0 - _open), (S.join_line + 6.0) * (1.0 - _open * 0.6), true)
 	draw_polyline(line, Color(S.freedom, 1.0 - _open), S.join_line * (1.0 - _open * 0.6), true)
-
-
-## The first `share` of the closed line `line`, from its top left corner on, clockwise.
-static func part_of(line: PackedVector2Array, share: float) -> PackedVector2Array:
-	var ring := line.slice(0, line.size() - 1)
-	if Geometry2D.is_polygon_clockwise(ring):   # which the screen, with y down, shows the other way round
-		ring.reverse()
-	var first := 0
-	for k in ring.size():
-		if ring[k].x + ring[k].y < ring[first].x + ring[first].y:
-			first = k
-	var whole := 0.0
-	for k in ring.size():
-		whole += ring[k].distance_to(ring[(k + 1) % ring.size()])
-	var left := whole * clampf(share, 0.0, 1.0)
-	var out := PackedVector2Array([ring[first]])
-	for k in ring.size():
-		var from := ring[(first + k) % ring.size()]
-		var to := ring[(first + k + 1) % ring.size()]
-		var far := from.distance_to(to)
-		if left <= far:
-			if left > 0.0:
-				out.append(from.lerp(to, left / far))
-			break
-		out.append(to)
-		left -= far
-	return out

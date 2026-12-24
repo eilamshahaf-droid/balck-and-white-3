@@ -94,6 +94,11 @@ func stands() -> Vector3:
 	return Vector3(_stands.origin.x, 0.0, _stands.origin.z)
 
 
+## Its place, as a building stands there.
+func lot() -> Transform3D:
+	return _stands
+
+
 ## Under the middle of the house, wherever it is now.
 func is_over() -> Vector3:
 	return _crew.global_position

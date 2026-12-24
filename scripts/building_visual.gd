@@ -40,15 +40,14 @@ static func floors_of(size: Vector3) -> int:
 ## without the roof: the pieces a growing building is animated in (FloorGrowth).
 static func build_part(size: Vector3, seed_value: int, glass: bool, from: int, to: int,
 		roof: bool) -> MeshInstance3D:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
+	var look := _look(size, seed_value, glass)
 	var cols := maxi(1, roundi(size.x / BAY))
 	var rows := maxi(1, roundi(size.z / BAY))
 	var floors := floors_of(size)
 	var cell := Vector3(size.x / cols, size.y / floors / MODULE_HEIGHT, size.z / rows)
-	var ground: String = _pick(GROUND, rng)
-	var upper: String = _pick(GLASS if glass else UPPER, rng)
-	var top: String = _pick(TOP, rng) if floors > 3 and not glass else upper
+	var ground: String = look[0]
+	var upper: String = look[1]
+	var top: String = look[2]
 
 	var st := SurfaceTool.new()
 	var origin := -size / 2.0
@@ -66,17 +65,29 @@ static func build_part(size: Vector3, seed_value: int, glass: bool, from: int, t
 
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = st.commit()
-	mesh.material_override = _skin(rng.randi_range(0, SKINS.size() - 1))
+	mesh.material_override = _skin(look[3])
 	return mesh
+
+
+## Which of the SKINS such a building has.
+static func skin_of(size: Vector3, seed_value: int, glass: bool) -> int:
+	return _look(size, seed_value, glass)[3]
+
+
+## What the seed picks for it: the modules of its ground floor, of those over it and of the top one, and its skin.
+static func _look(size: Vector3, seed_value: int, glass: bool) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var ground := _pick(GROUND, rng)
+	var upper := _pick(GLASS if glass else UPPER, rng)
+	var top := _pick(TOP, rng) if floors_of(size) > 3 and not glass else upper
+	return [ground, upper, top, rng.randi_range(0, SKINS.size() - 1)]
 
 
 ## The glass alone of the windows on the floors `from` up to (not with) `to`, none of them
 ## the ground or top floor, a little in front of the real glass: one pane mesh and where
 ## each of them stands, floor after floor (`GrowthEffects` lights them).
 static func panes(size: Vector3, seed_value: int, glass: bool, from: int, to: int) -> MultiMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	_pick(GROUND, rng)   # the look's first choice, as in build_part
 	var spots: Array[Transform3D] = []
 	for f in range(from, to):
 		spots.append_array(_long_walls(size, f))
@@ -84,7 +95,7 @@ static func panes(size: Vector3, seed_value: int, glass: bool, from: int, to: in
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.use_colors = true
-	many.mesh = _glass_of(_pick(GLASS if glass else UPPER, rng))
+	many.mesh = _glass_of(_look(size, seed_value, glass)[1])
 	many.instance_count = spots.size()
 	for i in spots.size():
 		many.set_instance_transform(i, spots[i])

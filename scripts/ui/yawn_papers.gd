@@ -18,6 +18,9 @@ const LINE := 21.0
 @export var signs: InspectorSigns
 @export var camera: Camera3D
 
+## Where the paper lies that says whom a yawn would reach, while the hand is on its tag.
+var offer := Rect2()
+
 var _quiet: QuietDesk
 var _right_at := Vector2.INF
 var _clock := 0.0
@@ -73,6 +76,7 @@ func _process(delta: float) -> void:
 		_form_left -= delta
 	if yawns.state == Yawns.State.NIGHT and yawns.clock >= S.desk_back:
 		_quiet.speak(S.hushes)
+	_place_offer()
 	queue_redraw()
 	if yawns.state == Yawns.State.NONE and _form_left <= 0.0 and not yawns.is_offered:
 		set_process(false)
@@ -100,17 +104,27 @@ func _draw() -> void:
 		_draw_offer()
 
 
-## Over the place where one would do most: how many it would reach there.
+## Over the place where one would do most: how many it would reach there. The signs under it go.
+func _place_offer() -> void:
+	var before := offer
+	offer = Rect2()
+	if yawns.is_offered and yawns.state == Yawns.State.NONE and not yawns.reached().is_empty() and not EdgeLabel.is_out(camera, yawns.at):
+		var wide := _body.get_string_size(_offer_words(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.tag_text).x + 28.0
+		var top := camera.unproject_position(yawns.at + camera.global_basis.y * S.reach)
+		offer = frame.inside(Rect2(top - Vector2(wide / 2.0, LINE + 26.0), Vector2(wide, LINE + 14.0)), Vector2.INF)
+	if offer != before:
+		frame.turned.emit()
+
+
+func _offer_words() -> String:
+	return S.offer_words % yawns.reached().size()
+
+
 func _draw_offer() -> void:
-	var count := yawns.reached().size()
-	if count == 0 or EdgeLabel.is_out(camera, yawns.at):
+	if not offer.has_area():
 		return
-	var words := S.offer_words % count
-	var wide := _body.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.tag_text).x + 28.0
-	var top := camera.unproject_position(yawns.at + camera.global_basis.y * S.reach)
-	var r := frame.inside(Rect2(top - Vector2(wide / 2.0, LINE + 26.0), Vector2(wide, LINE + 14.0)), Vector2.INF)
-	Ink.paper(self, r, U.god_paper, U.god_ink)
-	draw_string(_body, r.position + Vector2(14.0, 24.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.tag_text, U.ink)
+	Ink.paper(self, offer, U.god_paper, U.god_ink)
+	draw_string(_body, offer.position + Vector2(14.0, 24.0), _offer_words(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.tag_text, U.ink)
 
 
 ## On the glove's finger, and beside it what it would do.

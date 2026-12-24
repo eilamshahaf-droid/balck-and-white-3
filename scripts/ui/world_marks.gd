@@ -2,8 +2,8 @@ class_name WorldMarks
 extends Control
 ## What a message on the desk points at in the city (the UI brief): the house of yours under
 ## the hand in a yellow line, or the one that who hangs from it will walk to (WayAhead), the refused building
-## in a red dashed outline. One Control draws them all over the city and under the paper, and draws again only
-## while something moves.
+## in a red dashed outline. One Control draws them all over the city and under the paper, and draws again
+## while something moves, and now and then: a house before it may turn to glass.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -19,6 +19,7 @@ var _refused: Node3D
 var _under: Node3D           # the house of yours under the hand, or where who is in it would go
 var _seen := Transform3D()   # the camera when this was last drawn
 var _blank := true
+var _timer := 0.0
 
 
 func _ready() -> void:
@@ -37,7 +38,7 @@ func clear_refused() -> void:
 	queue_redraw()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var held := hand.held as Citizen
 	var under := _under
 	under = null
@@ -50,18 +51,19 @@ func _process(_delta: float) -> void:
 	if under != _under:
 		_under = under
 		queue_redraw()
-	if not _blank and (camera.global_transform != _seen or _refused == null and _under == null):
+	_timer -= delta
+	if not _blank and (camera.global_transform != _seen or _refused == null and _under == null or _timer <= 0.0):
 		queue_redraw()
 
 
 func _draw() -> void:
 	_seen = camera.global_transform
+	_timer = S.refresh
 	_blank = _refused == null and _under == null
 	if is_instance_valid(_under) and _under != _refused:
-		var hull := outline_of(_under)
-		if not hull.is_empty():
-			draw_polyline(hull, S.ink, S.mark_width + 4.0, true)
-			draw_polyline(hull, S.yellow, S.mark_width, true)
+		var line := HouseLine.of(camera, _under, hand.rig.faded_rids())
+		line.draw(self, S.ink, S.mark_width + 4.0, S.line_thin + 2.0)
+		line.draw(self, S.yellow, S.mark_width, S.line_thin)
 	if is_instance_valid(_refused):
 		_outline(_refused)
 

@@ -2,7 +2,8 @@ class_name LicenceNote
 extends Node3D
 ## City Hall's pink note on the door of the house that came along: "Licence not valid in this district", and
 ## shutters over its shops. They have their lights on: somebody lives there. When the first block is won the
-## shutters go up and the note is laid down as a doormat, where it stays.
+## shop opens; the shutters go up and the note is laid down as a doormat, where it stays, once the player looks at the
+## house: nothing else says it.
 
 const S: AlongSettings = preload("res://data/along.tres")
 const OFF := 0.35       # metres from the wall, clear of awnings and sills
@@ -11,8 +12,12 @@ const THIN := 0.06
 
 @export var districts: Districts
 @export var rooms: Rooms
+@export var economy: Economy
+@export var party: BlockParty
+@export var cases: KeyCases
 
 var _index := -1
+var _seen_for := 0.0   # seconds, while they wait to be seen
 var _shutters: Array[Node3D] = []
 var _note := Node3D.new()
 var _slats := StandardMaterial3D.new()
@@ -20,6 +25,7 @@ var _dark := StandardMaterial3D.new()
 
 
 func _ready() -> void:
+	set_process(false)
 	add_child(_note)
 	_slats.albedo_color = S.shutter_color
 	_dark.albedo_color = S.shutter_color.darkened(0.25)
@@ -29,7 +35,20 @@ func _ready() -> void:
 			global_transform = districts.buildings[index].global_transform)
 	districts.block_changed.connect(func(_block: int, state: Districts.State) -> void:
 		if _index >= 0 and state in [Districts.State.TAKEN, Districts.State.FREE]:
-			_open(0.0 if FloatingNote.quiet else 1.0))
+			if FloatingNote.quiet:
+				_open(0.0)
+			else:
+				set_process(true))
+
+
+func _process(delta: float) -> void:
+	var house := districts.buildings[_index]
+	var is_seen := economy.in_city and not party.is_on() and cases.is_in_sight(house) \
+			and cases.marks.bounds_of(house).size.y >= S.seen_large and house.to_local(cases.camera.global_position).z < 0.0   # its front
+	_seen_for = _seen_for + delta if is_seen else 0.0
+	if _seen_for >= S.seen_for:
+		set_process(false)
+		_open(1.0)
 
 
 func _hang() -> void:

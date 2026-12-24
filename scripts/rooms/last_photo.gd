@@ -197,13 +197,11 @@ func _is_under() -> bool:
 ## The bar round the house, as in the city.
 func _draw_ring(picture: Rect2) -> void:
 	var building := districts.buildings[_index]
-	var line := WorldMarks.outline_from(_camera, building)
+	var line := HouseLine.of(_camera, building)
 	if line.is_empty():
 		return
-	for k in line.size():
-		line[k] = picture.position + line[k] / S.last_sharp
-	draw_polyline(line, UI.note_paper, UI.join_line * 0.6, true)
+	for k in line.points.size():
+		line.points[k] = picture.position + line.points[k] / S.last_sharp
+	line.draw(self, UI.note_paper, UI.join_line * 0.6, UI.line_thin)
 	var share := 1.0 if _is_done else 1.0 - clampf(_left / S.last_before, 0.0, 1.0)
-	var done := JoinOutline.part_of(line, share)
-	if done.size() > 1:
-		draw_polyline(done, UI.freedom, UI.join_line * 0.4, true)
+	line.draw(self, UI.freedom, UI.join_line * 0.4, UI.line_thin, share)

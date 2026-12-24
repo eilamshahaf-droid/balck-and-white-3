@@ -826,6 +826,11 @@ extends Resource
 @export var mark_width := 3.5
 @export var mark_dash := 11.0
 @export var mark_margin := 7.0
+## Every line round a house (HouseLine): in pieces so long, and where another house stands before it so thin and dashed.
+@export var line_piece := 26.0
+@export var line_thin := 2.5
+## When more of it than this is hidden, what is written about it stands over the part one can see.
+@export_range(0.0, 1.0) var line_hidden := 0.25
 ## How strong the line under the dashes is.
 @export_range(0.0, 1.0) var mark_under := 0.5
 ## The brass tack that pins the menu's sign.

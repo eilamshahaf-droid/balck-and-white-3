@@ -125,11 +125,12 @@ func inside(r: Rect2, roof: Vector2) -> Rect2:
 
 
 ## Does label `r` of `building` lie under something the player opened over another one, under the
-## slip, under City Hall's appeal, under the sign the hand is on, or under the banner of a won block.
+## slip, under City Hall's appeal, under the sign the hand is on, under the banner of a won block, or under what a
+## yawn would do.
 func is_covered(r: Rect2, building: Node3D) -> bool:
 	return tools.covers(r, building) or mission.visible and mission.get_global_rect().intersects(r) \
 			or appeal_label.rect().intersects(r) and building != appeals.building() \
-			or flags.covers(r, building) or flags.party.covers(r)
+			or flags.covers(r, building) or flags.party.covers(r) or yawn.offer.has_area() and yawn.offer.grow(S.frame_gap).intersects(r)
 
 
 ## Does `r` lie on the paper that is open.

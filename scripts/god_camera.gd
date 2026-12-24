@@ -50,7 +50,7 @@ var _fly_to_distance := 0.0
 # Buildings between the camera and what it looks at fade out, like the Sims' cutaway walls.
 var _fade := {}                 # building body -> current fade (0 solid .. 1 fully faded)
 var _in_the_way := {}           # building bodies to fade, as a set
-var _shown: Node3D = null       # nothing may hide this building
+var _shown: Array[Node3D] = []  # nothing may hide these buildings
 var _look_in := 0.0             # seconds until the next look for them
 var _probe := CapsuleShape3D.new()
 
@@ -217,20 +217,24 @@ func best_view(spots: Array[Vector3], middle: Vector3, away: float, yaws: Array[
 ## Fly to where the front of `building` can be seen whole from `away` metres: so many degrees `asides` of
 ## straight before it at most, looking down so steeply (`pitches`), the first that will do.
 func face(building: Node3D, away: float, asides: PackedFloat32Array, pitches: PackedFloat32Array) -> void:
-	var size := BuildingBox.size_of(building)
-	var front := -building.global_basis.z
+	face_at(building.global_transform, BuildingBox.size_of(building), away, asides, pitches)
+
+
+## The same for a building of `size` that will stand at `place`.
+func face_at(place: Transform3D, size: Vector3, away: float, asides: PackedFloat32Array, pitches: PackedFloat32Array) -> void:
+	var front := -place.basis.z
 	var spots: Array[Vector3] = []   # on the front, just off the wall
 	for y: float in [-0.42, 0.0, 0.42]:
 		for x: float in [-0.42, 0.0, 0.42]:
-			spots.append(building.to_global(Vector3(size.x * x, size.y * y, -size.z / 2.0 - 0.3)))
+			spots.append(place * Vector3(size.x * x, size.y * y, -size.z / 2.0 - 0.3))
 	var yaws: Array[float] = []
 	for aside in asides:
 		yaws.append(atan2(front.x, front.z) + deg_to_rad(aside))
 	var steep: Array[float] = []
 	for pitch_down in pitches:
 		steep.append(deg_to_rad(pitch_down))
-	turn_to(best_view(spots, building.global_position, away, yaws, steep))
-	fly_to(building.global_position, false, away)
+	turn_to(best_view(spots, place.origin, away, yaws, steep))
+	fly_to(place.origin, false, away)
 
 
 ## Turn to look the way `view` says (yaw, pitch), the short way round.
@@ -246,7 +250,14 @@ func is_flying() -> bool:
 ## Whatever hides `building` goes nearly away, however far it is, until this is called with
 ## null (the end of the district).
 func look_through_to(building: Node3D) -> void:
-	_shown = building
+	_shown.clear()
+	if building:
+		_shown.append(building)
+
+
+## The same for several, none of which goes away for another.
+func look_through_to_all(buildings: Array[Node3D]) -> void:
+	_shown = buildings.duplicate()
 
 
 ## Start the game looking at `building` (the cult's first one), with no flight: from
@@ -386,15 +397,16 @@ func _find_blockers() -> void:
 	# foot): that is what the player is looking at, not something in the way.
 	var wanted := _in_the_way
 	wanted.clear()
-	if _shown:
+	for shown in _shown:
+		var size := BuildingBox.size_of(shown)
 		for way: float in [-0.4, 0.0, 0.4]:
-			var size := BuildingBox.size_of(_shown)
 			for body in _bodies_between(camera.global_position,
-					_shown.to_global(Vector3(size.x * way, -size.y * 0.3, -size.z / 2.0)), S.fade_radius):
-				if BuildingBox.building_of(body) != _shown:
+					shown.to_global(Vector3(size.x * way, -size.y * 0.3, -size.z / 2.0)), S.fade_radius):
+				if BuildingBox.building_of(body) not in _shown:
 					wanted[body] = true
 					if not _fade.has(body):
 						_fade[body] = 0.0
+	if not _shown.is_empty():
 		return
 	var cam := camera.global_position
 	var to_pivot := pivot - cam
@@ -439,7 +451,7 @@ func _update_fade(delta: float) -> void:
 			seen_through.emit(BuildingBox.building_of(body), _fade[body] > PROPS_GO)
 		var done: bool = goal == 0.0 and _fade[body] < 0.01
 		for mesh in body.find_children("*", "MeshInstance3D", false, false):
-			_set_ghost(mesh, 0.0 if done else _fade[body] * (S.fade_shown if _shown else S.fade_amount))
+			_set_ghost(mesh, 0.0 if done else _fade[body] * (S.fade_amount if _shown.is_empty() else S.fade_shown))
 		if done:
 			_fade.erase(body)
 

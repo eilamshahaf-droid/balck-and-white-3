@@ -6,6 +6,7 @@ extends Control
 
 const S: AlongSettings = preload("res://data/along.tres")
 const U: UiSettings = preload("res://data/ui.tres")
+const BuildingVisual := preload("res://scripts/building_visual.gd")
 const POINTS := 48
 
 ## How much is loaded, 0 to 1; they walk there at their own pace.
@@ -121,11 +122,14 @@ func _draw_house(at: Vector2) -> void:
 	draw_set_transform(at - Vector2(0.0, 40.0), rock)
 	var front := Rect2(-body.x / 2.0, -body.y, body.x, body.y)
 	var side := 26.0
+	var box: Vector3 = _what.house.box
+	var skin := BuildingVisual.skin_of(Vector3(box.x, box.y * floors, box.z), _what.house.look, false)
+	var walls := S.road_walls[skin]
 	draw_colored_polygon(PackedVector2Array([Vector2(front.end.x, front.end.y), Vector2(front.end.x + side, front.end.y - 14.0),
-			Vector2(front.end.x + side, front.position.y - 14.0), Vector2(front.end.x, front.position.y)]), S.road_house.darkened(0.2))
+			Vector2(front.end.x + side, front.position.y - 14.0), Vector2(front.end.x, front.position.y)]), walls.darkened(0.2))
 	draw_colored_polygon(PackedVector2Array([front.position, Vector2(front.end.x, front.position.y),
-			Vector2(front.end.x + side, front.position.y - 14.0), Vector2(front.position.x + side, front.position.y - 14.0)]), S.road_roof)
-	draw_rect(front, S.road_house)
+			Vector2(front.end.x + side, front.position.y - 14.0), Vector2(front.position.x + side, front.position.y - 14.0)]), S.road_roofs[skin])
+	draw_rect(front, walls)
 	var cell := front.size / Vector2(columns, floors)
 	for y in floors:
 		for x in columns:

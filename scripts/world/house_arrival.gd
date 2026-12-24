@@ -39,7 +39,7 @@ func begin() -> void:
 		await get_tree().process_frame
 	if not _is_on:
 		return
-	rig.face(districts.buildings[districts.carried], S.coming_away, S.asides, S.pitches_coming)
+	rig.face_at(_carriers.lot(), BuildingBox.size_of(districts.buildings[districts.carried]), S.coming_away, S.asides, S.pitches_coming)
 	_show = create_tween()
 	_show.tween_interval(S.starts_after)
 	_show.tween_property(_carriers, ^"gone", 0.0, far / S.speed).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)

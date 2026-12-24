@@ -83,6 +83,8 @@ func _dress() -> void:
 		_hang(building)
 	districts.building_changed.connect(func(index: int, _yours: bool) -> void: _make_room(index))
 	districts.house_asked.connect(_make_room)
+	if districts.buildings.is_empty():
+		await districts.layout_ready
 	for building in districts.planned_buildings():
 		_make_room(districts.index_of(building))
 	dressed.emit()
@@ -191,7 +193,8 @@ func _dress_roof(building: Node3D, size: Vector3) -> void:
 func _make_room(index: int) -> void:
 	var building := districts.buildings[index]
 	for p: Placement in _roofs.get(building, []):
-		p.local = Transform3D(Basis(Vector3.UP, p.turn), Vector3(-p.room.x, 0.0, p.room.y)) \
+		var corner := p.room + Vector2.ONE * (_s.roof_margin - _s.roof_corner)
+		p.local = Transform3D(Basis(Vector3.UP, p.turn), Vector3(-corner.x, 0.0, corner.y)) \
 				* PropModel.of(p.kind).offset
 		p.multimesh.set_instance_transform(p.index, _roof_frame(building, BuildingBox.size_of(building)) * p.local)
 

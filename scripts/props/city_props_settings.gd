@@ -24,6 +24,8 @@ extends Resource
 @export_range(0.0, 1.0) var roof_chance := 0.6
 ## Roof props keep this far from the roof's edge.
 @export var roof_margin := 2.0
+## And this far where a house's number needs the middle.
+@export var roof_corner := 0.5
 
 @export_group("Sidewalks")
 @export var street_kinds: Array[PropKind] = []

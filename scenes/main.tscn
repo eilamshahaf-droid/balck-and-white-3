@@ -523,6 +523,13 @@ bars = NodePath("../Bars")
 flags = NodePath("../Flags")
 appeal_label = NodePath("../AppealLabel")
 
+[node name="Marks" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "camera", "hand", "way")]
+script = ExtResource("91_marks")
+hand = NodePath("../../../GodHand")
+districts = NodePath("../../../Districts")
+camera = NodePath("../../../CameraRig/Camera3D")
+way = NodePath("../../../WayAhead")
+
 [node name="People" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("frame", "quiet", "hand", "population", "camera", "breaches")]
 script = ExtResource("92_people")
 frame = NodePath("../Frame")
@@ -610,13 +617,6 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-
-[node name="Marks" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "camera", "hand", "way")]
-script = ExtResource("91_marks")
-hand = NodePath("../../../GodHand")
-districts = NodePath("../../../Districts")
-camera = NodePath("../../../CameraRig/Camera3D")
-way = NodePath("../../../WayAhead")
 
 [node name="Outline" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("bars", "marks", "frame", "camera", "hand")]
 script = ExtResource("104_outline")
@@ -1021,10 +1021,13 @@ rooms = NodePath("../Rooms")
 hand = NodePath("../GodHand")
 events = NodePath("../EventLog")
 
-[node name="LicenceNote" type="Node3D" parent="." node_paths=PackedStringArray("districts", "rooms")]
+[node name="LicenceNote" type="Node3D" parent="." node_paths=PackedStringArray("districts", "rooms", "economy", "party", "cases")]
 script = ExtResource("w3_licence")
 districts = NodePath("../Districts")
 rooms = NodePath("../Rooms")
+economy = NodePath("../Economy")
+party = NodePath("../BlockParty")
+cases = NodePath("../HUD/Desk/Cases")
 
 [node name="Along" type="Node" parent="." node_paths=PackedStringArray("districts", "population", "breaches")]
 script = ExtResource("w3_along")

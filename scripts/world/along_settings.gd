@@ -8,6 +8,8 @@ extends Resource
 @export var question_size := Vector2(480, 112)
 @export var question_top := 94.0
 @export var question_font := 38
+## The line round the roof of each that can come, pixels.
+@export var gold_line := 4.0
 @export var stays := "Somebody has to stay."
 ## What its tag says: what it brings, the catch, and the button.
 @export var brings := "%d{person}   {coin}$%.1f/s   {pull}%d"
@@ -25,11 +27,12 @@ extends Resource
 @export var photo_words := PackedStringArray()
 @export var photo_up := 96.0
 @export var photo_tilt := 2.0
-## The camera's height over the city, and how it looks down.
-@export var away := 88.0
-## Metres past the loved house it looks, so that the photograph has room under the question.
-@export var looks_beyond := 16.0
-@export var pitch := 42.0
+## Every house that can come lies in the picture, so many pixels from its edges and from the question. The camera looks down
+## one of these ways (degrees), from one of so many sides, and goes at most so far away.
+@export var view_edges := Vector2(70, 40)
+@export var view_pitches := PackedFloat32Array()
+@export var view_turns := 16
+@export var view_away := 170.0
 
 ## The hand can be off a house that long before it is put down.
 @export var waits_for_hand := 0.35
@@ -70,7 +73,7 @@ extends Resource
 @export_range(0.0, 1.0) var goes_along := 0.5
 ## The same for watching it come: over the roofs across the street.
 @export var pitches_coming := PackedFloat32Array()
-@export var coming_away := 78.0
+@export var coming_away := 55.0
 
 @export_group("Setting it down")
 @export var comes_from := 34.0
@@ -93,6 +96,9 @@ extends Resource
 ## Seconds the shutters take to go up, and the note to lie down.
 @export var shutters_rise := 0.9
 @export var note_falls := 0.5
+## The house has been in the picture for so many seconds before they do, at least so many pixels high.
+@export var seen_for := 1.0
+@export var seen_large := 80.0
 
 @export_group("What else comes")
 ## Whoever travels light has the Secretary's plant on the free lot: its model, and how many times as large.
@@ -113,7 +119,8 @@ extends Resource
 @export var road_line := Color("fffdf6")
 @export var road_from := Color("2f9e94")
 @export var road_to := Color("8f1d21")
-@export var road_house := Color("fce6b8")
-@export var road_roof := Color("f3c668")
+## The house's walls and roof by the skin it has in the city (BuildingVisual).
+@export var road_walls: Array[Color] = []
+@export var road_roofs: Array[Color] = []
 @export var road_pane := Color("fbd24a")
 @export var road_awning := Color("23a06c")
