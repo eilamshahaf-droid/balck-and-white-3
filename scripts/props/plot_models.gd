@@ -43,13 +43,13 @@ static func paint(kind: StringName, place: int, solid := 1.0) -> Material:
 	return _paints[key]
 
 
-static func _toy(picture: Texture2D) -> StandardMaterial3D:
+static func _toy(picture: Texture2D) -> Material:
 	var look := StandardMaterial3D.new()
 	look.albedo_texture = picture
 	return look
 
 
-static func _tried(picture: Texture2D, solid: float) -> ShaderMaterial:
+static func _tried(picture: Texture2D, solid: float) -> Material:
 	var look := ShaderMaterial.new()
 	look.shader = TRIED
 	look.set_shader_parameter(&"picture", picture)
