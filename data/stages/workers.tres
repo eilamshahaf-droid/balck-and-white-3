@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="StageProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/stage_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"workers"
+title = "The Workers"
+map_path = "res://data/maps/workers/map.json"
+key_names = PackedStringArray("Whistle Bureau", "Lunch Board", "Overtime Desk", "Smoke Permits", "Hard Hat Registry", "Night Shift Office", "Lost Glove Office")
+holds = PackedStringArray("", "", "", "", "", "", "envelope")
+price = 50.0
+price_step = 10.0
+quiet_fills = 0.2
+loud_fills = 0.3
+envelope_fills = 0.25
+at_once = 2
+one_to_office = true
+demand = 60.0
+demand_per_building = 2.0
+open_rooms = Array[StringName]([&"row_apartment", &"normal_apartment", &"laundry"])

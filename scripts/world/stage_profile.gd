@@ -69,10 +69,14 @@ static var _now: StageProfile
 @export var goal_news := "One. At six, City Hall gives up."
 
 
-## The district being played.
+## The district being played. (For checks and pictures `-- --stage=<id>` says which.)
 static func now() -> StageProfile:
 	if _now == null:
-		choose(FIRST)
+		var asked := FIRST
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--stage="):
+				asked = StringName(arg.trim_prefix("--stage="))
+		choose(asked)
 	return _now
 
 

@@ -511,8 +511,9 @@ func _on_list_lost() -> void:
 	_announce(fresh)
 
 
-## The kinds `fresh` can be had from now on.
-func _announce(fresh: Array[RoomKind]) -> void:
+## The kinds `fresh` can be had from now on: news, unless this district had them from the start.
+func _announce(kinds: Array[RoomKind]) -> void:
+	var fresh := kinds.filter(func(k: RoomKind) -> bool: return not k.id in StageProfile.now().open_rooms)
 	if not fresh.is_empty():
 		unseen.append_array(fresh)
 		kinds_opened.emit()

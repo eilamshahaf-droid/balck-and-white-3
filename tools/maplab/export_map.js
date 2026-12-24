@@ -122,7 +122,7 @@ const buildings = chosen.map(n => {
   const ex = [q[1][0] - q[0][0], q[1][1] - q[0][1]], ey = [q[3][0] - q[0][0], q[3][1] - q[0][1]];
   const angle = Math.atan2(ex[1], ex[0]) + (ex[0] * ey[1] - ex[1] * ey[0] < 0 ? Math.PI : 0);
   return { c: xz([cx, cy]), size: [r2(w), r2(d)], angle: Math.round(angle * 1e4) / 1e4,
-    floors: gen.floorsOf(b, m, params), storey: k.storey || 3.2, kind: b.kind, use: b.use, district, wall: !!b.wall,
+    floors: gen.floorsOf(b, m, params), storey: stage.storey || k.storey || 3.2, kind: b.kind, use: b.use, district, wall: !!b.wall,
     facade: (facades[archetype] || {})[b.kind] || "", block: blockOf(cx, cy), _n: n, _x: cx, _y: cy, _poly: q };
 });
 
@@ -206,11 +206,14 @@ units.forEach((u, i) => { u.buildings.sort((a, b) => a - b); u.next = [...finalN
 // ---------- Grids: the inside of every building, set by the stage file ----------
 // The first of the picked blocks is the player's, else the one that touches the most others, and
 // its office building (the largest) the headquarters. A block's other buildings take the "ordinary" grids in turn, the nearest first.
+// With "factory" half of them, the widest of each block, take those in turn instead, and the others are
+// no wider or deeper than "ordinary_max" (game metres), so that a factory is the long one.
 // "office" is the office building of every other block. A grid is
 // { columns, stairs: [column on every floor, from the ground] }: as many floors as stairs.
 if (stage.grids) {
   const G = stage.grids;
   const area = b => b.size[0] * b.size[1];
+  let works = 0, seen = 0;
   const start = picked ? 0 : units.reduce((a, u, i) => u.next.length > units[a].next.length ? i : a, 0);
   units.forEach((u, ui) => {
     u.start = ui === start;
@@ -220,7 +223,15 @@ if (stage.grids) {
       .sort((a, b) => Math.hypot(buildings[a]._x - from._x, buildings[a]._y - from._y) - Math.hypot(buildings[b]._x - from._x, buildings[b]._y - from._y));
     const plan = (i, grid) => { buildings[i].columns = grid.columns; buildings[i].stairs = grid.stairs; buildings[i].floors = grid.stairs.length; };
     plan(u.office, ui === start ? G.headquarters : G.office);
-    rest.forEach((i, k) => plan(i, G.ordinary[k % G.ordinary.length]));
+    const wide = G.factory ? rest.slice().sort((a, b) => buildings[b].size[0] - buildings[a].size[0])
+      .slice(0, Math.round((seen + rest.length) / 2) - works) : [];
+    seen += rest.length;
+    let plain = 0;
+    rest.forEach(i => { if (wide.includes(i)) { plan(i, G.factory[works++ % G.factory.length]); }
+      else {
+        plan(i, G.ordinary[plain++ % G.ordinary.length]);
+        if (G.ordinary_max) buildings[i].size = buildings[i].size.map((v, k) => Math.min(v, G.ordinary_max[k]));
+      } });
   });
 }
 
