@@ -395,6 +395,7 @@ func _on_plan_pointed(plan: HousePlan) -> void:
 	if plan:
 		_hold(null)
 	_view.plan = plan
+	_pull.modulate.a = 0.0 if plan else 1.0   # the large photograph lies over it
 
 
 func _on_plan_chosen(plan: HousePlan) -> void:

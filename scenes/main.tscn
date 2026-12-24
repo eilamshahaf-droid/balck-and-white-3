@@ -1,5 +1,6 @@
 [gd_scene load_steps=75 format=3]
 
+[ext_resource type="Script" path="res://scripts/stamps.gd" id="99_stamps"]
 [ext_resource type="Script" path="res://scripts/rooms/pencil.gd" id="101_pencil"]
 [ext_resource type="Script" path="res://scripts/ui/desk_frame.gd" id="98_frame"]
 [ext_resource type="Script" path="res://scripts/ui/held_cards.gd" id="98_held"]
@@ -605,9 +606,10 @@ script = ExtResource("75_pause")
 keep_awake = [NodePath("../CameraRig"), NodePath("../GodHand"), NodePath("../HandTools"), NodePath("../RoomEditor"), NodePath("../HUD")]
 screens = NodePath("../StageScreens")
 
-[node name="Farewell" type="CanvasLayer" parent="." node_paths=PackedStringArray("districts", "economy", "rig", "city", "party", "boards", "marks", "desk", "saving", "screens")]
+[node name="Farewell" type="CanvasLayer" parent="." node_paths=PackedStringArray("districts", "economy", "rig", "city", "party", "boards", "marks", "desk", "saving", "screens", "stamps")]
 layer = 6
 script = ExtResource("98_farewell")
+stamps = NodePath("../Stamps")
 districts = NodePath("../Districts")
 economy = NodePath("../Economy")
 rig = NodePath("../CameraRig")
@@ -619,8 +621,17 @@ desk = NodePath("../HUD")
 saving = NodePath("../Saving")
 screens = NodePath("../StageScreens")
 
-[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
+[node name="Stamps" type="Node" parent="." node_paths=PackedStringArray("districts", "inspectors", "rooms", "hand", "events")]
+script = ExtResource("99_stamps")
+districts = NodePath("../Districts")
+inspectors = NodePath("../Inspectors")
+rooms = NodePath("../Rooms")
+hand = NodePath("../GodHand")
+events = NodePath("../EventLog")
+
+[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("stamps", "pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
 script = ExtResource("95_saving")
+stamps = NodePath("../Stamps")
 pencil = NodePath("../Pencil")
 farewell = NodePath("../Farewell")
 hud = NodePath("../HUD/Desk/Stats")

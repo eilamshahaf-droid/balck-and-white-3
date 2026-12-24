@@ -87,7 +87,7 @@ extends Resource
 @export var mission_furnish := "%s new houses. Furnish one."
 @export var mission_furnish_hint := "Its office is yours already. The rest sign over."
 @export var mission_blocks := "Win six blocks"
-@export var mission_last := "One more block and City Hall gives up"
+@export var mission_last := "One more block and City Hall gives up."
 ## The offices let go of every room; it stays for so many seconds.
 @export var mission_lost := "City Hall has lost the list."
 @export var mission_lost_hint := "Everything is out."

@@ -3,6 +3,13 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.17.0 (2026-12-24): six stamps
+- **The certificate remembers your game**: "212 people housed. 31 inspectors thrown. 24 minutes."
+- **Six stamps to collect on it**: ALL FREE, ALL OURS, PAPERLESS (no inspector ever got a paper), TWO AT ONCE (two blocks won in the same minute), BEFORE LUNCH (25 minutes), NO PIGEON HARMED (nothing you threw hit a pigeon; so yes, now you can hit one). What you earned is thumped in one by one; the hand on a stamp says what it is for.
+- They stay from city to city. "New game" says how many are left, and the title screen how many you have.
+- From the UI designer's list: "pay 100, when he's here" while the clerk is still on his way, a card whose line is long keeps it and shows only the pencil, the choose-a-block card steps back while a large photograph lies over it, and "One more block and City Hall gives up." stands alone.
+- Try it: win six blocks, any way you like.
+
 ## Trial 0.16.0 (2026-12-24): one house, one label
 - **Can't pay? The card offers the pencil.** A small pencil beside the price and "Draw, pay later"; after your first drawing only the pencil stays. The price is black, because red would say no.
 - **The first Rep Center is free, with your first Fixer.** One purchase and the whole second way is open.

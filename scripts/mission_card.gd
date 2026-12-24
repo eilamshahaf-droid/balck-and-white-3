@@ -183,7 +183,10 @@ func _process(delta: float) -> void:
 		_two -= UI.refresh
 		_show(TWO, S.mission_two, S.mission_two_hint, 0.0)
 	else:
-		_show(BLOCKS, S.mission_last if won == S.blocks_to_win - 1 else S.mission_blocks, _full_line() if _full_line() != "" else _other_way(), 0.0)
+		if won == S.blocks_to_win - 1:   # with nothing under it
+			_show(BLOCKS, S.mission_last, "", 0.0)
+		else:
+			_show(BLOCKS, S.mission_blocks, _full_line() if _full_line() != "" else _other_way(), 0.0)
 	_row.show_wanted_back(districts)
 	if _ways.visible != (_item == WIN):   # it was laid out with them, or without
 		reset_size.call_deferred()

@@ -3,26 +3,30 @@ extends Control
 ## City Hall's certificate of occupancy, issued under protest: whose the district is, the row
 ## of blocks with the key of the last office at its end, the god's signature and a seal with
 ## the way it was won. Freedom has crooked strips of tape round it, as the free blocks have,
-## and a rosette; Control a straight gold border and a gold star. `play` lands it, then
-## presses the seal on.
+## and a rosette; Control a straight gold border and a gold star. Between them the player's own
+## line and the six stamps (StampRow). `play` lands it, presses the seal on, and thumps in the
+## stamps that are new.
 
 const F: FarewellSettings = preload("res://data/farewell.tres")
 const S: UiSettings = preload("res://data/ui.tres")
 const D: DistrictSettings = preload("res://data/districts.tres")
 const FRAME := 24.0       # from the paper's edge to its border
 const STRIP := Vector2(34, 11)
-const SEAL := Rect2(400, 388, 176, 176)
+const SEAL := Rect2(434, 484, 176, 176)
 const SEAL_MID := Vector2(88, 81)
-const SIGN_LINE := Rect2(84, 512, 250, 26)
+const SIGN_LINE := Rect2(84, 594, 250, 26)
 
 var _is_free := true
 var _paper := GradientTexture2D.new()
 var _gold := GradientTexture2D.new()
 var _row := BlockRow.new(F.row_height)
 var _seal := Control.new()
+var _stamps: StampRow
 
 
-func _init(district: String, free: int, taken: int) -> void:
+## `played` is the player's line; `earned` the stamps any city has, `fresh` those of this one.
+func _init(district: String, free: int, taken: int, played: String, earned: Array[Stamps.Stamp],
+		fresh: Array[Stamps.Stamp]) -> void:
 	size = F.sheet.size
 	position = F.sheet.position
 	pivot_offset = size / 2.0
@@ -31,14 +35,14 @@ func _init(district: String, free: int, taken: int) -> void:
 	_is_free = D.free_to_win > 0 and free >= D.free_to_win
 	_shade(_paper, [F.paper, F.paper_edge])
 	_shade(_gold, [Color("fff0b0"), Color("e0ad3c"), Color("9a6a14")])
-	_line(60.0, &"CertHeader", F.header)
-	_line(86.0, &"CertHeader", F.form)
-	_line(130.0, &"CertName", district)
-	_line(202.0, &"CertTitle", F.is_free if _is_free else F.is_yours)
+	_line(48.0, &"CertHeader", F.header)
+	_line(74.0, &"CertHeader", F.form)
+	_line(108.0, &"CertName", district)
+	_line(176.0, &"CertTitle", F.is_free if _is_free else F.is_yours)
 	_row.shows_key = true
 	_row.show_blocks(free, taken)
 	_row.size = _row.get_combined_minimum_size()
-	_row.position = Vector2((size.x - _row.size.x) / 2.0, 300.0)
+	_row.position = Vector2((size.x - _row.size.x) / 2.0, 264.0)
 	add_child(_row)
 	var parts := PackedStringArray()
 	if free > 0:
@@ -46,7 +50,11 @@ func _init(district: String, free: int, taken: int) -> void:
 	if taken > 0:
 		parts.append(F.count_taken % taken)
 	parts.append(F.count_last)
-	_line(362.0, &"CardLine", ", ".join(parts)).add_theme_font_size_override(&"font_size", 24)
+	_line(316.0, &"CardLine", ", ".join(parts)).add_theme_font_size_override(&"font_size", 24)
+	_line(346.0, &"CardLine", played)
+	_stamps = StampRow.new(earned, fresh)
+	_stamps.position = Vector2((size.x - _stamps.size.x) / 2.0, F.stamps_at - _stamps.size.y / 2.0)
+	add_child(_stamps)
 	var name_line := _line(SIGN_LINE.position.y - 46.0, &"Handwriting", F.signature)
 	name_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	name_line.position.x = SIGN_LINE.position.x + 24.0
@@ -54,6 +62,7 @@ func _init(district: String, free: int, taken: int) -> void:
 	_seal.position = SEAL.position
 	_seal.size = SEAL.size
 	_seal.pivot_offset = SEAL_MID
+	_seal.scale = Vector2.ONE * F.seal_scale
 	_seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_seal.draw.connect(_draw_seal)
 	add_child(_seal)
@@ -69,14 +78,15 @@ func play() -> void:
 	scale = Vector2.ONE * 1.5
 	modulate.a = 0.0
 	rotation = tilt - 0.12
-	_seal.scale = Vector2.ONE * 2.0
+	_seal.scale = Vector2.ONE * F.seal_scale * 2.0
 	_seal.modulate.a = 0.0
 	var tween := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_property(self, ^"scale", Vector2.ONE, F.lands)
 	tween.parallel().tween_property(self, ^"rotation", tilt, F.lands)
 	tween.parallel().tween_property(self, ^"modulate:a", 1.0, F.lands * 0.5)
-	tween.tween_property(_seal, ^"scale", Vector2.ONE, F.steps)
+	tween.tween_property(_seal, ^"scale", Vector2.ONE * F.seal_scale, F.steps)
 	tween.parallel().tween_property(_seal, ^"modulate:a", 1.0, F.steps * 0.5)
+	tween.tween_callback(_stamps.play)
 
 
 static func _shade(out: GradientTexture2D, colors: PackedColorArray) -> void:

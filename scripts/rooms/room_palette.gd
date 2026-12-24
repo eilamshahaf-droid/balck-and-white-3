@@ -223,6 +223,9 @@ func _draw_card(card: int) -> void:
 		var words := settings.line_full if full else (settings.draw_words if waits and not pencil.has_drawn else "")
 		if given:
 			words = settings.given_words
+		if words == settings.draw_words and x + IconText.width(signs, _number, TEXT_SIZE) \
+				> r.end.x - 18.0 - IconText.width(words, _number, TEXT_SIZE):
+			words = ""   # the pencil beside the price says it too
 		var costly := words == "" and (poor or economy.leaves_little(_index, kind))
 		var from := IconText.draw_back(self, Vector2(r.end.x - 10.0, line.y), words if words != "" else _upkeep_of(kind),
 				_number, TEXT_SIZE, U.red if costly else U.muted.darkened(0.25))

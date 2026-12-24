@@ -59,11 +59,16 @@ func on_hand_wind(hand: Node3D) -> void:
 		return
 	var d := global_position.distance_to(hand.global_position)
 	if d < SCARE_DISTANCE or hand.wind_strength(global_position) > SCARE_WIND:
-		var away := global_position - hand.global_position
-		away.y = 0
-		_velocity = (away.normalized() * 0.8 + Vector3.UP).normalized() * FLEE_SPEED
-		_timer = randf_range(2.5, 4.5)
-		state = State.FLEE
+		startle(hand.global_position)
+
+
+## Off it goes, away from `from`.
+func startle(from: Vector3) -> void:
+	var away := global_position - from
+	away.y = 0
+	_velocity = (away.normalized() * 0.8 + Vector3.UP).normalized() * FLEE_SPEED
+	_timer = randf_range(2.5, 4.5)
+	state = State.FLEE
 
 
 func _physics_process(delta: float) -> void:

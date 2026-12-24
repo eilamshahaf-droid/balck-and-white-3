@@ -56,7 +56,7 @@ extends Resource
 @export_group("The certificate")
 ## What the city goes under.
 @export var dim := Color(0.08, 0.06, 0.04, 0.28)
-@export var sheet := Rect2(360, 78, 800, 600)
+@export var sheet := Rect2(360, 52, 800, 660)
 @export var sheet_tilt := -1.2
 @export var paper := Color("fffaf0")
 @export var paper_edge := Color("efe4c9")
@@ -69,6 +69,10 @@ extends Resource
 @export var count_free := "%d free"
 @export var count_taken := "%d taken"
 @export var count_last := "1 gave up"
+## The player's own line: people housed, inspectors thrown, minutes.
+@export var played := "%d people housed. %s thrown. %d minutes."
+@export var played_one := "1 inspector"
+@export var played_more := "%d inspectors"
 @export var signature := "G."
 @export var signed := "On behalf of the applicant"
 @export var freedom := "FREEDOM"
@@ -76,12 +80,45 @@ extends Resource
 ## Seconds the sheet takes to land, and those until its seal and the card have followed.
 @export var lands := 0.45
 @export var steps := 0.3
+## The seal's size beside the first drawing of it.
+@export var seal_scale := 0.72
 ## The ending's own tune comes at least so many seconds after the last block's.
 @export var tune_after := 4.0
 @export var confetti := 90
 
+@export_group("The stamps")
+## In the order of Stamps.Stamp: the words, a line each, and what each is for.
+@export var stamp_words: Array[String] = ["ALL\nFREE", "ALL\nOURS", "PAPER-\nLESS", "TWO\nAT\nONCE",
+		"BEFORE\nLUNCH", "NO\nPIGEON\nHARMED"]
+@export var stamp_notes: Array[String] = ["Six blocks came over by themselves.", "Six blocks taken, none freed.",
+		"No inspector ever got a paper.", "Two blocks won in the same minute.", "Won in 25 minutes.",
+		"Nothing you threw hit a pigeon."]
+@export var stamp_size := 104.0
+@export var stamp_gap := 12.0
+## The middle of the row on the sheet, how crooked each is (degrees), and the font.
+@export var stamps_at := 446.0
+@export var stamp_tilts: Array[float] = [-3.0, 3.0, -4.0, -7.0, 5.0, -4.0]
+@export var stamp_font := 16
+@export var stamp_line := 18.0
+@export var stamp_blank := Color("8f8064")
+## Seconds between one thump and the next, and those one takes.
+@export var stamp_every := 0.35
+@export var stamp_falls := 0.14
+## On "New game" and on the title's row.
+@export var stamps_to_go := "%d stamps to go"
+@export var stamps_one_to_go := "1 stamp to go"
+@export var stamps_to_go_gap := 14.0
+@export var stamps_have := "%d of %d stamps"
+## TWO AT ONCE: seconds between the two. BEFORE LUNCH: seconds into the game.
+@export var two_within := 60.0
+@export var lunch_at := 1500.0
+## NO PIGEON HARMED: how near something thrown has to come to one (metres), and for how many
+## seconds after the throw.
+@export var pigeon_reach := 0.9
+@export var pigeon_seconds := 4.0
+
 @export_group("The Secretary's card")
-@export var card := Rect2(1010, 566, 440, 128)
+@export var card := Rect2(1010, 592, 440, 118)
 @export var card_tilt := 2.0
 @export var card_header := "THE SECRETARY"
 ## What the Secretary says, by the number of free blocks: from this many on.
@@ -92,10 +129,26 @@ extends Resource
 	1: "“The district has one office now. It is ours. Some people still smile at the window.”",
 	0: "“The district has one office now. It is ours. The queue has been informed.”",
 }
-@export var buttons_top := 712.0
+@export var buttons_top := 748.0
 @export var keep_playing := "Keep playing"
 @export var new_game := "New game"
 @export var new_game_sure := "This city goes. Sure?"
+
+
+func played_line(housed: int, thrown: int, minutes: int) -> String:
+	return played % [housed, played_one if thrown == 1 else played_more % thrown, minutes]
+
+
+func stamp_word(k: int) -> String:
+	return stamp_words[k]
+
+
+func stamp_note(k: int) -> String:
+	return stamp_notes[k]
+
+
+func stamp_tilt(k: int) -> float:
+	return stamp_tilts[k % stamp_tilts.size()]
 
 
 func line_for(free: int) -> String:

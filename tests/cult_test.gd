@@ -1020,10 +1020,34 @@ func _test_end() -> void:
 	await _frames(3)
 	var sheet: Certificate = farewell._papers.get_child(1)
 	_check(farewell.is_on() and sheet.is_freedom(), "five free of six: the certificate says Freedom")
+	_test_stamps()
 	farewell.keep_playing()
 	_check(not farewell.is_on() and (_main.get_node("HUD") as CanvasLayer).visible and farewell.to_save(),
 			"the city goes on, and it is not shown again")
 	_check(FarewellSettings.new().line_for(2) == FarewellSettings.new().line_for(1), "the Secretary has a line for each end")
+
+
+## What this city earned, and that it stays for the next one.
+func _test_stamps() -> void:
+	var path := "user://test_stamps.cfg"
+	var stamps: Stamps = _main.get_node("Stamps")
+	_check(stamps.won_at > 0.0 and stamps.housed() > 0, "the certificate knows when, and how many live here")
+	_check(not stamps.is_earned(Stamps.Stamp.ALL_FREE) and not stamps.is_earned(Stamps.Stamp.ALL_OURS),
+			"five and one is neither all free nor all ours")
+	_check(stamps.is_earned(Stamps.Stamp.TWO_AT_ONCE), "two blocks came over in one minute")
+	stamps.won_at = Stamps.F.lunch_at + 1.0
+	_check(not stamps.is_earned(Stamps.Stamp.BEFORE_LUNCH), "after 25 minutes it is past lunch")
+	stamps.won_at = Stamps.F.lunch_at
+	var before := stamps.thrown
+	stamps._on_released(_population.priest.body if _population.priest else null, 9.0)
+	_check(stamps.thrown == before, "only inspectors count as thrown")
+	stamps._pigeon = false
+	stamps.file(path)
+	_check(stamps.fresh.has(Stamps.Stamp.BEFORE_LUNCH) and Stamps.all_earned(path) == stamps.fresh, "what it earned is filed")
+	stamps._pigeon = true
+	stamps.file(path)
+	_check(stamps.fresh.is_empty() and Stamps.all_earned(path).has(Stamps.Stamp.NO_PIGEON_HARMED), "once, and for good")
+	DirAccess.remove_absolute(path)
 
 
 # --- Helpers ---

@@ -1,0 +1,93 @@
+class_name StampRow
+extends Control
+## The six stamps on the certificate (Stamps): a dashed circle with the words for one still
+## to earn, a double blue ring for one that was. `play` thumps in the new ones, left to
+## right. Under the hand each says what it is for, on a scrap below the glove.
+
+const F: FarewellSettings = preload("res://data/farewell.tres")
+const S: UiSettings = preload("res://data/ui.tres")
+const Sfx := preload("res://scripts/sfx.gd")
+
+var _earned: Array[Stamps.Stamp] = []
+var _fresh: Array[Stamps.Stamp] = []
+var _down: Array[float] = []   # how far each has come down, 0..1
+var _hot := -1
+var _note := Label.new()
+
+@onready var _face: Font = get_theme_font(&"font", &"FormHeader")
+
+
+func _init(earned: Array[Stamps.Stamp], fresh: Array[Stamps.Stamp]) -> void:
+	_earned = earned
+	_fresh = fresh
+	size = Vector2(Stamps.Stamp.size() * (F.stamp_size + F.stamp_gap) - F.stamp_gap, F.stamp_size)
+	for stamp: Stamps.Stamp in Stamps.Stamp.values():
+		_down.append(1.0 if earned.has(stamp) and not fresh.has(stamp) else 0.0)
+	_note.theme_type_variation = &"WhiteNote"
+	_note.visible = false
+	_note.z_index = 1   # over the seal
+	add_child(_note)
+	mouse_exited.connect(_point.bind(-1))
+
+
+func play() -> void:
+	var tween := create_tween()
+	for stamp in _fresh:
+		tween.tween_interval(F.stamp_every - F.stamp_falls)
+		tween.tween_method(func(down: float) -> void:
+			_down[stamp] = down
+			queue_redraw(), 0.0, 1.0, F.stamp_falls).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tween.tween_callback(func() -> void: Sfx.ui(get_tree(), &"stamp"))
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		var at := (event as InputEventMouseMotion).position
+		_point(floori(at.x / (F.stamp_size + F.stamp_gap)))
+
+
+func _point(k: int) -> void:
+	if k == _hot:
+		return
+	_hot = k
+	_note.visible = k >= 0
+	if k >= 0:
+		_note.text = F.stamp_note(k)
+		_note.reset_size()
+		_note.position = Vector2(clampf(_middle(k).x - _note.size.x / 2.0, 0.0, size.x - _note.size.x), size.y + 26.0)
+
+
+func _middle(k: int) -> Vector2:
+	return Vector2(k * (F.stamp_size + F.stamp_gap) + F.stamp_size / 2.0, F.stamp_size / 2.0)
+
+
+func _draw() -> void:
+	for k in _down.size():
+		if _down[k] < 1.0:
+			_draw_blank(k)
+		if _down[k] > 0.0:
+			var large := lerpf(1.7, 1.0, _down[k])
+			draw_set_transform(_middle(k), deg_to_rad(F.stamp_tilt(k)), Vector2.ONE * large)
+			var ink := Color(S.blue, _down[k])
+			draw_arc(Vector2.ZERO, F.stamp_size / 2.0 - 1.5, 0.0, TAU, 64, ink, 2.5, true)
+			draw_arc(Vector2.ZERO, F.stamp_size / 2.0 - 7.0, 0.0, TAU, 64, ink, 1.5, true)
+			_write(k, ink)
+			draw_set_transform(Vector2.ZERO)
+
+
+func _draw_blank(k: int) -> void:
+	draw_set_transform(_middle(k))
+	var dashes := 32
+	for n in dashes:
+		draw_arc(Vector2.ZERO, F.stamp_size / 2.0 - 1.0, TAU * n / dashes, TAU * (n + 0.6) / dashes, 4, F.stamp_blank, 1.6, true)
+	_write(k, F.stamp_blank)
+	draw_set_transform(Vector2.ZERO)
+
+
+## The words of stamp `k` round the middle.
+func _write(k: int, ink: Color) -> void:
+	var lines := F.stamp_word(k).split("\n")
+	for n in lines.size():
+		var wide := _face.get_string_size(lines[n], HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.stamp_font).x
+		draw_string(_face, Vector2(-wide / 2.0, (n - (lines.size() - 1) / 2.0) * F.stamp_line + F.stamp_font * 0.34),
+				lines[n], HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.stamp_font, ink)

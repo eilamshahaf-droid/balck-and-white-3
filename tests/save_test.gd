@@ -121,6 +121,7 @@ func _play() -> void:
 			_lost = i
 	districts.lose(_lost)
 	(_main.get_node("Appeals") as Appeals)._let_out(districts.keys[3], _taken)
+	(_main.get_node("Stamps") as Stamps).thrown = 7
 	(_main.get_node("Treasury") as Treasury).money = 432.0
 	(_main.get_node("Faith") as Faith).belief_pool = 87.0
 	for id: StringName in [&"secret", &"mail"]:   # the first is too dear, so both wait

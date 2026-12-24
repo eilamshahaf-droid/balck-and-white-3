@@ -41,7 +41,7 @@ extends Resource
 @export var cell_rep_coming: Array[String] = ["a Rep", "is coming"]
 @export var cell_rep_none: Array[String] = ["a Rep:", "none free"]
 @export var cell_pay: Array[String] = ["pay %d", "now"]
-@export var cell_pay_later: Array[String] = ["pay %d", "at the door"]
+@export var cell_pay_later: Array[String] = ["pay %d,", "when he's here"]
 @export var cell_pay_short: Array[String] = ["pay %d", "%d short"]
 @export var cell_homes: Array[String] = ["%d of %d", "they answer"]
 @export var cell_homes_short: Array[String] = ["%d of %d", "%d more home%s"]

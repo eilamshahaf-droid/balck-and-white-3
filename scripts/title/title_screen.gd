@@ -92,6 +92,9 @@ func _build_menu() -> void:
 		else:
 			city.strike(_s.continue_refused)
 	_fresh = _row(&"new_game", _ask_new_game if fits else _new_game, not fits)
+	var stamps := Stamps.all_earned().size()
+	if stamps > 0:
+		_fresh.write_hint(Stamps.F.stamps_have % [stamps, Stamps.Stamp.size()])
 	_row(&"designer", func() -> void: LoadingScreen.go(get_tree(), DESIGNER))
 	_row(&"settings", _open_settings)
 	_row(&"credits", _open_credits)
