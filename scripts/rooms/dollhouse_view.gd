@@ -19,6 +19,8 @@ var pictures: RoomPictures
 var pencil: Pencil
 ## Who may wait in the cellar (CellarGuest).
 var favour: Favour
+## The part of the desk beside the house that is free, in this control's own pixels.
+var beside := Rect2()
 ## The floor it could still have, on its roof.
 var next_floor := NextFloor.new()
 
@@ -90,6 +92,7 @@ func _ready() -> void:
 	_cellar.guest.favour = favour
 	_cellar.guest.head = _head
 	_seal = SealPainter.new(self, _slot, _rect)
+	_seal.beside = func() -> Rect2: return beside
 	_seal.rooms = rooms
 	_seal.pictures = pictures
 	_seal.head = _head

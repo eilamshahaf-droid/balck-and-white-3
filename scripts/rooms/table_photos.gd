@@ -47,6 +47,11 @@ func clear() -> void:
 	queue_redraw()
 
 
+## Do photographs lie on the table.
+func has_photos() -> bool:
+	return not (_kept.is_empty() and _out.is_empty())
+
+
 func _process(delta: float) -> void:
 	if view.index < 0:
 		return

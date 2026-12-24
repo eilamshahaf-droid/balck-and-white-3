@@ -98,11 +98,13 @@ func _font() -> Font:
 	return get_theme_font(&"font", &"Number")
 
 
-## How long it takes or what it waits for.
+## How long it takes or what it waits for, with a glove where the hand would hurry it.
 func _words(strip: TakeoverBars.Strip) -> PackedStringArray:
 	var words := PackedStringArray([strip.line])
 	if strip.pins + strip.coming_pins > 0:
 		words[0] = "{rep}".repeat(mini(strip.pins + strip.coming_pins, S.strip_most_pins)) + " " + words[0]
+	if strip.by_hand:
+		words[0] = "{hand} " + words[0]
 	if bars.is_pressed_too_long(strip):
 		words.append(S.strip_rest)
 	return words

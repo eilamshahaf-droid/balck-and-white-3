@@ -13,6 +13,9 @@ Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-
 - A card of a block that can't be won yet names the one that comes first, "First win Licence Desk", and a click flies there.
 - No click goes through a paper any more. The key is gone from the strip.
 - The clerk who is still under way when City Hall gives up packs his hat: "Never mind. There's no office to bring it back to."
+- **The two tags of a sealed floor hang beside the house** on a string from the seal, and no longer lie on it. The torn one says who comes: "Inspectors every 90 s".
+- "Secretary: ask me" is yellow, and a Secretary who is far away walks to the headquarters first and raises the hand there. The dial says "3 on their way". The tag of a block that has to wait names the one that comes first, with a string to it. A small glove stands before the time where your hand would hurry a house.
+- The bot: free 32 minutes, taking 28 to 32; second district 34 to 42.
 - How to try it: win two blocks, then look at the pavement before the headquarters.
 
 ## Trial 0.28.0 (2026-12-24): quicker to the first click

@@ -71,6 +71,10 @@ extends Resource
 @export var watched := "They are watching."
 @export var watched_until := "Under %d%% again."
 @export var slip := Vector2(192.0, 43.0)
+## In pixels: free at both ends of a slip's lines, from the house to the slips, between the two.
+@export var slip_pad := 12.0
+@export var slip_beside := 40.0
+@export var slip_gap := 10.0
 ## The hole and the wax were drawn for a floor so high, in pixels.
 @export var drawn_for := 84.0
 ## In a higher floor they grow no more than so.

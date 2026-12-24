@@ -217,6 +217,10 @@ extends Resource
 ## Not while a house has signed so much of its name.
 @export var quiet_nearly := 0.7
 @export var quiet_words := "%s: ask me"
+## Further than so many metres from the middle of the picture, or outside it, they walk to the
+## headquarters first, so many seconds at most.
+@export var quiet_near := 40.0
+@export var quiet_way := 45.0
 ## The arm: where its shoulder is on them and how long it is (metres), how it leans and waves.
 @export var quiet_shoulder := Vector3(0.45, 1.9, 0.0)
 @export var quiet_arm_long := 1.5
@@ -323,6 +327,8 @@ extends Resource
 @export var cuff_string := Vector2(46, 10)
 @export var cuff_height := 78.0
 ## On a building with something to do, whose tags open on a click.
+## Which block is to be won before the one under the hand.
+@export var cuff_first := "Win %s first."
 @export var cuff_click := "Click it"
 ## On the neighbours in line to sign, with the hand within so many pixels of one.
 @export var cuff_line := "In line\n{pull} for all"
@@ -874,6 +880,7 @@ extends Resource
 @export var dial_word := "NOTICED"
 @export var dial_clock := "inspector %s"
 @export var dial_out := "on his way"
+@export var dial_out_more := "%d on their way"
 @export var dial_scrap := Vector2(190, 32)
 @export var dial_tag := "City Hall has noticed"
 @export var dial_tag_one := "One inspector at a time now."
@@ -882,7 +889,7 @@ extends Resource
 @export var dial_tag_sooner := " From the next mark on, every %d seconds."
 ## What an action that crosses a mark brings, on its own slip.
 @export var dial_from_then := "%s at a time from then on"
-@export var dial_sooner := "Every %d seconds from then on"
+@export var dial_sooner := "Inspectors every %d s"
 ## A new hat drops into the middle from so high, in so many seconds.
 @export var dial_hat_drop := 40.0
 @export var dial_hat_seconds := 0.4

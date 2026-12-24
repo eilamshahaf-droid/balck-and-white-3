@@ -659,5 +659,8 @@ func _lay_out() -> void:
 	_likes.position = Vector2(_side.position.x, buttons - S.button_gap - _likes.size.y)
 	var foot := _side.position.y + _side.get_combined_minimum_size().y + S.margin
 	_photos.table = Rect2(_side.position.x, foot, S.card_width, buttons - foot - S.button_gap)
+	var free_to := _likes.position.y if _likes.visible else buttons
+	_view.beside = Rect2() if _photos.has_photos() else Rect2(left, foot, screen.x - S.margin - left, free_to - foot - S.button_gap)
+	_view.beside.position -= _view.position
 	_set_hint(_hint.text)
 	_board.queue_redraw()

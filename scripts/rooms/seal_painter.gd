@@ -42,6 +42,8 @@ var pictures: RoomPictures
 var head: Font
 var body: Font
 var number: Font
+## The part of the desk beside the house that is free now, as a Rect2 in the house's own pixels.
+var beside: Callable
 
 ## What the hand is on.
 var hot := On.NOTHING
@@ -169,19 +171,27 @@ func _sheet(index: int, seal: FloorSeal) -> Sheet:
 			out.paper = r
 	out.scale = minf((_place.call(seal.origin) as Rect2).size.y / S.drawn_for, S.largest)
 	out.wax_scale = minf(out.scale, 1.0) * S.wax_scale
-	# The slips keep their size: past the wax, over the stairs or past the house; the wax may go
-	# under them, never the hole.
 	var hole_end := out.paper.position.x + HOLE[10].x * out.scale + PAD
 	var wax_wide := WAX[4].x * 2.0 * out.wax_scale
-	var slip := Vector2(_slip_wide(index), S.slip.y)
-	var x := maxf(out.paper.end.x - slip.x - PAD, hole_end + wax_wide + PAD)
-	x = maxf(minf(x, _on.size.x - slip.x - PAD), hole_end)
-	var gap := (out.paper.size.y - S.slip.y * 2.0) / 3.0
-	for k in 2:
-		out.slips.append(Rect2(Vector2(x, out.paper.position.y + gap + (slip.y + gap) * k), slip))
-	out.wax = Vector2(maxf((hole_end + x) / 2.0, hole_end + wax_wide / 2.0),
+	out.wax = Vector2(hole_end + clampf((out.paper.end.x - hole_end) / 2.0, wax_wide / 2.0, wax_wide),
 			out.paper.position.y + (_place.call(seal.origin) as Rect2).size.y * 0.48)
+	out.slips = _places_of_slips(index, seal, out)
 	return out
+
+
+## The two slips lie beside the house, one over the other at the height of the seal; where there
+## is no room for that, side by side under its floor.
+func _places_of_slips(index: int, seal: FloorSeal, sheet: Sheet) -> Array[Rect2]:
+	var slip := Vector2(_slip_wide(index), S.slip.y)
+	var last := _slot.call(Vector2i(rooms.layout_of(index).columns - 1, seal.row)) as Rect2
+	var both := Rect2(last.end.x + S.slip_beside, sheet.paper.get_center().y - slip.y - S.slip_gap / 2.0,
+			slip.x, slip.y * 2.0 + S.slip_gap)
+	var step := Vector2(0.0, slip.y + S.slip_gap)
+	if both.end.x > _on.size.x - PAD and not (beside.call() as Rect2).encloses(both):
+		step = Vector2(slip.x + S.slip_gap, 0.0)
+		both.position = Vector2(clampf(sheet.wax.x - slip.x - S.slip_gap / 2.0, PAD, _on.size.x - slip.x * 2.0 - S.slip_gap - PAD),
+				sheet.paper.end.y + S.slip_gap)
+	return [Rect2(both.position, slip), Rect2(both.position + step, slip)]
 
 
 ## The slips are as wide as the longer of their lines wants.
@@ -190,7 +200,7 @@ func _slip_wide(index: int) -> float:
 			+ body.get_string_size(S.open_words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT).x + 6.0
 	var tear := maxf(IconText.width("{eye} " + rooms.seals.why_not_tear(index), body, TEXT),
 			body.get_string_size(warn, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT).x)
-	return maxf(S.slip.x, maxf(open, tear) + PAD * 2.0)
+	return maxf(S.slip.x, maxf(open, tear) + S.slip_pad * 2.0)
 
 
 ## "{paper} 60", or "{paper} 41 of 60" when that is all there is.
@@ -424,15 +434,17 @@ func _draw_dust(r: Rect2, far: float) -> void:
 
 func _draw_slips(index: int, sheet: Sheet) -> void:
 	var seals := rooms.seals
+	for slip in sheet.slips:
+		_draw_string(slip, sheet)
 	var short := seals.why_not_open(index) != ""
 	var ink := _draw_slip(sheet.slips[0], short, hot == On.PAPERS_SLIP)
 	var y := sheet.slips[0].get_center().y + TEXT * 0.36
-	var x := IconText.draw(_on, Vector2(sheet.slips[0].position.x + PAD, y), _price_line(index), number, TEXT + 1, ink)
+	var x := IconText.draw(_on, Vector2(sheet.slips[0].position.x + S.slip_pad, y), _price_line(index), number, TEXT + 1, ink)
 	_on.draw_string(body, Vector2(x + 6.0, y), S.open_words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, ink)
 	var watched := seals.why_not_tear(index) != ""
 	ink = _draw_slip(sheet.slips[1], watched, hot == On.TEAR_SLIP)
 	y = sheet.slips[1].get_center().y + TEXT * 0.36
-	x = sheet.slips[1].position.x + PAD
+	x = sheet.slips[1].position.x + S.slip_pad
 	if watched:
 		IconText.draw(_on, Vector2(x, y - 9.0), "{eye} " + seals.why_not_tear(index), body, TEXT, ink)
 		_on.draw_string(number, Vector2(x, y + 10.0), S.watched_until % roundi(S.tear_gate * 100.0),
@@ -443,6 +455,13 @@ func _draw_slips(index: int, sheet: Sheet) -> void:
 		_on.draw_string(body, Vector2(x, y + 19.0), warn, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, ink)
 	x = IconText.draw(_on, Vector2(x, y), "{hand} %s {eye}" % S.tear_words, body, TEXT, ink)
 	_on.draw_string(number, Vector2(x + 2.0, y), "+%d%%" % roundi(S.tear_exposure * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT + 1, U.red)
+
+
+## The string from a slip to the seal it is about.
+func _draw_string(slip: Rect2, sheet: Sheet) -> void:
+	var is_beside := slip.position.x > sheet.paper.end.x
+	var from := Vector2(slip.position.x if is_beside else slip.get_center().x, slip.get_center().y if is_beside else slip.position.y)
+	Ink.tie(_on, from, sheet.wax + sheet.wax.direction_to(from) * WAX[4].x * sheet.wax_scale)
 
 
 ## A slip of paper; returns the ink for it.
@@ -458,9 +477,9 @@ func _watched() -> String:
 	return "{eye} %d%% → " % roundi(rooms.seals.faith.exposure * 100.0)
 
 
-## Under the slips, at their right end.
+## Under the second slip, at its right end.
 func _under(sheet: Sheet) -> Vector2:
-	return Vector2(sheet.slips[1].end.x, sheet.paper.end.y + 6.0)
+	return sheet.slips[1].end + Vector2(0.0, 8.0)
 
 
 ## A number of the player's and what it becomes: the exposure, in red, where nothing else is said.
@@ -474,7 +493,7 @@ func _draw_number(at: Vector2, before: String, after := "?") -> void:
 		ink = U.red
 	var wide := IconText.width(before, number, TEXT) + number.get_string_size(after, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT).x
 	var r := Rect2(at - Vector2(0.0 if _is_held else wide + PAD * 2.0, 0.0), Vector2(wide + PAD * 2.0, 28.0))
-	r.position = r.position.clamp(Vector2.ZERO, _on.size - r.size)
+	r.position = r.position.clamp(Vector2.ZERO, _on.size.max(at) - r.size)   # or with the slips beside the house
 	_on.draw_rect(Rect2(r.position + Vector2(3.0, 4.0), r.size), U.paper_shadow)
 	_on.draw_rect(r, U.note_paper)
 	var x := IconText.draw(_on, Vector2(r.position.x + PAD, r.position.y + 20.0), before, number, TEXT, U.ink)

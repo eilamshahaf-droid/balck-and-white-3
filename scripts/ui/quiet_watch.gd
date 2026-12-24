@@ -2,7 +2,8 @@ class_name QuietWatch
 extends Node
 ## Sees that nothing has happened for a while: nothing bought, drawn, won or thrown, and nobody
 ## about to sign. Then the Secretary raises a hand (PeopleMarks writes "ask me" under them), and
-## touched they say what the slip does, in full (MissionCard).
+## touched they say what the slip does, in full (MissionCard). Where the player wouldn't see that
+## they go to the headquarters' door first.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -16,10 +17,12 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var districts: Districts
 @export var bars: TakeoverBars
 @export var frame: DeskFrame
+@export var camera: GodCamera
 
 var _quiet := 0.0
 var _waits := 0.0      # seconds until they may ask again
 var _asks_for := 0.0   # seconds the hand stays up
+var _comes := 0.0      # seconds they may still take to the door
 var _arm: Node3D
 var _clock := 0.0
 
@@ -41,6 +44,10 @@ func is_asking() -> bool:
 
 func _hear() -> void:
 	_quiet = 0.0
+	if _comes > 0.0:
+		_comes = 0.0
+		if is_instance_valid(population.priest.body):
+			population.priest.body.end_errand()
 	if _asks_for > 0.0:
 		_put_down()
 		_waits = 0.0
@@ -59,9 +66,36 @@ func _process(delta: float) -> void:
 	if not economy.in_city or frame.is_open() or districts.is_won():
 		_quiet = 0.0
 		return
+	if _comes > 0.0:
+		_come(delta)
+		return
 	_quiet += delta
 	if _quiet >= S.quiet_seconds and _waits <= 0.0 and not bars.is_nearly_done() and is_instance_valid(population.priest.body):
-		_raise(population.priest.body)
+		var who := population.priest.body
+		if _is_in_sight(who) or not who.can_answer():
+			_raise(who)
+		else:
+			var home := districts.start_building()
+			_comes = S.quiet_way
+			who.send_on_errand(BuildingBox.door_of(home), home.global_position, S.quiet_asks, "")
+
+
+## On their way to the headquarters: the hand goes up there, or where they are seen before that.
+func _come(delta: float) -> void:
+	_comes -= delta
+	var who := population.priest.body
+	if not is_instance_valid(who) or not who.on_errand:   # the hand took them
+		_comes = 0.0
+		_quiet = 0.0
+	elif _comes <= 0.0 or who.errand_arrived or _is_in_sight(who):
+		_comes = 0.0
+		_raise(who)
+
+
+func _is_in_sight(who: Citizen) -> bool:
+	var at := who.global_position
+	return at.distance_to(camera.pivot) < S.quiet_near and not camera.camera.is_position_behind(at) \
+			and camera.get_viewport().get_visible_rect().has_point(camera.camera.unproject_position(at))
 
 
 func _raise(who: Citizen) -> void:

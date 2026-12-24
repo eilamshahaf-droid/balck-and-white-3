@@ -20,6 +20,7 @@ class Strip:
 	var pins := 0
 	var coming_pins := 0   # Reps on their way
 	var line := ""
+	var by_hand := false   # the hand over it would hurry it
 	var fast := false
 	var coming := false   # it comes over by itself: a free block
 	var count_only := false   # just the scrap, no bar
@@ -192,7 +193,8 @@ func _add(index: int, line: String) -> void:
 	strip.share = campaigns.progress_of(index)
 	strip.pins = campaigns.crew_at(index)
 	strip.coming_pins = campaigns.crew_sent(index) - strip.pins
-	strip.fast = campaigns.is_at_work(index) and campaigns.is_watched(index)
+	strip.by_hand = campaigns.is_at_work(index)
+	strip.fast = strip.by_hand and campaigns.is_watched(index)
 	strip.line = line % ceili(campaigns.seconds_left(index)) if campaigns.is_at_work(index) \
 			else S.strip_watched if not districts.is_key(index) and inspectors.is_watching() \
 			else S.strip_rep_comes if strip.coming_pins > 0 else S.strip_rep

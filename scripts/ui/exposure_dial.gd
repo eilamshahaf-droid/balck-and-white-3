@@ -116,7 +116,9 @@ func _process(delta: float) -> void:
 	# A jump turns the ring, forward or back.
 	var share := move_toward(_share, now, S.dial_turn * delta) if turning else now
 	var clock := "%d:%02d" % [floori(inspectors.next_in / 60.0), ceili(inspectors.next_in) % 60]
-	var line := S.dial_out if not inspectors.out.is_empty() else S.dial_clock % clock
+	var line := S.dial_clock % clock
+	if not inspectors.out.is_empty():
+		line = S.dial_out if inspectors.out.size() == 1 else S.dial_out_more % inspectors.out.size()
 	if not inspectors.districts.has_closed():   # said once, and gone
 		_farewell -= S.refresh
 		line = S.dial_nobody if _farewell > 0.0 else ""

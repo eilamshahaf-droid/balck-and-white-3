@@ -32,6 +32,7 @@ const RAY_LENGTH := 2000.0
 
 var _over: Node3D
 var _layout: BuildingLayout   # of the house of yours under the hand
+var _first := -1   # the office of the block to be won before this one
 var _timer := 0.0
 var _cuff := Vector2.ZERO   # the cuff on screen, from this label's corner
 
@@ -64,6 +65,7 @@ func _process(delta: float) -> void:
 	if not in_line and (building == null or _signs_petition(building) or frame.bars.needed and frame.bars.needed.building == building):
 		visible = false
 		return
+	_first = -1
 	var words := UI.cuff_line if in_line else _describe(building)
 	var i := districts.index_of(building)
 	_layout = rooms.layout_of(i) if districts.plans(i) else null
@@ -93,10 +95,25 @@ func _draw() -> void:
 	draw_circle(hole, UI.cuff_eyelet, UI.kraft_edge, false, 1.0, true)
 	draw_circle(hole, UI.cuff_eyelet * 0.45, UI.ink, true, -1.0, true)
 	draw_line(_cuff, hole, UI.string_color.darkened(0.15), 2.0, true)
+	if _first >= 0:
+		_draw_way(districts.buildings[_first])
 	if _layout:
 		var paper := get_theme_stylebox(&"normal")
 		HousePicture.draw(self, Rect2(Vector2(paper.get_margin(SIDE_LEFT) + 2.0, paper.get_margin(SIDE_TOP)
 				+ get_theme_font(&"font").get_height(get_theme_font_size(&"font_size")) + 6.0), UI.house_on_tag), _layout)
+
+
+## A string from the tag to the office it names, while that is on the screen.
+func _draw_way(office: Node3D) -> void:
+	var top := office.global_position + Vector3.UP * BuildingBox.size_of(office).y / 2.0
+	if camera.is_position_behind(top):
+		return
+	var roof := camera.unproject_position(top)
+	if not get_viewport_rect().has_point(roof) or get_rect().has_point(roof):
+		return
+	roof -= position
+	Ink.tie(self, roof.clamp(Vector2.ZERO, size) if roof.x < 0.0 or roof.x > size.x
+			else Vector2(size.x / 2.0, clampf(roof.y, 0.0, size.y)), roof)
 
 
 ## Hang beside the cuff: to its right, or to its left near the right edge or the audit forms.
@@ -114,7 +131,7 @@ func _hang() -> void:
 	if theme_type_variation != variation:
 		theme_type_variation = variation
 	var at := Vector2(cuff.x + (UI.cuff_string.x if right else -UI.cuff_string.x - size.x), top)
-	if not at.is_equal_approx(position) or not (cuff - at).is_equal_approx(_cuff):
+	if _first >= 0 or not at.is_equal_approx(position) or not (cuff - at).is_equal_approx(_cuff):
 		position = at
 		_cuff = cuff - at
 		queue_redraw()
@@ -200,7 +217,8 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 		lines.append(sentence(pull.why_not(block)))
 		if pull.why_not(block) == Pull.S.not_yet:
 			lines[-1] += "."
-			lines.append(Pull.S.not_yet_hint)
+			_first = held.first_before(districts.office_of(block))
+			lines.append(Pull.S.not_yet_hint if _first < 0 else UI.cuff_first % districts.key_name(_first))
 	else:
 		var ahead := pull.price_words(block)
 		lines.append("{pull}" + (pull.words(block) if ahead == "" else ahead))

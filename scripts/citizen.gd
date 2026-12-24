@@ -214,7 +214,7 @@ func _walk_errand(delta: float) -> void:
 	if _errand_say <= 0.0:
 		_errand_say = randf_range(_people.errand_line_min, _people.errand_line_max)
 		# Only some speak each time, so a crowd's lines stay readable.
-		if randf() < _people.errand_line_chance:
+		if _errand_line != "" and randf() < _people.errand_line_chance:
 			SpeechScrap.say(self, _errand_line, _people.errand_line_time)
 	_errand_time -= delta
 	if _errand_time <= 0.0:

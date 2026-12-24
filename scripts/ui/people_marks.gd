@@ -36,14 +36,15 @@ func _process(delta: float) -> void:
 
 
 ## Who has a mark: nobody behind a building, as a pin on a roof would say that a Rep is
-## at work on it. Only a Fixer keeps his while he is out, so he can be found.
+## at work on it. Only a Fixer keeps his while he is out, so he can be found, and the Secretary
+## with a hand up.
 func _look() -> void:
 	_marked.clear()
 	var space := camera.get_world_3d().direct_space_state
 	for r in population.residents:
 		if r.rank <= Resident.Rank.BELIEVER or not is_instance_valid(r.body):
 			continue
-		if r.rank != Resident.Rank.AGENT or breaches.is_at_work(r):
+		if not _asks(r) and (r.rank != Resident.Rank.AGENT or breaches.is_at_work(r)):
 			# To the chest: a pin held high clears a roof that hides the one it is about.
 			var chest := r.body.global_position + Vector3.UP * CHEST
 			var sight := PhysicsRayQueryParameters3D.create(camera.global_position, chest, 1)
@@ -69,7 +70,8 @@ func _draw() -> void:
 	_names.clear()
 	for r in _marked:
 		if is_instance_valid(r.body) and r.rank != Resident.Rank.MISSIONARY and _on_screen(r.body.global_position):
-			scraps.append(_draw_scrap(camera.unproject_position(r.body.global_position), _title_of(r), scraps))
+			scraps.append(_draw_scrap(camera.unproject_position(r.body.global_position), _title_of(r),
+					S.yellow if _asks(r) else S.tape_color, scraps))
 			_names[r] = scraps[-1]
 	var pin := S.pin_texture.get_size() * (S.head_pin / S.pin_texture.get_width())
 	for r in _marked:
@@ -84,7 +86,12 @@ func _draw() -> void:
 
 
 func _title_of(r: Resident) -> String:
-	return S.quiet_words % U.title(r.rank) if r == population.priest and quiet.is_asking() else U.title(r.rank)
+	return S.quiet_words % U.title(r.rank) if _asks(r) else U.title(r.rank)
+
+
+## The Secretary with a hand up.
+func _asks(r: Resident) -> bool:
+	return r == population.priest and quiet.is_asking()
 
 
 func _on_screen(p: Vector3) -> bool:
@@ -93,7 +100,7 @@ func _on_screen(p: Vector3) -> bool:
 
 ## A name on the street under the feet at `at`, clear of the building behind them and
 ## under the names already there (`others`).
-func _draw_scrap(at: Vector2, line: String, others: Array[Rect2]) -> Rect2:
+func _draw_scrap(at: Vector2, line: String, color: Color, others: Array[Rect2]) -> Rect2:
 	var font := get_theme_font(&"font", &"Label")
 	var wide := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 18.0
 	var scrap := Rect2(at + Vector2(-wide / 2.0, S.scrap_below), Vector2(wide, S.scrap_height))
@@ -102,6 +109,6 @@ func _draw_scrap(at: Vector2, line: String, others: Array[Rect2]) -> Rect2:
 			scrap.position.y = other.end.y + 2.0
 	scrap = frame.outline.off(scrap)
 	draw_rect(Rect2(scrap.position + Vector2(1, 3), scrap.size), S.paper_shadow)
-	draw_rect(scrap, S.tape_color)
+	draw_rect(scrap, color)
 	draw_string(font, scrap.position + Vector2(9.0, 17.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 	return scrap

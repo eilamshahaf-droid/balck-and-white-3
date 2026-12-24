@@ -916,8 +916,9 @@ script = ExtResource("96_warm_up")
 rig = NodePath("../CameraRig")
 editor = NodePath("../RoomEditor")
 
-[node name="Quiet" type="Node" parent="HUD/Desk" node_paths=PackedStringArray("population", "economy", "treasury", "pencil", "pull", "breaches", "inspectors", "districts", "bars", "frame")]
+[node name="Quiet" type="Node" parent="HUD/Desk" node_paths=PackedStringArray("population", "economy", "treasury", "pencil", "pull", "breaches", "inspectors", "districts", "bars", "frame", "camera")]
 script = ExtResource("106_quiet")
+camera = NodePath("../../../CameraRig")
 population = NodePath("../../../Population")
 economy = NodePath("../../../Economy")
 treasury = NodePath("../../../Treasury")
