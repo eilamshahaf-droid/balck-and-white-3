@@ -37,7 +37,6 @@ var _part := Part.NONE
 var _read := false        # the certificate was on the desk, and put away
 var _wait := 0.0
 var _knocks := 0.0        # seconds he has been at the door
-var _knock := Label.new()
 var _clock := 0.0         # seconds since the last block's tune
 var _show: Tween
 var _root := Control.new()
@@ -59,13 +58,6 @@ func _ready() -> void:
 	_root.visible = false
 	_root.draw.connect(_draw_strings)
 	add_child(_root)
-	_knock.theme = THEME
-	_knock.theme_type_variation = &"HintTape"
-	_knock.text = F.knock_words
-	_knock.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, F.knock_edge)
-	_knock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_knock.visible = false
-	add_child(_knock)
 	districts.block_changed.connect(_on_block_changed)
 	set_process(false)
 
@@ -101,8 +93,9 @@ func _wait_for_player(delta: float) -> void:
 	if screens.is_open() or appeals.parting:
 		return
 	var is_busy := not economy.in_city or frame.is_open()
-	_knock.visible = is_busy
 	if is_busy:
+		if _knocks == 0.0:
+			Voice.say_as(self, &"secretary", F.knock_words)
 		_knocks += delta
 		if _knocks < F.knocks_for:
 			return
@@ -110,7 +103,6 @@ func _wait_for_player(delta: float) -> void:
 		_wait = 0.0
 	_wait -= delta
 	if _wait <= 0.0:
-		_knock.visible = false
 		begin()
 
 

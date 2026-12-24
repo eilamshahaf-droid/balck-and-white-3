@@ -136,6 +136,8 @@ extends Resource
 @export var house_pale := 0.6
 ## On the tag of a house of yours, and on its sign under the hand.
 @export var house_on_tag := Vector2(190, 100)
+## What an office holds, on its tag.
+@export var held_on_tag := Vector2(190, 118)
 @export var house_on_sign := Vector2(150, 88)
 
 @export_group("Help (H)")
@@ -144,6 +146,8 @@ extends Resource
 @export var help_eye := "The eye: rest your hand on it to bury the file."
 @export var help_more := "H help"
 @export var help_favour := "CLICK an office   ·   RIGHT CLICK: he waits"
+## The strip is so far from the edges of the screen, over the version.
+@export var help_edge := 28
 @export var help_size := Vector2(740, 362)
 @export var help_margin := 90.0
 @export var help_paper := Color(0.98, 0.955, 0.905)
@@ -188,30 +192,40 @@ extends Resource
 @export var ways_titles: Array[String] = ["Win them over", "Send the Fixer"]
 @export var ways_lines: Array[String] = ["more homes", "then Reps take it"]
 
+@export_group("Shops")
+## On a room's card, after its workers.
+@export var more_to_find := " %d more to find"
+
 @export_group("What the pull asks")
 @export var pull_next := "next {house} at %d"
-## A freed block makes the next houses dearer: for so many seconds it says from what to what.
-@export var pull_dearer := "next {house} at %d, was %d"
-@export var dearer_seconds := 5.0
+## A freed block makes the next houses dearer: for so many seconds it says from what to what, and why.
+@export var pull_dearer := "next {house} at {~%d} %d, you won a block"
+@export var dearer_seconds := 8.0
 
-@export_group("Holiday pay")
-## The scrap hanging under the money (PayScrap): what it says, how long the bar is, and in one line.
+@export_group("The money's row")
+## What hangs under the strip, a line high each (PayScrap, SavingBar, GrantTag): where the first begins, clear
+## of the minutes slip, how far under the strip on its thread, how high, and the type's line and size.
+@export var money_row_left := 404.0
+@export var money_row_down := 14.0
+@export var money_row_high := 36.0
+@export var money_row_pad := 14.0
+@export var money_row_base := 24.0
+@export var money_row_line := 25.0
+@export var money_row_font := 18
+## The holiday pay; what stands between bars is a number.
 @export var pay_says := "City Hall overpays you"
-@export var pay_until := "until they notice"
-@export var pay_short := "overpaid"
-## When it is over the scrap says so for so long, and the money has the old rate beside the new.
+@export var pay_mistake := "|+$%.1f/s| by mistake"
+@export var pay_notice := "|+$%.1f/s|, ends in |%s|"
+@export var pay_short := "extra |$%.1f/s|"
+@export var pay_ends := ", ends in |%s|"
+## When it is over it says so for so long, and the money has the old rate beside the new.
 @export var pay_gone := "City Hall has noticed."
-@export var pay_lost := "You lose its"
+@export var pay_lost := "You lose |$%.1f/s|."
 @export var pay_gone_seconds := 8.0
-@export var pay_bar := Vector2(268, 18)
-## The seconds it is open at first and once a block is missed, and the last ones, in red.
-@export var pay_open_seconds := 3.0
+## The seconds the whole sentence is there at first and once a block is missed, and the last ones, in red.
+@export var pay_open_seconds := 8.0
 @export var pay_notice_seconds := 6.0
 @export var pay_red := 20.0
-@export var pay_string := 10.0
-## Pixels right of the money, so it hangs clear of the minutes slip.
-@export var pay_shift := 36.0
-@export var pay_left := 404.0
 
 @export_group("The Secretary asks")
 ## After so many seconds with nothing done and nothing coming the Secretary raises a hand for so
@@ -368,10 +382,6 @@ extends Resource
 @export var held_string := 26.0
 @export var held_line_tall := 26.0
 @export var held_name_font := 24
-@export var held_how := "Win this block"
-## Where another comes before it, on so much more than one line, and its name under that.
-@export var held_first := "First win"
-@export var held_two_lines := 1.75
 @export var held_envelope := "Envelope"
 @export var held_lawn := "Lawn"
 @export var envelope_paper := Color("c79a63")
@@ -382,7 +392,6 @@ extends Resource
 @export var held_tape_words := "HELD BY CITY HALL"
 @export var held_tape_word := "HELD"
 @export var held_tape_font := 15
-@export var held_tape_font_small := 13
 ## The block is won: seconds the card falls, how far (pixels), how far it turns (degrees), and
 ## how far the torn halves of the tape fly.
 @export var held_falls := 0.6
@@ -422,25 +431,21 @@ extends Resource
 @export var fixer_head := Vector2(38, 35)
 ## The same with too many eyes on him, and what it says then.
 @export var fixer_low := 78.0
+## The button over them that signs for the next house of that block.
+@export var fixer_sign := 48.0
 @export var fixer_eyes := "{eye} too many eyes"
 ## Between two cards, and from the building to the column.
 @export var fixer_gap := 18.0
 @export var fixer_clear := 60.0
-## The pink card over the key building he is at: its size, how much longer it is with a
-## joke, how far over the building, and how high on the screen it may go.
+## The pink card of the key building he is at: its size, and how high on the screen the cards beside it may go.
 @export var case_width := 330.0
 @export var case_height := 116.0
-## Room round the joke under the bar, on top of its lines.
-@export var case_joke := 18.0
-@export var case_joke_seconds := 6.0
-@export var case_gap := 14.0
 @export var case_top := 72.0
-## The yellow button on a card, and the cards of buildings out of sight at the right edge.
-@export var case_button := Vector2(104, 34)
+## The yellow button on a card, and how much taller the card is with it.
+@export var case_button := 36.0
+@export var case_order_height := 26.0
 ## How far the marks on his bar stick out of it.
 @export var case_mark := 4.0
-@export var edge_height := 104.0
-@export var edge_height_reps := 78.0
 
 @export_group("Yellow buttons")
 ## A button that can't be had now.
@@ -502,18 +507,28 @@ extends Resource
 ## much of the screen's width on the house is too near for all that.
 @export_group("The house that joins next")
 @export var join_line := 7.0
-## White edges stay along the colour that fills it; that of a house that signs over to you.
+## White edges stay along the colour that fills it.
 @export var join_edge := 1.5
-@export var join_mine := Color("4f7be0")
 @export var join_near := 90.0
-@export var join_pin := Vector2(40, 42)
 @export var join_font := 20
 @export var join_row := 26.0
 @export var join_too_wide := 0.6
 
+@export_group("The open paper, and the pins")
+## An open paper stands so far beside its house, with an edge so long that points at it (pixels);
+## a pin is so large, stands so high over its roof, and City Hall's have a red foot so high.
+@export var open_gap := 26.0
+@export var open_tip := 22.0
+@export var pin := Vector2(52, 54)
+@export var pin_string := 40.0
+@export var pin_foot := 11.0
+## Seconds the hand has to be on another house before its paper opens, and before one closes when the
+## hand goes from the house to its paper or to nothing.
+@export var open_after := 0.08
+@export var open_keeps := 0.45
+
 @export_group("City labels")
-## The strip of tape over a building being taken, and how high over its roof it hangs.
-@export var strip_tape := Vector2(178, 38)
+## How high over its roof a label hangs.
 @export var strip_string := 58.0
 ## What is pinned to a building stays inside these (DeskFrame): under the number strip, so far
 ## from the other edges and the right column, and so far from its own roof.
@@ -529,11 +544,7 @@ extends Resource
 ## often it looks.
 @export var home_room := 104.0
 @export var home_refresh := 0.4
-@export var strip_small := Vector2(64, 9)
-@export var strip_pin := 17.0
 @export var strip_most_pins := 3
-## The pin of a Rep who is still on his way is this solid.
-@export_range(0.0, 1.0) var strip_coming := 0.4
 @export var scrap_height := 24.0
 ## A label folded to one short line while a paper is open on the desk.
 @export var fold_font := 16
@@ -635,11 +646,8 @@ extends Resource
 @export var wish_card := Vector2(182, 188)
 @export var wish_edge := 8.0
 @export var wish_picture := 110.0
-@export var wish_string := 30.0
-@export var wish_small := Vector2(104, 72)
+@export var wish_small := Vector2(76, 56)
 @export var wish_gap := 10.0
-## An office wider than this on the screen is near: its card folds to the picture.
-@export var wish_near := 330.0
 ## Seconds between two cards when they come, and how long one pops up.
 @export var wish_step := 0.3
 @export var wish_pop := 0.3
@@ -709,20 +717,18 @@ extends Resource
 @export var ask_card := Vector2(132, 66)
 @export var ask_up := 4.0
 @export var ask_font := 28
+## Folded, on one line: its letters, and the room round them.
+@export var ask_fold_font := 24
+@export var ask_fold_room := Vector2(24, 12)
 ## Under the hand it lies so far over the card with the house.
 @export var ask_over := 30.0
 @export var ask_ink := Color("1f3f8a")
-## A house with a sign of its own: how big its picture is drawn with the words, and for far away
-## without them; from which camera distance that is, and how much of its foot lies over the hands.
+## A house with a sign of its own: how big that is, how near the camera has to be for a picket to say more
+## than its picture, and how much of the sign's foot lies over the hands.
 @export var sign_near := Vector2(256, 160)
-@export var sign_far := Vector2(160, 100)
-## Only the house that asked last has it so large; the others wait with it so small, and so do
-## all while City Hall appeals.
-@export var sign_waits := Vector2(80, 50)
 @export var sign_words_until := 120.0
 @export var sign_grip := 0.09
 ## On the sign of a house with something missing, under the hand.
-@export var ask_fold := "a question"   # on a sign that asks you in, folded
 @export var picket_look := "LOOK INSIDE"
 ## The one of a room with too few workers: its card, its words, and a place of the room's shape.
 ## Where builders are at work: how large it is and what it says.
@@ -742,41 +748,6 @@ extends Resource
 @export var head_pin := 20.0
 ## A name lies this far under its owner's feet (pixels).
 @export var scrap_below := 8.0
-## What somebody says hangs this high over the ground (metres), and that much higher (pixels).
-@export var speech_lift := 2.3
-@export var speech_gap := 8.0
-## The Secretary's news, on a card beside them (pixels): how wide, how far from their head, and
-## how long it stays (seconds).
-@export var news_header := "THE SECRETARY"
-@export var news_width := 300.0
-@export var news_beside := 34.0
-@export var news_seconds := 6.0
-## What people the hand throws shout, and an inspector set down gently says.
-@export var shout_lines := {
-	&"inspector": ["In writing, please!", "This is going in the report!", "My hat!",
-			"I have an appointment!", "Is this your building?"],
-	&"helmet": ["In writing, please!", "This is going in the report!", "I have an appointment!",
-			"Is this your building?"],
-	&"neighbour": ["I live here!"],
-	&"fixer": ["I was never here."],
-	&"rep": ["On my way!"],
-	&"secretary": ["That is not in the minutes."],
-	&"taxi": ["Meter's running!"],
-}
-@export var shout_put_down: Array[String] = ["Hm. Noted."]
-## The torn scrap it stands on: letters, room round them, where a line breaks in two, how far
-## apart its tears are and how deep, how much it leans (degrees).
-@export var shout_font := 26
-@export var shout_margin := Vector2(20, 9)
-@export var shout_widest := 300.0
-@export var shout_tear := Vector2(15, 2.5)
-@export var shout_tilt := -3.0
-@export var shout_pink := Color("fbd5d2")
-@export var shout_paper := Color("f6efdd")
-## Seconds: of a line that isn't shouted, after he landed, and at the very most.
-@export var shout_seconds := 1.6
-@export var shout_after := 0.3
-@export var shout_longest := 5.0
 ## Notes that rise from the city: seconds on screen (and more for every letter), the last
 ## of them fading, pixels a second they rise, and where a long one wraps.
 @export var float_seconds := 1.5
@@ -862,10 +833,9 @@ extends Resource
 @export var tape_falls := 260.0
 
 @export_group("Audit forms")
-@export var form_width := 316.0
+@export var form_size := Vector2(316, 66)
 ## The head at the left.
-@export var form_face := Vector2(52, 48)
-@export var form_folded := 0.62   # of that, when the card is one line
+@export var form_face := Vector2(44, 48)
 ## After a click on one the camera is where it took it while it is this near (metres).
 @export var form_shown_near := 6.0
 ## Pixels between forms, and how fast they slide.
@@ -873,8 +843,8 @@ extends Resource
 ## In the room editor: how far down the first one begins.
 @export var form_planner_top := 8.0
 ## The gold plate with a house's number.
-@export var plate_size := Vector2(38, 30)
-@export var plate_font := 22
+@export var plate_size := Vector2(36, 25)
+@export var plate_font := 20
 @export var form_slide := 9.0
 ## The list closes up again so many seconds after the hand left it.
 @export var form_still := 1.0
@@ -893,7 +863,7 @@ extends Resource
 ## nothing to hide, while there is, and with one out).
 @export var dial_hat := 17.0
 @export var dial_mark := 26.0
-@export var dial_at_a_time := "at a time"
+@export var dial_at_a_time := "%d at a time"
 @export var dial_word := "NOTICED"
 @export var dial_clock := "inspector %s"
 @export var dial_out := "on his way"

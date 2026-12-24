@@ -1,7 +1,8 @@
 class_name RoomPalette
 extends Control
 ## The rooms on offer in the room editor, a paper card each: its shape, name, price and, in
-## little pictures (RoomSigns), what it gives and who it needs; the words are on a yellow note
+## little pictures (RoomSigns), what it gives and who it needs, or how many of its workers are still to be found (whoever works
+## elsewhere in the house isn't free); the words are on a yellow note
 ## under the hand. A card that is only too dear offers the pencil (Pencil): a small one before its
 ## price, and until the player has drawn a room the words for it. One that can't be had for
 ## another reason is paler and says why.
@@ -227,8 +228,9 @@ func _draw_card(card: int) -> void:
 	var given := rooms.is_given(kind)
 	var full := waits and pencil.why_not_wait() != ""
 	if goes:
-		var hands := economy.hands_for(_index, kind)
-		var signs := RoomSigns.of(kind, hands.plain, hands.skilled, _cards)
+		var idle := economy.hands_for(_index, kind, [], true)
+		var signs := RoomSigns.to_find(kind, idle.plain, idle.skilled) if kind.sort in [RoomKind.Sort.SHOP, RoomKind.Sort.OFFICE] and idle.all() < kind.seats() \
+				else RoomSigns.of(kind, idle.plain, idle.skilled, _cards)
 		var words := settings.line_full if full else (settings.draw_words if waits and not pencil.has_drawn else "")
 		if given:
 			words = settings.given_words

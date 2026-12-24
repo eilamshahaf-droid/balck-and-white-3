@@ -7,10 +7,9 @@ extends Resource
 ## Seconds after the last block was won.
 @export var starts_after := 1.6
 ## While the player is in a house or has a paper open somebody waits at the door, for so many seconds at
-## most. That is said at the right, so far from the edge.
+## most.
 @export var knock_words := "Somebody is at the door with keys."
 @export var knocks_for := 20.0
-@export var knock_edge := 24
 ## The camera: how steeply it may look and how far to the side of the front it may stand
 ## (degrees; the first pair from which nothing hides the front), how far away for the
 ## building's size.

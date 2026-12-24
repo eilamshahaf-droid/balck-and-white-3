@@ -105,10 +105,15 @@ func _draw() -> void:
 		modulate.a = 1.0
 
 
+## Its scrap says it all only while that house has the open paper.
+func _is_folded(tape: RoomTape) -> bool:
+	return not frame.open.is_at(tape.building)
+
+
 ## Where the scrap of `tape` hangs, its house's roof being at `roof`; beside those that hang there already.
 func _place_scrap(tape: RoomTape, roof: Vector2) -> void:
 	var loss := Tapes.loss_of(tape.piece)
-	if frame.is_open():
+	if _is_folded(tape):
 		_hang(tape, frame.fold(HAND % loss, roof))
 		return
 	var wide := maxf(_head.get_string_size(tape.piece.kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.tape_name_font).x,
@@ -139,7 +144,7 @@ func _draw_end(tape: RoomTape, r: Rect2) -> void:
 
 func _draw_scrap(tape: RoomTape, r: Rect2) -> void:
 	var loss := Tapes.loss_of(tape.piece)
-	if frame.is_open():
+	if _is_folded(tape):
 		DeskFrame.draw_fold(self, r, HAND % loss, camera.unproject_position(tape.roof_edge()), tape.hot)
 		return
 	if tape.hot:

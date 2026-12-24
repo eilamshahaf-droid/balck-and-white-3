@@ -28,7 +28,6 @@ extends Resource
 
 @export_group("Words")
 @export var line := "This is not personal. There is a separate form for personal."
-@export var line_seconds := 7.0
 ## Thrown so often he says why he stays.
 @export var tired_after := 3
 @export var tired_line := "I brought lunch."
@@ -38,11 +37,10 @@ extends Resource
 @export var label_closes: Array[String] = ["HIS OFFICE CLOSES", "IN "]
 ## City Hall itself gave up before he got there: he says so for so long and puts his hat away. The
 ## camera goes there when it is no farther than this.
-@export var never_mind: Array[String] = ["\"Never mind. There's", "no office to bring", "it back to.\""]
-@export var never_seconds := 4.0
+@export var never_mind := "Never mind. There's no office to bring it back to."
+@export var never_seconds := 6.5
 @export var never_packs := 1.6
 @export var never_far := 90.0
-@export var never_above := 14.0   # his head stays clear of the string
 ## While he sleeps, and what his clock will say again.
 @export var label_asleep := "HE IS ASLEEP "
 @export var label_stops := "he stops at %s"
@@ -54,9 +52,8 @@ extends Resource
 @export var race_missing := "{pull} %d more to go"
 @export var race_moving := "{person} moving in"
 ## The same on one line, under the strip or while a paper is open, and in the planner.
-@export var label_fold := "BACK IN %s"
-@export var label_fold_closes := "CLOSES IN %s"
-@export var fold_missing := "   %d more"
+@export var label_fold := "taken back in %s"
+@export var label_fold_closes := "his office closes in %s"
 @export var card_missing := "{pull} %s more"
 @export var race_bar := Vector2(196.0, 14.0)
 @export var race_height := 44.0

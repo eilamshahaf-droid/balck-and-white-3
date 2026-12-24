@@ -10,6 +10,7 @@ signal opened
 const S: ShrineSettings = preload("res://data/shrine.tres")
 const F: FavourSettings = preload("res://data/favour.tres")
 const U: UiSettings = preload("res://data/ui.tres")
+const Sfx := preload("res://scripts/sfx.gd")
 const LINE := 21.0
 
 @export var yawns: Yawns
@@ -20,6 +21,7 @@ var _quiet: QuietDesk
 var _right_at := Vector2.INF
 var _clock := 0.0
 var _form_left := 0.0
+var _shakes := 0.0   # seconds the tag still says no
 
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
 @onready var _body: Font = get_theme_font(&"font", &"Label")
@@ -32,12 +34,20 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_quiet = QuietDesk.new(get_parent() as Control)
 	yawns.changed.connect(_on_changed)
+	yawns.missed.connect(func() -> void:
+		_shakes = S.tag_shakes
+		Sfx.ui(get_tree(), &"error"))
 	yawns.woke.connect(func() -> void: _form_left = S.form_seconds)
 	set_process(false)
 
 
 func is_open() -> bool:
 	return yawns.state in [Yawns.State.HELD, Yawns.State.FALLING]
+
+
+## Does City Hall's form about it lie there.
+func has_form() -> bool:
+	return _form_left > 0.0
 
 
 func put_away() -> void:
@@ -57,6 +67,7 @@ func _on_changed() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_shakes = maxf(_shakes - delta, 0.0)
 	if yawns.is_running():
 		_form_left -= delta
 	if yawns.state == Yawns.State.NIGHT and yawns.clock >= S.desk_back:
@@ -101,6 +112,7 @@ func _draw_held(at: Vector2) -> void:
 	if r.end.x > size.x - U.frame_edge:
 		r.position.x = at.x - S.tag_at.x - room.x
 	r.position.y = minf(r.position.y, size.y - U.frame_edge - room.y)
+	r.position.x += sin(_shakes * TAU * 6.0) * 9.0 * _shakes / S.tag_shakes
 	Ink.paper(self, r, U.god_paper, U.god_ink)
 	var y := r.position.y + 26.0
 	if count > 0:

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SaidSettings" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/said_settings.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/faces/hat.svg" id="hat"]
+[ext_resource type="Texture2D" path="res://assets/ui/faces/helmet.svg" id="helmet"]
+[ext_resource type="Texture2D" path="res://assets/ui/faces/dented.svg" id="dented"]
+[ext_resource type="Texture2D" path="res://assets/ui/faces/bare.svg" id="bare"]
+[ext_resource type="Texture2D" path="res://assets/ui/faces/neighbour.svg" id="neighbour"]
+[ext_resource type="Texture2D" path="res://assets/ui/faces/clerk.svg" id="clerk"]
+[ext_resource type="Texture2D" path="res://assets/ui/faces/fixer.svg" id="fixer"]
+[ext_resource type="Texture2D" path="res://assets/ui/faces/secretary.svg" id="secretary"]
+[ext_resource type="Texture2D" path="res://assets/ui/faces/rep.svg" id="rep"]
+[ext_resource type="Texture2D" path="res://assets/ui/faces/driver.svg" id="driver"]
+[ext_resource type="Texture2D" path="res://assets/ui/faces/city_hall.svg" id="city_hall"]
+
+[resource]
+script = ExtResource("1")
+faces = Dictionary[StringName, Texture2D]({
+&"hat": ExtResource("hat"),
+&"helmet": ExtResource("helmet"),
+&"dented": ExtResource("dented"),
+&"bare": ExtResource("bare"),
+&"neighbour": ExtResource("neighbour"),
+&"clerk": ExtResource("clerk"),
+&"fixer": ExtResource("fixer"),
+&"secretary": ExtResource("secretary"),
+&"rep": ExtResource("rep"),
+&"driver": ExtResource("driver"),
+&"city_hall": ExtResource("city_hall")
+})

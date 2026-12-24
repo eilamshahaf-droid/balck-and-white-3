@@ -1,9 +1,8 @@
 class_name PayScrap
-extends PanelContainer
-## The headquarters' holiday pay, which City Hall pays by mistake, on a pink scrap hanging under the
-## money it is part of: who overpays you and how much, and once a block is missed how long it takes
-## them to notice. It is open for a moment when that changes and while the hand is on it, else one line.
-## Once it is over it says for a moment what is gone (`gone_left`; Hud shows it in the rate).
+extends Control
+## The headquarters' holiday pay, which City Hall pays by mistake, on a line of tape hanging under the
+## money it is part of. The first time, and under the hand, it says who sends it and why; once a block is
+## missed how long it goes on, and at the end for a moment what is gone (`gone_left`; Hud shows it in the rate).
 
 const S: UiSettings = preload("res://data/ui.tres")
 const E: EconomySettings = preload("res://data/economy.tres")
@@ -12,113 +11,94 @@ var economy: Economy
 ## Seconds it still says that they noticed.
 var gone_left := 0.0
 
-var _open := S.pay_open_seconds   # seconds it is still open
-var _said := Label.new()
-var _amount := Label.new()
-var _bar := Control.new()
-var _until := HBoxContainer.new()   # how long until they notice
-var _clock := Label.new()
-var _short := HBoxContainer.new()   # all of it in one line
-var _short_clock := Label.new()
-var _short_amount := Label.new()
-var _gone := VBoxContainer.new()    # and that it is over
-var _loss := Label.new()
+var _open := S.pay_open_seconds   # seconds the whole sentence is still there
+var _lines: Array[String] = []    # with what is a number between bars
+var _loss := 0.0
+
+@onready var _font: Font = get_theme_font(&"font", &"Label")
+@onready var _number: Font = get_theme_font(&"font", &"Number")
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	top_level = true
 	visible = false
-	theme_type_variation = &"PinkForm"
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override(&"separation", 2)
-	add_child(column)
-	_said.text = S.pay_says
-	_bar.custom_minimum_size = S.pay_bar
-	_bar.draw.connect(_draw_bar)
-	for part: Control in [_said, _amount, _bar, _until, _short, _gone]:
-		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		column.add_child(part)
-	var word := Label.new()
-	word.text = S.pay_until
-	word.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for part: Control in [word, _clock]:
-		_until.add_child(part)
-	var short_word := Label.new()
-	short_word.text = S.pay_short
-	for part: Control in [short_word, _short_amount, _short_clock]:
-		_short.add_child(part)
-	var noticed := Label.new()
-	noticed.text = S.pay_gone
-	var lost := Label.new()
-	lost.text = S.pay_lost
-	var loss := HBoxContainer.new()
-	loss.add_child(lost)
-	loss.add_child(_loss)
-	_gone.add_child(noticed)
-	_gone.add_child(loss)
-	for label: Label in [_said, word, short_word, noticed, lost]:
-		label.theme_type_variation = &"SlipText"
-	_amount.theme_type_variation = &"Number"
-	_short_amount.theme_type_variation = &"Number"
-	_loss.theme_type_variation = &"NumberDown"
 	economy.pay_noticed.connect(func(_seconds: float) -> void: _open = S.pay_notice_seconds)
 	economy.pay_ended.connect(func() -> void:
 		gone_left = S.pay_gone_seconds
-		_loss.text = "$%.1f/s." % _amount_now(true))
+		_loss = _amount_now(true))
 
 
 func _process(delta: float) -> void:
-	if visible:
+	if visible and economy.in_city:
 		_open -= delta
 	gone_left -= delta
 
 
-func _draw() -> void:
-	draw_line(Vector2(S.pay_string * 2.0, -S.pay_string), Vector2(S.pay_string * 2.0, 0.0),
-			S.string_color, 2.0, true)
-
-
-## It empties as the time runs out.
-func _draw_bar() -> void:
-	var r := Rect2(Vector2.ZERO, _bar.size)
-	_bar.draw_rect(r, S.house_empty)
-	_bar.draw_rect(Rect2(r.position, r.size * Vector2(economy.pay_left / E.notice_seconds, 1.0)), S.red)
-	_bar.draw_rect(r, S.ink, false, 1.5)
+## It was read already (a city that was filed after that).
+func set_seen() -> void:
+	_open = 0.0
 
 
 ## Write it as it stands and hang it at `at`.
 func refresh(at: Vector2) -> void:
-	var noticed := economy.pay_left < INF
 	visible = economy.is_paying() or gone_left > 0.0
-	_gone.visible = not economy.is_paying()
 	if not visible:
 		return
-	var is_paying := economy.is_paying()
-	var is_open := _open > 0.0 or get_global_rect().has_point(get_global_mouse_position())
-	for part: Control in [_said, _amount]:
-		part.visible = is_paying and is_open
-	for part: Control in [_bar, _until]:
-		part.visible = is_paying and is_open and noticed
-	_short.visible = is_paying and not is_open
-	_amount.text = "$%.1f/s" % _amount_now(noticed)
-	_short_amount.text = _amount.text
-	_short_clock.visible = noticed
-	if noticed:
-		var left := ceili(economy.pay_left)
-		_clock.text = "%d:%02d" % [floori(left / 60.0), left % 60]
-		_clock.theme_type_variation = &"NumberDown" if left <= S.pay_red else &"Number"
-		_short_clock.text = _clock.text
-		_short_clock.theme_type_variation = _clock.theme_type_variation
-		_bar.queue_redraw()
-	reset_size()
-	global_position = at + Vector2(0.0, S.pay_string)
+	var lines: Array[String] = []
+	if not economy.is_paying():
+		lines.assign([S.pay_gone, S.pay_lost % _loss])
+	else:
+		var noticed := economy.pay_left < INF
+		var amount := _amount_now(noticed)
+		var ends := S.pay_ends % clock(economy.pay_left) if noticed else ""
+		if _open > 0.0 or get_global_rect().has_point(get_global_mouse_position()):
+			lines.assign([S.pay_says, S.pay_mistake % amount])
+			if noticed:
+				lines[1] = S.pay_notice % [amount, clock(economy.pay_left)]
+		else:
+			lines.append(S.pay_short % amount + ends)
+	global_position = at + Vector2(0.0, S.money_row_down)
+	if lines == _lines:
+		return
+	_lines = lines
+	var wide := 0.0
+	for line in _lines:
+		wide = maxf(wide, _write(line, Vector2.ZERO, false))
+	size = Vector2(wide + S.money_row_pad * 2.0, S.money_row_high + S.money_row_line * (_lines.size() - 1))
 	queue_redraw()
+
+
+func _draw() -> void:
+	Ink.hang(self, Vector2(S.money_row_pad * 2.0, 0.0), S.money_row_down)
+	Ink.paper(self, Rect2(Vector2.ZERO, size), S.tape_color)
+	for k in _lines.size():
+		_write(_lines[k], Vector2(S.money_row_pad, S.money_row_base + S.money_row_line * k), true)
+
+
+## One line, what stands between bars in the numbers' type; how wide it is.
+func _write(line: String, at: Vector2, on: bool) -> float:
+	var parts := line.split("|")
+	var last := economy.is_paying() and economy.pay_left <= S.pay_red
+	var x := at.x
+	for k in parts.size():
+		var font := _number if k % 2 else _font
+		if on:
+			draw_string(font, Vector2(x, at.y), parts[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.money_row_font,
+					S.red if last and k == 3 or not economy.is_paying() and k == 1 else S.ink)
+		x += font.get_string_size(parts[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.money_row_font).x
+	return x - at.x
 
 
 ## What they overpay a second: once they notice, the headquarters pays its own bills too.
 func _amount_now(noticed: bool) -> float:
 	return E.holiday_pay + (economy.headquarters_bills() if noticed else 0.0)
+
+
+## "1:07".
+static func clock(seconds: float) -> String:
+	var whole := ceili(seconds)
+	return "%d:%02d" % [floori(whole / 60.0), whole % 60]
 
 
 static func money_a_second(rate: float) -> String:

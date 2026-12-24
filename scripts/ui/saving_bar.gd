@@ -25,7 +25,7 @@ var _hot := false
 
 func _ready() -> void:
 	visible = false
-	size.y = U.saving_height if on_tape else U.saving_height + U.saving_line
+	size.y = U.money_row_high if on_tape else U.saving_height + U.saving_line
 	mouse_entered.connect(_warm.bind(true))
 	mouse_exited.connect(_warm.bind(false))
 
@@ -37,7 +37,7 @@ func refresh() -> void:
 	if not visible:
 		return
 	_words = U.saving_words(_plan.drawing.kind.title)
-	var wide := _font.get_string_size(_words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_SIZE).x
+	var wide := _font.get_string_size(_words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, U.money_row_font if on_tape else FONT_SIZE).x
 	if not on_tape:
 		wide = maxf(wide, U.saving_bar.x + 10.0 + IconText.width(pencil.sum_so_far(_plan), _number, FONT_SIZE))
 	size.x = PAD * 2.0 + wide
@@ -65,13 +65,14 @@ func _draw() -> void:
 	if _plan == null:
 		return
 	if on_tape:
-		draw_rect(Rect2(Vector2(2.0, 3.0), size), U.paper_shadow)
-	if on_tape or _hot:
-		draw_rect(Rect2(Vector2.ZERO, size), U.yellow if _hot else U.tape_color)
+		Ink.hang(self, Vector2(PAD * 2.0, 0.0), U.money_row_down)
+		Ink.paper(self, Rect2(Vector2.ZERO, size), U.yellow if _hot else U.tape_color)
+		draw_string(_font, Vector2(PAD, U.money_row_base), _words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, U.money_row_font, U.ink)
+		return
+	if _hot:
+		draw_rect(Rect2(Vector2.ZERO, size), U.yellow)
 	var y := U.saving_height / 2.0 + FONT_SIZE * 0.36
 	draw_string(_font, Vector2(PAD, y), _words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_SIZE, U.ink)
-	if on_tape:
-		return
 	y += U.saving_line
 	draw_gauge(self, Vector2(PAD, y - FONT_SIZE * 0.36), pencil.wait(_plan).share)
 	IconText.draw(self, Vector2(PAD + U.saving_bar.x + 10.0, y), pencil.sum_so_far(_plan), _number, FONT_SIZE, U.ink)

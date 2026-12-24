@@ -1,8 +1,8 @@
 class_name PinkSlip
 extends PanelContainer
-## One of City Hall's pink cards under the exposure dial: a head at the left, who and where
-## and how soon typed over it, then whole sentences, and at its foot what a click on the card does.
-## Folded, it is the first line. AuditForm (one inspector) and NeighbourSlip fill it in.
+## One of City Hall's pink cards under the exposure dial, all of the same height: a head at the left, who or
+## where and how soon typed beside it, and one line under that. AuditForm (one inspector), NeighbourSlip,
+## TapeSlip and SleepSlip fill it in.
 
 ## A click on it.
 signal pressed
@@ -12,74 +12,56 @@ const S: UiSettings = preload("res://data/ui.tres")
 
 ## What it is about is over: it slides away.
 var leaving := false
-## The camera is where the last click took it: the next one brings the old view back.
-var is_shown := false
 
 var _is_hot := false
-var _is_folded := false
 var _hides_glove := false   # in the city: the glove is under it, so the pointer shows
-var _link_words := ""
 var _face := TextureRect.new()
 var _title := Label.new()
 var _plate := HousePlate.new()
-var _line := Label.new()
 var _clock_label := Label.new()
-var _wants := IconLabel.new()
-var _cost := Label.new()       # what it means for the player
-var _advice := Label.new()
-var _link := Label.new()
+var _line := IconLabel.new()
+var _gap := Control.new()   # what the plate leaves free, so that the clock ends the line
 
 
-func _init(link: String, hides_glove: bool) -> void:
-	_link_words = link
+func _init(hides_glove: bool) -> void:
 	_hides_glove = hides_glove
 
 
 func _ready() -> void:
 	theme_type_variation = &"PinkForm"
-	custom_minimum_size.x = S.form_width
+	custom_minimum_size = S.form_size
+	size = S.form_size
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 10)
 	add_child(row)
 	_face.custom_minimum_size = S.form_face
 	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_face)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 2)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(box)
 	_title.theme_type_variation = &"FormHeader"
-	_line.theme_type_variation = &"SlipText"
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_clock_label.theme_type_variation = &"Number"
-	_clock_label.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-	_clock_label.size_flags_stretch_ratio = 0.01   # a long name takes what it needs
-	_wants.theme_type_variation = &"SlipText"
-	_cost.theme_type_variation = &"SlipText"
-	_advice.theme_type_variation = &"SlipText"
-	for label: Label in [_title, _advice]:
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_link.theme_type_variation = &"SlipText"
-	_link.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_link.draw.connect(_draw_link)
-	for line: Control in [_side_by_side([_title, _plate, _clock_label]), _line, _wants, _cost, _advice, _link]:
-		box.add_child(line)
-	for part: Control in [row, _face, box, _title, _line, _clock_label, _wants, _cost, _advice, _link]:
+	_line.theme_type_variation = &"SlipText"
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override(&"separation", 8)
+	_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for part: Control in [_title, _plate, _gap, _clock_label]:
+		part.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(part)
+	box.add_child(top)
+	box.add_child(_line)
+	for part: Control in [row, _face, box, top, _gap, _title, _clock_label, _line]:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mouse_entered.connect(_on_pointed.bind(true))
 	mouse_exited.connect(_on_pointed.bind(false))
 	tree_exiting.connect(_on_pointed.bind(false))
-
-
-func _side_by_side(parts: Array[Control]) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 8)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for part in parts:
-		part.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(part)
-	return row
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -103,32 +85,17 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), S.yellow, false, S.form_edge)
 
 
-func _draw_link() -> void:
-	_link.draw_line(Vector2(0.0, _link.size.y - 1.0), Vector2(_link.size.x, _link.size.y - 1.0), S.ink, 1.5)
-
-
-## Only its first line, or all of it.
-func fold(on: bool) -> void:
-	_is_folded = on
-	_fit()
-
-
-## Lines with nothing to say take no room.
-func _fit() -> void:
-	_say(_link, I.form_back if is_shown else _link_words)
-	_clock_label.visible = _clock_label.text != ""
-	_face.custom_minimum_size = S.form_face * (S.form_folded if _is_folded else 1.0)
-	for label: Control in [_line, _wants, _cost, _advice]:
-		label.visible = label.get(&"text") != "" and not _is_folded
-	_link.visible = not _is_folded and not leaving and _link.text != ""
-	reset_size()
+## `title` typed over `line`, with `left` seconds on the clock; none of them while it is empty, or under 0.
+func _write(title: String, line: String, left := -1.0) -> void:
+	_say(_title, title)
+	_title.visible = title != ""
+	_gap.visible = title == ""
+	_line.text = line
+	_line.visible = line != ""
+	_say(_clock_label, PayScrap.clock(left) if left >= 0.0 else "")
+	_clock_label.visible = left >= 0.0
 
 
 static func _say(label: Label, words: String) -> void:
 	if label.text != words:
 		label.text = words
-
-
-static func _clock(seconds: float) -> String:
-	var whole := ceili(maxf(seconds, 0.0))
-	return "%d:%02d" % [floori(whole / 60.0), whole % 60]

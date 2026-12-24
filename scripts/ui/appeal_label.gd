@@ -4,7 +4,8 @@ extends Control
 ## it and, for a free block, how far your homes are from their answer, on City Hall's pink; or on
 ## cream that the Rep at the door will answer. When his office closes before he can get in it is
 ## green and asks for nothing. Once your homes have answered a scrap of tape there
-## says so for a while. And when City Hall gives up before he is there, he says that himself. When the building is out of sight the pink one hangs at that edge of the
+## says so for a while. It is the open paper beside the building (OpenPaper) while the hand is on nothing else, and one
+## line on its roof otherwise. When the building is out of sight the pink one hangs at that edge of the
 ## screen, and a click on it flies there; else a click on it, or on the ring over that block's
 ## office, gives the answers.
 
@@ -86,19 +87,16 @@ func _size() -> Vector2:
 	return A.label_size + Vector2(0.0, more)
 
 
-## Where it hangs: up beside the knot, or at the edge.
+## Where it lies: beside the building, or at the edge.
 func _rect() -> Rect2:
 	if is_far():
 		return EdgeLabel.place(camera, frame, _size() + Vector2(S.edge_arrow * 3.0, 0.0), ribbon.knot())
-	var knot := camera.unproject_position(ribbon.knot())
-	var r := Rect2(knot - Vector2(_size().x * 0.75, A.label_string + _size().y), _size())
-	return frame.inside(r, knot)
+	return frame.open.place(appeals.building(), _size())
 
 
-## No room for all of it between the strip and the knot: one line says it.
+## Another paper is open: one line says it.
 func _is_folded() -> bool:
-	return not is_far() and (_well().is_empty() or appeals.is_too_late()) \
-			and camera.unproject_position(ribbon.knot()).y - A.label_string - _size().y < frame.top_over(_rect())
+	return not is_far() and not frame.open.is_at(appeals.building())
 
 
 func _clock(seconds := appeals.seconds_left()) -> String:
@@ -109,8 +107,6 @@ func _clock(seconds := appeals.seconds_left()) -> String:
 func _draw_folded() -> void:
 	var late := appeals.is_too_late()
 	var words := (A.label_fold_closes if late else A.label_fold) % _clock()
-	if not late and appeals.is_free() and appeals.points_missing() > 0:
-		words += A.fold_missing % appeals.points_missing()
 	var knot := camera.unproject_position(ribbon.knot())
 	var r := frame.fold(words, knot)
 	if frame.is_covered(r, appeals.building()) or answers.visible and answers.get_rect().intersects(r):
@@ -118,7 +114,7 @@ func _draw_folded() -> void:
 	_shown = r
 	DeskFrame.tie(self, r, knot)
 	Ink.paper(self, r, A.green if late else S.yellow if r.has_point(get_local_mouse_position()) else S.pink,
-			S.freedom_ink if late else Color(S.red, 0.5))
+			S.freedom_ink if late else S.red)
 	draw_string(_number, Vector2(r.position.x + 8.0, r.get_center().y + 6.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
 			S.fold_font, S.ink)
 
@@ -127,8 +123,6 @@ func _draw() -> void:
 	_seen = camera.global_transform
 	_blank = appeals.clerk == null or not ribbon.visible
 	_shown = Rect2()
-	if is_instance_valid(appeals.parting):
-		_draw_never_mind(appeals.parting.global_position + Vector3.UP * S.speech_lift)
 	if appeals.said_no >= 0:
 		_draw_no(appeals.districts.buildings[appeals.said_no])
 	if _blank:
@@ -144,8 +138,6 @@ func _draw() -> void:
 	if not far and (frame.is_covered(r, appeals.building()) or answers.visible and answers.get_rect().intersects(r)):
 		return
 	_shown = r
-	if not far:
-		draw_line(r.get_center() + Vector2(r.size.x * 0.3, 0.0), camera.unproject_position(ribbon.knot()), S.string_color, 2.0, true)
 	var middle := r.get_center().y
 	var point := POINT if well.is_empty() else 0.0   # that one asks for no click
 	var shape := PackedVector2Array([Vector2(r.position.x, middle), Vector2(r.position.x + point, r.position.y),
@@ -158,6 +150,8 @@ func _draw() -> void:
 	draw_colored_polygon(shape, S.god_paper if asleep else S.pink if well.is_empty() else A.green if late else A.cream)
 	shape.append(shape[0])
 	draw_polyline(shape, Color(S.red, 0.5) if well.is_empty() else S.muted, 1.5, true)
+	if not far:
+		frame.open.draw_tip(self, r, appeals.building(), S.god_paper if asleep else S.pink if well.is_empty() else A.green if late else A.cream)
 	if far:
 		EdgeLabel.draw_arrow(self, camera, Vector2(r.end.x - S.edge_arrow * 1.7, middle), ribbon.knot(), S.ink)
 		r.size.x -= S.edge_arrow * 3.0
@@ -196,20 +190,6 @@ func _draw_time(at: Vector2, words: String, color: Color, seconds := appeals.sec
 	draw_string(_face, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 	var wide := _face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
 	draw_string(_number, at + Vector2(wide + 2.0, 1.0), _clock(seconds), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, color)
-
-
-## What he says over his `head` when there is no office any more.
-func _draw_never_mind(head: Vector3) -> void:
-	if EdgeLabel.is_out(camera, head):
-		return
-	var at := camera.unproject_position(head)
-	var room := Vector2(A.label_size.x, LINE * A.never_mind.size() + 16.0)
-	var r := frame.inside(Rect2(at - Vector2(room.x / 2.0, A.label_string + room.y), room), at)
-	draw_line(Vector2(at.x, r.end.y), at - Vector2(0.0, A.never_above), S.string_color, 2.0, true)
-	Ink.paper(self, r, A.green, S.freedom_ink)
-	for k in A.never_mind.size():
-		draw_string(get_theme_font(&"font", &"Label"), r.position + Vector2(12.0, 8.0 + LINE * (k + 0.78)), A.never_mind[k],
-				HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, S.ink)
 
 
 ## "They said no." over the house the clerk was after.

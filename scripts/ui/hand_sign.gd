@@ -22,3 +22,19 @@ static func draw(on: Control, card: Rect2, paper: Color, words: String, px: int,
 		on.draw_colored_polygon(Transform2D(deg_to_rad(-28.0 if side == 0 else 28.0), at)
 				* PackedVector2Array([Vector2(-19, -7), Vector2(19, -7), Vector2(19, 7), Vector2(-19, 7)]),
 				Color(D.free_color(n + side), 0.92))
+
+
+## The room `words` take folded to one line.
+static func line_size(on: Control, words: String) -> Vector2:
+	return on.get_theme_font(&"font", &"Handwriting").get_string_size(words.replace("\n", " "), HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			S.ask_fold_font) + S.ask_fold_room
+
+
+## That line over `r`, in the same hand, a little askew.
+static func draw_line_on(on: Control, r: Rect2, words: String, hot: bool) -> void:
+	on.draw_set_transform(r.get_center(), deg_to_rad(S.picket_tilt * 0.5))
+	var card := Rect2(-r.size / 2.0, r.size)
+	Ink.paper(on, card, S.yellow if hot else S.note_paper.lightened(0.6), S.ink)
+	on.draw_string(on.get_theme_font(&"font", &"Handwriting"), Vector2(card.position.x, S.ask_fold_font * 0.33), words.replace("\n", " "),
+			HORIZONTAL_ALIGNMENT_CENTER, card.size.x, S.ask_fold_font, S.ask_ink)
+	on.draw_set_transform(Vector2.ZERO)

@@ -14,9 +14,8 @@ extends Resource
 @export var ink := Color("24201c")
 
 @export_group("The house that asks you in")
-## The sign over their heads, with the words and, for far away, with the drawing alone.
+## The sign over their heads.
 @export var sign_near: Texture2D
-@export var sign_far: Texture2D
 ## The shirts of whoever stands on the roof: the first holds the sign.
 @export var shirts: Array[Color] = []
 @export var hats := false

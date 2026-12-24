@@ -42,20 +42,16 @@ extends Resource
 @export var line := "Nothing to see here."
 @export var line_color := Color(0.75, 0.6, 1.0)
 @export var caught_note := "Fixer sent back to the office"
-@export var left_note := "no Fixer"
+## On the tag of an office he has left half open.
+@export var left_note := "%d%% open, no Fixer there"
 ## The same, where the man from the cellar did something for nothing (Favour).
-@export var favour_note := "a favour"
+@export var favour_note := "%d%% open, as a favour"
 @export var case_header := "OFFICE BUILDING"
 @export var case_foreseen := "in %d seconds"
 @export var case_doing := "%s, %d s"
 @export var case_coming := "The Fixer is coming"
-@export var case_waiting := "The Fixer waits for orders"
-@export var case_here := "He waits for orders"
-## On its yellow button: when the building is in sight, and when it isn't.
-@export var case_orders := "Orders"
-@export var case_show := "Show me"
-## On the card of an office Reps are taking, when it isn't in sight.
-@export var case_reps := "%s · REP AT WORK"
+## On its yellow button.
+@export var case_orders := "Orders for the Fixer"
 @export var card_opens := "Opens %d%%"
 @export var card_paperwork := "-%d paperwork"
 ## What the action does to the exposure: an open eye, or a closed one for nothing.

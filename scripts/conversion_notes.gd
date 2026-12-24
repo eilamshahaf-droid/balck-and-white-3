@@ -47,7 +47,7 @@ func _ready() -> void:
 		_over(districts.buildings[i], UI.heard_note, FloatingNote.Look.GAIN))
 	breaches.left_alone.connect(func(_b: Node3D, who: Resident) -> void:
 		if who and is_instance_valid(who.body):
-			SpeechScrap.say(who.body, UI.fixer_left, UI.wave_seconds * 2.0))
+			Voice.say(who.body, UI.fixer_left))
 	inspectors.fixer_caught.connect(func(b: Node3D) -> void:
 		_over(b, breaches.settings.caught_note, FloatingNote.Look.BAD))
 	appeals.answered.connect(func(b: Node3D, how: Appeals.How) -> void:

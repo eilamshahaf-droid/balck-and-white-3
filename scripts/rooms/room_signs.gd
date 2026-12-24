@@ -50,6 +50,11 @@ static func made(kind: RoomKind, share := 1.0) -> String:
 	return "+%s/s{paper}" % line if paper else "+$%s/s" % line
 
 
+## Who is free to work in it and how many are still to be found, for a room that lacks some.
+static func to_find(kind: RoomKind, plain: int, skilled: int) -> String:
+	return _workers(kind, plain, skilled).trim_suffix("{arrow} ") + UiIcon.S.more_to_find % (kind.seats() - plain - skilled)
+
+
 ## Everybody it wants at work: "3{skilled}".
 static func wanted(kind: RoomKind) -> String:
 	var parts := PackedStringArray()

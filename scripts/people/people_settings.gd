@@ -37,7 +37,6 @@ extends Resource
 @export var errand_line_max := 7.0
 ## Chance to actually speak each time; with several followers at one building most stay quiet.
 @export_range(0.0, 1.0) var errand_line_chance := 0.35
-@export var errand_line_time := 2.5
 
 @export_group("Set down by the hand")
 ## Somebody set down on a building, or this close to its walls, is taken to mean it.

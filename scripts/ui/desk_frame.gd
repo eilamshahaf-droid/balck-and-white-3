@@ -10,7 +10,8 @@ extends Node
 ##
 ## The desk holds one open paper: what the hand opened last (the answers to City Hall, a building's
 ## tags or the Fixer's cards, the plot's cards, the help, the man on the hand (FavourPapers), the yawn (YawnPapers), the petition). Opening one puts the
-## others away, and while one is open everything pinned to other buildings folds to one short line.
+## others away, and while one is open everything pinned to buildings is folded or a pin. While none is, one
+## building in the city has its own paper open (OpenPaper).
 
 ## A paper was opened, or the last one was put away.
 signal turned
@@ -34,6 +35,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var help: HelpLabel
 @export var strip: Hud
 @export var outline: JoinOutline
+@export var open: OpenPaper
 @export var favour: FavourPapers
 @export var yawn: YawnPapers
 @export var shrine_hand: ShrineHand
@@ -43,6 +45,7 @@ var _open := false
 
 func _ready() -> void:
 	tools.opened.connect(_put_away_but.bind(tools))
+	open.changed.connect(turned.emit)
 	for paper: Control in [answers, plots, help, favour, yawn]:
 		paper.connect(&"opened", _put_away_but.bind(paper))
 
@@ -50,7 +53,6 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if is_open() != _open:
 		_open = not _open
-		SpeechScrap.hushed = _open
 		turned.emit()
 
 
@@ -101,9 +103,9 @@ func inside(r: Rect2, roof: Vector2) -> Rect2:
 		var paper := petition.get_rect()
 		r.position.x = paper.end.x + S.frame_gap if r.get_center().x > paper.get_center().x \
 				else paper.position.x - S.frame_gap - r.size.x
-	var statue := shrine_hand.taken()
-	if r.intersects(statue):
-		r.position.y = statue.position.y - S.frame_gap - r.size.y
+	for paper: Rect2 in [shrine_hand.taken(), mission.said.taken()]:
+		if r.intersects(paper):
+			r.position.y = paper.position.y - S.frame_gap - r.size.y
 	var furthest := forms.clear_to(r.position.y, r.end.y) - S.frame_edge - r.size.x
 	var card := held.under(r)
 	if card.has_area():   # beside it, on its own side

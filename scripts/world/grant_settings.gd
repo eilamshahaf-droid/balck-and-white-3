@@ -15,16 +15,10 @@ extends Resource
 
 @export_group("The tag")
 @export var title := "Apply for a grant"
-@export var words := "{paper}%d {arrow} {coin}$%d"
-@export var takes := " in %s"
-@export var tag_size := Vector2(292.0, 88.0)
-@export var peak := 14.0
-@export var string := 26.0
-@export var title_font := 22
-@export var words_font := 18
+@export var words := "{paper}%d {arrow} {coin}$%d in %s"
 ## The first time it swings so many times, so wide (degrees).
 @export var swings := 2
-@export var swing := 7.0
+@export var swing := 3.0
 @export var swing_seconds := 1.8
 
 @export_group("The form")
@@ -34,17 +28,17 @@ extends Resource
 @export var form_purpose: Array[String] = ["PURPOSE:", "see purpose"]
 @export var form_takes := "TAKES"
 
-@export_group("The scrap and the envelope")
-@export var scrap_size := Vector2(256.0, 72.0)
-@export var scrap_words := "Grant {coin}"
-@export var envelope_size := Vector2(300.0, 176.0)
+@export_group("The tape and the envelope")
+@export var sent := "grant {coin}$%d in "
+@export var came := "grant {coin}$%d"
+@export var bar_high := 5.0
+@export var envelope_size := Vector2(46.0, 28.0)
 @export var envelope_seconds := 4.0
 @export var falls := 0.18
 @export var opens_at := 0.55
 @export var opens := 0.2
-@export var from_whom := "CITY HALL"
-## By turns.
-@export var approved: Array[String] = ["Approved. Nobody\nknows by whom.", "Approved. Please\ndon't tell the others."]
+## Said by turns.
+@export var approved: Array[String] = ["Approved. Nobody knows by whom.", "Approved. Please don't tell the others."]
 
 
 func approval(count: int) -> String:

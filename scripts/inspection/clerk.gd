@@ -14,11 +14,12 @@ const CASE_BASE := Vector3(0.6, 0.14, 0.8)
 const CASE_LID := Vector3(0.08, 0.6, 0.8)
 const CASE_AT := Vector3(0.0, 0.07, 0.95)
 const HAT_IN := Vector3(0.04, 0.2, 0.95)
-const DETOUR := 1.3   # a way through the streets against the straight line
 
 ## He gets to his door no sooner than so many seconds after he stepped out.
 var walk_for := 0.0
 
+var _corner := -1        # the corner he was nearest to when his way from there was measured,
+var _from_corner := 0.0   # and how many metres that is
 var _papers: MeshInstance3D   # in his hands while he reads
 var _case := Node3D.new()     # at his side,
 var _open := Node3D.new()     # or open on the street
@@ -102,13 +103,18 @@ func route_left() -> Array[Vector3]:
 	return _route if is_reading() else super()
 
 
-## Seconds until he is at the door; a guess while he is in the hand, in the air or on his back.
+## Seconds until he is at the door; while he is in the hand, in the air or on his back, from the
+## corner nearest to him, so that the time doesn't jump when he is on his feet again.
 func seconds_to_door() -> float:
 	if is_walking():
 		return seconds_away()
 	if is_reading():
 		return _rest + seconds_away()
-	return maxf(walk_for - age, global_position.distance_to(_goal) * DETOUR / I.speed)
+	var corner := _city.nearest_node(global_position)
+	if corner != _corner:
+		_corner = corner
+		_from_corner = _city.way_length(corner, _goal)
+	return maxf(walk_for - age, (global_position.distance_to(_city.node_position(corner)) + _from_corner) / I.speed)
 
 
 ## He is thrown as often as you like: his office closes before he tires.

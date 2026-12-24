@@ -1,0 +1,57 @@
+class_name Voice
+extends RefCounted
+## How anybody in the city says something: `say` hands it to the line at the bottom of the screen
+## (SaidLine), under a key that says whose face and name go with it (SaidSettings).
+
+enum When {
+	IN_TURN,   ## waits for the line that stands there
+	NOW,       ## answers the hand: cuts a line short that could have been read
+	MUMBLED,   ## only when nobody speaks, and not again for a while
+}
+
+## SaidLine is in this group; a scene without it has nobody to hear.
+const GROUP := &"said_line"
+
+
+## `speaker` says `words`.
+static func say(speaker: Node3D, words: String, when := When.IN_TURN) -> void:
+	_hear(speaker, of(speaker), words, speaker, when)
+
+
+## Somebody who isn't in sight says it; `from` is any node of the scene.
+static func say_as(from: Node, voice: StringName, words: String, when := When.IN_TURN) -> void:
+	_hear(from, voice, words, null, when)
+
+
+static func _hear(from: Node, voice: StringName, words: String, speaker: Node3D, when: When) -> void:
+	var line := from.get_tree().get_first_node_in_group(GROUP)
+	if line and voice != &"" and not FloatingNote.quiet:
+		line.call(&"take", voice, words, speaker, when)   # by name: SaidLine knows the whole desk
+
+
+## Whose face and lines `body` has; &"" for a thing that has nothing to say.
+static func of(body: Node3D) -> StringName:
+	if body is Clerk:
+		return &"clerk"
+	if body is Inspector:
+		match (body as Inspector).wears():
+			Inspector.Wear.HELMET:
+				return &"helmet"
+			Inspector.Wear.DENTED:
+				return &"dented"
+			Inspector.Wear.BARE:
+				return &"bare"
+			Inspector.Wear.NEIGHBOUR:
+				return &"neighbour"
+		return &"hat"
+	if body is Taxi:
+		return &"driver"
+	if body is Citizen:
+		match (body as Citizen).resident.rank:
+			Resident.Rank.AGENT:
+				return &"fixer"
+			Resident.Rank.MISSIONARY:
+				return &"rep"
+			Resident.Rank.HIGH_PRIEST:
+				return &"secretary"
+	return &""

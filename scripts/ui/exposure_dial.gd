@@ -1,7 +1,7 @@
 class_name ExposureDial
 extends Control
 ## Top right (the UI brief, "Exposure counts inspectors"): a round paper dial with a red rim
-## that fills with the exposure. No numbers: so many hats as come at a time stand under the eye,
+## that fills with the exposure. So many hats as come at a time stand under the eye, with their number in words,
 ## and a line across the ring is where one more comes: its hat drops in then. What raises the eye
 ## says on its own slip what that brings (`warning`). A scrap under it says
 ## when the next one sets out. Until the exposure has risen once there is only the scrap. Under
@@ -187,7 +187,7 @@ func _draw() -> void:
 	_draw_eye(mid - Vector2(0.0, 7.0))
 	_draw_hats(mid + Vector2(0.0, 24.0))
 	var words := get_theme_font(&"font", &"Label")
-	draw_string(words, Vector2(0.0, half + 42.0), S.dial_at_a_time, HORIZONTAL_ALIGNMENT_CENTER, S.dial_size, 16, S.ink)
+	draw_string(words, Vector2(0.0, half + 42.0), S.dial_at_a_time % _hats, HORIZONTAL_ALIGNMENT_CENTER, S.dial_size, 16, S.ink)
 	for n in range(1, ceili(I.per_exposure)):
 		var way := Vector2.from_angle(-PI / 2.0 + TAU * n / I.per_exposure)
 		draw_line(mid + way * (half - S.dial_mark), mid + way * (half + 4.0), S.ink, 3.0, true)

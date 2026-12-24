@@ -199,7 +199,7 @@ func _work(index: int) -> void:
 	_done.erase(index)
 	if districts.is_key(index) and not _told_stairs:
 		_told_stairs = true
-		SpeechScrap.say(_crews[index][0], S.stairs_line, S.stairs_seconds)
+		Voice.say(_crews[index][0], S.stairs_line)
 	last_crew = crew_sent(index)
 	_send_home(index)
 	districts.take(index)

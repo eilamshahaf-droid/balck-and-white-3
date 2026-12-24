@@ -20,7 +20,6 @@ extends Resource
 @export var nothing_for_reps := "nothing for a Rep here yet: %s"
 ## Said once by a Rep when an office is taken, and seconds it stays.
 @export var stairs_line := "We know the stairs by now."
-@export var stairs_seconds := 4.0
 @export var missionary_line := "Have you got a minute for the Committee?"
 
 

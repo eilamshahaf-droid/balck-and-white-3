@@ -1,6 +1,6 @@
 class_name HelpLabel
 extends Label
-## A strip of tape at the bottom with the few controls that matter now. A part of it goes once
+## A small strip of tape at the bottom right with the few controls that matter now. A part of it goes once
 ## the player has done what it says; "H" stays, and opens the card with four pictures
 ## (HelpCard). H or Esc puts the card away.
 
@@ -64,4 +64,6 @@ func _done(part: String) -> void:
 func _write() -> void:
 	text = S.help_favour if favour.is_out() else " · ".join(_left + [S.help_more])
 	reset_size()
-	set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 12)
+	# With the man on the hand it is all there is to read.
+	set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM if favour.is_out() else Control.PRESET_BOTTOM_RIGHT,
+			Control.PRESET_MODE_MINSIZE, S.help_edge)

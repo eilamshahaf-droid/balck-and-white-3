@@ -77,12 +77,12 @@ script = ExtResource("2")
 id = &"lawn"
 sort = 2
 title = "Something on a lawn"
-asks = "We'll sign for\nsomething on a lawn."
-wanted = "something on a lawn"
+asks = "We'll sign for\nsomething on your lawn."
+wanted = "something on your lawn"
 heard = "about
 the lawn"
-button = "Go to the lawn"
-once = "once something\nstands on a lawn."
+button = "Go to your lawn"
+once = "once something\nstands on your lawn."
 
 [sub_resource type="Resource" id="word"]
 script = ExtResource("2")

@@ -4,8 +4,9 @@ extends Control
 ## order: what each opens, costs and adds to the exposure. The one under the hand is
 ## yellow; the pink card over the building (KeyCases) and the exposure dial then say what
 ## it would change. A card that can't be had is grey and says why. With too many eyes on him
-## all of them say so, and under them hangs the way out: bury the file (BuryButton). HandTools
-## opens and closes them and asks which one was chosen.
+## all of them say so, and under them hangs the way out: bury the file (BuryButton). While the
+## homes pull at that block the button that signs for its next house lies over them (`form`).
+## HandTools opens and closes them and asks which one was chosen.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -22,6 +23,8 @@ signal gone
 
 ## The card under the hand; -1 for none.
 var highlighted := -1
+## The tag that signs for the next house (BuildingMenus); empty while there is none.
+var form := {}
 
 var _building: Node3D
 var _actions: Array[FixerAction] = []
@@ -30,6 +33,8 @@ var _timer := 0.0
 var _low := false   # too many eyes on him
 var _warn := ""      # what a loud one would bring (ExposureDial.warning)
 var _bury := BuryButton.new()
+var _sign := Rect2()   # where that tag lies
+var _on_sign := false
 
 
 func _ready() -> void:
@@ -44,8 +49,10 @@ func _ready() -> void:
 	z_index = 1   # what the player opened himself lies on top
 
 
-func open(building: Node3D) -> void:
+func open(building: Node3D, p_form: Dictionary) -> void:
 	_building = building
+	form = p_form
+	_on_sign = false
 	_actions = breaches.actions_at(building)
 	cases.in_use = building
 	_lay_out()
@@ -71,12 +78,30 @@ func picked() -> FixerAction:
 
 ## Where the card under the hand is.
 func card_under_hand() -> Rect2:
+	if _on_sign:
+		return _sign
 	return _rects[highlighted] if highlighted >= 0 else Rect2()
 
 
-## Is the hand on a card, or on the button under them.
+## Is the hand on a card, or on the button under or over them.
 func is_on_one() -> bool:
-	return highlighted >= 0 or _bury.is_hot()
+	return highlighted >= 0 or _on_sign or _bury.is_hot()
+
+
+## Is it on the one that signs for the next house.
+func is_on_sign() -> bool:
+	return _on_sign
+
+
+## What the menus say of that house by now.
+func renew(p_form: Dictionary) -> void:
+	if p_form == form:
+		return
+	var moves: bool = p_form.is_empty() != form.is_empty() or p_form.get("enabled") != form.get("enabled")
+	form = p_form
+	if moves:
+		_lay_out()
+	queue_redraw()
 
 
 ## Bury the file if the hand is on that button; false when it isn't.
@@ -87,9 +112,10 @@ func press_bury() -> bool:
 	return true
 
 
-## Is one of them over `r`.
+## Is one of them, or the pink card they go with, over `r`.
 func covers(r: Rect2) -> bool:
-	return _rects.any(func(card: Rect2) -> bool: return card.intersects(r))
+	return _sign.intersects(r) or cases.card_of(_building).intersects(r) \
+			or _rects.any(func(card: Rect2) -> bool: return card.intersects(r))
 
 
 func point_at(at: Vector2) -> void:
@@ -98,8 +124,10 @@ func point_at(at: Vector2) -> void:
 	for i in _rects.size():
 		if _rects[i].has_point(at):
 			pick = i
-	if pick != highlighted:
+	var on_sign := _sign.has_point(at)
+	if pick != highlighted or on_sign != _on_sign:
 		highlighted = pick
+		_on_sign = on_sign
 		_foresee()
 		queue_redraw()
 
@@ -140,6 +168,9 @@ func _lay_out() -> void:
 	_warn = _warning()
 	_bury.visible = _low
 	var tall := S.bury_size.y if _low else -S.fixer_gap
+	var sign_tall := 0.0 if form.is_empty() else S.fixer_sign if form.enabled else S.fixer_low
+	if sign_tall > 0.0:
+		tall += sign_tall + S.fixer_gap
 	for action in _actions:
 		tall += _height(action) + S.fixer_gap
 	var left := minf(box.position.x - S.fixer_clear, card.position.x - S.fixer_gap) - S.fixer_width
@@ -148,6 +179,9 @@ func _lay_out() -> void:
 	var furthest := forms.clear_to(y, y + tall) - S.fixer_width - S.fixer_gap
 	var x := left if right > furthest and left > S.fixer_gap else right
 	x = clampf(x, S.fixer_gap, furthest)
+	_sign = Rect2(x, y, S.fixer_width, sign_tall) if sign_tall > 0.0 else Rect2()
+	if sign_tall > 0.0:
+		y += sign_tall + S.fixer_gap
 	_rects.clear()
 	for action in _actions:
 		_rects.append(Rect2(x, y, S.fixer_width, _height(action)))
@@ -170,6 +204,8 @@ func _warning() -> String:
 
 
 func _draw() -> void:
+	if not form.is_empty():
+		_draw_sign()
 	var f := breaches.settings
 	for i in _actions.size():
 		var action := _actions[i]
@@ -210,6 +246,17 @@ func _draw() -> void:
 				IconText.draw(self, Vector2(x, y), f.card_clean, get_theme_font(&"font", &"Number"), 19, ink)
 			if paper > 0.0:
 				_right(r, y, f.card_money % roundi(f.money(action)), ink)
+
+
+## The petition's button; one that can't be had says why.
+func _draw_sign() -> void:
+	if form.enabled:
+		PayButton.draw(self, _sign, "%s %s" % [form.label, form.note], true, _on_sign)
+		return
+	Ink.paper(self, _sign, S.button_off, Color(S.ink, 0.6))
+	var at := _sign.position + Vector2(18.0, 38.0)
+	_write(at, form.label, &"Heading", 25, S.muted.darkened(0.2))
+	IconText.draw(self, at + Vector2(0.0, 28.0), form.note, get_theme_font(&"font", &"Label"), 17, S.ink)
 
 
 func _right(r: Rect2, y: float, text: String, color: Color) -> void:

@@ -1,13 +1,12 @@
 class_name HeldCards
 extends Control
-## What City Hall holds: under the name of every closed office that keeps a kind of room from
-## the player (or the Fixer's envelope, or the empty lawn of its block, Plots) hangs its picture and its
-## name, with a strip of City Hall's printed red tape across it, until the Fixer has opened it. They go up when the player is to choose a block. When the block is won the tape
-## tears and the card falls, while the desk's other papers step back (Rooms has the kind from
-## then on). Once the neighbours have written what they want (WishCards) it is a corner of their card.
-## While a paper is open on the desk only the strips of tape are left (DeskFrame), and beside the house
-## that joins next (JoinOutline) a card is a pin with the picture on it, until the hand is on that.
-## On a block that can't be won yet it names the one that must be won first, which a click flies to.
+## What City Hall holds: over every closed office that keeps a kind of room from the player (or the
+## Fixer's envelope, or the empty lawn of its block, Plots) stands a pin with its picture and a red foot, until the
+## Fixer has opened it; how far he is fills the foot. They go up when the player is to choose a block.
+## What it is and how to get it says the tag of that office (BuildingTooltip), and a click on the pin of a block that can't be won
+## yet flies to the one before it. When the block is won the pin grows to a card, City Hall's tape tears and the card falls,
+## while the desk's other papers step back (Rooms has the kind from then on). Once the neighbours
+## have written what they want (WishCards) it is a corner of their card.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const NAME_GAP := 14.0   # round a name
@@ -29,13 +28,12 @@ const LAWN := &"lawn"
 
 var _hung: Dictionary[int, StringName] = {}   # office index -> what its card shows: a kind of room, the envelope or the lawn
 var _shown := {}     # and those on the screen: office index -> Rect2
-var _in_sight: Dictionary[int, bool] = {}   # and those that would hang if nothing more urgent did
+var _in_sight: Dictionary[int, bool] = {}   # and those that would stand there if nothing more urgent did
 var _falling := {}   # and those coming down: office index -> 0..1
 var _timer := 0.0
 var _seen := Transform3D()
 
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
-@onready var _body: Font = get_theme_font(&"font", &"Label")
 @onready var _print: Font = get_theme_font(&"font", &"Number")
 
 
@@ -171,73 +169,45 @@ func _draw() -> void:
 	_in_sight.clear()
 	if not mission.asks_for_block() or mission.shrine.is_news and mission.shrine.is_here():   # that house first
 		return
-	for office in _by_size():
+	for office: int in _falling:
+		var edge := edge_of(districts.buildings[office])
+		if not edge.is_empty():
+			_in_sight[office] = true
+			_shown[office] = _card_at(edge, office)
+			_draw_card(_shown[office], office, _falling[office])
+	for office in _hung:
 		var building := districts.buildings[office]
-		if not _falling.has(office) and not _is_held(office):   # a city that was filed after that
+		if _falling.has(office) or not _is_held(office):   # a city that was filed after that
 			continue
-		if breaches.has_fixer(building) or frame.is_quiet(building):   # the card or the ribbon there says more
+		var top := building.global_position + Vector3.UP * BuildingBox.size_of(building).y / 2.0
+		if breaches.has_fixer(building) or frame.is_quiet(building) or EdgeLabel.is_out(camera, top):   # these say more
 			continue
-		var edge := edge_of(building)
-		if edge.is_empty():
+		var roof := camera.unproject_position(top)
+		var r := frame.open.pin(roof)
+		if r.end.y > roof.y and r.position.y <= frame.top_over(r):   # far off, up under the strip
 			continue
-		var folded := frame.is_open() and not _falling.has(office)
-		if folded and districts.is_key_open(office):   # it has no strip any more
-			continue
-		var r := _aside(_strip_at(edge) if folded else _card_at(edge, office))
-		var pin := not folded and not _falling.has(office) and frame.outline.is_near(r)
-		if pin:
-			var card := r
-			r = frame.outline.off(Rect2(Vector2(edge[0].x - S.join_pin.x / 2.0, r.position.y), S.join_pin))
-			if r.has_point(get_local_mouse_position()):
-				pin = false
-				r = Rect2((r.get_center() - card.size / 2.0).clamp(Vector2(S.frame_edge, S.frame_top),
-						(size - card.size - Vector2.ONE * S.frame_edge).max(Vector2(S.frame_edge, S.frame_top))), card.size)
-		if not get_rect().intersects(r) or not _falling.has(office) and (frame.is_covered(r, null) or plot_papers.covers(r)
-				or petition.visible and petition.get_rect().intersects(r)):
+		if frame.is_covered(r, building) or plot_papers.covers(r) or frame.is_on_paper(r):
 			continue
 		_in_sight[office] = true
-		if not _falling.has(office) and (frame.bars.is_over(building) or wish_cards.speaks_for(districts.block_of(office))):   # these come first
+		if frame.bars.is_over(building) or wish_cards.speaks_for(districts.block_of(office)):   # these come first
 			continue
 		_shown[office] = r
-		if pin:
-			_draw_pin(r, edge, office)
-		elif folded:
-			_draw_strings(r, edge)
-			draw_set_transform(r.get_center())
-			_draw_tape(Rect2(-r.size / 2.0, r.size), r.size.x >= S.held_words_from, 0.0)
-			draw_set_transform(Vector2.ZERO)
-		else:
-			_draw_card(r, edge, office, _falling.get(office, 0.0))
+		_draw_pin(r, roof, building, office)
 
 
-## Its picture alone, with an edge of City Hall's red.
-func _draw_pin(r: Rect2, edge: PackedVector2Array, office: int) -> void:
-	draw_line(Vector2(r.get_center().x, r.end.y), edge[0], S.note_paper, 2.0, true)
-	Ink.paper(self, r, S.note_paper, S.ink)
-	draw_held(self, office, Rect2(r.position + Vector2.ONE * 4.0, r.size - Vector2(8.0, 16.0)))
-	draw_rect(Rect2(r.position.x, r.end.y - 9.0, r.size.x, 9.0), S.red)
-	draw_rect(r, S.ink, false, 1.5)
-
-
-## The offices with a card, the widest wall first: that one stays where it hangs.
-func _by_size() -> Array[int]:
-	var offices: Array[int] = _hung.keys()
-	if offices.size() > 1:
-		var walls := {}
-		for office in offices:
-			var edge := edge_of(districts.buildings[office])
-			walls[office] = 0.0 if edge.is_empty() else absf(edge[2].x - edge[1].x)
-		offices.sort_custom(func(a: int, b: int) -> bool: return walls[a] > walls[b])
-	return offices
-
-
-## Card `r` moved sideways off those that hang already.
-func _aside(r: Rect2) -> Rect2:
-	for card: Rect2 in _shown.values():
-		if r.intersects(card):
-			r.position.x = card.position.x - S.held_over * 2.0 - S.frame_gap - r.size.x \
-					if r.get_center().x < card.get_center().x else card.end.x + S.held_over * 2.0 + S.frame_gap
-	return r
+## Its picture alone, on a foot of City Hall's red, which fills as the Fixer opens the office.
+func _draw_pin(r: Rect2, roof: Vector2, building: Node3D, office: int) -> void:
+	Ink.stick(self, r, roof)
+	if frame.open.is_at(building) or r.has_point(get_local_mouse_position()):
+		draw_rect(r.grow(4.0), S.yellow)
+	Ink.paper(self, r, S.note_paper.lightened(0.5))
+	draw_held(self, office, Rect2(r.position + Vector2.ONE * 3.0, r.size - Vector2(6.0, 6.0 + S.pin_foot)))
+	var foot := Rect2(r.position.x, r.end.y - S.pin_foot, r.size.x, S.pin_foot)
+	draw_rect(foot, S.red)
+	if districts.is_key_open(office) or breaches.bar_of(building) > 0.0:
+		foot.size.x *= 1.0 if districts.is_key_open(office) else breaches.bar_of(building)
+		draw_rect(foot, S.ink)
+	draw_rect(r, S.ink, false, 2.0)
 
 
 ## The edge of the roof over the wall that faces the camera most: its middle, and how far on
@@ -264,19 +234,10 @@ func _card_at(edge: PackedVector2Array, office: int) -> Rect2:
 	var what := _hung[office]
 	var wide := clampf(absf(edge[2].x - edge[1].x) * S.held_share, _least_width(what), S.held_most)
 	var picture := _picture_size(what, wide)
-	var tall := picture.y + S.held_edge * 2.0 + _tape_height(office, wide)
-	if wide >= S.held_words_from:
-		tall += S.held_line_tall * (1.0 if first_before(office) < 0 else S.held_two_lines)
+	var tall := picture.y + S.held_edge * 2.0 + _tape_height(wide)
 	if _corner_of(_kind(what)).x < 0:
 		tall += S.held_line_tall
 	return Rect2(edge[0] + Vector2(-wide / 2.0, S.held_string), Vector2(wide, tall))
-
-
-## The strip of tape alone, under the roof.
-func _strip_at(edge: PackedVector2Array) -> Rect2:
-	var wide := clampf(absf(edge[2].x - edge[1].x) * S.held_share, S.held_least, S.held_most)
-	return Rect2(edge[0] + Vector2(-wide / 2.0, S.held_string),
-			Vector2(wide, S.held_tape if wide >= S.held_words_from else S.held_tape_small))
 
 
 func _picture_size(what: StringName, wide: float) -> Vector2:
@@ -292,10 +253,7 @@ func _least_width(what: StringName) -> float:
 	return maxf(S.held_least, (word + NAME_GAP) * places + S.held_edge * 2.0)
 
 
-## The tape across the card of `office`; none once that is open.
-func _tape_height(office: int, wide: float) -> float:
-	if districts.is_key_open(office):
-		return 0.0
+func _tape_height(wide: float) -> float:
 	return S.held_tape if wide >= S.held_words_from else S.held_tape_small
 
 
@@ -311,14 +269,12 @@ static func _corner_of(kind: RoomKind) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-func _draw_card(r: Rect2, edge: PackedVector2Array, office: int, fallen: float) -> void:
+## The card on its way down.
+func _draw_card(r: Rect2, office: int, fallen: float) -> void:
 	var what := _hung[office]
 	var kind := _kind(what)
-	var words := r.size.x >= S.held_words_from
 	var drop := Vector2(0.0, S.held_drop * fallen * fallen)
 	var turn := deg_to_rad(S.held_turn) * fallen
-	if fallen == 0.0:
-		_draw_strings(r, edge)
 	var clear := Color(1.0, 1.0, 1.0, 1.0 - smoothstep(0.6, 1.0, fallen))
 	draw_set_transform(r.get_center() + drop, turn)
 	var card := Rect2(-r.size / 2.0, r.size)
@@ -334,16 +290,11 @@ func _draw_card(r: Rect2, edge: PackedVector2Array, office: int, fallen: float) 
 	else:
 		_write_name(_title(what), Rect2(card.position.x, y, card.size.x, S.held_line_tall), clear)
 		y += S.held_line_tall
-	if words:
-		var first := -1 if fallen > 0.0 else first_before(office)
-		_centred(_body, S.held_how if first < 0 else districts.key_name(first), Vector2(0.0, card.end.y - 9.0), 16, S.ink * clear)
-		if first >= 0:
-			var half := _body.get_string_size(districts.key_name(first), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x / 2.0
-			draw_line(Vector2(-half, card.end.y - 6.0), Vector2(half, card.end.y - 6.0), S.ink * clear, 1.5)
-			_centred(_body, S.held_first, Vector2(0.0, card.end.y - 28.0), 16, S.ink * clear)
-	var tape := _tape_height(office, r.size.x)
-	if tape > 0.0:
-		_draw_tape(Rect2(-r.size.x / 2.0, y - 2.0, r.size.x, tape), words, fallen)
+	var tall := _tape_height(r.size.x)
+	for side: float in [-1.0, 1.0]:   # City Hall's tape, torn in two
+		var half := Rect2(0.0 if side > 0.0 else -r.size.x / 2.0 - S.held_over, y - 2.0, r.size.x / 2.0 + S.held_over, tall)
+		half.position += Vector2(side * S.held_tear, -S.held_tear * 0.5) * fallen
+		draw_rect(half, Color(S.red, 1.0 - fallen))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -382,14 +333,6 @@ func draw_room(on: CanvasItem, kind: RoomKind, r: Rect2, clear := Color.WHITE) -
 		on.draw_rect(Rect2(r.position + Vector2(cell.x, box.y - 1.0 - cell.y) * place, place), kind.color * clear)
 
 
-## The two it hangs on.
-func _draw_strings(r: Rect2, edge: PackedVector2Array) -> void:
-	for side: float in [0.25, 0.75]:
-		var foot := Vector2(r.position.x + r.size.x * side, r.position.y)
-		var from := edge[1].lerp(edge[2], 0.5 + (side - 0.5) * 0.5)
-		draw_line(from if absf(r.get_center().x - edge[0].x) > 1.0 else Vector2(foot.x, from.y), foot, S.string_color, 2.0, true)
-
-
 ## A fat brown envelope, shut, over `room`.
 func _draw_envelope(on: CanvasItem, room: Rect2, clear: Color) -> void:
 	on.draw_rect(room, S.house_empty * clear)
@@ -402,25 +345,12 @@ func _draw_envelope(on: CanvasItem, room: Rect2, clear: Color) -> void:
 	on.draw_rect(r, S.ink * clear, false, 2.0)
 
 
-## City Hall's tape over `room`, printed, straight and flat; torn in two once the card falls.
-func _draw_tape(room: Rect2, words: bool, fallen: float) -> void:
-	var tall := room.size.y
-	var y := room.get_center().y
-	var reach := room.size.x / 2.0 + S.held_over
-	if fallen > 0.0:
-		for side: float in [-1.0, 1.0]:
-			var half := Rect2(0.0 if side > 0.0 else -reach, y - tall / 2.0, reach, tall)
-			half.position += Vector2(side * S.held_tear, -S.held_tear * 0.5) * fallen
-			draw_rect(half, Color(S.red, 1.0 - fallen))
-		return
-	var tape := Rect2(-reach, y - tall / 2.0, reach * 2.0, tall)
-	draw_rect(Rect2(tape.position + Vector2(1.0, 3.0), tape.size), S.paper_shadow)
-	draw_rect(tape, S.red)
-	var text := S.held_tape_words if words else S.held_tape_word
-	var px := S.held_tape_font if words else S.held_tape_font_small
-	while _print.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x > tape.size.x - 8.0:
-		px -= 1
-	_centred(_print, text, Vector2(0.0, y + px * 0.34), px, S.note_paper)
+## City Hall's tape over `room` of any paper `on`, printed.
+func draw_tape(on: CanvasItem, room: Rect2) -> void:
+	on.draw_rect(Rect2(room.position + Vector2(1.0, 3.0), room.size), S.paper_shadow)
+	on.draw_rect(room, S.red)
+	on.draw_string(_print, Vector2(room.position.x, room.get_center().y + S.held_tape_font * 0.34), S.held_tape_words,
+			HORIZONTAL_ALIGNMENT_CENTER, room.size.x, S.held_tape_font, S.note_paper)
 
 
 ## Its first word alone where there is no room for more.

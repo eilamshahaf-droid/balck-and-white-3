@@ -1,15 +1,13 @@
 class_name TakeoverBars
 extends Control
-## A strip of tape over every building that is changing hands but the one that needs the hand (JoinOutline), tied by a string to its own
-## roof: the next one signing over in an open block, an office the Fixer opened, the next one
-## to come over in the block the homes pull at. It says how far along it is, how long it
-## still takes or what it waits for, and has a push pin for every Rep at the door. Under the
-## god's hand, where that counts, it is edged in yellow. Where two would overlap the one
-## farther from the hand has just its bar. A scrap at the office of the block being won
-## counts who has joined for a moment after each, and while nobody is joining says what the pull lacks; the office of
-## the closed block under the hand says its name; not where a card says what they want (WishCards). While a paper is open on the desk only how far
-## each house is stays, "8%" (DeskFrame). In the block
-## City Hall appeals for (Appeals) there are none, and none lies over the building it wants.
+## One line of tape over every building that is changing hands but the one that needs the hand
+## (JoinOutline), tied to its roof: the next one signing over in an open block, an office the Fixer opened,
+## the next one to come over in the block the homes pull at. It says how long that still takes or what it
+## waits for, after a push pin for every Rep at the door; under the god's hand, where that counts, it is yellow. Where two would
+## overlap the one farther from the hand goes. A line at the office of the block being won counts who
+## has joined for a moment after each, and while nobody is joining says what the pull lacks; the office of the
+## closed block under the hand says its name, not where a card says what they want (WishCards). In the
+## block City Hall appeals for (Appeals) there are none, and none lies over the building it wants.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -25,7 +23,6 @@ class Strip:
 	var coming := false   # it comes over by itself: a free block
 	var count_only := false   # just the scrap, no bar
 	var roof := Vector2.ZERO
-	var folded := false   # drawn as the bar alone this time
 	var near := 0.0       # how far the hand is from it
 
 
@@ -148,8 +145,8 @@ func _read_pull(block: int) -> void:
 	var next := pull.next_building(block)
 	if next < 0:
 		return
-	var says := not wish_cards.speaks_for(block)   # else the card there counts
 	var office := districts.office_of(block)
+	var says := not wish_cards.speaks_for(block) and not breaches.has_fixer(districts.buildings[office])   # else the card there counts
 	var counted: Array = [districts.joined_in(block), districts.block_members(block).size()]
 	if pull.is_waiting(block) and says:
 		_strips.append(_count_at(office, S.strip_turn % counted))
@@ -206,9 +203,8 @@ func _draw() -> void:
 	_papers.clear()
 	var mouse := get_local_mouse_position()
 	var shown: Array[Strip] = []
-	var fold := frame.is_open()
 	for strip in _strips:
-		if not is_instance_valid(strip.building) or strip == needed or fold and strip.count_only:
+		if not is_instance_valid(strip.building) or strip == needed or strip.count_only and frame.is_open():
 			continue
 		var top := strip.building.global_position \
 				+ Vector3.UP * BuildingBox.size_of(strip.building).y / 2.0
@@ -217,106 +213,25 @@ func _draw() -> void:
 		strip.roof = camera.unproject_position(top)
 		if not get_rect().has_point(strip.roof):
 			continue
-		if fold:
-			_draw_folded(strip)
-			continue
-		if frame.is_covered(_whole_rect(strip), strip.building):
+		if frame.is_covered(_rect_of(strip), strip.building) or frame.is_on_paper(_rect_of(strip)):
 			continue
 		strip.near = strip.roof.distance_squared_to(mouse)
 		shown.append(strip)
 	shown.sort_custom(func(a: Strip, b: Strip) -> bool: return a.near < b.near)
-	var taken: Array[Rect2] = []
 	var ribboned := appeals.building()
 	var keep_off := marks.bounds_of(ribboned) if ribboned else Rect2()
 	for strip in shown:
-		var whole := _whole_rect(strip)
-		strip.folded = taken.any(func(r: Rect2) -> bool: return r.intersects(whole)) \
-				or keep_off.intersects(whole)
-		if not strip.folded:
-			taken.append(whole)
-	# The nearest last, so it lies on top.
-	for k in range(shown.size() - 1, -1, -1):
-		if shown[k].folded and not shown[k].count_only:
-			_draw_bar_alone(shown[k])
-		elif not shown[k].folded:
-			_draw_strip(shown[k])
-
-
-## How far it is, with a magnet when it comes over by itself or a pin when it is taken.
-func _draw_folded(strip: Strip) -> void:
-	var words := "%s%d%%" % ["{pull}" if strip.coming else ("{rep}" if strip.pins > 0 else ""), floori(strip.share * 100.0)]
-	var r := frame.fold(words, strip.roof)
-	if not frame.is_covered(r, strip.building):
+		var r := _rect_of(strip)
+		if _papers.any(func(other: Rect2) -> bool: return other.intersects(r)) or keep_off.intersects(r):
+			continue
 		_papers.append(r)
-		DeskFrame.draw_fold(self, r, words, strip.roof, strip.fast)
+		DeskFrame.draw_fold(self, r, _words(strip), strip.roof, strip.fast)
 
 
-func _whole_rect(strip: Strip) -> Rect2:
-	if strip.count_only:
-		var wide := _scrap_width(strip.line)
-		return frame.inside(Rect2(strip.roof - Vector2(wide / 2.0, S.strip_string + S.scrap_height),
-				Vector2(wide, S.scrap_height)), strip.roof)
-	var r := Rect2(strip.roof - Vector2(S.strip_tape.x / 2.0, S.strip_string + S.strip_tape.y), S.strip_tape)
-	if strip.fast or strip.line != "":
-		r.size.y += S.scrap_height
-		r.position.y -= S.scrap_height
-	return frame.inside(r, strip.roof)
+func _words(strip: Strip) -> String:
+	return "{rep}".repeat(mini(strip.pins + strip.coming_pins, S.strip_most_pins)) + strip.line
 
 
-func _scrap_width(line: String) -> float:
-	return IconText.width(line, get_theme_font(&"font", &"Label"), 16) + 20.0
-
-
-func _draw_strip(strip: Strip) -> void:
-	var whole := _whole_rect(strip)
-	_papers.append(whole)
-	var tape := Rect2(whole.position, S.strip_tape)
-	var middle := whole.get_center().x
-	DeskFrame.tie(self, whole, strip.roof)
-	if strip.fast:
-		draw_rect(tape.grow(3.0), S.yellow)
-	if not strip.count_only:
-		_draw_tape(tape, strip)
-	var line := strip.line
-	if line == "":
-		return
-	var body := get_theme_font(&"font", &"Label")
-	var wide := _scrap_width(line)
-	var top := whole.position.y if strip.count_only else tape.end.y + 1.0
-	var scrap := Rect2(middle - wide / 2.0, top, wide, S.scrap_height)
-	draw_rect(Rect2(scrap.position + Vector2(1, 3), scrap.size), S.paper_shadow)
-	draw_rect(scrap, S.yellow if strip.fast else S.tape_color)
-	IconText.draw(self, scrap.position + Vector2(10.0, 17.0), line, body, 16, S.ink)
-
-
-func _draw_tape(tape: Rect2, strip: Strip) -> void:
-	draw_rect(Rect2(tape.position + Vector2(1, 3), tape.size), S.paper_shadow)
-	draw_rect(tape, S.tape_color)
-	var font := get_theme_font(&"font", &"Number")
-	var middle := tape.get_center().y
-	draw_string(font, Vector2(tape.position.x + 10.0, middle + 6.0), "%d%%" % floori(strip.share * 100.0),
-			HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, S.ink)
-	var right := tape.end.x - 10.0
-	var pin := S.pin_texture.get_size() * (S.strip_pin / S.pin_texture.get_width())
-	for k in mini(strip.pins + strip.coming_pins, S.strip_most_pins):
-		right -= pin.x
-		draw_texture_rect(S.pin_texture, Rect2(Vector2(right, middle - pin.y / 2.0), pin), false,
-				Color(1.0, 1.0, 1.0, 1.0 if k < strip.pins else S.strip_coming))
-		right -= 3.0
-	var from := tape.position.x + 58.0
-	_draw_bar(Rect2(from, middle - 6.0, right - 6.0 - from, 12.0), strip)
-
-
-func _draw_bar_alone(strip: Strip) -> void:
-	var bar := Rect2(strip.roof - Vector2(S.strip_small.x / 2.0, S.strip_string * 0.5 + S.strip_small.y),
-			S.strip_small)
-	Ink.tie(self, Vector2(strip.roof.x, bar.end.y), strip.roof)
-	draw_rect(bar.grow(3.0), S.tape_color)
-	_draw_bar(bar, strip)
-
-
-func _draw_bar(r: Rect2, strip: Strip) -> void:
-	draw_rect(r, S.note_paper.lightened(0.5))
-	draw_rect(Rect2(r.position, Vector2(r.size.x * strip.share, r.size.y)),
-			S.freedom if strip.coming else S.blue)
-	draw_rect(r, S.ink, false, 1.5)
+func _rect_of(strip: Strip) -> Rect2:
+	return frame.open.pin(strip.roof, Vector2(IconText.width(_words(strip), get_theme_font(&"font", &"Number"), S.fold_font) + 16.0,
+			S.fold_height))

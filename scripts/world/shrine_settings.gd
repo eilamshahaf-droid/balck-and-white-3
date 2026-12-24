@@ -53,6 +53,8 @@ extends Resource
 @export var plate_title := "A yawn"
 @export var plate_price := "{candle}%d"
 @export var plate_most := "3 at most"
+## Under the hand while there is none yet; a click there goes to the house.
+@export var few_words := "%d more to go. Everybody in\nthe Shrine's house lights one\na minute."
 ## A yawn yawns once in so many seconds, for so long.
 @export var yawns_every := 4.0
 @export var yawns_for := 0.9
@@ -80,6 +82,8 @@ extends Resource
 @export var tag_at := Vector2(88.0, 66.0)
 @export var sleep_title := "%d will sleep"
 @export var sleep_lines := "for a minute.\nTheir clocks stop."
+## Seconds the tag shakes when the hand lets go over nobody.
+@export var tag_shakes := 0.5
 @export var sleep_nobody := "Nobody here\nto put to sleep."
 @export var z_seconds := 1.6
 

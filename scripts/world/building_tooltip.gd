@@ -1,18 +1,16 @@
 class_name BuildingTooltip
 extends IconLabel
-## A kraft luggage tag on a short string from the glove's cuff (the UI brief), beside
-## the hand so it never covers the building under it, and on the other side near the
-## screen's edge. It says what the building under the hand is and how it stands, in little
+## A kraft luggage tag on a short string from the building under the hand, beside it and never on
+## it (OpenPaper). It says what the building under the hand is and how it stands, in little
 ## pictures where it can: on one of yours who lives and works there, what it brings in and
 ## what it is missing, under a small picture of the house; on a neighbour how to have it next; on a closed block its office and
-## the pull. What a bar over the roof already shows it leaves out.
+## the pull, with a picture of what City Hall holds there. What a bar over the roof already shows it leaves out.
 
 ## The hand is over another building now; null: none, or something else has the word.
 signal pointed(building: Node3D)
 
 const S: DistrictSettings = preload("res://data/districts.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
-const RAY_LENGTH := 2000.0
 
 @export var menus: BuildingMenus
 @export var districts: Districts
@@ -33,9 +31,11 @@ const RAY_LENGTH := 2000.0
 
 var _over: Node3D
 var _layout: BuildingLayout   # of the house of yours under the hand
+var _held := -1    # the office under the hand that holds something
 var _first := -1   # the office of the block to be won before this one
 var _timer := 0.0
-var _cuff := Vector2.ZERO   # the cuff on screen, from this label's corner
+var _from := Vector2.ZERO   # where its string begins on the screen, from this label's corner
+var _in_line := false       # it speaks of the neighbours in line, from the glove's cuff
 
 
 func _ready() -> void:
@@ -53,31 +53,36 @@ func _process(delta: float) -> void:
 	if _timer > 0.0:
 		return
 	_timer = S.tooltip_interval
-	var building := _building_under(mouse)
-	if building == null or get_viewport().gui_get_hovered_control() or frame.is_taken() or note.visible or scraps.is_at_hand() \
-			or breaches.has_fixer(building) or hand.paper_at(mouse):   # City Hall's pink card or a sign says it all
-		building = null
-	var in_line := line.is_under(camera, mouse, UI.cuff_line_reach)
-	if in_line:
+	var building := frame.open.building if frame.open.by_hand and not frame.is_taken() else null
+	if building and (note.visible or scraps.is_at_hand() or breaches.has_fixer(building) or _has_sign(building, mouse)):
+		building = null   # City Hall's pink card or a sign says it all
+	_in_line = line.is_under(camera, mouse, UI.cuff_line_reach)
+	if _in_line:
 		building = null
 	if building != _over:
 		_over = building
 		pointed.emit(building)
-	if not in_line and (building == null or _signs_petition(building) or frame.bars.needed and frame.bars.needed.building == building):
+	if not _in_line and (building == null or _signs_petition(building) or frame.bars.needed and frame.bars.needed.building == building):
 		visible = false
 		return
 	_first = -1
-	var words := UI.cuff_line if in_line else _describe(building)
+	_held = -1
+	var words := UI.cuff_line if _in_line else _describe(building)
 	var i := districts.index_of(building)
 	_layout = rooms.layout_of(i) if districts.plans(i) else null
-	gap_under_first = UI.house_on_tag.y + 8.0 if _layout else 0.0
-	custom_minimum_size.x = UI.house_on_tag.x + UI.cuff_hole_inset * 2.0 + 24.0 if _layout else 0.0
+	gap_under_first = UI.house_on_tag.y + 8.0 if _layout else (UI.held_on_tag.y + 8.0 if _held >= 0 else 0.0)
+	custom_minimum_size.x = UI.house_on_tag.x + UI.cuff_hole_inset * 2.0 + 24.0 if _layout or _held >= 0 else 0.0
 	if text != words:
 		text = words
 		reset_size()
 		queue_redraw()
 	visible = true
 	_hang()
+
+
+## Is the hand on a sign over `building` that says it all itself, or does the card of its block's wish.
+func _has_sign(building: Node3D, mouse: Vector2) -> bool:
+	return frame.flags.is_hot(building) or frame.wish_cards.is_over(building) or frame.appeal_label.rect().has_point(mouse)
 
 
 ## The petition says it all about the block being won, and AppealAnswers about the building City
@@ -95,13 +100,22 @@ func _draw() -> void:
 	draw_circle(hole, UI.cuff_eyelet, UI.kraft_edge.lightened(0.35), true, -1.0, true)
 	draw_circle(hole, UI.cuff_eyelet, UI.kraft_edge, false, 1.0, true)
 	draw_circle(hole, UI.cuff_eyelet * 0.45, UI.ink, true, -1.0, true)
-	draw_line(_cuff, hole, UI.string_color.darkened(0.15), 2.0, true)
+	draw_line(_from, hole, UI.string_color.darkened(0.15), 2.0, true)
 	if _first >= 0:
 		_draw_way(districts.buildings[_first])
+	var paper := get_theme_stylebox(&"normal")
+	var under := Vector2(paper.get_margin(SIDE_LEFT) + 2.0, paper.get_margin(SIDE_TOP)
+			+ get_theme_font(&"font").get_height(get_theme_font_size(&"font_size")) + 6.0)
 	if _layout:
-		var paper := get_theme_stylebox(&"normal")
-		HousePicture.draw(self, Rect2(Vector2(paper.get_margin(SIDE_LEFT) + 2.0, paper.get_margin(SIDE_TOP)
-				+ get_theme_font(&"font").get_height(get_theme_font_size(&"font_size")) + 6.0), UI.house_on_tag), _layout)
+		HousePicture.draw(self, Rect2(under, UI.house_on_tag), _layout)
+	elif _held >= 0:
+		var room := Rect2(under, UI.held_on_tag)
+		draw_rect(room, UI.note_paper.lightened(0.5))
+		held.draw_held(self, _held, room.grow(-4.0))
+		draw_rect(room, UI.ink, false, 1.5)
+		if not districts.is_key_open(_held):
+			held.draw_tape(self, Rect2(room.position + Vector2(-UI.held_over, room.size.y - UI.held_tape - 6.0),
+					Vector2(room.size.x + UI.held_over * 2.0, UI.held_tape)))
 
 
 ## A string from the tag to the office it names, while that is on the screen.
@@ -117,39 +131,32 @@ func _draw_way(office: Node3D) -> void:
 			else Vector2(size.x / 2.0, clampf(roof.y, 0.0, size.y)), roof)
 
 
-## Hang beside the cuff: to its right, or to its left near the right edge or the audit forms.
+## Beside the house, with the eyelet toward it; what it says of a line of neighbours beside the glove's cuff.
 func _hang() -> void:
-	var cuff := camera.unproject_position(hand.global_position + Vector3.UP * UI.cuff_lift)
-	var top := cuff.y + UI.cuff_string.y - size.y / 2.0
-	var right := cuff.x + UI.cuff_string.x + size.x < forms.clear_to(top, top + size.y)
-	var card := held.under(Rect2(Vector2(cuff.x + UI.cuff_string.x, top), size))
-	if card.has_area() and not card.intersects(Rect2(Vector2(cuff.x - UI.cuff_string.x - size.x, top), size)):
-		right = false
-	var other := Rect2(Vector2(cuff.x - UI.cuff_string.x - size.x, top), size)
-	if right and frame.outline.is_on(Rect2(Vector2(cuff.x + UI.cuff_string.x, top), size)) and not frame.outline.is_on(other):
-		right = false
+	var at := position
+	var from := Vector2.ZERO
+	var right := true
+	if _in_line:
+		from = camera.unproject_position(hand.global_position + Vector3.UP * UI.cuff_lift)
+		at.y = from.y + UI.cuff_string.y - size.y / 2.0
+		right = from.x + UI.cuff_string.x + size.x < forms.clear_to(at.y, at.y + size.y)
+		at.x = from.x + (UI.cuff_string.x if right else -UI.cuff_string.x - size.x)
+	elif is_instance_valid(_over):
+		at = frame.open.place(_over, size).position
+		var box := frame.outline.marks.bounds_of(_over)
+		right = at.x + size.x / 2.0 > box.get_center().x
+		from = Vector2(at.x if right else at.x + size.x, at.y + size.y / 2.0).clamp(box.position, box.end)
 	var variation := &"TagLabel" if right else &"TagLabelFlip"
 	if theme_type_variation != variation:
 		theme_type_variation = variation
-	var at := Vector2(cuff.x + (UI.cuff_string.x if right else -UI.cuff_string.x - size.x), top)
-	if _first >= 0 or not at.is_equal_approx(position) or not (cuff - at).is_equal_approx(_cuff):
+	if _first >= 0 or not at.is_equal_approx(position) or not (from - at).is_equal_approx(_from):
 		position = at
-		_cuff = cuff - at
+		_from = from - at
 		queue_redraw()
 
 
 func _flipped() -> bool:
 	return theme_type_variation == &"TagLabelFlip"
-
-
-func _building_under(mouse: Vector2) -> Node3D:
-	var from := camera.project_ray_origin(mouse)
-	var query := PhysicsRayQueryParameters3D.create(
-			from, from + camera.project_ray_normal(mouse) * RAY_LENGTH, 1)
-	var hit := camera.get_world_3d().direct_space_state.intersect_ray(query)
-	if hit and BuildingBox.building_of(hit.collider):
-		return BuildingBox.building_of(hit.collider)
-	return null
 
 
 func _describe(building: Node3D) -> String:
@@ -212,8 +219,13 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 		lines.append("Came over to you")
 	elif districts.is_key(i):
 		lines.append(S.offices_line(Array(districts.keys).filter(districts.sends_inspectors).size()))
-		if districts.held_at(i) != &"" and not held.rect_of(i).has_area():   # its card says it
+		if held.holds(i) and frame.mission.asks_for_block():
+			_held = i
 			lines.append(S.held_line % held.title_at(i))
+		if breaches.bar_of(districts.buildings[i]) > 0.0 and not districts.is_key_open(i):
+			var f := breaches.settings
+			lines.append((f.favour_note if frame.mission.favour.was_in(block) else f.left_note)
+					% roundi(breaches.bar_of(districts.buildings[i]) * 100.0))
 	if districts.is_key(i) and districts.is_key_open(i):
 		lines.append("Open: Reps can take it")
 	elif pull.why_not(block) != "":

@@ -84,7 +84,7 @@ func _draw() -> void:
 			_draw_man(inspector, S.sign_of(inspector.wears(), inspector.arrived))
 		elif inspector.is_walking() and _is_seen(inspector):
 			_draw_name(inspector)
-	if appeals.clerk and (_sign_of(appeals.clerk).has_area() or appeals.clerk.throws() > 0):   # else the label on the ribbon says where
+	if appeals.clerk and (sign_of(appeals.clerk).has_area() or appeals.clerk.throws() > 0):   # else the label on the ribbon says where
 		_draw_man(appeals.clerk, S.clerk_sign)
 	for thing in _falling:
 		draw_set_transform(thing.at, thing.turns * thing.age, Vector2.ONE)
@@ -100,7 +100,7 @@ func _draw() -> void:
 func _draw_man(inspector: Inspector, texture: Texture2D) -> void:
 	if hand.held == inspector or yawns.hides(inspector):
 		return
-	var r := _sign_of(inspector)
+	var r := sign_of(inspector)
 	if r.has_area():
 		_draw_ring(inspector)
 	else:
@@ -144,7 +144,7 @@ func _draw_ring(inspector: Inspector) -> void:
 func _draw_sign(inspector: Inspector, texture: Texture2D, r: Rect2) -> void:
 	var hot: bool = hand.hovered == inspector or _far_inspector_at(get_local_mouse_position()) == inspector
 	var foot := _foot_of(inspector)
-	if r.has_area() and _sign_of(inspector).has_area() and absf(r.get_center().x - foot.x) > 1.0:   # beside another
+	if r.has_area() and sign_of(inspector).has_area() and absf(r.get_center().x - foot.x) > 1.0:   # beside another
 		var from := Vector2(r.get_center().x, r.position.y + S.alert_grab.y - 4.0)
 		draw_line(from, foot, S.ink, S.alert_pole + 3.0, true)
 		draw_line(from, foot, S.sign_pole, S.alert_pole, true)
@@ -224,7 +224,7 @@ func _name_of(inspector: Inspector) -> Rect2:
 
 
 func _drop_hat(inspector: Inspector, was: Inspector.Wear) -> void:
-	var r := _sign_of(inspector)
+	var r := sign_of(inspector)
 	if not r.has_area():
 		return
 	var hat := Falling.new()
@@ -239,7 +239,7 @@ func _drop_hat(inspector: Inspector, was: Inspector.Wear) -> void:
 ## The sign over him falls over: nobody has to be lifted any more.
 func _on_sent_home(inspector: Inspector) -> void:
 	_wore.erase(inspector)
-	var r := _sign_of(inspector)
+	var r := sign_of(inspector)
 	if not r.has_area():
 		return
 	var pole := Falling.new()
@@ -262,7 +262,7 @@ func _man_at(at: Vector2) -> Node3D:
 
 
 func _is_his(inspector: Inspector, at: Vector2) -> bool:
-	var r := _sign_of(inspector)
+	var r := sign_of(inspector)
 	if not r.has_area():
 		return false
 	var off := at - camera.unproject_position(inspector.global_position)
@@ -273,9 +273,9 @@ func _is_his(inspector: Inspector, at: Vector2) -> bool:
 ## The inspector out of sight whose sign at the edge of the screen is at `at`, or null.
 func _far_inspector_at(at: Vector2) -> Node3D:
 	for inspector in inspectors.out:
-		if not inspector.is_hiding() and not _sign_of(inspector).has_area() and _edge_sign_of(inspector).has_point(at):
+		if not inspector.is_hiding() and not sign_of(inspector).has_area() and _edge_sign_of(inspector).has_point(at):
 			return inspector
-	if appeals.clerk and appeals.clerk.throws() > 0 and not _sign_of(appeals.clerk).has_area() \
+	if appeals.clerk and appeals.clerk.throws() > 0 and not sign_of(appeals.clerk).has_area() \
 			and _edge_sign_of(appeals.clerk).has_point(at):
 		return appeals.clerk
 	return null
@@ -291,11 +291,12 @@ func _edge_sign_of(inspector: Inspector) -> Rect2:
 	var r := Rect2(at.clamp(edge, size - edge) - S.alert_size / 2.0, S.alert_size)
 	if mission.visible and r.intersects(mission.get_global_rect()):
 		r.position.y = mission.foot() + S.frame_gap
+	r.position.y = maxf(r.position.y, frame.top_over(r))
 	return r
 
 
 ## Where the sign over `inspector` stands on screen; empty when he is off it.
-func _sign_of(inspector: Inspector) -> Rect2:
+func sign_of(inspector: Inspector) -> Rect2:
 	if not _is_seen(inspector):
 		return Rect2()
 	return _spots.get(inspector, Rect2(_foot_of(inspector) - Vector2(S.alert_size.x / 2.0, S.alert_size.y), S.alert_size))
@@ -317,10 +318,11 @@ func _place_signs() -> void:
 
 
 func _place_sign(inspector: Inspector) -> void:
-	var r := _sign_of(inspector)
+	var r := sign_of(inspector)
 	if not r.has_area():
 		return
 	r.position = frame.outline.off(Rect2(r.position, S.alert_grab)).position
+	r.position.y = maxf(r.position.y, frame.top_over(r))
 	var over := true
 	while over:
 		over = false

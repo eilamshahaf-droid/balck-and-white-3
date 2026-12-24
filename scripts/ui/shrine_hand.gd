@@ -12,6 +12,7 @@ const PLATE_READY := 54.0
 @export var shrine: Shrine
 @export var yawns: Yawns
 @export var hand: GodHand
+@export var rig: GodCamera
 
 var _clock := 0.0
 var _had := 0        # so many yawns lay there
@@ -81,7 +82,9 @@ func _gui_input(event: InputEvent) -> void:
 	if button == null or button.button_index != MOUSE_BUTTON_LEFT or not button.pressed:
 		return
 	accept_event()
-	if not yawns.take():
+	if shrine.yawns() < 1:
+		rig.fly_to(shrine.house().global_position, false)
+	elif not yawns.take():
 		Sfx.ui(get_tree(), &"error")
 
 
@@ -103,6 +106,22 @@ func _draw() -> void:
 			var at := (Vector2(place.x, place.y) - S.desk_part.position) * whole
 			draw_texture_rect(S.picture_at(_clock - k * S.yawns_for), Rect2(at - Vector2.ONE * wide / 2.0, Vector2.ONE * wide), false)
 	_draw_plate(have)
+	if have == 0 and _is_hot:
+		_draw_few()
+
+
+## How many are missing yet and who lights them.
+func _draw_few() -> void:
+	var font := get_theme_font(&"font", &"Label")
+	var lines := (S.few_words % ceili(S.yawn_cost - shrine.candles)).split("\n")
+	var wide := 0.0
+	for line in lines:
+		wide = maxf(wide, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17).x)
+	var tall := lines.size() * 21.0 + 16.0
+	var r := Rect2(Vector2(size.x + U.frame_gap, (size.y - tall) / 2.0), Vector2(wide + 28.0, tall))
+	Ink.paper(self, r, U.god_paper, U.god_ink)
+	for k in lines.size():
+		draw_string(font, r.position + Vector2(14.0, 25.0 + k * 21.0), lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, U.ink)
 
 
 ## Under it how many candles there are, or that a yawn is ready and what it costs.

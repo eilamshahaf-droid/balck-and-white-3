@@ -4,10 +4,6 @@ extends PinkSlip
 ## for how long.
 
 
-func _init(hides_glove: bool) -> void:
-	super(I.form_link, hides_glove)
-
-
 func _ready() -> void:
 	super()
 	theme_type_variation = &"GodForm"
@@ -17,8 +13,4 @@ func _ready() -> void:
 func update(many: int, seconds: float) -> void:
 	_face.visible = false
 	_plate.visible = false
-	_title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_say(_title, "%d asleep" % many)
-	_say(_clock_label, _clock(seconds))
-	_fit()
+	_write("%d asleep" % many, "", seconds)

@@ -149,13 +149,13 @@ func is_paying() -> bool:
 
 
 ## The people `kind` would find free to work in building `index` now, once everybody who
-## earns more is at work, with the rooms `leaving` gone.
-func hands_for(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> Hands:
+## earns more is at work, with the rooms `leaving` gone; with `idle_only` those nobody would miss.
+func hands_for(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece] = [], idle_only := false) -> Hands:
 	var free := _hands_to_be(index, leaving)
 	for other in _by_need(rooms.layout_of(index).pieces.filter(
 			func(p: BuildingLayout.Piece) -> bool: return p.open and not leaving.has(p)).map(
 			func(p: BuildingLayout.Piece) -> RoomKind: return p.kind)):
-		if _first(other) >= _first(kind):
+		if idle_only or _first(other) >= _first(kind):
 			free.staff(other)
 	return free.staff(kind)
 

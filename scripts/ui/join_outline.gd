@@ -2,7 +2,7 @@ class_name JoinOutline
 extends Control
 ## Round the one house that signs over or joins next, or the one under the hand while it does,
 ## runs a line drawn over everything in the city, and it is the bar: white, filling between its
-## white edges with the colour of whoever it joins, from the top left on. One paper stands beside the house and says how
+## white edges with green-blue, from the top left on. One paper stands beside the house and says how
 ## long it takes (what signing for it costs is on the petition). No other paper lies on that house
 ## (`clear`), and those near it fold to pins (`is_near`).
 
@@ -121,7 +121,7 @@ func _draw() -> void:
 	draw_polyline(line, S.note_paper, S.join_line, true)
 	var done := part_of(line, strip.share)
 	if done.size() > 1:
-		draw_polyline(done, S.freedom if strip.coming else S.join_mine, S.join_line - S.join_edge * 2.0, true)
+		draw_polyline(done, S.freedom, S.join_line - S.join_edge * 2.0, true)
 	if frame.is_taken():
 		return
 	Ink.paper(self, _paper, S.yellow if strip.fast else S.note_paper, S.kraft_edge)

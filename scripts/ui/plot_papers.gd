@@ -352,8 +352,9 @@ func _draw_sign(lawn: PlotLawn) -> void:
 			or frame.is_quiet(districts.buildings[districts.office_of(plots.all[lawn.k].block)]):
 		return
 	var foot := camera.unproject_position(lawn.global_position)
-	var card := Rect2(camera.unproject_position(top) - Vector2(s.asks_card.x / 2.0, s.asks_card.y), s.asks_card)
-	card.position.y = minf(card.position.y, foot.y - s.asks_card.y - 24.0)   # from far away the post still shows
+	var room := s.asks_card if lawn == _over else HandSign.line_size(self, s.asks)   # one line until the hand is there
+	var card := Rect2(camera.unproject_position(top) - Vector2(room.x / 2.0, room.y), room)
+	card.position.y = minf(card.position.y, foot.y - room.y - 24.0)   # from far away the post still shows
 	if not get_rect().intersects(card) or frame.is_covered(card, null) \
 			or petition.visible and petition.get_rect().intersects(card):
 		return
@@ -361,9 +362,11 @@ func _draw_sign(lawn: PlotLawn) -> void:
 	var post := Vector2(card.get_center().x, card.end.y - 4.0)
 	draw_line(foot, post, U.kraft_edge, 9.0, true)
 	draw_line(foot, post, U.picket_wood, 7.0, true)
+	if lawn != _over:
+		HandSign.draw_line_on(self, card, s.asks, false)
+		return
 	draw_set_transform(card.get_center(), deg_to_rad(U.picket_tilt))
-	HandSign.draw(self, Rect2(-card.size / 2.0, card.size), U.yellow if lawn == _over else U.picket_paper,
-			s.asks, s.asks_font, lawn.k * 2)
+	HandSign.draw(self, Rect2(-card.size / 2.0, card.size), U.yellow, s.asks, s.asks_font, lawn.k * 2)
 	draw_set_transform(Vector2.ZERO)
 
 

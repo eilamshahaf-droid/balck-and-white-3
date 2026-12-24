@@ -3,6 +3,20 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.31.0 (2026-12-24): a place for every paper
+- **People speak in one place.** Whatever anybody says stands at the bottom in the middle, with a face and a name, one line at a time, for as long as it takes to read; a small speech mark shows who it was. In the planner too. The help moved to the lower right.
+- **One paper is open in the whole city**, beside the house under your hand and never on it, with an edge that points there. Everything else is a pin on a roof: what an office holds, the Fixer, a wish, "taken back in 1:14", "Would you do ours?". With the hand on nothing the most urgent one is open: City Hall's appeal, then a Fixer who waits for orders.
+- **The money has a row under the strip**, one line high: "extra $1.5/s", "saving for an Office", "grant $200 in 1:07" with a thin bar. City Hall's mistake says once in full what it is.
+- **Visitors stand in rows of one height.** A new one always comes at the bottom, and where one has gone the gap stays until your hand has left.
+- **A shop's card counts who is free**: a full figure can start at once, and for the others it says "1 more to find". Whoever works elsewhere in the house isn't counted.
+- When a block makes the next one dearer the strip says why, "~~330~~ 420, you won a block". The eye says "2 at a time".
+- **The first ten minutes:** the first inspector comes after two minutes instead of three and a half (first district), and one grant can be asked for before the first block is won, as soon as the papers are full.
+- **At the office your Fixer works at, "Sign for Hugo" comes first** and his orders under it; before, the last house of a block could only be signed for from next door. Papers full for the first time: the slip names both uses.
+- The clerk's countdown no longer drops by a minute when the hand lifts him, and an empty lawn on the slip can be shown.
+- A yawn over a street with nobody to put to sleep costs nothing and stays on your finger, and the hand on the desk says how many candles are missing.
+- The bot: free 28 minutes, taking 28; second district 36 to 40, as before.
+- How to try it: throw somebody and read the bottom of the screen.
+
 ## Trial 0.30.1 (2026-12-24): nothing moves under your hand
 - **A card in your hand no longer holds up your drawings.** For ten seconds after you took it, or put a room down, nothing else is built; then the next drawing goes up as usual. "Card down!" is gone.
 - **You see the end.** When the last block falls while you are in a house or reading something, somebody is at the door with keys. He waits until you come out, twenty seconds at most. And with one house to go the slip says "One more house."

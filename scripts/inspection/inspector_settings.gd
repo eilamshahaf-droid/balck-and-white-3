@@ -122,10 +122,10 @@ extends Resource
 ## The light that goes on behind it when it is off.
 @export var tape_light := Color(1.0, 0.84, 0.35, 0.6)
 @export var tape_light_seconds := 0.8
-@export var tape_left := "Inspector left"
-@export var tape_shut_one := "He shut your %s."
-@export var tape_shut_many := "His tape shuts %d rooms."
-@export var tape_advice := "Pull off his tape."
+@export var tape_left := "Red tape"
+@export var tape_shut_one := "%s shut"
+@export var tape_shut_many := "%d rooms shut"
+@export var tape_advice := "Pull it off the wall."
 ## So many times the slip says that.
 @export var tape_advises := 2
 @export var tape_complaint := "He tried. They filed a complaint."
@@ -134,10 +134,9 @@ extends Resource
 @export var papers_note := "Papers in order: -%d paperwork"
 @export var short_note := "Short of papers: -%d paperwork"
 @export var gave_up_note := "Inspector gave up"
-## After so many throws he goes home (0: never), and what he says then, for how long.
+## After so many throws he goes home (0: never), and what he says then.
 @export var throws_home := 3
 @export var home_words := "I'll write that nobody was in."
-@export var home_seconds := 4.0
 @export var shift_words := "My shift is over."
 ## Before he goes he sits this long, and then sticks a pink note to the street, of this size
 ## (metres), so far beside him and a little askew. So many notes and hats stay about.
@@ -153,21 +152,13 @@ extends Resource
 ## On his card at the edge, for so many seconds before it slides off.
 @export var closed_card := "case closed"
 @export var closed_seconds := 1.6
-## City Hall's slips. The first line: before the number of the house or the name of the office.
-@export var form_to := "to"
-@export var form_in := "at"
-## The second: before the clock.
+## The line on City Hall's slips.
 @export var form_gives_up := "He gives up on the way."
 @export var form_delayed := "delayed by you"
 @export var form_wants := "{paper} takes %d of your %d"
 @export var form_costs := "Nobody joins now."
-@export var form_advice := "He takes it at the door. Or lift him off the street."
-@export var form_link := "Show me"
-@export var form_back := "Go back"
+@export var form_looks := "looks around"
 ## The one about all who pass for neighbours.
 @export var neighbour_one := "1 neighbour"
 @export var neighbours := "%d neighbours"
-@export var neighbours_with := "with pink paper"
-@export var neighbour_takes := "{paper} takes %d"
-@export var neighbours_take := "{paper} take %d each"
-@export var neighbours_link := "Follow the paper"
+@export var neighbours_link := "Follow the pink paper."

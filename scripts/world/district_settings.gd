@@ -108,9 +108,7 @@ extends Resource
 ## When no small home fits any more, before and after the first block brought better ones.
 @export var mission_full := "No room left. Add a floor."
 @export var mission_full_better := "No room left. A laundry, then a better flat. Or add a floor."
-## Seconds the Secretary says what is on the slip, when touched.
-@export var mission_spoken := 5.0
-## What they say by themselves, once: when there are Reps (after the first block it is StageProfile.goal_news).
+## What the Secretary says by themselves, once: when there are Reps (after the first block it is StageProfile.goal_news).
 @export var rep_news := "Two Reps at an open door, and the office is ours."
 @export var dearer_news := "The others saw that. Now they want more."
 ## What the Secretary has to say after what is on the slip, a line for every further click, in turn.
@@ -143,6 +141,8 @@ extends Resource
 ## seconds, or after a while, which starts again when the second is chosen.
 @export var mission_grant := "Your papers are full"
 @export var mission_grant_hint := "City Hall takes applications."
+## And when a house waits for a signature: the other thing they are good for.
+@export var mission_grant_sign := "Sign for a neighbour, or ask for a grant."
 @export var mission_favour := "Somebody is waiting in your cellar."
 @export var mission_favour_after := "\"Next time I need an office.\nThis one.\""
 ## The house somebody left you (Shrine), until the player was in it.

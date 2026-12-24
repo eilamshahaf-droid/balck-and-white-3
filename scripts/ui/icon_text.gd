@@ -1,7 +1,8 @@
 class_name IconText
 extends RefCounted
 ## Words with little pictures between them: "+2{person}  +20{pull}". A name in braces is
-## drawn as its picture (UiIcon), as high as the words around it; "{no_post}" crosses it out.
+## drawn as its picture (UiIcon), as high as the words around it; "{no_post}" crosses it out, and "{~330}"
+## strikes out the words themselves.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const PICTURES := {
@@ -50,6 +51,14 @@ static func _run(on: CanvasItem, at: Vector2, text: String, font: Font, tall: in
 				if words.begins_with("no_"):
 					on.draw_line(Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y), S.ink, 2.5, true)
 			x += box.x + S.icon_space * 2.0
+			words = words.substr(end + 1)
+		elif k > 0 and words.begins_with("~") and end > 0:
+			var struck := words.substr(1, end - 1)
+			var wide := font.get_string_size(struck, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall).x
+			if on:
+				on.draw_string(font, Vector2(x, at.y), struck, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall, ink)
+				on.draw_line(Vector2(x - 2.0, at.y - tall * 0.3), Vector2(x + wide + 2.0, at.y - tall * 0.36), S.red, 2.0, true)
+			x += wide
 			words = words.substr(end + 1)
 		if words != "":
 			if on:

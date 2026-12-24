@@ -47,7 +47,7 @@ signal gift_asked
 @export var population: Population
 @export var treasury: Treasury
 @export var appeals: Appeals
-@export var news: NewsCard
+@export var said: SaidLine
 @export var frame: DeskFrame
 @export var quiet: QuietWatch
 @export var marks: WorldMarks
@@ -98,7 +98,6 @@ var _waits := -1          # the block whose wish the slip points to
 var _second_done := false # it was trained, not put off
 var _open_for := {}       # office index -> seconds the slip has said that it is open
 var _said := ""           # the task the Secretary told last
-var _scrap: SpeechScrap   # and what they said it on
 var _news := 0            # the next of their news
 var _told_reps := false   # what a Rep is: said once
 var _told_goal := false   # and how many blocks it takes
@@ -255,7 +254,7 @@ func _process(delta: float) -> void:
 	elif favour.urged_left > 0.0 and not favour.is_out():
 		_show(FAVOUR, S.mission_favour if favour.is_waiting() else S.mission_favour_after, "", 0.0)
 	elif grants.urged_left > 0.0 and grants.can_apply():
-		_show(GRANT, S.mission_grant, S.mission_grant_hint, 0.0)
+		_show(GRANT, S.mission_grant, S.mission_grant_sign if _can_sign() else S.mission_grant_hint, 0.0)
 	elif not wishes.all.is_empty() and _wishes > 0.0:
 		_wishes -= UI.refresh
 		var n := wishes.all.size()
@@ -285,41 +284,48 @@ func _process(delta: float) -> void:
 	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, WISHES, PLOT, GRANT, FAVOUR, GIFT, YAWN]
 
 
+## A house would sign now for the papers there are.
+func _can_sign() -> bool:
+	return pull.targets.any(func(block: int) -> bool: return pull.why_not_form(block) == "")
+
+
 func _has_one_left(block: int) -> bool:
 	return districts.block_members(block).size() - districts.joined_in(block) == 1
 
 
 ## The Secretary was touched: what is on the slip, and once that is said, news.
 func _on_secretary_asked() -> void:
-	if is_instance_valid(_scrap):
-		_scrap.queue_free()
 	var line := _task.replace("[", "").replace("]", "")
 	if _task != "" and quiet.is_asking():   # in full: the player asked
 		_said = _task
-		news.tell(population.priest.body, "%s %s" % [line if line.ends_with(".") else line + ".", _hint.text])
+		_tell("%s %s" % [line if line.ends_with(".") else line + ".", _hint.text], Voice.When.NOW)
 		return
 	if _said != _task and _task != "":
 		_said = _task
-		_scrap = SpeechScrap.say(population.priest.body, line, S.mission_spoken)
+		_tell(line, Voice.When.NOW)
 		return
-	news.tell(population.priest.body, S.news(_news))
+	_tell(S.news(_news), Voice.When.NOW)
 	_news += 1
+
+
+func _tell(line: String, when := Voice.When.IN_TURN) -> void:
+	Voice.say(population.priest.body, line, when)
 
 
 ## What the Secretary says once by themselves: what the first Reps are for, and with the first
 ## block won how many it takes.
 func _tell_news() -> void:
-	if not economy.in_city or frame.is_open() or news.visible or not is_instance_valid(population.priest.body):
+	if not economy.in_city or frame.is_open() or not said.is_free() or not is_instance_valid(population.priest.body):
 		return
 	if not _told_reps and population.missionary_count > 0:
 		_told_reps = true
-		news.tell(population.priest.body, S.rep_news)
+		_tell(S.rep_news)
 	elif not _told_goal and districts.settled_count() == 1:
 		_told_goal = true
-		news.tell(population.priest.body, StageProfile.now().goal_news)
+		_tell(StageProfile.now().goal_news)
 	elif not _told_dearer and districts.freed_count() == 1:
 		_told_dearer = true
-		news.tell(population.priest.body, S.dearer_news)
+		_tell(S.dearer_news)
 
 
 ## The house the step is about, or null.
@@ -345,6 +351,8 @@ func _house_to_show() -> Node3D:
 		S.mission_second: return districts.buildings[_second_at] if _second_at >= 0 else null
 	if _item == GIFT:
 		return shrine.house()
+	if _item == PLOT and _near_plot(districts.settled_count()) >= 0:
+		return districts.buildings[districts.office_of(_near_plot(districts.settled_count()))]
 	if _waits >= 0 and _item == WISHES:
 		return districts.buildings[districts.office_of(_waits)]
 	return _house_meant()

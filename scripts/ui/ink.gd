@@ -16,9 +16,19 @@ static func paper(on: CanvasItem, r: Rect2, color: Color, edge := Color.TRANSPAR
 
 ## A string from a label down to a brass dot on the roof it is about.
 static func tie(on: CanvasItem, from: Vector2, roof: Vector2) -> void:
-	on.draw_line(from, roof, S.string_color, 2.0, true)
-	on.draw_circle(roof, 6.0, S.ink)
-	on.draw_circle(roof, 5.0, S.brass)
+	on.draw_line(from, roof, S.string_color, 2.5, true)
+	on.draw_circle(roof, 5.0, S.ink, true, -1.0, true)
+	on.draw_circle(roof, 3.5, S.string_color, true, -1.0, true)
+
+
+## The thread something hangs by, from the edge `down` pixels over it to `at`.
+static func hang(on: CanvasItem, at: Vector2, down: float) -> void:
+	on.draw_line(at - Vector2(0.0, down), at, S.string_color, 2.0, true)
+
+
+## The stick a pin stands on, from `r` to the `roof` under it or beside it.
+static func stick(on: CanvasItem, r: Rect2, roof: Vector2) -> void:
+	tie(on, Vector2(clampf(roof.x, r.position.x + 6.0, r.end.x - 6.0), r.end.y - 2.0 if roof.y > r.end.y else r.get_center().y), roof)
 
 
 ## A bar over `r`, `done` of it (0 to 1) solid and up to `would` hatched.

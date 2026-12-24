@@ -355,6 +355,15 @@ func _set_hint(text: String) -> void:
 	_center(_hint)
 
 
+## Where the hint under the house begins, or would.
+func hint_top() -> float:
+	return _hint.global_position.y if _hint.visible else _board.size.y - S.hint_up
+
+
+func house_middle() -> float:
+	return _view.global_position.x + _view.size.x / 2.0
+
+
 ## Under the house, in its middle.
 func _center(label: Label) -> void:
 	label.reset_size()

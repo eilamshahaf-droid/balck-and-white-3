@@ -122,6 +122,16 @@ func route(from: int, to: int) -> PackedInt32Array:
 	return out
 
 
+## Metres from node `from` along the streets to `goal`, a place beside one.
+func way_length(from: int, goal: Vector3) -> float:
+	var metres := 0.0
+	var at := node_position(from)
+	for n in route(from, nearest_node(goal)):
+		metres += at.distance_to(node_position(n))
+		at = node_position(n)
+	return metres + at.distance_to(Vector3(goal.x, 0.0, goal.z))
+
+
 func random_node() -> int:
 	return rng.randi_range(0, plan.nodes.size() - 1)
 

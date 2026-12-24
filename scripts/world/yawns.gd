@@ -6,6 +6,8 @@ extends Node3D
 ## goes home; the clerk goes on. One night at a time. YawnShow shows it, YawnSpread has it catch, YawnPapers
 ## says what it will do.
 
+## The hand would have let it go over nobody.
+signal missed
 signal changed
 ## The moon is gone, and everybody woke.
 signal woke
@@ -38,7 +40,11 @@ var sleepers: Array[Inspector] = []
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	hand.carried_to.connect(func(_building: Node3D) -> void:
-		if state == State.HELD:
+		if state != State.HELD:
+			return
+		if reached().is_empty():   # twenty candles for nothing: it stays on the finger
+			missed.emit()
+		else:
 			cast())
 
 

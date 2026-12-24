@@ -1,0 +1,158 @@
+class_name OpenPaper
+extends Node
+## Which building of the city has its paper open: one at a time, beside the house and never on it, with an
+## edge that points at it. That is the one under the hand (or under whose pin the hand is); with the hand on
+## nothing the one City Hall wants back, then the office where the Fixer waits for orders, then the last where
+## something happened. Everything else is a pin on its roof. While a paper that the player opened
+## lies on the desk (DeskFrame.is_open) there is none.
+
+signal changed
+
+const S: UiSettings = preload("res://data/ui.tres")
+
+@export var frame: DeskFrame
+@export var hand: GodHand
+@export var districts: Districts
+@export var economy: Economy
+@export var marks: WorldMarks
+@export var cases: KeyCases
+@export var appeals: Appeals
+@export var wishes: Wishes
+
+## Its house, or null.
+var building: Node3D
+## Because the hand is there, and not for want of anything better.
+var by_hand := false
+
+var _lies := Rect2()   # where the open paper lies
+var _last: Node3D
+var _next: Node3D
+var _since := 0.0
+
+
+func _ready() -> void:
+	districts.house_asked.connect(func(index: int) -> void: _last = districts.buildings[index])
+	wishes.granted.connect(func(block: int) -> void: _last = districts.buildings[districts.office_of(block)])
+
+
+func _process(delta: float) -> void:
+	var under := _under_hand()
+	var here := under != null
+	if under == null:
+		under = _waiting()
+	if under == building:
+		_since = 0.0
+		_set_by_hand(here)
+		return
+	if under != _next:
+		_next = under
+		_since = 0.0
+	_since += delta
+	if _since < _patience(here):
+		return
+	building = under
+	_lies = Rect2()
+	by_hand = here
+	changed.emit()
+
+
+## Does the paper of `house` lie open.
+func is_at(house: Node3D) -> bool:
+	return house != null and house == building and not frame.is_open()
+
+
+## Where the paper of `house` lies, `room` large: beside it, on the side with the most room.
+func place(house: Node3D, room: Vector2) -> Rect2:
+	var screen := marks.get_rect()
+	var box := marks.bounds_of(house)
+	if not box.has_area():
+		return Rect2(Vector2(S.frame_edge, S.frame_top), room)
+	box = box.intersection(screen)
+	var middle := box.get_center() - room / 2.0
+	var best := Rect2()
+	var least := INF
+	for at: Vector2 in [Vector2(box.position.x - S.open_gap - room.x, middle.y), Vector2(box.end.x + S.open_gap, middle.y),
+			Vector2(middle.x, box.position.y - S.open_gap - room.y), Vector2(middle.x, box.end.y + S.open_gap)]:
+		var r := _kept_in(Rect2(at, room))
+		var off := r.position.distance_to(at) * room.y + _shared(r, box) * 4.0
+		for other: Rect2 in [frame.mission.get_global_rect() if frame.mission.visible else Rect2(), frame.outline.clear
+				if frame.outline.clear.get_center().distance_to(box.get_center()) > 40.0 else Rect2(), frame.mission.said.taken()]:
+			off += _shared(r, other) * 2.0
+		if off < least:
+			least = off
+			best = r
+	if house == building:
+		_lies = best
+	return best
+
+
+## The edge of open paper `r` that points at `house`, in the colour of the paper.
+func draw_tip(on: CanvasItem, r: Rect2, house: Node3D, color: Color) -> void:
+	var box := marks.bounds_of(house)
+	if not box.has_area() or box.intersects(r):
+		return
+	var to := box.get_center()
+	var from := Vector2.ZERO
+	var way := Vector2.ZERO
+	if r.end.x <= box.position.x or r.position.x >= box.end.x:
+		way = Vector2(1.0 if r.end.x <= box.position.x else -1.0, 0.0)
+		from = Vector2(r.end.x if way.x > 0.0 else r.position.x, clampf(to.y, r.position.y + S.open_tip, r.end.y - S.open_tip))
+	else:
+		way = Vector2(0.0, 1.0 if r.end.y <= box.position.y else -1.0)
+		from = Vector2(clampf(to.x, r.position.x + S.open_tip, r.end.x - S.open_tip), r.end.y if way.y > 0.0 else r.position.y)
+	var side := way.orthogonal() * S.open_tip * 0.55
+	on.draw_colored_polygon(PackedVector2Array([from + side, from + way * S.open_tip, from - side]), color)
+
+
+## Where a pin of `room` stands on a roof at `roof` on the screen.
+func pin(roof: Vector2, room := S.pin) -> Rect2:
+	return frame.inside(Rect2(roof - Vector2(room.x / 2.0, S.pin_string + room.y), room), roof)
+
+
+## Seconds until the hand's next house has its paper open: longer on the way from a house to its paper,
+## and before the hand on nothing gives it back.
+func _patience(here: bool) -> float:
+	if is_instance_valid(building) and _lies.has_area() \
+			and _lies.merge(marks.bounds_of(building)).has_point(marks.get_local_mouse_position()):
+		return S.open_keeps
+	return S.open_after if here else S.open_keeps
+
+
+func _set_by_hand(on: bool) -> void:
+	if on != by_hand:
+		by_hand = on
+		changed.emit()
+
+
+func _under_hand() -> Node3D:
+	if not economy.in_city or marks.get_viewport().gui_get_hovered_control():
+		return null
+	var mouse := marks.get_local_mouse_position()
+	if is_instance_valid(building) and by_hand and _lies.has_point(mouse):
+		return building
+	var paper := hand.paper_at(mouse)
+	if paper:
+		return paper if districts.index_of(paper) >= 0 else null
+	return hand.pointed_part if hand.pointed_part and districts.index_of(hand.pointed_part) >= 0 else null
+
+
+## The house to look at while the hand is on nothing.
+func _waiting() -> Node3D:
+	if not economy.in_city:
+		return null
+	if appeals.building():
+		return appeals.building()
+	var office := cases.waiting()
+	return office if office else _last
+
+
+func _kept_in(r: Rect2) -> Rect2:
+	var top := frame.top_over(r)
+	r.position.y = clampf(r.position.y, top, maxf(top, marks.size.y - S.frame_edge - r.size.y))
+	var furthest := frame.forms.clear_to(r.position.y, r.end.y) - S.frame_edge - r.size.x
+	r.position.x = clampf(r.position.x, S.frame_edge, maxf(S.frame_edge, furthest))
+	return r
+
+
+static func _shared(a: Rect2, b: Rect2) -> float:
+	return a.intersection(b).get_area()

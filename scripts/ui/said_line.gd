@@ -1,0 +1,206 @@
+class_name SaidLine
+extends CanvasLayer
+## The one place where anybody in the city speaks: a paper at the bottom of the screen, in the middle, with a
+## face, a name and what they say; the speaker has a speech mark over them meanwhile. One line at a
+## time. One more waits for its turn, and is dropped when that doesn't come in time. A line doesn't lie on
+## another paper either: while one is open there, and while the desk is hushed, it waits.
+
+const S: SaidSettings = preload("res://data/said.tres")
+const U: UiSettings = preload("res://data/ui.tres")
+
+## One line on its way.
+class Line:
+	var voice: StringName
+	var words: String
+	var rows := PackedStringArray()   # as it stands on the paper
+	var speaker: Node3D               # null for a voice from nowhere
+	var stays := 0.0
+	var reads := 0.0                  # seconds until it can have been read
+	var waits := 0.0
+	var cuts := false                 # it answers the hand
+
+@export var frame: DeskFrame
+@export var editor: RoomEditor
+@export var yawn: YawnPapers
+@export var favour: FavourPapers
+@export var signs: InspectorSigns
+@export var hand: GodHand
+@export var camera: Camera3D
+
+var _now: Line
+var _next: Line
+var _age := 0.0
+var _hidden := 0.0   # seconds the line couldn't be seen
+var _mumbled: Dictionary[String, float] = {}
+var _clock := 0.0
+var _paper := Control.new()
+
+
+func _ready() -> void:
+	add_to_group(Voice.GROUP)
+	_paper.theme = preload("res://data/ui_theme.tres")
+	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_paper.draw.connect(_draw_line)
+	add_child(_paper)
+	_paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hand.shields.append(func(at: Vector2) -> bool: return taken().has_point(at))
+	_paper.visible = false
+
+
+## Does nobody speak, and nobody wait to.
+func is_free() -> bool:
+	return _now == null and _next == null
+
+
+## Where the line lies; empty while there is none.
+func taken() -> Rect2:
+	return _place() if _now and _paper.visible else Rect2()
+
+
+## `voice` says `words` when it is its turn, as Voice asks; `speaker` is null for one not in sight.
+func take(voice: StringName, words: String, speaker: Node3D, when: Voice.When) -> void:
+	if when == Voice.When.MUMBLED:
+		if not is_free() or _mumbled.get(words, -INF) > _clock - S.mumbles_again:
+			return
+		_mumbled[words] = _clock
+	if _now and _now.words == words or _next and _next.words == words:
+		return
+	if _next and when == Voice.When.IN_TURN:
+		return
+	var line := Line.new()
+	line.voice = voice
+	line.words = words
+	line.speaker = speaker
+	var count := words.split(" ", false).size()
+	line.stays = S.stays + S.per_word * count
+	line.reads = S.read_word * count
+	line.cuts = when == Voice.When.NOW
+	line.waits = S.answers_wait if line.cuts else S.waits
+	line.rows = _broken("\"%s\"" % words)
+	if _now == null or line.cuts and _age >= _now.reads:
+		_start(line)
+	else:
+		_next = line
+
+
+func _start(line: Line) -> void:
+	_now = line
+	_age = 0.0
+	_hidden = 0.0
+
+
+## `words` in rows no wider than the paper, two of them about as long as each other.
+func _broken(words: String) -> PackedStringArray:
+	var font := _paper.get_theme_font(&"font", &"Label")
+	var wide := func(row: String) -> float:
+		return font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.font).x
+	var whole: float = wide.call(words)
+	var most := whole / ceilf(whole / S.widest) * 1.12
+	var rows := PackedStringArray([""])
+	for word in words.split(" ", false):
+		var longer := (rows[-1] + " " + word).strip_edges()
+		if rows[-1] != "" and wide.call(longer) > minf(most, S.widest):
+			rows.append(word)
+		else:
+			rows[-1] = longer
+	return rows
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if _next:
+		_next.waits -= delta
+		if _next.waits <= 0.0:
+			_next = null
+	if _now == null:
+		return
+	if _is_blocked():
+		_paper.visible = false
+		_hidden += delta
+		if _hidden > S.waits:
+			_end()
+		return
+	_paper.visible = true
+	_age += delta
+	if _age >= _now.stays or _next and _next.cuts and _age >= _now.reads:
+		_end()
+	_paper.queue_redraw()
+
+
+func _end() -> void:
+	if _next:
+		_start(_next)
+		_next = null
+	else:
+		_now = null
+		_paper.visible = false
+
+
+## Is there no room for a line: the desk is hushed, or another paper lies there.
+func _is_blocked() -> bool:
+	if yawn.is_open() or yawn.has_form() or favour.is_open():
+		return true
+	return not editor.visible and (frame.help.is_open() or frame.is_on_paper(_place()))
+
+
+func _place() -> Rect2:
+	var font := _paper.get_theme_font(&"font", &"Label")
+	var wide := _paper.get_theme_font(&"font", &"Number").get_string_size(S.name_of(_now.voice), HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			S.name_font).x
+	for row in _now.rows:
+		wide = maxf(wide, font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.font).x)
+	var tall := maxf(S.face_size, S.name_font * 1.2 + _now.rows.size() * S.line_high)
+	var r := Rect2(Vector2.ZERO, Vector2(S.margin.x * 2.0 + S.face_size + S.gap + wide, tall + S.margin.y * 2.0))
+	var foot := editor.hint_top() - S.over_hint if editor.visible else _paper.size.y - S.foot
+	var middle := editor.house_middle() if editor.visible else _paper.size.x / 2.0
+	r.position = Vector2(roundf(middle - r.size.x / 2.0), roundf(foot - r.size.y))
+	return r
+
+
+func _draw_line() -> void:
+	if _now == null:
+		return
+	if not editor.visible:
+		_draw_mark()
+	var r := _place()
+	var up := ease(clampf(_age / S.hops, 0.0, 1.0), 0.4)
+	var over := sin(clampf(_age / S.hops, 0.0, 1.0) * PI) * 8.0   # it hops a little too high
+	r.position.y += (1.0 - up) * (r.size.y + S.foot) - over
+	var fades := clampf((_now.stays - _age) / S.goes, 0.0, 1.0) if _next == null else 1.0
+	_paper.modulate.a = fades
+	Ink.paper(_paper, r, S.paper)
+	var face := Rect2(r.position + S.margin, Vector2.ONE * S.face_size)
+	_paper.draw_texture_rect(S.face(_now.voice), face, false)
+	_paper.draw_rect(face, U.ink, false, 2.0)
+	var at := Vector2(face.end.x + S.gap, r.position.y + S.margin.y + S.name_font * 0.8)
+	_paper.draw_string(_paper.get_theme_font(&"font", &"Number"), at, S.name_of(_now.voice), HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			S.name_font, U.ink)
+	at.y += S.line_high
+	for row in _now.rows:
+		_paper.draw_string(_paper.get_theme_font(&"font", &"Label"), at, row, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.font, U.ink)
+		at.y += S.line_high
+
+
+## Three dots in a bubble beside the head of whoever speaks, or his sign.
+func _draw_mark() -> void:
+	if not is_instance_valid(_now.speaker):
+		return
+	var head := _now.speaker.global_position + Vector3.UP * S.mark_lift
+	if camera.is_position_behind(head):
+		return
+	var at := camera.unproject_position(head)
+	if _now.speaker is Inspector:
+		var over := signs.sign_of(_now.speaker as Inspector)
+		if over.has_area():
+			at = Vector2(over.end.x, over.position.y)
+	var r := Rect2(at + Vector2(4.0, -S.mark_size.y - S.mark_tail), S.mark_size)
+	if not _paper.get_rect().encloses(r) or frame.is_on_paper(r):
+		return
+	var y := r.end.y
+	var bubble := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x + 16.0, y),
+			Vector2(r.position.x + 4.0, y + S.mark_tail), Vector2(r.position.x, y)])
+	_paper.draw_colored_polygon(bubble, S.paper)
+	bubble.append(bubble[0])
+	_paper.draw_polyline(bubble, U.ink, 2.5, true)
+	for k in 3:
+		_paper.draw_circle(r.get_center() + Vector2((k - 1) * 11.0, 0.0), 3.5, U.ink)

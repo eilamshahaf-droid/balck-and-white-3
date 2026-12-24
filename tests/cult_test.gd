@@ -617,6 +617,11 @@ func _test_taking() -> void:
 		if action.loud:
 			loud = action
 	_check(_breaches.actions_at(office).size() == 3, "the Stamp Office holds the envelope")
+	var tools: HandTools = _main.get_node("HandTools")
+	tools._on_building_clicked({"collider": office}, Vector2.ZERO)
+	_check(tools._mode == HandTools.Mode.FIXER and tools.cards.form.get("id") == &"form" \
+			and tools.cards._sign.end.y < tools.cards._rects[0].position.y, "over his orders is the button that signs")
+	tools.put_away()
 	_districts._was_won[_districts.block_of(_districts.holder_of(Districts.ENVELOPE))] = 1
 	var envelope := _breaches.settings.envelope
 	var papers := _faith.belief_pool
@@ -702,7 +707,7 @@ func _test_taking() -> void:
 func _test_inspectors() -> void:
 	print("Inspectors (6b, 17)")
 	_check(_inspectors._targets() == [_districts.start_building()], "the headquarters is a target while it is all you have")
-	_check(is_equal_approx(_inspectors.next_in, 210.0), "the first after three and a half minutes")
+	_check(is_equal_approx(_inspectors.next_in, 120.0), "the first after two minutes")
 	_check(is_equal_approx(_inspectors.demand_cost(), 48.0), "he asks 45, and 3 for every building")
 	var plain := _plain_building()
 	_districts.take(plain)
@@ -830,6 +835,7 @@ func _test_tape() -> void:
 ## An inspector comes to building `index`, looks around undisturbed and goes.
 func _look_around(index: int) -> void:
 	_faith.belief_pool = 100.0
+	_inspectors.next_in = 120.0   # nobody else comes meanwhile
 	var inspector := _inspectors.send_to(_districts.buildings[index])
 	inspector.arrived = true
 	inspector.set_physics_process(false)
@@ -911,10 +917,6 @@ func _test_grant() -> void:
 	print("City Hall takes applications")
 	var grants: Grants = _main.get_node("Grants")
 	_treasury.money = 0.0
-	_faith.belief_pool = Economy.S.paperwork_cap
-	_run(grants, 1.0)
-	_check(not grants.is_open, "not before the first block")
-	_free(0)
 	_faith.belief_pool = Economy.S.paperwork_cap - 10.0
 	_run(grants, 1.0)
 	_check(not grants.can_apply(), "nor before the papers are full")
@@ -928,7 +930,10 @@ func _test_grant() -> void:
 	_check(_treasury.money == 0.0, "City Hall takes its time")
 	_run(grants, 4.0)
 	_check(is_equal_approx(_treasury.money, 200.0), "and $200 fall out of the envelope")
-	_check(grants.can_apply(), "the next can be sent")
+	_faith.belief_pool = 180.0
+	_check(not grants.can_apply(), "only one before the first block")
+	_free(0)
+	_check(grants.can_apply(), "after it the next can be sent")
 	_faith.belief_pool = 149.0
 	_check(not grants.can_apply(), "with papers enough")
 
@@ -1071,6 +1076,13 @@ func _test_appeal_taken() -> void:
 	_check(is_equal_approx(_appeals.seconds_left(), 150.0) or _appeals.seconds_left() > 150.0,
 			"he will be in 150 seconds on")
 	_check(not _appeals.is_free() and _appeals.why_not_pay() != "", "he isn't paid before he is at the door")
+	_appeals.clerk.age = 119.0
+	_appeals.clerk.head_for(_appeals.city, BuildingBox.door_of(building))
+	var walks := _appeals.clerk.seconds_to_door()
+	_appeals.clerk.lie_down(1.0)
+	_check(absf(_appeals.clerk.seconds_to_door() - walks) < 12.0, "off his feet his way is as long as before")
+	_appeals.clerk.age = 0.0
+	_appeals.clerk.head_for(_appeals.city, BuildingBox.door_of(building))
 	var frame: DeskFrame = _main.get_node("HUD/Desk/Frame")
 	_check(frame.is_quiet(building) and not frame.is_quiet(_districts.start_building()), "his block has no other label")
 	var answers: AppealAnswers = _main.get_node("HUD/Desk/AppealAnswers")

@@ -8,8 +8,8 @@ extends Control
 ## only in a picture (MissingSign). A sign is a button: under the hand it is yellow
 ## and shows the house, and a click opens its rooms. A house of a free block that asked for you
 ## has a written sign over the neighbour on its roof (Askers) until a room stands in it: one of
-## its own if it has a character (HouseTenant), from far away only the drawing on it, and small
-## while a later one asks too or City Hall appeals. Where builders repeat a plan (Pencil) it says
+## its own if it has a character (HouseTenant). That opens by itself when no other paper does, or on its
+## own sign, and is folded to one line of handwriting otherwise. Where builders repeat a plan (Pencil) it says
 ## how many rooms are up, and what the next one waits for. While a paper is open on the desk a
 ## sign is folded to one short line (DeskFrame).
 
@@ -31,7 +31,6 @@ const S: UiSettings = preload("res://data/ui.tres")
 
 var _lacks := {}   # building -> Economy.Lack, or BUILDERS
 var _hot: Node3D   # its sign is under the hand
-var _asked_last: Node3D
 var _seen := Transform3D()
 
 @onready var _font: Font = get_theme_font(&"font", &"Number")
@@ -41,7 +40,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	economy.changed.connect(_look)
-	districts.house_asked.connect(func(index: int) -> void: _asked_last = districts.buildings[index])
 	hand.papers.append(_building_at)
 	pencil.changed.connect(_look)
 	frame.turned.connect(queue_redraw)
@@ -59,6 +57,11 @@ func _process(_delta: float) -> void:
 ## Is there a sign on `building` (for the tests).
 func is_flagged(building: Node3D) -> bool:
 	return _lacks.has(building)
+
+
+## Is its sign under the hand, which says it all.
+func is_hot(building: Node3D) -> bool:
+	return building != null and building == _hot
 
 
 ## Does the sign under the hand lie over label `r` of another building than its own.
@@ -94,14 +97,14 @@ func _host_of(building: Node3D) -> HouseTenant:
 	return who if who and who.has_sign() else null
 
 
+## How large the sign of a house that asks is, unfolded.
 func _sign_size(building: Node3D) -> Vector2:
-	if _host_of(building) == null:
-		return S.ask_card
-	if building == _hot:
-		return S.sign_near
-	if districts.appealed >= 0 or building != _asked_last and _lacks.has(_asked_last):
-		return S.sign_waits
-	return S.sign_near if _is_near(building) else S.sign_far
+	return S.sign_near if _host_of(building) else S.ask_card
+
+
+## Is it folded: while another paper is open, and an invitation until it is looked at.
+func _is_folded(building: Node3D) -> bool:
+	return frame.is_open() or _is_asking(building) and not (frame.open.is_at(building) and not frame.open.by_hand)
 
 
 ## Can the words on its sign be read from here.
@@ -118,9 +121,12 @@ func _foot_of(building: Node3D) -> Vector3:
 ## The card of the sign on `building`, from its `foot` on the screen: lower on its stick, or
 ## hanging to one side, where the whole of it wouldn't show.
 func _card_of(building: Node3D, foot: Vector2) -> Rect2:
-	if frame.is_open():
+	if _is_folded(building):
 		if not get_rect().has_point(foot):
 			return Rect2()
+		if _is_asking(building):
+			var line := frame.open.pin(foot, HandSign.line_size(self, S.ask_words))
+			return Rect2(line.position - foot, line.size)
 		var folded := frame.fold(_fold_words(building), foot)
 		return Rect2(folded.position - foot, folded.size)
 	var r := Rect2(Vector2(-S.picket_card.x / 2.0, -S.picket_stick - 6.0), S.picket_card)
@@ -155,7 +161,7 @@ func _fold_words(building: Node3D) -> String:
 			return " ".join(economy.missing_pictures(index).map(func(kind: UiIcon.Kind) -> String:
 				return "{no_%s}" % IconText.PICTURES.find_key(kind)))
 		Economy.Lack.ROOMS:
-			return S.ask_fold if districts.asks(index) else S.picket_empty
+			return S.picket_empty
 	return S.picket_closed
 
 
@@ -197,11 +203,16 @@ func _is_covered(building: Node3D, foot: Vector2) -> bool:
 
 
 func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
-	if frame.is_open():
+	if _is_folded(building):
 		var r := _card_of(building, foot)
 		if not r.has_area():
 			return
-		DeskFrame.draw_fold(self, Rect2(r.position + foot, r.size), _fold_words(building), foot)
+		r.position += foot
+		if _is_asking(building):
+			DeskFrame.tie(self, r, foot)
+			HandSign.draw_line_on(self, r, S.ask_words, building == frame.open.building)
+		else:
+			DeskFrame.draw_fold(self, r, _fold_words(building), foot)
 		return
 	if _is_asking(building):
 		draw_set_transform(foot, deg_to_rad(S.picket_tilt))
@@ -235,7 +246,7 @@ func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
 func _draw_asking(card: Rect2, paper: Color, building: Node3D) -> void:
 	var host := _host_of(building)
 	if host:
-		draw_texture_rect(host.sign_near if card.size == S.sign_near else host.sign_far, card, false)
+		draw_texture_rect(host.sign_near, card, false)
 		return
 	HandSign.draw(self, card, paper, S.ask_words, S.ask_font, districts.index_of(building))
 

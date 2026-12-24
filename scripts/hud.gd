@@ -217,16 +217,16 @@ func _process(delta: float) -> void:
 	_put_out(true)
 	_explain()
 	_saving.refresh()
-	var under := Vector2(maxf(_numbers[Item.MONEY].get_global_rect().end.x + S.number_gap + S.pay_shift, S.pay_left), S.strip_position.y + size.y)
-	_saving.global_position = under + Vector2(0.0, S.pay_string)
-	for scrap: Control in [_saving, _pay]:   # those that hang there already, side by side
-		if scrap == _pay:
-			_pay.refresh(under)
+	var under := Vector2(S.money_row_left, S.strip_position.y + size.y)
+	_pay.refresh(under)
+	for scrap: Control in [_pay, _saving]:
+		if scrap == _saving:
+			_saving.global_position = under + Vector2(0.0, S.money_row_down)
 		if scrap.visible:
 			under.x += scrap.size.x + S.saving_gap
 	_candle_news.visible = _candle_news_left > 0.0
 	if _candle_news.visible:
-		_candle_news.global_position = Vector2(maxf(under.x, _items[Item.CANDLES].global_position.x), under.y + S.pay_string)
+		_candle_news.global_position = Vector2(maxf(under.x, _items[Item.CANDLES].global_position.x), under.y + S.money_row_down)
 		under.x = _candle_news.get_global_rect().end.x + S.saving_gap
 	_grant.refresh(under)
 
@@ -267,6 +267,7 @@ func from_save(saved: Array) -> void:
 	was.insert(Item.CANDLES, shrine.is_lit)
 	for i in _items.size():
 		_items[i].visible = was[i]
+	_pay.set_seen()
 	_grant.set_seen(was.size() > _items.size() and was[-1])
 
 
@@ -319,7 +320,7 @@ func _next_line() -> String:
 		_dearer_left -= S.refresh
 		if _dearer_left > 0.0:
 			var whole := pull.full_price()
-			return S.pull_dearer % [roundi(next), roundi(next * (whole - _dearer) / whole)]
+			return S.pull_dearer % [roundi(next * (whole - _dearer) / whole), roundi(next)]
 		_dearer = 0.0
 	return S.pull_next % roundi(next)
 

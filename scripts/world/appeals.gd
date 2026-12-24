@@ -198,7 +198,7 @@ func _send() -> void:
 	started.emit(clerk, districts.buildings[from], building())
 	if not _told:
 		_told = true
-		SpeechScrap.say(clerk, S.line, S.line_seconds)
+		Voice.say(clerk, S.line)
 
 
 func _let_out(from: int, after: int) -> void:
@@ -258,7 +258,7 @@ func _go_on() -> void:
 func _on_thrown(who: Clerk) -> void:
 	thrown.emit(who)
 	if who.throws() == S.tired_after:   # an inspector would go home now
-		SpeechScrap.say(who, S.tired_line, S.line_seconds)
+		Voice.say(who, S.tired_line, Voice.When.NOW)
 
 
 func _turn_back(how: How) -> void:
@@ -285,6 +285,7 @@ func _part() -> void:
 	clerk = null
 	_parting_left = S.never_seconds
 	parting.pack(S.never_packs)
+	Voice.say(parting, S.never_mind, Voice.When.NOW)
 	gave_up.emit(parting)
 
 
