@@ -3,6 +3,12 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.38.1 (not out yet)
+- A long sweep over the windows no longer sounds like a siren: after eleven steps up it wanders and gets quieter.
+- All four clicks of a button are equally loud. "Something is missing" waits until the last of several rooms stands. The snoring is a little louder.
+- "The rest is for love." stays on the card it is about.
+- Inside: the camera's glass, the hand's reach and the economy's words are scripts of their own.
+
 ## Trial 0.38.0 (2026-12-24): under the windows
 - **Second district: flower boxes, air conditioners and cameras under your windows.** "Windows" on the tag of a house of yours turns the camera to its front. Press on a window and sweep: one hops into place under every window your hand passes, each with its own click, a little higher than the last. The same thing again takes them off, for all the money. Flowers add to what the house pulls, air conditioners to what its shops earn, and with cameras City Hall asks for less: one per cent each, up to ten. More may hang. The rest is for love.
 - **The cameras are dolls' eyes**, and they turn after every inspector who comes past.

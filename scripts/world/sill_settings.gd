@@ -44,9 +44,12 @@ extends Resource
 @export var fall_down := 5.0
 @export var fall_out := 1.6
 @export var fall_turn := 0.35
-## Each click of a sweep is a step higher than the last; from the top one it goes back to this one and climbs again.
+## Each click of a sweep is a step higher than the last. Past the top one it is any step from `step_low` up, and so
+## much quieter each time (dB), down to `quietest`.
 @export var steps := 11
-@export var step_again := 7
+@export var step_low := 6
+@export var quieter := 0.5
+@export var quietest := -6.0
 
 @export_group("The view")
 ## Looking down so steeply (degrees), through a lens this long (degrees), with so much room round the house, and
@@ -95,8 +98,3 @@ func kind(id: StringName) -> SillKind:
 		if one.id == id:
 			return one
 	return null
-
-
-## What click number `n` of a sweep sounds like, counted from 0.
-func click(n: int) -> StringName:
-	return StringName("sill_on_%d" % (n + 1 if n < steps else step_again + (n - steps) % (steps - step_again + 1)))

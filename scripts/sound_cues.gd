@@ -151,10 +151,11 @@ func _on_sign_raised(building: Node3D, lack: Economy.Lack) -> void:
 ## Not on top of the room just placed, and not at all when the thing is there by then.
 func _call_for(building: Node3D, lack: Economy.Lack) -> void:
 	var rest := _room_at + _s.need_after_room - _clock
-	if rest > 0.0:
+	while rest > 0.0:   # another room may have come meanwhile
 		await get_tree().create_timer(rest, false).timeout
 		if economy.lacks.lack_of(districts.index_of(building)) != lack:
 			return
+		rest = _room_at + _s.need_after_room - _clock
 	_near(building, &"need_unmet")
 
 

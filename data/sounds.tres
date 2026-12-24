@@ -157,7 +157,7 @@ desk_spreads = {
 desk_volumes = {
 &"yawn_god": 3.0,
 &"yawn": -6.0,
-&"snore": -11.0,
+&"snore": -7.0,
 &"block_taken": 2.0,
 &"block_freed": 2.0,
 &"joined_1": -2.0,

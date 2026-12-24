@@ -30,6 +30,7 @@ class Move:
 var _dot := StandardMaterial3D.new()
 var _moves: Array[Move] = []
 var _number := 0
+var _last_steps := Vector2i.ZERO   # what the last two clicks sounded like
 var _free_in := 0.0   # seconds until the next may set off
 var _nailed := -1       # the house with nails
 var _glint := INF       # seconds since they last glinted
@@ -165,6 +166,16 @@ func _start(index: int, window: Vector2i, kind: SillKind, is_off: bool) -> void:
 	set_process(true)
 
 
+## Click number `n` of a sweep, counted from 0: it climbs, and once at the top wanders and sinks, never on one of the
+## last two steps, or a long sweep would be a siren.
+func _click(n: int) -> void:
+	var step := n + 1
+	while step > _s.steps or n >= _s.steps and step in [_last_steps.x, _last_steps.y]:
+		step = randi_range(_s.step_low, _s.steps)
+	_last_steps = Vector2i(step, _last_steps.x)
+	Sfx.ui(get_tree(), StringName("sill_on_%d" % step), db_to_linear(maxf(-_s.quieter * maxi(n + 1 - _s.steps, 0), _s.quietest)))
+
+
 func _process(delta: float) -> void:
 	_free_in = maxf(_free_in - delta, 0.0)
 	for move in _moves:
@@ -173,7 +184,10 @@ func _process(delta: float) -> void:
 		if move.clock < 0.0:
 			continue
 		if not move.is_silent and (waited or move.clock <= delta):
-			Sfx.ui(get_tree(), &"sill_off" if move.is_off else _s.click(move.number))
+			if move.is_off:
+				Sfx.ui(get_tree(), &"sill_off")
+			else:
+				_click(move.number)
 		_put(move.index, move.window, move.kind, _off_at(move) if move.is_off else _on_at(move))
 	_moves = _moves.filter(func(m: Move) -> bool: return m.clock < (_s.fall if m.is_off else _s.hop))
 	if _glint < _s.glint_seconds + _s.glint_spread:
