@@ -65,7 +65,9 @@ extends Resource
 @export var card_gap := 16.0
 @export var card_paper := Color("fffdf4")
 @export var cards_up := 66.0
-@export var first_piece := "$%d, the next cost more"
+## In place of a sum by shops while there is none.
+@export var no_shop := "a shop you open"
+@export var first_piece := "$%d, then $%d"
 @export var have_one := "You have one"
 @export var too_dear := "Not enough money yet"
 ## How near the camera comes for the cards, and how far below the middle of the screen the

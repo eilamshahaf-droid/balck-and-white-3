@@ -133,8 +133,11 @@ extends Resource
 	0: "“The district has one office now. It is ours. The queue has been informed.”",
 }
 @export var buttons_top := 748.0
+@export var next_district := "Next district"
 @export var keep_playing := "Keep playing"
 @export var new_game := "New game"
+## The papers slide off to the left while the next district comes in from the right.
+@export var slide_seconds := 0.6
 @export var new_game_sure := "This city goes. Sure?"
 
 

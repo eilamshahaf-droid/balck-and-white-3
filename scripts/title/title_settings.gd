@@ -12,9 +12,13 @@ extends Resource
 @export var tagline := "a god against the bureaucracy"
 @export var question := "PURPOSE OF REQUEST (TICK ONE BOX)"
 ## Each row's name and the hint beside it.
+## How high the small line under New Game is, in pixels.
+@export var small_row := 34.0
+@export var second_asking := "Second district"
 @export var rows := {
 	&"continue": ["Continue", "%d min in"],
 	&"new_game": ["New Game", "begin a new term"],
+	&"second": ["Start in the second district", ""],
 	&"designer": ["Room Designer", "furnish your cubicle"],
 	&"settings": ["Settings", "adjust your complaint"],
 	&"credits": ["Credits", "who filed this"],

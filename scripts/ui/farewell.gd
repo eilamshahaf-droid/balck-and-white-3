@@ -3,7 +3,7 @@ extends CanvasLayer
 ## The end of the district. Six blocks are won, and the last office gives up by itself: the
 ## desk is cleared but for the row of blocks, the lights go out from the top floor down, the
 ## clerk comes out, drops his keys, and the sign in the window is turned over. Then City Hall's
-## certificate, the Secretary's word on it, and Keep playing or New game. A click skips to the
+## certificate, the Secretary's word on it, and Next district, Keep playing or New game. A click skips to the
 ## certificate. The city is never stopped. It waits until the player is back in the city, and
 ## a city filed before the certificate was read shows it when it opens again.
 
@@ -379,9 +379,18 @@ func _add_buttons() -> void:
 	row.position = Vector2(F.sheet.position.x, F.buttons_top)
 	row.custom_minimum_size.x = F.sheet.size.x
 	_papers.add_child(row)
+	var has_next := StageProfile.exists(StageProfile.now().next)
+	if has_next:
+		var on := Button.new()
+		on.text = F.next_district
+		on.theme_type_variation = &"TapeButtonBig"
+		on.pressed.connect(_go_on)
+		row.add_child(on)
 	var keep := Button.new()
 	keep.text = F.keep_playing
-	keep.theme_type_variation = &"TapeButtonBig"
+	keep.theme_type_variation = &"TapeButton" if has_next else &"TapeButtonBig"
+	if has_next:
+		keep.add_theme_font_size_override(&"font_size", 28)
 	keep.pressed.connect(keep_playing)
 	row.add_child(keep)
 	var fresh := Button.new()
@@ -406,7 +415,7 @@ func _add_buttons() -> void:
 			fresh.alignment = HORIZONTAL_ALIGNMENT_CENTER
 			left.visible = false
 		else:
-			_start_again())
+			_leave_for(StageProfile.FIRST))
 	_follow(row, 2)
 
 
@@ -431,11 +440,20 @@ func keep_playing() -> void:
 	saving.save()
 
 
-func _start_again() -> void:
+## To the next district: the papers slide off as its card slides in.
+func _go_on() -> void:
+	create_tween().tween_property(_papers, ^"position:x", -_root.size.x, F.slide_seconds)\
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	_leave_for(StageProfile.now().next, F.slide_seconds)
+
+
+## A new city, in that district; its card takes `slide` seconds to come in from the right.
+func _leave_for(stage: StringName, slide := 0.0) -> void:
 	saving.close()
 	Saving.set_aside()
+	StageProfile.choose(stage)
 	Pointer.ask(self, false)
-	LoadingScreen.go(get_tree(), GAME)
+	LoadingScreen.go(get_tree(), GAME, slide)
 
 
 # --- Saving ---

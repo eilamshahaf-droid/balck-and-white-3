@@ -24,6 +24,8 @@ var _label := Label.new()
 var _line := HBoxContainer.new()
 var _question: HBoxContainer   # two tape buttons in the hint's place, while it asks
 var _struck := false
+var _long := ""    # what it says, and while it asks, when that is something else
+var _short := ""
 
 
 func _init(settings: TitleSettings, id: StringName, big := false, stays := false) -> void:
@@ -69,6 +71,14 @@ func write_hint(text: String) -> void:
 	_hint.modulate.a = 1.0
 
 
+## A line for the few who look for it: small, close under the one before it. While it asks it is
+## `short`, to leave room for the answers.
+func make_small(short: String) -> void:
+	_short = short
+	_label.theme_type_variation = &"FormText"
+	custom_minimum_size.y = _s.small_row
+
+
 ## The blocks won so far, before the hint.
 func show_blocks(free: int, taken: int) -> void:
 	var row := BlockRow.new(_s.row_height)
@@ -95,6 +105,9 @@ func ask(stay_text: String, stay: Callable, go_text: String, go: Callable) -> vo
 	if _question:
 		return
 	_hint.hide()
+	if _short != "":
+		_long = _label.text
+		_label.text = _short
 	_question = HBoxContainer.new()
 	_question.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_line.add_child(_question)
@@ -116,6 +129,8 @@ func clear() -> void:
 	if _question:
 		_question.queue_free()
 		_question = null
+		if _short != "":
+			_label.text = _long
 		_hint.show()
 	_drawing = false
 	_pen = 0.0

@@ -15,16 +15,19 @@ const STILL_BUILDING := &"still_building"
 
 var _s: TitleSettings = load("res://data/title.tres")
 var _path := ""
+var _slide := 0.0   # seconds it takes to come in from the right
 var _ticks := 0
 var _desk := Control.new()
 var _row := Control.new()
 var _files: Array[Resource] = []   # held until the scene holds them
 
 
-## Go to the scene at `path`, with the card up until it has been drawn.
-static func go(tree: SceneTree, path: String) -> void:
+## Go to the scene at `path`, with the card up until it has been drawn; it comes in from the right in
+## `slide` seconds.
+static func go(tree: SceneTree, path: String, slide := 0.0) -> void:
 	var screen := LoadingScreen.new()
 	screen._path = path
+	screen._slide = slide
 	tree.root.add_child.call_deferred(screen)
 
 
@@ -37,6 +40,11 @@ func _ready() -> void:
 
 func _run() -> void:
 	var tree := get_tree()
+	if _slide > 0.0:   # before anything is loaded, which would hold it up
+		_desk.position.x = _desk.size.x
+		var comes := create_tween()
+		comes.tween_property(_desk, ^"position:x", 0.0, _slide).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		await comes.finished
 	await _drawn(2)
 	var needed := ResourceLoader.get_dependencies(_path)
 	var since := Time.get_ticks_msec()

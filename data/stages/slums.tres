@@ -101,6 +101,7 @@ shirts = Array[Color]([Color(0.416, 0.659, 0.310, 1)])
 
 [resource]
 script = ExtResource("1")
+next = &"workers"
 key_names = PackedStringArray("Bureau of Forms", "Permit Office", "Licence Desk", "Zoning Board", "Records Annex", "Noise Bureau", "Stamp Office")
 holds = PackedStringArray("cozy_apartment", "stationery", "medium_office", "", "", "clothing", "envelope")
 tenants = Dictionary[int, ExtResource("3")]({

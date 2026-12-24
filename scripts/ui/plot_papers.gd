@@ -334,14 +334,17 @@ func _draw_card(n: int) -> void:
 	var at := Vector2(inner.position.x + 3.0, inner.end.y + 26.0)
 	draw_string(_head, at, kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE, U.muted if elsewhere else U.ink)
 	var ink := U.muted if elsewhere else U.ink
-	_write(at + Vector2(0.0, s.tag_line), plots.words(kind, plots.step_of(kind)) if kind.is_pull() else kind.gain,
+	var by_shops := kind.gives == PlotKind.Gives.SHOP_PULL
+	var shops := economy.open_shops() if by_shops else 0
+	var gives := kind.step if by_shops and shops == 0 else plots.step_of(kind)   # what the first shop brings
+	_write(at + Vector2(0.0, s.tag_line), plots.words(kind, gives) if kind.is_pull() else kind.gain,
 			inner.size.x - 3.0, ink)
-	if kind.gives == PlotKind.Gives.SHOP_PULL:
-		var shops := economy.open_shops()
-		draw_string(_body, at + Vector2(0.0, s.tag_line * 2.0 - 3.0), kind.gain % [roundi(kind.step), shops, "" if shops == 1 else "s"],
+	if by_shops:
+		draw_string(_body, at + Vector2(0.0, s.tag_line * 2.0 - 3.0),
+				s.no_shop if shops == 0 else kind.gain % [roundi(kind.step), shops, "" if shops == 1 else "s"],
 				HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, ink)
 	var price := plots.price_of(_choosing, 0, kind)
-	var last := s.first_piece % roundi(price)
+	var last := s.first_piece % [roundi(price), roundi(s.prices[1])]
 	var why := plots.why_not(_choosing, 0, kind)
 	if why == s.too_dear:
 		last = "$%d   %s" % [roundi(price), _wait(price)]

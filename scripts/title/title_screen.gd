@@ -23,6 +23,7 @@ var _settings: SettingsSheet
 var _credits: Control
 var _rows: Array[FormRow] = []
 var _fresh: FormRow   # New Game
+var _second: FormRow  # the same, one district further
 var _note: Label      # what the Secretary writes
 var _saved := {}   # the header of the saved city (Saving.look), empty when there is none
 
@@ -72,7 +73,7 @@ func _build() -> void:
 
 func _build_menu() -> void:
 	_menu.header(_s.menu_header)
-	_menu.space(18.0)
+	_menu.space(8.0)
 	var logo := TextureRect.new()
 	logo.texture = _s.logo
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -81,7 +82,7 @@ func _build_menu() -> void:
 	_menu.add_child(logo)
 	var line := _menu.label(_menu, _s.tagline, &"Handwriting")
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_menu.space(14.0)
+	_menu.space(6.0)
 	_menu.label(_menu, _s.question, &"FormHeader")
 	var fits: bool = _saved.get("fits", false)
 	if not _saved.is_empty():
@@ -91,16 +92,21 @@ func _build_menu() -> void:
 			city.show_blocks(_saved.get("free", 0), _saved.get("taken", 0))
 		else:
 			city.strike(_s.continue_refused)
-	_fresh = _row(&"new_game", _ask_new_game if fits else _new_game, not fits)
+	var first := StageProfile.FIRST
+	_fresh = _row(&"new_game", _ask_new_game.bind(first) if fits else _new_game.bind(first), not fits)
 	var stamps := Stamps.all_earned().size()
 	if stamps > 0:
 		_fresh.write_hint(Stamps.F.stamps_have % [stamps, Stamps.Stamp.size()])
+	var after := StageProfile.of(first).next
+	if StageProfile.exists(after):
+		_second = _row(&"second", _ask_new_game.bind(after) if fits else _new_game.bind(after))
+		_second.make_small(_s.second_asking)
 	_row(&"designer", func() -> void: LoadingScreen.go(get_tree(), DESIGNER))
 	_row(&"settings", _open_settings)
 	_row(&"credits", _open_credits)
 	if not OS.has_feature("web"):
 		_row(&"quit", func() -> void: get_tree().quit())
-	_menu.space(20.0)
+	_menu.space(10.0)
 	_menu.add_child(_secretary_note())
 
 
@@ -159,14 +165,14 @@ func _continue() -> void:
 
 
 ## There is a city already: throwing it away is asked about on the row itself.
-func _ask_new_game() -> void:
+func _ask_new_game(stage: StringName) -> void:
 	_note.text = _s.note_asking
-	_fresh.ask(_s.keep_city, _open_menu, _s.start_over, _new_game)
+	(_fresh if stage == StageProfile.FIRST else _second).ask(_s.keep_city, _open_menu, _s.start_over, _new_game.bind(stage))
 
 
-func _new_game() -> void:
+func _new_game(stage: StringName) -> void:
 	Saving.set_aside()
-	StageProfile.choose(StageProfile.FIRST)
+	StageProfile.choose(stage)
 	LoadingScreen.go(get_tree(), GAME)
 
 
@@ -193,7 +199,7 @@ func _row(id: StringName, action: Callable, big := false) -> FormRow:
 func _secretary_note() -> Control:
 	var box := MarginContainer.new()
 	for side: StringName in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
-		box.add_theme_constant_override(side, 14)
+		box.add_theme_constant_override(side, 9)
 	box.draw.connect(func() -> void:
 		var r := Rect2(Vector2.ZERO, box.size)
 		var corners := [r.position, Vector2(r.end.x, 0.0), r.end, Vector2(0.0, r.end.y)]

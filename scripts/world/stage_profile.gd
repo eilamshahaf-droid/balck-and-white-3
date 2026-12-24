@@ -13,6 +13,8 @@ static var _now: StageProfile
 
 @export var id := FIRST
 @export var title := "The Slums"
+## The id of the district after it ("Next district" on the certificate); empty for none yet.
+@export var next := &""
 ## Its map, written by tools/maplab/export_map.js.
 @export_file("*.json") var map_path := "res://data/maps/trial/map.json"
 
