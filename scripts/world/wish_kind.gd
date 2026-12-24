@@ -2,13 +2,13 @@ class_name WishKind
 extends Resource
 ## One thing the neighbours of a closed block may ask for before all of them sign (Wishes).
 
-## What makes it true: so many open rooms of a kind, one more house with every place taken, a
+## What makes it true: so many open rooms of a kind, so many more houses with every place taken, a
 ## piece on a special plot, or one order of the Fixer's at the office of that very block.
 enum Sort { ROOMS, FULL_HOUSE, LAWN, WORD }
 
 @export var id := &""
 @export var sort := Sort.ROOMS
-## The kind of room (its id) and how many of it.
+## The kind of room (its id), and how many of it or how many houses.
 @export var room := &""
 @export var count := 1
 
@@ -25,3 +25,5 @@ enum Sort { ROOMS, FULL_HOUSE, LAWN, WORD }
 @export_multiline var once := ""
 ## On its button, before the price.
 @export var button := ""
+## Its `title`, `asks`, `wanted` and `once` when only one is still missing; null for the same.
+@export var last: WishKind

@@ -328,7 +328,7 @@ func _draw_wish(wish: Wishes.Wish) -> void:
 	var picture := Rect2(slip.position + Vector2(10.0, (slip.size.y - S.petition_wish_picture.y) / 2.0), S.petition_wish_picture)
 	cards.draw_picture(self, picture, wish.kind)
 	var at := Vector2(picture.end.x + 12.0, slip.position.y + 26.0)
-	var lines := (S.wish_heard % wish.kind.heard if wish.is_true else wish.kind.asks).split("\n")
+	var lines := (S.wish_heard % wish.kind.heard if wish.is_true else wishes.says(_block).asks).split("\n")
 	for k in lines.size():
 		_write(_pen, at + Vector2(0.0, k * 23.0), lines[k], S.petition_hand - 1, S.blue)
 	if wish.is_true:

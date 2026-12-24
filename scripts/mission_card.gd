@@ -236,7 +236,7 @@ func _process(delta: float) -> void:
 				S.mission_wishes_hint % UI.number_word(StageProfile.now().blocks_to_win - won), 0.0)
 	elif _waits >= 0:
 		_show(WISHES, S.mission_waits % [districts.joined_in(_waits), districts.block_members(_waits).size()],
-				S.mission_waits_hint % wishes.of(_waits).kind.wanted, 0.0)
+				S.mission_waits_hint % wishes.says(_waits).wanted, 0.0)
 	elif _is_room_for_second():
 		_second -= UI.refresh
 		_show(SECOND, S.mission_second, S.mission_second_hint, 0.0)

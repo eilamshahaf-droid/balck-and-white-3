@@ -260,9 +260,10 @@ func _draw_card(block: int) -> void:
 	else:
 		_draw_price(help.price(block), picture.end + Vector2(3.0, -4.0))
 	var px := S.wish_name_font
-	while _pen.get_string_size(wish.kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x > whole.x - 10.0:
+	var title := wish.kind.title if wish.is_true else wishes.says(block).title
+	while _pen.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x > whole.x - 10.0:
 		px -= 1
-	draw_string(_pen, Vector2(0.0, picture.end.y + 27.0), wish.kind.title, HORIZONTAL_ALIGNMENT_CENTER, whole.x, px, S.blue)
+	draw_string(_pen, Vector2(0.0, picture.end.y + 27.0), title, HORIZONTAL_ALIGNMENT_CENTER, whole.x, px, S.blue)
 	_draw_houses(block, Vector2(whole.x / 2.0, whole.y - S.wish_house.y - 8.0))
 	if held.holds(districts.office_of(block)):
 		_draw_prize(districts.office_of(block), r.size.x / whole.x)
@@ -315,7 +316,7 @@ func _draw_prize(office: int, zoom: float) -> void:
 func _draw_tag(block: int) -> void:
 	draw_set_transform(Vector2.ZERO)
 	var wish := wishes.of(block)
-	var lines := ((S.wish_heard % wish.kind.heard) if wish.is_true else S.wish_anyway % wish.kind.once).split("\n")
+	var lines := ((S.wish_heard % wish.kind.heard) if wish.is_true else S.wish_anyway % wishes.says(block).once).split("\n")
 	var why := pull.why_not(block)
 	if why != "":
 		lines.append(BuildingTooltip.sentence(why))

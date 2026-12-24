@@ -159,7 +159,7 @@ func lacks_paper(block := target) -> bool:
 
 func _why_not_sign(block: int) -> String:
 	if wishes.holds_back(block):
-		return "they want %s first" % wishes.of(block).kind.wanted
+		return "they want %s first" % wishes.says(block).wanted
 	if not is_pulling(block):
 		return "not enough pull yet"
 	if inspectors.is_watching():
@@ -275,7 +275,7 @@ func reached_share(block := target) -> float:
 ## enough of it "120, next 40" and a tick.
 func words(block: int) -> String:
 	if wishes.holds_back(block):
-		return UI.pull_wish % wishes.of(block).kind.wanted
+		return UI.pull_wish % wishes.says(block).wanted
 	var share := share_of(block)
 	return (UI.pull_short if share < needed_for(block) else UI.pull_enough_next) \
 			% [roundi(share), roundi(needed_for(block))]

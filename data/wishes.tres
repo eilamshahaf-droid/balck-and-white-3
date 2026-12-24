@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="WishSettings" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="WishSettings" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/wish_settings.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/wish_kind.gd" id="2"]
@@ -27,6 +27,13 @@ heard = "about the shop"
 button = "Build one"
 once = "once there is a\nClothing Shop."
 
+[sub_resource type="Resource" id="homes_last"]
+script = ExtResource("2")
+title = "One more Cozy Apartment"
+asks = "We'll sign for one more\nCozy Apartment."
+wanted = "one more Cozy Apartment"
+once = "once one more Cozy\nApartment stands."
+
 [sub_resource type="Resource" id="homes"]
 script = ExtResource("2")
 id = &"homes"
@@ -39,17 +46,27 @@ wanted = "two Cozy Apartments"
 heard = "about the apartments"
 button = "Build one"
 once = "once two Cozy\nApartments stand."
+last = SubResource("homes_last")
+
+[sub_resource type="Resource" id="full_house_last"]
+script = ExtResource("2")
+title = "One more full house"
+asks = "We'll sign when one\nmore house is full."
+wanted = "one more full house"
+once = "once one more\nhouse is full."
 
 [sub_resource type="Resource" id="full_house"]
 script = ExtResource("2")
 id = &"full_house"
 sort = 1
-title = "One more full house"
-asks = "We'll sign when one\nmore house is full."
-wanted = "one more full house"
-heard = "the house is full"
+count = 2
+title = "Two more full houses"
+asks = "We'll sign when two\nmore houses are full."
+wanted = "two more full houses"
+heard = "two houses are full"
 button = "Fill"
-once = "once one more\nhouse is full."
+once = "once two more\nhouses are full."
+last = SubResource("full_house_last")
 
 [sub_resource type="Resource" id="lawn"]
 script = ExtResource("2")

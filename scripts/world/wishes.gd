@@ -15,6 +15,7 @@ signal granted(block: int)
 class Wish:
 	var kind: WishKind
 	var before := 0        # full houses when it was written
+	var left := 1          # rooms or houses still missing
 	var is_true := false
 
 
@@ -48,6 +49,7 @@ func _physics_process(delta: float) -> void:
 	if not has_written and districts.settled_count() >= settings.from_blocks:
 		_write()
 	for block in all:
+		_count(all[block])
 		if not all[block].is_true and _has_come_true(all[block]):
 			_grant(block)
 
@@ -57,6 +59,12 @@ func _physics_process(delta: float) -> void:
 ## What `block` wants, or null.
 func of(block: int) -> Wish:
 	return all.get(block)
+
+
+## The words for what `block` wants, as many as are still missing.
+func says(block: int) -> WishKind:
+	var kind := all[block].kind
+	return kind.last if kind.last and all[block].left == 1 else kind
 
 
 ## So many houses of `block` sign without waiting for anything.
@@ -76,10 +84,15 @@ func is_glad(block: int) -> bool:
 
 func _has_come_true(wish: Wish) -> bool:
 	match wish.kind.sort:
-		WishKind.Sort.ROOMS: return _open_rooms(wish.kind.room) >= wish.kind.count
-		WishKind.Sort.FULL_HOUSE: return _full_houses() > wish.before
+		WishKind.Sort.ROOMS, WishKind.Sort.FULL_HOUSE: return wish.left <= 0
 		WishKind.Sort.LAWN: return plots.all.any(func(plot: Plots.Plot) -> bool: return plot.kind != null)
 	return false   # the Fixer says so
+
+
+func _count(wish: Wish) -> void:
+	match wish.kind.sort:
+		WishKind.Sort.ROOMS: wish.left = missing(wish.kind)
+		WishKind.Sort.FULL_HOUSE: wish.left = maxi(wish.before + wish.kind.count - _full_houses(), 0)
 
 
 func _grant(block: int) -> void:
@@ -118,6 +131,7 @@ func _give(block: int, kind: WishKind) -> void:
 	var wish := Wish.new()
 	wish.kind = kind
 	wish.before = _full_houses()
+	_count(wish)
 	all[block] = wish
 
 
@@ -160,15 +174,21 @@ func missing(kind: WishKind) -> int:
 
 ## Your house with the fewest empty places, but some, or -1.
 func nearly_full() -> int:
-	var best := -1
-	var least := 0
+	var houses := _unfilled()
+	return houses[0] if not houses.is_empty() else -1
+
+
+## Your houses with empty places, those with the fewest first.
+func _unfilled() -> Array[int]:
+	var free: Dictionary[int, int] = {}
 	for building in districts.planned_buildings():
 		var index := districts.index_of(building)
-		var free := rooms.layout_of(index).free_cells()
-		if free > 0 and (best < 0 or free < least):
-			best = index
-			least = free
-	return best
+		var cells := rooms.layout_of(index).free_cells()
+		if cells > 0:
+			free[index] = cells
+	var houses := free.keys()
+	houses.sort_custom(func(a: int, b: int) -> bool: return free[a] < free[b])
+	return houses
 
 
 ## About how much money `kind` takes from here.
@@ -177,8 +197,9 @@ func price_of(kind: WishKind) -> float:
 		WishKind.Sort.ROOMS:
 			return missing(kind) * rooms.money_of(rooms.settings.kind(kind.room))
 		WishKind.Sort.FULL_HOUSE:
-			var index := nearly_full()
-			return rooms.layout_of(index).free_cells() * settings.place_worth if index >= 0 else INF
+			var houses := _unfilled().slice(0, kind.count)
+			return houses.reduce(func(sum: int, i: int) -> int: return sum + rooms.layout_of(i).free_cells(), 0) \
+					* settings.place_worth if houses.size() == kind.count else INF
 		WishKind.Sort.LAWN:
 			return plots.settings.prices[0]
 	return 0.0
@@ -211,4 +232,5 @@ func from_save(saved: Dictionary) -> void:
 			continue
 		_give(block, settings.kind(was.kind))
 		all[block].before = was.before
+		_count(all[block])
 		all[block].is_true = was["true"]

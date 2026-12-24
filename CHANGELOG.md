@@ -4,7 +4,7 @@ One entry per update, newest first. Each entry says what changed and how to try 
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
 ## Trial 0.27.0 (2026-12-24): the neighbours want something
-- **Every closed block writes one wish** once three blocks are won, all at the same moment. A card over each office shows it: one shop of a kind, two better apartments, one more full house, something on a lawn, or a word with that office. Half of a block's houses sign as before; the others only when the wish is true. A wish that was true for a moment stays true, and no two blocks want the same.
+- **Every closed block writes one wish** once three blocks are won, all at the same moment. A card over each office shows it: one shop of a kind, two better apartments, two more full houses, something on a lawn, or a word with that office. Half of a block's houses sign as before; the others only when the wish is true. A wish that was true for a moment stays true, and no two blocks want the same.
 - **When it comes true they sign ten seconds apart**, and the house waves: a window lights up, the signed sheet waves out of it, a few scraps fall.
 - **The petition has the wish on it**, with one button that does the next thing: it opens a house with that shop in your hand, flies to the lawn or sends the Fixer. A click on a card reads the petition of a block you haven't chosen yet.
 - **The Fixer's work wins houses.** Each quarter of his bar signs one house of that block at once, and the block that wants a word is his: one job there is enough. On an office a tag asks "Know a man for this?" and opens the cellar with the Secret Office in your hand; the grey line about the Secret Office is gone from ordinary houses.

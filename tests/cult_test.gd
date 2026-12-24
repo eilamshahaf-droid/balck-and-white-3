@@ -1195,6 +1195,14 @@ func _test_wishes() -> void:
 	_run(_pull, 10.5)
 	_check(_districts.joined_in(block) == half + 1, "and the first of them does")
 	await _frames(2)
+	var full := wishes.settings.kind(&"full_house")
+	wishes._give(other, full)
+	wishes.of(other).before -= 1   # as if one house had been filled since
+	_run(wishes, 1.0)
+	_check(not wishes.of(other).is_true and wishes.says(other) == full.last, "two full houses are wanted: one is there, one more to go")
+	wishes.of(other).before -= 1
+	_run(wishes, 1.0)
+	_check(wishes.of(other).is_true, "and with the second they have it")
 	for id in wishes.all.keys():
 		_free(_districts.keys.find(_districts.office_of(id)))
 	_check(wishes.all.is_empty(), "a block that is won wants nothing any more")
