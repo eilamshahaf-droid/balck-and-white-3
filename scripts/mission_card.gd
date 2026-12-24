@@ -16,6 +16,7 @@ const TWO := 9      # the homes can win two blocks at once: said once, on the wa
 const WISHES := 10  # what the closed blocks want: said once, and while the pull waits for it
 const PLOT := 11    # an empty lawn within reach: said for a while
 const GRANT := 12   # City Hall takes applications: said once
+const FAVOUR := 13  # somebody waits in the cellar: said for a while, and what he says at the end
 const S: DistrictSettings = preload("res://data/districts.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
 
@@ -23,12 +24,15 @@ const UI: UiSettings = preload("res://data/ui.tres")
 signal way_asked(building: Node3D)
 ## "Show me": the step is about `building`.
 signal show_asked(building: Node3D)
+## And there it is about who is in the cellar.
+signal cellar_asked
 
 @export var districts: Districts
 @export var campaigns: Campaigns
 @export var pull: Pull
 @export var wishes: Wishes
 @export var grants: Grants
+@export var favour: Favour
 @export var help: WishHelp
 @export var economy: Economy
 @export var inspectors: Inspectors
@@ -148,7 +152,9 @@ func _ready() -> void:
 	_link.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_link.visible = false
 	_link.pressed.connect(func() -> void:
-		if _waits < 0 or not help.go(_waits):
+		if _item == FAVOUR:
+			cellar_asked.emit()
+		elif _waits < 0 or not help.go(_waits):
 			show_asked.emit(_about))
 	box.add_child(_link)
 	_bar.theme_type_variation = &"InkBar"
@@ -232,6 +238,8 @@ func _process(delta: float) -> void:
 	elif _heard > 0.0:
 		_heard -= UI.refresh
 		_show(WISHES, S.mission_heard % _heard_what, "", 0.0)
+	elif favour.urged_left > 0.0 and not favour.is_out():
+		_show(FAVOUR, S.mission_favour if favour.is_waiting() else S.mission_favour_after, "", 0.0)
 	elif grants.urged_left > 0.0 and grants.can_apply():
 		_show(GRANT, S.mission_grant, S.mission_grant_hint, 0.0)
 	elif not wishes.all.is_empty() and _wishes > 0.0:
@@ -260,7 +268,7 @@ func _process(delta: float) -> void:
 	_row.visible = _item in [BLOCKS, WISHES]
 	_show_ways()
 	_offer_to_show()
-	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, WISHES, PLOT, GRANT]
+	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, WISHES, PLOT, GRANT, FAVOUR]
 
 
 ## The Secretary was touched: what is on the slip, and once that is said, news.
@@ -313,7 +321,7 @@ func _house_meant() -> Node3D:
 ## The house to be shown: that one, or where the next thing is to be done.
 func _house_to_show() -> Node3D:
 	match _task:
-		S.mission_build: return districts.start_building()
+		S.mission_build, S.mission_favour, S.mission_favour_after: return districts.start_building()
 		S.mission_shops, S.mission_more: return districts.buildings[_fitting] if _fitting >= 0 else null
 		S.mission_choose: return _place_for(0)
 		S.mission_second: return districts.buildings[_second_at] if _second_at >= 0 else null
@@ -326,7 +334,7 @@ func _house_to_show() -> Node3D:
 ## not; a step with no hint always has it. A block that waits for its wish has what brings that.
 func _offer_to_show() -> void:
 	_about = _house_to_show()
-	var out := _about != null and EdgeLabel.is_out(camera, _about.global_position + Vector3.UP * BuildingBox.size_of(_about).y / 2.0)
+	var out := _about != null and _item != FAVOUR and EdgeLabel.is_out(camera, _about.global_position + Vector3.UP * BuildingBox.size_of(_about).y / 2.0)
 	var helps := _waits >= 0 and _item == WISHES and _heard <= 0.0 and _wishes <= 0.0
 	if helps:
 		out = false   # the hint is what they want
@@ -540,7 +548,7 @@ func _forced(soon := false) -> float:
 func _show(item: int, title: String, hint: String, value: float, done: Array = []) -> void:
 	if _task != title:
 		if title != S.mission_answered and (item == 0 or _item == 0 and not _threw or _item == SECOND and not _second_done \
-				or _item == TWO and not _two_done or _item in [BLOCKS, WISHES, PLOT, GRANT]):   # put off, not done
+				or _item == TWO and not _two_done or _item in [BLOCKS, WISHES, PLOT, GRANT, FAVOUR]):   # put off, not done
 			_done.text = ""
 		elif _task != "":
 			_done.text = _task.replace("[", "").replace("]", "")

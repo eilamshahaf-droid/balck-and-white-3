@@ -35,6 +35,8 @@ enum Mode { NONE, BUILDING, FIXER }
 @export var answers: AppealAnswers
 ## Its two ways to win a block are buttons.
 @export var mission: MissionCard
+## The man in the cellar's hatch (CellarMan) opens the cellar.
+@export var editor: RoomEditor
 
 @onready var hand: GodHand = get_node("../GodHand")
 
@@ -240,6 +242,8 @@ func _open(hit: Dictionary, at: Vector2) -> void:
 func _on_paper_clicked(what: Node3D) -> void:
 	if what is PlotLawn:
 		plot_papers.press(what)
+	elif what is CellarMan:
+		editor.open_cellar()
 	elif EdgeLabel.is_out(hand.rig.get_viewport().get_camera_3d(), what.global_position):
 		hand.rig.fly_to(what.global_position, false)
 	elif wish_cards.block_at(hand.get_viewport().get_mouse_position()) >= 0:

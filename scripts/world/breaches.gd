@@ -78,18 +78,31 @@ func _work(building: Node3D, job: Job) -> void:
 	job.left -= settings.tick * plots.haste() * (E.attention if hand.pointed_part == building else 1.0)
 	if job.left > 0.0:
 		return
-	_bar[building] = minf(bar_of(building) + settings.progress(job.doing), 1.0)
+	var more := settings.progress(job.doing)
 	job.doing = null
 	finished.emit(building)
-	for part in range(_told.get(building, 0) + 1, parts_full(building) + 1):
-		_told[building] = part
-		part_filled.emit(building, part)
-	changed.emit(building)
+	_fill(building, more)
 	if bar_of(building) >= 1.0 and has_fixer(building):   # the last house may just have signed
 		districts.open_key(districts.index_of(building))
 		job.fixer.body.end_errand()
 		_leave(building)
 		opened.emit(building)
+
+
+## `share` more of the bar of `building`; each part it fills has somebody there hear of it.
+func _fill(building: Node3D, share: float) -> void:
+	_bar[building] = minf(bar_of(building) + share, 1.0)
+	for part in range(_told.get(building, 0) + 1, parts_full(building) + 1):
+		_told[building] = part
+		part_filled.emit(building, part)
+	changed.emit(building)
+
+
+## Somebody who is no Fixer yet did a favour at `building` (Favour): `share` of its bar, which waits there for
+## one. It was no word with them (Wishes): nothing is `finished`.
+func do_favour(building: Node3D, share: float) -> void:
+	_kept[building] = true
+	_fill(building, share)
 
 
 ## The key buildings with a Fixer at them or on his way.

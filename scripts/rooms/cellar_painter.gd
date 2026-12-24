@@ -11,6 +11,8 @@ var settings: DollhouseSettings
 var rooms: Rooms
 var number: Font
 var head: Font
+## Who may stand there (Favour).
+var guest: CellarGuest
 
 var _on: CanvasItem
 var _place: Callable   # a place -> where its picture is
@@ -20,6 +22,7 @@ var _swing := 0.0      # how far the bulb hangs aside, 1 to 0
 func _init(on: CanvasItem, place: Callable) -> void:
 	_on = on
 	_place = place
+	guest = CellarGuest.new(on, place)
 
 
 ## The bulb swings a little: the planner was opened.
@@ -67,14 +70,15 @@ func draw(index: int, cellar: Rect2, hot: RoomKind) -> void:
 		_on.draw_rect(cellar, settings.cellar_dark)
 	for id: StringName in rooms.settings.cellar_chalk:
 		if _is_chalked(index, rooms.settings.kind(id)):
-			_draw_chalk(cellar, rooms.settings.kind(id), hot)
+			_draw_chalk(index, cellar, rooms.settings.kind(id), hot)
 	for k in settings.cellar_things.size():
 		_draw_thing(layout, settings.cellar_things[k], rooms.settings.cellar_spots[k])
 	if is_lit:
 		_draw_bulb()
+	guest.draw(index)
 
 
-func _draw_chalk(cellar: Rect2, kind: RoomKind, hot: RoomKind) -> void:
+func _draw_chalk(index: int, cellar: Rect2, kind: RoomKind, hot: RoomKind) -> void:
 	var first: bool = rooms.settings.cellar_chalk.keys()[0] == kind.id
 	var closed := rooms.is_locked(kind)
 	var chalk := Color(settings.chalk, 1.0 if kind == hot else settings.chalk_faint if closed else settings.chalk.a)
@@ -95,6 +99,11 @@ func _draw_chalk(cellar: Rect2, kind: RoomKind, hot: RoomKind) -> void:
 		var font := number if k == words.size() - 1 and k > 0 else head
 		var wide := font.get_string_size(words[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT).x
 		var left := minf(room.get_center().x - wide / 2.0, room.end.x - wide - settings.chalk_inside)
+		if first and k == words.size() - 1 and guest.is_here(index):   # he rubbed out what it costs
+			var share := guest.written(index)
+			if share == 0.0:
+				guest.draw_smear(Vector2(left + wide / 2.0, y + (k - 0.25) * TEXT * 1.4), room.size.x * 0.62)
+			words[k] = words[k].left(ceili(words[k].length() * share))
 		_on.draw_string(font, Vector2(left, y + k * TEXT * 1.4), words[k],
 				HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, chalk)
 

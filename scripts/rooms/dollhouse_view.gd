@@ -17,6 +17,8 @@ var rooms: Rooms
 var economy: Economy
 var pictures: RoomPictures
 var pencil: Pencil
+## Who may wait in the cellar (CellarGuest).
+var favour: Favour
 ## The floor it could still have, on its roof.
 var next_floor := NextFloor.new()
 
@@ -85,6 +87,8 @@ func _ready() -> void:
 	_cellar.rooms = rooms
 	_cellar.head = _head
 	_cellar.number = _number
+	_cellar.guest.favour = favour
+	_cellar.guest.head = _head
 	_seal = SealPainter.new(self, _slot, _rect)
 	_seal.rooms = rooms
 	_seal.pictures = pictures
@@ -260,11 +264,12 @@ func greet() -> void:
 	_is_up = false
 	if rooms.layout_of(index).cellar > 0:
 		_cellar.swing()
+		_show_cellar()
 
 
 ## The chalk room under the empty hand (CellarPainter), or null.
 func chalk_under() -> RoomKind:
-	return _cellar.chalk_at(index, hover) if ghost == null and not taking_out and plan == null and hover.x >= 0 \
+	return _cellar.chalk_at(index, hover) if ghost == null and not guest_under() and not taking_out and plan == null and hover.x >= 0 \
 			and hover.y < 0 else null
 
 
@@ -278,8 +283,20 @@ func slide(up: bool) -> bool:
 	move.tween_method(func(far: float) -> void:
 		_slid = far
 		queue_redraw(), _slid, float(up), settings.cellar_slide).set_trans(Tween.TRANS_SINE)
-	move.tween_callback(func() -> void: point_to(get_local_mouse_position()))
+	move.tween_callback(func() -> void:
+		point_to(get_local_mouse_position())
+		_show_cellar())
 	return true
+
+
+## Who waits in the cellar (CellarGuest) knows whether he can be seen.
+func _show_cellar() -> void:
+	_cellar.guest.show(index, _is_up or not _is_peeking())
+
+
+## Is the empty hand on the man who waits there.
+func guest_under() -> bool:
+	return _cellar.guest.is_hot and ghost == null and not taking_out and plan == null
 
 
 ## Is there no height for all of the cellar under floors that can be read.
@@ -314,6 +331,7 @@ func point_to(at: Vector2) -> bool:
 		queue_redraw()
 	var is_new := _drafts.point_to(null if _fresh or hover.x < 0 else rooms.layout_of(index).drawing_at(hover), at)
 	is_new = _seal.point_to(index, at) or is_new
+	is_new = _cellar.guest.point_to(index, at) or is_new
 	if hover == before and aim == aimed and not is_new:
 		return false
 	queue_redraw()

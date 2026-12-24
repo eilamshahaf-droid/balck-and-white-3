@@ -31,6 +31,7 @@ const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK or ESC stop"
 @export var pencil: Pencil
 @export var rig: GodCamera
 @export var wish_cards: WishCards
+@export var favour: Favour
 
 var _board := CuttingMat.new()
 var _title := Label.new()
@@ -175,6 +176,12 @@ func open(building: Node3D) -> void:
 func open_with(building: Node3D, kind: RoomKind) -> void:
 	open(building)
 	_hold(kind)
+
+
+## Open the headquarters on its cellar.
+func open_cellar() -> void:
+	open(districts.start_building())
+	_view.slide(true)
 
 
 ## The house of yours after this one, or before it, by their numbers; one that has none yet
@@ -363,7 +370,10 @@ func _on_gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_view.point_to(event.position - _view.position)   # a finger comes down with no way there
-			if _view.seal_under() != SealPainter.On.NOTHING:
+			if _view.guest_under():
+				if favour.take():
+					close()
+			elif _view.seal_under() != SealPainter.On.NOTHING:
 				_click_seal(event.position - _view.position)
 			else:
 				_click(_view.cell_at(event.position - _view.position))
@@ -542,6 +552,7 @@ func _build_house() -> void:
 	_view.economy = economy
 	_view.pictures = _pictures
 	_view.pencil = pencil
+	_view.favour = favour
 	_view.next_floor.pressed.connect(_on_floor_pressed)
 	_board.add_child(_view)
 	for step: int in [-1, 1]:

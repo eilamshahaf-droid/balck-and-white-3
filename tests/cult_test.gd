@@ -72,6 +72,8 @@ func _ready() -> void:
 	await _open()
 	_test_grant()
 	await _open()
+	await _test_favour()
+	await _open()
 	_test_level_two()
 	_test_tags()
 	await _test_screens()
@@ -929,6 +931,57 @@ func _test_grant() -> void:
 	_check(grants.can_apply(), "the next can be sent")
 	_faith.belief_pool = 149.0
 	_check(not grants.can_apply(), "with papers enough")
+
+
+## Who has no Fixer gets one job of his for nothing.
+func _test_favour() -> void:
+	print("The first one is on the house")
+	var favour: Favour = _main.get_node("Favour")
+	var papers: FavourPapers = _main.get_node("HUD/Desk/Favour")
+	var editor: RoomEditor = _main.get_node("RoomEditor")
+	var hand: GodHand = _main.get_node("GodHand")
+	var wishes: Wishes = _main.get_node("Wishes")
+	favour.set_physics_process(false)
+	_treasury.money = 0.0
+	_faith.belief_pool = 0.0
+	_free(0)
+	_run(favour, 20.0)
+	_check(favour.state == Favour.State.NONE, "nobody waits after the first block")
+	_free(1)
+	_run(favour, Favour.S.after_seconds + 1.0)
+	_check(favour.is_waiting() and favour.urged_left > 0.0, "with the second a man looks out of the hatch")
+	editor.open_cellar()
+	await _frames(30)
+	var guest: CellarGuest = editor._view._cellar.guest
+	editor._view.point_to(guest._tag().get_center())
+	_check(editor._view.guest_under() and guest.written(_hq) == 0.0, "in the cellar he has rubbed out the price")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = editor._view.position + guest._tag().get_center()
+	editor._on_gui_input(click)
+	_check(not editor.visible and hand.carried != null and papers.is_open(), "a click on his tag, and he hangs from the hand")
+	favour.put_back()
+	_check(hand.carried == null and favour.is_waiting(), "a right click, and he waits again")
+	favour.take()
+	hand.carried_to.emit(_districts.buildings[_hq])
+	_check(favour.state == Favour.State.CARRIED, "he has no business in a house of yours")
+	var office := favour.offices()[0]
+	var block := _districts.block_of(_districts.index_of(office))
+	wishes._give(block, wishes._word())
+	var joined := _districts.joined_in(block)
+	hand.carried_to.emit(_districts.buildings[_districts.block_members(block)[0]])
+	_run(favour, Favour.S.deed_seconds + 0.5)
+	_check(_districts.joined_in(block) == joined + 1 and is_equal_approx(_breaches.bar_of(office), 0.25),
+			"one house signs, and a quarter of the bar is full")
+	_check(_faith.belief_pool == 0.0 and _faith.exposure == 0.0, "for nothing, and nobody saw it")
+	_check(not wishes.of(block).is_true and favour.was_in(block), "but that was no word with them")
+	_run(_breaches, 120.0)
+	_check(is_equal_approx(_breaches.bar_of(office), 0.25), "the quarter stays for a Fixer")
+	editor.open_cellar()
+	await _frames(300)
+	_check(favour.state == Favour.State.GONE and guest.written(_hq) == 1.0, "he writes the price again and climbs out")
+	editor.close()
 
 
 func _test_level_two() -> void:

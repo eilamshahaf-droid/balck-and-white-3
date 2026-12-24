@@ -138,6 +138,7 @@ extends Resource
 @export var help_lift := "LIFT Reps and inspectors"
 @export var help_eye := "The eye: rest your hand on it to bury the file."
 @export var help_more := "H help"
+@export var help_favour := "CLICK an office   ·   RIGHT CLICK: he waits"
 @export var help_size := Vector2(740, 362)
 @export var help_margin := 90.0
 @export var help_paper := Color(0.98, 0.955, 0.905)

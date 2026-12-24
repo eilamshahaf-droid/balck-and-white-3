@@ -80,6 +80,7 @@ var _longest_at := 0.0
 var _paper_made := 0.0
 var _paper_taken := 0.0
 var _forms := 0
+var _favours := 0
 var _applied := 0    # for a grant
 var _first := -1   # the key building whose block it wins first; -1 for the smallest
 var _saving := false   # what it wants next is dearer than what there is
@@ -161,12 +162,12 @@ func _physics_process(delta: float) -> void:
 			_population.missionary_count, _population.agent_count, roundi(_faith.exposure * 100.0)])
 	if _clock >= _minutes * 60.0 or _districts.is_won():
 		_moved()
-		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried; %d rooms taped; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots; %d floors opened with papers, %d torn open; blocks waited %d s for a wish; %d grants" % [
+		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried; %d rooms taped; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots; %d floors opened with papers, %d torn open; blocks waited %d s for a wish; %d grants, %d favours" % [
 				_districts.settled_count(), StageProfile.now().blocks_to_win, _clock / 60.0, roundi(_longest),
 				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0)), _forms, _inspectors.buried, _tapes.count,
 				_answers[Appeals.How.PAID], _answers[Appeals.How.HOMES], _losses,
 				_plots.all.reduce(func(n: int, plot: Plots.Plot) -> int: return n + plot.count(), 0),
-				_seals.filed, _torn, roundi(_waited), _applied])
+				_seals.filed, _torn, roundi(_waited), _applied, _favours])
 		get_tree().quit()
 
 
@@ -199,6 +200,9 @@ func _paper_step() -> void:
 		_appeals.pay()
 	if _faith.belief_pool >= Economy.S.paperwork_cap - 1.0:
 		_applied += int((_main.get_node("Grants") as Grants).apply())
+	var favour: Favour = _main.get_node("Favour")
+	if favour.take():   # the first one is on the house
+		_favours += int(favour.do_at(favour.offices()[0]))
 	var spare := _faith.belief_pool - _inspectors.demand_cost()
 	if _way == "take" and _faith.exposure >= BURY_AT:
 		_inspectors.bury()   # one demand short is cheaper than a Fixer who does nothing

@@ -159,6 +159,9 @@ func _play() -> void:
 	(_main.get_node("Faith") as Faith).belief_pool = 237.0
 	grants.is_open = true
 	_check(grants.apply(), "an application for a grant is on its way")
+	var favour: Favour = _main.get_node("Favour")
+	favour.office = districts.buildings[key]
+	favour._set_state(Favour.State.GONE)
 	for n in 2:
 		inspectors.send_to(districts.start_building())
 	inspectors._waiting = [Inspectors.ANY]
@@ -195,6 +198,9 @@ func _go_on(before: Dictionary) -> void:
 	var parts: Array[int] = []
 	breaches.part_filled.connect(func(_building: Node3D, part: int) -> void: parts.append(part))
 	var grants: Grants = _main.get_node("Grants")
+	var favour: Favour = _main.get_node("Favour")
+	_check(favour.state == Favour.State.GONE and favour.office != null and favour.was_in(districts.block_of(districts.index_of(favour.office))),
+			"the man from the cellar has been and gone")
 	_check(grants.left > 60.0 and not grants.can_apply(), "the grant is still on its way")
 	_check(appeals.race_share() < 1.0, "the race with the clerk goes on")
 	_give()

@@ -33,6 +33,7 @@ enum Part { NONE, MAIN, WISH }
 @export var breaches: Breaches
 @export var frame: DeskFrame
 @export var wishes: Wishes
+@export var favour: Favour
 @export var help: WishHelp
 @export var cards: WishCards
 
@@ -347,7 +348,8 @@ func _draw_wish(wish: Wishes.Wish) -> void:
 	var picture := Rect2(slip.position + Vector2(10.0, (slip.size.y - S.petition_wish_picture.y) / 2.0), S.petition_wish_picture)
 	cards.draw_picture(self, picture, wish.kind)
 	var at := Vector2(picture.end.x + 12.0, slip.position.y + 26.0)
-	var lines := (S.wish_heard % wish.kind.heard if wish.is_true else wishes.says(_block).asks).split("\n")
+	var asks := Favour.S.not_a_word if wish.kind.sort == WishKind.Sort.WORD and favour.was_in(_block) else wishes.says(_block).asks
+	var lines := (S.wish_heard % wish.kind.heard if wish.is_true else asks).split("\n")
 	for k in lines.size():
 		_write(_pen, at + Vector2(0.0, k * 23.0), lines[k], S.petition_hand - 1, S.blue)
 	if wish.is_true:

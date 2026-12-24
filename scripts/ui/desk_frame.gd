@@ -9,7 +9,7 @@ extends Node
 ## other), the Fixer's card, City Hall's tape, the strip over it, what its block wants, what its office holds.
 ##
 ## The desk holds one open paper: what the hand opened last (the answers to City Hall, a building's
-## tags or the Fixer's cards, the plot's cards, the help, the petition). Opening one puts the
+## tags or the Fixer's cards, the plot's cards, the help, the man on the hand (FavourPapers), the petition). Opening one puts the
 ## others away, and while one is open everything pinned to other buildings folds to one short line.
 
 ## A paper was opened, or the last one was put away.
@@ -34,13 +34,14 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var help: HelpLabel
 @export var strip: Hud
 @export var outline: JoinOutline
+@export var favour: FavourPapers
 
 var _open := false
 
 
 func _ready() -> void:
 	tools.opened.connect(_put_away_but.bind(tools))
-	for paper: Control in [answers, plots, help]:
+	for paper: Control in [answers, plots, help, favour]:
 		paper.connect(&"opened", _put_away_but.bind(paper))
 
 
@@ -58,7 +59,7 @@ func is_open() -> bool:
 
 ## Did the player open one with a click or a key: the petition, which comes by itself, waits.
 func is_taken() -> bool:
-	return tools.is_open() or answers.visible or plots.is_open() or help.is_open()
+	return tools.is_open() or answers.visible or plots.is_open() or help.is_open() or favour.is_open()
 
 
 ## Where the short line `words` lies that a label over `roof` folds to while a paper is open.
@@ -76,7 +77,7 @@ static func draw_fold(on: Control, r: Rect2, words: String, roof: Vector2, hot :
 
 
 func _put_away_but(paper: Node) -> void:
-	for other: Node in [tools, answers, plots, help]:
+	for other: Node in [tools, answers, plots, help, favour]:
 		if other != paper:
 			other.call(&"put_away")
 

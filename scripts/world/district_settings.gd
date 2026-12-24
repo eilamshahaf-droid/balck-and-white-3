@@ -142,6 +142,8 @@ extends Resource
 ## seconds, or after a while, which starts again when the second is chosen.
 @export var mission_grant := "Your papers are full"
 @export var mission_grant_hint := "City Hall takes applications."
+@export var mission_favour := "Somebody is waiting in your cellar."
+@export var mission_favour_after := "\"Next time I need an office.\nThis one.\""
 @export var mission_two := "Win two blocks at once"
 @export var mission_two_hint := "Your homes can pull at a second block now."
 @export var mission_two_both := "With pull enough both sign at the same time."

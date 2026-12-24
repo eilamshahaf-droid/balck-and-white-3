@@ -46,6 +46,9 @@ const NEAR_LOOKS := 8
 ## Samples kept for throw speed: half a second at up to 120 physics ticks.
 const HISTORY_SIZE := 64
 
+## A click on `building` (null: on nothing) while something hangs from the finger (`carried`).
+signal carried_to(building: Node3D)
+
 enum Press { NONE, PENDING_GROUND, PENDING_OBJECT, DRAG_GROUND, HOLDING, PULLING }
 
 @export var districts: Districts
@@ -55,6 +58,9 @@ enum Press { NONE, PENDING_GROUND, PENDING_OBJECT, DRAG_GROUND, HOLDING, PULLING
 
 var held: Node3D = null
 var hovered: Node3D = null
+## What hangs from its finger until a click sets it down somewhere (CellarMan): meanwhile a click is only
+## that, and nothing else can be lifted. Whoever hangs it there draws it, and the hand.
+var carried: Node3D = null
 ## Smoothed hand velocity; drives wind and throws.
 var hand_velocity := Vector3.ZERO
 ## The one building under the cursor, not its whole unit (kept solid by the camera).
@@ -170,7 +176,7 @@ func _physics_process(delta: float) -> void:
 		_surface = surface_hit.position
 	_update_press()
 	var target: Node3D = null
-	if not held and not on_paper and _press != Press.DRAG_GROUND and _point_anchor == Vector3.INF:
+	if not held and carried == null and not on_paper and _press != Press.DRAG_GROUND and _point_anchor == Vector3.INF:
 		target = _pick_target(hit)
 
 	# Sit on the mouse ray, a little in front of the surface, so the fingertip
@@ -322,11 +328,11 @@ func _come_off() -> void:
 func _on_press(event: InputEventMouseButton) -> void:
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		return
-	if _take_by_sign(event.position) or _take_end(event.position):
+	if carried == null and (_take_by_sign(event.position) or _take_end(event.position)):
 		return
 	var hit := _raycast_mouse()
-	var paper := paper_at(event.position)
-	if paper == null and shields.any(func(is_at: Callable) -> bool: return is_at.call(event.position)):
+	var paper := paper_at(event.position) if carried == null else null
+	if carried == null and paper == null and shields.any(func(is_at: Callable) -> bool: return is_at.call(event.position)):
 		_press = Press.PENDING_GROUND   # the city can still be dragged by it
 		_press_time = _time()
 		_press_frame = Engine.get_process_frames()
@@ -337,9 +343,9 @@ func _on_press(event: InputEventMouseButton) -> void:
 		return
 	if paper:
 		hit = {"collider": paper, "position": paper.global_position}
-	var yours := _own_building_at(paper)
+	var yours := _own_building_at(paper) if carried == null else null
 	_press_yours = null
-	if event.double_click and not yours and not paper is PlotLawn:
+	if event.double_click and not yours and not paper is PlotLawn and carried == null:
 		_press = Press.NONE
 		if hit:
 			rig.fly_to(hit.position, _is_grabbable(hit.collider))
@@ -351,8 +357,8 @@ func _on_press(event: InputEventMouseButton) -> void:
 	_press_hit = hit
 	_press_paper = paper
 	# While the player has the game paused nothing can be lifted: the city stands still.
-	_press_target = null if get_tree().paused or paper else _pick_target(hit)
-	if _press_target == null and not get_tree().paused and not paper:
+	_press_target = null if get_tree().paused or paper or carried else _pick_target(hit)
+	if _press_target == null and not get_tree().paused and not paper and carried == null:
 		_press_target = near_inspector(S.near_miss_px)   # a near miss never drags the city
 	# Over empty sky the city can still be grabbed: the grip goes on the street plane.
 	_press = Press.PENDING_OBJECT if _press_target else Press.PENDING_GROUND
@@ -380,7 +386,9 @@ func _on_release() -> void:
 			_tap(_press_target)
 		Press.PENDING_GROUND:
 			# However slow: a press that is still waiting has opened no tags.
-			if not _press_hit.is_empty():
+			if carried:
+				carried_to.emit(BuildingBox.building_of(_press_hit.get("collider")))
+			elif not _press_hit.is_empty():
 				if is_instance_valid(_press_paper):
 					paper_clicked.emit(_press_paper)
 				else:
@@ -448,7 +456,7 @@ func _update_press() -> void:
 		rig.begin_ground_drag(_press_pos)
 		_press = Press.DRAG_GROUND
 		_press_yours = null
-	elif _press == Press.PENDING_GROUND and may_hold and not _press_hit.is_empty() \
+	elif _press == Press.PENDING_GROUND and may_hold and carried == null and not _press_hit.is_empty() \
 			and _time() - _press_time > S.wheel_hold_time:
 		# Holding still: the hand rests on the spot and asks what to do there.
 		_press = Press.NONE

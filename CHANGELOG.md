@@ -3,6 +3,18 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.29.0 (2026-12-24): the first one is on the house
+- **Somebody waits in your cellar.** With the second block won, a man looks out of a hatch beside the headquarters' door: "I know a man. It's me." In the cellar he has rubbed out the price of the Secret Office. A click takes him along on the hand; the town goes pale but for the blocks he can go to, with a yellow line round each. Set him down and one house signs at once: no money, no papers, nobody saw a thing. A right click or Esc, and he waits as long as it takes. Afterwards he writes the price on the wall again and climbs out. Whoever has a Fixer never sees him, and a block that wants a word calls it a favour, not a word.
+- **City Hall gives grants.** Once your papers are full a tag hangs under the strip: 150 papers become $200, two minutes later, in an envelope. "Approved. Nobody knows by whom."
+- **Nothing lies on the house that joins next.** It wears an outline that fills as it comes over, with one paper beside it, "joins in 17 s". Every paper that comes near folds to a small pin and opens under the hand.
+- **What is missing says what it costs**: "no laundry: 2 stay away", in words, instead of a crossed-out picture.
+- **When City Hall notices its mistake** the old rate is struck through beside the new one, and a pink slip says how much is gone.
+- **Rest the hand on the eye** and the button to bury the file hangs under it, with what it does: "52% → 27%".
+- A card of a block that can't be won yet names the one that comes first, "First win Licence Desk", and a click flies there.
+- No click goes through a paper any more. The key is gone from the strip.
+- The clerk who is still under way when City Hall gives up packs his hat: "Never mind. There's no office to bring it back to."
+- How to try it: win two blocks, then look at the pavement before the headquarters.
+
 ## Trial 0.28.0 (2026-12-24): quicker to the first click
 - **The browser shows the title after 10 MB instead of 58.** The furniture, the props and the wallpapers come in a second pack (27 MB) while you read it, and the game's files are loaded one by one meanwhile. On a line of 50 Mbit the title is there after four seconds; it was twelve. Whoever clicks faster than that sees "The furniture is on its way: 50%" on the loading card.
 - **A full city is as quick as an empty one**: with every block won, scripts take 1.4 to 1.6 thousandths of a second a frame (1.0 at the start), and there are 510 things to draw instead of 337 (second district 650 instead of 460).

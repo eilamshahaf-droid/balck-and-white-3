@@ -10,6 +10,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 
 @export var tools: HandTools
 @export var hand: GodHand
+@export var favour: Favour
 
 var _card := HelpCard.new()
 var _left: Array[String] = [S.help_click, S.help_lift]
@@ -25,6 +26,7 @@ func _ready() -> void:
 	hand.lifted.connect(func(body: Node3D) -> void:
 		if body is Inspector or body is Citizen:
 			_done(S.help_lift))
+	favour.changed.connect(_write)
 	_write()
 
 
@@ -60,6 +62,6 @@ func _done(part: String) -> void:
 
 
 func _write() -> void:
-	text = " · ".join(_left + [S.help_more])
+	text = S.help_favour if favour.is_out() else " · ".join(_left + [S.help_more])
 	reset_size()
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 12)
