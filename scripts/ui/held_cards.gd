@@ -5,7 +5,8 @@ extends Control
 ## name, with a strip of City Hall's printed red tape across it, until the Fixer has opened it. They go up when the player is to choose a block. When the block is won the tape
 ## tears and the card falls, while the desk's other papers step back (Rooms has the kind from
 ## then on). Once the neighbours have written what they want (WishCards) it is a corner of their card.
-## While a paper is open on the desk only the strips of tape are left (DeskFrame).
+## While a paper is open on the desk only the strips of tape are left (DeskFrame), and beside the house
+## that joins next (JoinOutline) a card is a pin with the picture on it, until the hand is on that.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const NAME_GAP := 14.0   # round a name
@@ -159,6 +160,14 @@ func _draw() -> void:
 		if folded and districts.is_key_open(office):   # it has no strip any more
 			continue
 		var r := _aside(_strip_at(edge) if folded else _card_at(edge, office))
+		var pin := not folded and not _falling.has(office) and frame.outline.is_near(r)
+		if pin:
+			var card := r
+			r = frame.outline.off(Rect2(Vector2(edge[0].x - S.join_pin.x / 2.0, r.position.y), S.join_pin))
+			if r.has_point(get_local_mouse_position()):
+				pin = false
+				r = Rect2((r.get_center() - card.size / 2.0).clamp(Vector2(S.frame_edge, S.frame_top),
+						(size - card.size - Vector2.ONE * S.frame_edge).max(Vector2(S.frame_edge, S.frame_top))), card.size)
 		if not get_rect().intersects(r) or not _falling.has(office) and (frame.is_covered(r, null) or plot_papers.covers(r)
 				or petition.visible and petition.get_rect().intersects(r)):
 			continue
@@ -166,13 +175,24 @@ func _draw() -> void:
 		if not _falling.has(office) and (frame.bars.is_over(building) or wish_cards.speaks_for(districts.block_of(office))):   # these come first
 			continue
 		_shown[office] = r
-		if folded:
+		if pin:
+			_draw_pin(r, edge, office)
+		elif folded:
 			_draw_strings(r, edge)
 			draw_set_transform(r.get_center())
 			_draw_tape(Rect2(-r.size / 2.0, r.size), r.size.x >= S.held_words_from, 0.0)
 			draw_set_transform(Vector2.ZERO)
 		else:
 			_draw_card(r, edge, office, _falling.get(office, 0.0))
+
+
+## Its picture alone, with an edge of City Hall's red.
+func _draw_pin(r: Rect2, edge: PackedVector2Array, office: int) -> void:
+	draw_line(Vector2(r.get_center().x, r.end.y), edge[0], S.note_paper, 2.0, true)
+	Ink.paper(self, r, S.note_paper, S.ink)
+	draw_held(self, office, Rect2(r.position + Vector2.ONE * 4.0, r.size - Vector2(8.0, 16.0)))
+	draw_rect(Rect2(r.position.x, r.end.y - 9.0, r.size.x, 9.0), S.red)
+	draw_rect(r, S.ink, false, 1.5)
 
 
 ## The offices with a card, the widest wall first: that one stays where it hangs.

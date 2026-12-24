@@ -28,6 +28,7 @@ class Falling:
 @export var mission: MissionCard
 @export var districts: Districts
 @export var numbers: HouseNumbers
+@export var frame: DeskFrame
 
 var _wore := {}   # Inspector -> Inspector.Wear when last seen
 var _falling: Array[Falling] = []
@@ -256,6 +257,7 @@ func _place_sign(inspector: Inspector) -> void:
 	var r := _sign_of(inspector)
 	if not r.has_area():
 		return
+	r.position = frame.outline.off(Rect2(r.position, S.alert_grab)).position
 	var over := true
 	while over:
 		over = false

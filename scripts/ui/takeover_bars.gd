@@ -1,12 +1,12 @@
 class_name TakeoverBars
 extends Control
-## A strip of tape over every building that is changing hands, tied by a string to its own
+## A strip of tape over every building that is changing hands but the one that needs the hand (JoinOutline), tied by a string to its own
 ## roof: the next one signing over in an open block, an office the Fixer opened, the next one
 ## to come over in the block the homes pull at. It says how far along it is, how long it
 ## still takes or what it waits for, and has a push pin for every Rep at the door. Under the
 ## god's hand, where that counts, it is edged in yellow. Where two would overlap the one
 ## farther from the hand has just its bar. A scrap at the office of the block being won
-## counts who has joined, and while nobody is joining says what the pull lacks; the office of
+## counts who has joined for a moment after each, and while nobody is joining says what the pull lacks; the office of
 ## the closed block under the hand says its name; not where a card says what they want (WishCards). While a paper is open on the desk only how far
 ## each house is stays, "8%" (DeskFrame). In the block
 ## City Hall appeals for (Appeals) there are none, and none lies over the building it wants.
@@ -41,7 +41,12 @@ class Strip:
 @export var marks: WorldMarks
 @export var wish_cards: WishCards
 
+## The one that signs over or joins next, or that is under the hand while it does; null for none.
+## JoinOutline shows it in place of a strip.
+var needed: Strip
+
 var _strips: Array[Strip] = []
+var _news: Dictionary[int, float] = {}   # block -> seconds its count still shows after somebody joined
 var _timer := 0.0
 var _seen := Transform3D()
 var _pressed := 0.0   # seconds the button has been held on a house it hurries
@@ -51,10 +56,14 @@ var _rest_left := S.strip_rest_seconds   # that the word about not pressing stil
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	districts.building_joined.connect(func(index: int) -> void:
+		_news[districts.block_of(index)] = S.strip_news_seconds)
 
 
 func _process(delta: float) -> void:
 	_timer -= delta
+	for block in _news:
+		_news[block] -= delta
 	if _timer <= 0.0:
 		_timer = S.refresh
 		_read()
@@ -75,6 +84,11 @@ func _watch_press() -> void:
 		_pressed = 0.0
 
 
+## Has the button been held on it for so long that somebody thinks it has to be.
+func is_pressed_too_long(strip: Strip) -> bool:
+	return strip.fast and _pressed >= S.strip_rest_after and _rest_left > 0.0
+
+
 ## Is a house all but yours, or about to join: something is just about to happen.
 func is_nearly_done() -> bool:
 	return _strips.any(func(strip: Strip) -> bool: return strip.share > S.quiet_nearly)
@@ -89,6 +103,21 @@ func is_over(building: Node3D) -> bool:
 func _read() -> void:
 	_read_all()
 	_strips = _strips.filter(func(strip: Strip) -> bool: return not frame.is_quiet(strip.building))
+	var before := needed.building if needed else null
+	needed = null
+	for strip in _strips:
+		if strip.count_only or strip.line == S.strip_rep or not _is_on_screen(strip.building):
+			continue
+		if strip.building == hand.pointed_part:
+			needed = strip
+			break
+		if needed == null or strip.building == before or needed.building != before and strip.share > needed.share:
+			needed = strip
+
+
+func _is_on_screen(building: Node3D) -> bool:
+	return is_instance_valid(building) and not camera.is_position_behind(building.global_position) \
+			and get_rect().has_point(camera.unproject_position(building.global_position))
 
 
 func _read_all() -> void:
@@ -118,7 +147,6 @@ func _read_pull(block: int) -> void:
 	var says := not wish_cards.speaks_for(block)   # else the card there counts
 	var office := districts.office_of(block)
 	var counted: Array = [districts.joined_in(block), districts.block_members(block).size()]
-	var both := pull.targets.size() > 1
 	if pull.is_waiting(block) and says:
 		_strips.append(_count_at(office, S.strip_turn % counted))
 	elif pull.is_pulling(block):
@@ -129,8 +157,8 @@ func _read_pull(block: int) -> void:
 		strip.line = S.strip_watched if inspectors.is_watching() \
 				else S.strip_joining % ceili((1.0 - strip.share) * pull.join_seconds(block))
 		_strips.append(strip)
-		if next != office and says:
-			_strips.append(_count_at(office, S.strip_joined % counted + (S.strip_share % pull.words(block) if both else "")))
+		if next != office and says and _news.get(block, 0.0) > 0.0:
+			_strips.append(_count_at(office, S.strip_joined % counted))
 	elif says:
 		counted.append(pull.words(block))
 		_strips.append(_count_at(office, S.strip_waiting % counted))
@@ -174,7 +202,7 @@ func _draw() -> void:
 	var shown: Array[Strip] = []
 	var fold := frame.is_open()
 	for strip in _strips:
-		if not is_instance_valid(strip.building) or fold and strip.count_only:
+		if not is_instance_valid(strip.building) or strip == needed or fold and strip.count_only:
 			continue
 		var top := strip.building.global_position \
 				+ Vector3.UP * BuildingBox.size_of(strip.building).y / 2.0
@@ -241,7 +269,7 @@ func _draw_strip(strip: Strip) -> void:
 		draw_rect(tape.grow(3.0), S.yellow)
 	if not strip.count_only:
 		_draw_tape(tape, strip)
-	var line := "%s, %s" % [strip.line, S.strip_fast] if strip.fast and not strip.coming else strip.line
+	var line := strip.line
 	if line == "":
 		return
 	var body := get_theme_font(&"font", &"Label")
@@ -251,10 +279,6 @@ func _draw_strip(strip: Strip) -> void:
 	draw_rect(Rect2(scrap.position + Vector2(1, 3), scrap.size), S.paper_shadow)
 	draw_rect(scrap, S.yellow if strip.fast else S.tape_color)
 	IconText.draw(self, scrap.position + Vector2(10.0, 17.0), line, body, 16, S.ink)
-	if strip.fast and _pressed >= S.strip_rest_after and _rest_left > 0.0:
-		var told := Rect2(whole.position.x, scrap.end.y + 4.0, _scrap_width(S.strip_rest), S.scrap_height)
-		Ink.paper(self, told, S.note_paper)
-		IconText.draw(self, told.position + Vector2(10.0, 17.0), S.strip_rest, body, 16, S.ink)
 
 
 func _draw_tape(tape: Rect2, strip: Strip) -> void:

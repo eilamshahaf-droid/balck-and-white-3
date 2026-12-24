@@ -188,7 +188,13 @@ func _lay(block: int, pop: float) -> void:
 func _size_of(office: Node3D) -> Vector2:
 	var edge := held.edge_of(office)
 	var near := not edge.is_empty() and absf(edge[2].x - edge[1].x) > S.wish_near
-	return S.wish_small if near or frame.is_open() else S.wish_card
+	return S.wish_small if near or frame.is_open() or _makes_room(office) else S.wish_card
+
+
+## Would the whole card of `office` come near the house that joins next.
+func _makes_room(office: Node3D) -> bool:
+	var roof := camera.unproject_position(office.global_position + Vector3.UP * BuildingBox.size_of(office).y / 2.0)
+	return frame.outline.is_near(Rect2(roof - Vector2(S.wish_card.x / 2.0, S.wish_string + S.wish_card.y), S.wish_card))
 
 
 func _inside(r: Rect2) -> Rect2:
@@ -205,7 +211,7 @@ func _clear(r: Rect2) -> Rect2:
 		return r
 	var best := r
 	var least := INF
-	for other in _shown.values() + plot_papers.sign_rects():
+	for other in _shown.values() + plot_papers.sign_rects() + [frame.outline.clear]:
 		var o := _with_corner(other)
 		var own := _with_corner(r)
 		var over := r.position.y - own.position.y
@@ -220,7 +226,7 @@ func _clear(r: Rect2) -> Rect2:
 
 
 func _hits(r: Rect2) -> bool:
-	return plot_papers.covers(_with_corner(r)) or _shown.values().any(
+	return plot_papers.covers(_with_corner(r)) or frame.outline.is_on(_with_corner(r)) or _shown.values().any(
 			func(other: Rect2) -> bool: return _with_corner(other).intersects(_with_corner(r)))
 
 

@@ -1,0 +1,153 @@
+class_name JoinOutline
+extends Control
+## Round the one house that signs over or joins next, or the one under the hand while it does,
+## runs a line drawn over everything in the city, and it is the bar: white, filling with the
+## colour of whoever it joins from the top left on. One paper stands beside the house and says how
+## long it takes (what signing for it costs is on the petition). No other paper lies on that house
+## (`clear`), and those near it fold to pins (`is_near`).
+
+const S: UiSettings = preload("res://data/ui.tres")
+
+@export var bars: TakeoverBars
+@export var marks: WorldMarks
+@export var frame: DeskFrame
+@export var camera: Camera3D
+
+## The house on the screen with a little room round it; empty while there is none.
+var clear := Rect2()
+
+var _paper := Rect2()   # that says how long
+var _seen := Transform3D()
+var _timer := 0.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func _process(delta: float) -> void:
+	_timer -= delta
+	if _timer > 0.0 and camera.global_transform == _seen:
+		return
+	_timer = S.refresh
+	_seen = camera.global_transform
+	_find()
+	queue_redraw()
+
+
+## Is label `r` on the house or close to it: then it folds to a pin.
+func is_near(r: Rect2) -> bool:
+	return clear.has_area() and clear.grow(S.join_near).intersects(r)
+
+
+## Does `r` lie on the house, or on the paper beside it.
+func is_on(r: Rect2) -> bool:
+	return clear.has_area() and (clear.intersects(r) or _paper.intersects(r))
+
+
+## Label `r` moved the shortest way off the house and its paper.
+func off(r: Rect2) -> Rect2:
+	if not is_on(r):
+		return r
+	var best := r
+	var least := INF
+	var screen := get_rect().grow(-S.frame_edge)
+	screen.position.y = S.frame_top
+	for part: Rect2 in [clear, _paper, clear.merge(_paper)]:
+		for at: Vector2 in [Vector2(part.position.x - S.frame_gap - r.size.x, r.position.y), Vector2(part.end.x + S.frame_gap, r.position.y),
+				Vector2(r.position.x, part.position.y - S.frame_gap - r.size.y), Vector2(r.position.x, part.end.y + S.frame_gap)]:
+			var there := Rect2(at, r.size)
+			var far := at.distance_squared_to(r.position)
+			if far < least and not is_on(there) and screen.encloses(there):
+				least = far
+				best = there
+	return best
+
+
+## Where the house is, and the side its paper stands on.
+func _find() -> void:
+	clear = Rect2()
+	_paper = Rect2()
+	var strip := bars.needed
+	if strip == null or not is_instance_valid(strip.building):
+		return
+	var box := marks.bounds_of(strip.building)
+	if not get_rect().intersects(box) or box.size.x > size.x * S.join_too_wide:   # or the camera is right before it
+		return
+	clear = box.grow(S.join_line)
+	var words := _words(strip)
+	var wide := 0.0
+	for line in words:
+		wide = maxf(wide, IconText.width(line, _font(), S.join_font))
+	var room := Vector2(wide + 24.0, words.size() * S.join_row + 12.0)
+	var y := clear.get_center().y - room.y / 2.0
+	var right := Rect2(Vector2(clear.end.x + S.frame_gap, y), room)
+	var left := Rect2(Vector2(clear.position.x - S.frame_gap - room.x, y), room)
+	var fits := func(r: Rect2) -> bool:
+		return r.position.x > S.frame_edge and r.end.x < frame.forms.clear_to(r.position.y, r.end.y) - S.frame_edge \
+				and not frame.is_covered(r, strip.building) and not frame.is_on_paper(r.grow(S.frame_gap))
+	_paper = right if fits.call(right) or not fits.call(left) else left
+	_paper.position.y = clampf(_paper.position.y, frame.top_over(_paper), maxf(size.y - S.edge_foot - room.y, 0.0))
+	_paper.position.x = clampf(_paper.position.x, S.frame_edge, maxf(size.x - S.frame_edge - room.x, 0.0))
+
+
+func _font() -> Font:
+	return get_theme_font(&"font", &"Number")
+
+
+## How long it takes or what it waits for.
+func _words(strip: TakeoverBars.Strip) -> PackedStringArray:
+	var words := PackedStringArray([strip.line])
+	if strip.pins + strip.coming_pins > 0:
+		words[0] = "{rep}".repeat(mini(strip.pins + strip.coming_pins, S.strip_most_pins)) + " " + words[0]
+	if bars.is_pressed_too_long(strip):
+		words.append(S.strip_rest)
+	return words
+
+
+func _draw() -> void:
+	var strip := bars.needed
+	if not clear.has_area() or strip == null:
+		return
+	var line := marks.outline_of(strip.building)
+	if line.is_empty():
+		return
+	draw_polyline(line, S.ink, S.join_line + 3.0, true)
+	draw_polyline(line, S.note_paper, S.join_line, true)
+	var done := part_of(line, strip.share)
+	if done.size() > 1:
+		draw_polyline(done, S.freedom if strip.coming else S.blue, S.join_line, true)
+	if frame.is_taken():
+		return
+	Ink.paper(self, _paper, S.yellow if strip.fast else S.note_paper, S.kraft_edge)
+	var words := _words(strip)
+	for k in words.size():
+		IconText.draw(self, _paper.position + Vector2(12.0, 6.0 + S.join_row * (k + 0.75)), words[k], _font(), S.join_font, S.ink)
+
+
+## The first `share` of the closed line `line`, from its top left corner on, clockwise.
+static func part_of(line: PackedVector2Array, share: float) -> PackedVector2Array:
+	var ring := line.slice(0, line.size() - 1)
+	if Geometry2D.is_polygon_clockwise(ring):   # which the screen, with y down, shows the other way round
+		ring.reverse()
+	var first := 0
+	for k in ring.size():
+		if ring[k].x + ring[k].y < ring[first].x + ring[first].y:
+			first = k
+	var whole := 0.0
+	for k in ring.size():
+		whole += ring[k].distance_to(ring[(k + 1) % ring.size()])
+	var left := whole * clampf(share, 0.0, 1.0)
+	var out := PackedVector2Array([ring[first]])
+	for k in ring.size():
+		var from := ring[(first + k) % ring.size()]
+		var to := ring[(first + k + 1) % ring.size()]
+		var far := from.distance_to(to)
+		if left <= far:
+			if left > 0.0:
+				out.append(from.lerp(to, left / far))
+			break
+		out.append(to)
+		left -= far
+	return out

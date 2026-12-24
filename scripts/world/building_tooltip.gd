@@ -61,7 +61,7 @@ func _process(delta: float) -> void:
 	if building != _over:
 		_over = building
 		pointed.emit(building)
-	if not in_line and (building == null or _signs_petition(building)):
+	if not in_line and (building == null or _signs_petition(building) or frame.bars.needed and frame.bars.needed.building == building):
 		visible = false
 		return
 	var words := UI.cuff_line if in_line else _describe(building)
@@ -106,6 +106,9 @@ func _hang() -> void:
 	var right := cuff.x + UI.cuff_string.x + size.x < forms.clear_to(top, top + size.y)
 	var card := held.under(Rect2(Vector2(cuff.x + UI.cuff_string.x, top), size))
 	if card.has_area() and not card.intersects(Rect2(Vector2(cuff.x - UI.cuff_string.x - size.x, top), size)):
+		right = false
+	var other := Rect2(Vector2(cuff.x - UI.cuff_string.x - size.x, top), size)
+	if right and frame.outline.is_on(Rect2(Vector2(cuff.x + UI.cuff_string.x, top), size)) and not frame.outline.is_on(other):
 		right = false
 	var variation := &"TagLabel" if right else &"TagLabelFlip"
 	if theme_type_variation != variation:

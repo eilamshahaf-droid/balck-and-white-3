@@ -4,6 +4,7 @@ extends Node
 ## left and the lower edge, and left of the dial and City Hall's cards. A label at the edge
 ## stays whole; its string gets longer, or turns when the label stands beside its roof. What
 ## the player opened himself comes first: a label of another building under it goes away. A
+## No label lies on the house that joins next (JoinOutline). A
 ## house has one label at a time, the most urgent: City Hall's appeal (its whole block has no
 ## other), the Fixer's card, City Hall's tape, the strip over it, what its block wants, what its office holds.
 ##
@@ -32,6 +33,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var tapes: Tapes
 @export var help: HelpLabel
 @export var strip: Hud
+@export var outline: JoinOutline
 
 var _open := false
 
@@ -106,7 +108,7 @@ func inside(r: Rect2, roof: Vector2) -> Rect2:
 		var right := roof.x + S.frame_gap * 2.0
 		r.position.x = right if right <= furthest else roof.x - S.frame_gap * 2.0 - r.size.x
 	r.position.x = clampf(r.position.x, S.frame_edge, maxf(S.frame_edge, furthest))
-	return r
+	return outline.off(r)
 
 
 ## Does label `r` of `building` lie under something the player opened over another one, under the

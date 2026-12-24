@@ -478,6 +478,17 @@ extends Resource
 @export var menu_warning_at := 640.0
 @export var ask_sign := Rect2(-250, 330, 500, 130)
 
+## The line round the house that signs over next (JoinOutline): how thick, how near to it a paper
+## folds to a pin and how big that is, the font and rows of the paper beside it, and from how
+## much of the screen's width on the house is too near for all that.
+@export_group("The house that joins next")
+@export var join_line := 5.0
+@export var join_near := 90.0
+@export var join_pin := Vector2(40, 42)
+@export var join_font := 20
+@export var join_row := 26.0
+@export var join_too_wide := 0.6
+
 @export_group("City labels")
 ## The strip of tape over a building being taken, and how high over its roof it hangs.
 @export var strip_tape := Vector2(178, 38)
@@ -512,18 +523,18 @@ extends Resource
 @export var strip_rest := "No need to press. Just rest it there."
 @export var strip_rest_after := 2.0
 @export var strip_rest_seconds := 6.0
-@export var strip_signing := "joins you in %d s"
+@export var strip_signing := "joins in %d s"
 @export var strip_rep := "send a Rep to it"
 @export var strip_rep_comes := "a Rep is on the way"
 @export var strip_taking := "yours in %d s"
 ## With somebody there who came over by himself.
 @export var strip_again := ", %d sign again"
-@export var strip_joining := "joining, %d s"
+@export var strip_joining := "joins in %d s"
 @export var strip_watched := "waiting: inspector watching"
 @export var strip_joined := "%d of %d joined"
+@export var strip_news_seconds := 3.0
 @export var strip_waiting := "%d of %d joined, {pull}%s"
-## With two blocks being won: what each has of the pull, and of the one that has none now.
-@export var strip_share := ", {pull}%s"
+## With two blocks being won, of the one that has none of the pull now.
 @export var strip_turn := "%d of %d joined, waits its turn"
 ## The pull against what the next building of a block asks.
 @export var pull_short := "%d of %d"

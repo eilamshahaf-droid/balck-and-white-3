@@ -60,7 +60,7 @@ func _draw() -> void:
 	_seen = camera.global_transform
 	_blank = inspectors.out.is_empty() and _refused == null and _under == null
 	if is_instance_valid(_under) and _under != _refused:
-		var hull := _silhouette(_under)
+		var hull := outline_of(_under)
 		if not hull.is_empty():
 			draw_polyline(hull, S.ink, S.mark_width + 4.0, true)
 			draw_polyline(hull, S.yellow, S.mark_width, true)
@@ -73,7 +73,7 @@ func _draw() -> void:
 
 ## A dashed line round `building` as it is seen now.
 func _outline(building: Node3D) -> void:
-	var hull := _silhouette(building)
+	var hull := outline_of(building)
 	var shade := Color(S.note_paper, S.mark_under)   # so it shows on a red wall too
 	for i in hull.size() - 1:
 		draw_line(hull[i], hull[i + 1], shade, S.mark_width + 2.0, true)
@@ -83,7 +83,7 @@ func _outline(building: Node3D) -> void:
 
 ## Where the outline of `building` lies on screen; empty when it can't be seen.
 func bounds_of(building: Node3D) -> Rect2:
-	var hull := _silhouette(building)
+	var hull := outline_of(building)
 	if hull.is_empty():
 		return Rect2()
 	var box := Rect2(hull[0], Vector2.ZERO)
@@ -94,7 +94,7 @@ func bounds_of(building: Node3D) -> Rect2:
 
 ## The outline of `building`'s box on screen, a little off its walls; the first point
 ## again at the end. Empty when part of it is behind the camera.
-func _silhouette(building: Node3D) -> PackedVector2Array:
+func outline_of(building: Node3D) -> PackedVector2Array:
 	var half := BuildingBox.size_of(building) / 2.0
 	var corners := PackedVector2Array()
 	for x: float in [-half.x, half.x]:

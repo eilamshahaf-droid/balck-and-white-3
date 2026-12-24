@@ -13,6 +13,7 @@ const CHEST := 1.2
 @export var breaches: Breaches
 @export var hand: GodHand
 @export var quiet: QuietWatch
+@export var frame: DeskFrame
 
 var _marked: Array[Resident] = []
 var _names: Dictionary[Resident, Rect2] = {}   # where they lie on the screen
@@ -99,6 +100,7 @@ func _draw_scrap(at: Vector2, line: String, others: Array[Rect2]) -> Rect2:
 	for other in others:
 		if scrap.intersects(other):
 			scrap.position.y = other.end.y + 2.0
+	scrap = frame.outline.off(scrap)
 	draw_rect(Rect2(scrap.position + Vector2(1, 3), scrap.size), S.paper_shadow)
 	draw_rect(scrap, S.tape_color)
 	draw_string(font, scrap.position + Vector2(9.0, 17.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)

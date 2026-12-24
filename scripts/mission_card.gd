@@ -181,7 +181,7 @@ func _process(delta: float) -> void:
 		return
 	_timer = UI.refresh
 	_tell_news()
-	_makes_way = _lies_on(_house_meant())
+	_makes_way = _lies_on(_house_meant()) or frame.bars.needed and _lies_on(frame.bars.needed.building)
 	_waits = pull.target if pull.target >= 0 and wishes.holds_back(pull.target) else -1
 	_appealed = _appealed or _was_appeal and appeals.clerk == null
 	var office := districts.headquarters
