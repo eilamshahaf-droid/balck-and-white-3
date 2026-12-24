@@ -160,7 +160,7 @@ func _play() -> void:
 	grants.is_open = true
 	_check(grants.apply(), "an application for a grant is on its way")
 	var favour: Favour = _main.get_node("Favour")
-	favour.office = districts.buildings[key]
+	favour.office = key
 	favour._set_state(Favour.State.GONE)
 	for n in 2:
 		inspectors.send_to(districts.start_building())
