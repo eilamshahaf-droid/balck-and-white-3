@@ -1,17 +1,16 @@
 class_name ExposureDial
 extends Control
 ## Top right (the UI brief, "Exposure counts inspectors"): a round paper dial with a red rim
-## that fills with the exposure. So many hats as come at a time stand under the eye, with their number in words,
-## and a line across the ring is where one more comes: its hat drops in then. What raises the eye
-## says on its own slip what that brings (`warning`). A scrap under it says
-## when the next one sets out. Until the exposure has risen once there is only the scrap. Under
-## the hand a tag under the scrap says it in words, and under that hangs the way to lower it (BuryButton)
-## for as long as the hand is on either.
+## that fills with the exposure. Under the eye it says how many come next and when; who is out already
+## stands only in the list under it (AuditForms). A line across the ring is where one more comes: the number
+## drops in anew then. What raises the eye says on its own slip what that brings (`warning`). Until the exposure
+## has risen once there is only a scrap with the clock. Under the hand a tag under the dial says it in
+## words, and under that hangs the way to lower it (BuryButton) for as long as the hand is on either.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const I: InspectorSettings = preload("res://data/inspectors.tres")
 const SEGMENTS := 48
-const TAG_GAP := 12.0   # from the scrap to the tag, and from that to the button
+const TAG_GAP := 12.0   # from the dial or its scrap to the tag, and from that to the button
 const REACH := 14.0     # round the button and up to the ring: the hand's way from one to the other
 
 @export var faith: Faith
@@ -20,11 +19,12 @@ const REACH := 14.0     # round the button and up to the ring: the hand's way fr
 
 var _timer := 0.0
 var _share := 0.0
-var _line := ""
+var _line := ""        # on the scrap
+var _when := ""        # in the dial: when they come
 var _clock_only := true
 var _foreseen := -1.0   # what the exposure would become; below 0: nothing to foresee
-var _hats := 0         # so many stand there now,
-var _drop := 0.0       # and the last is still so far up (1 to 0)
+var _count := 0        # so many come next,
+var _drop := 0.0       # and their number, risen, is still so far up (1 to 0)
 var _farewell := 0.0    # seconds it still says that nobody is left to send
 var _tag := Label.new()
 var _bury := BuryButton.new()
@@ -67,7 +67,7 @@ func _offer(on: bool) -> void:
 	Pointer.ask(self, on)
 
 
-## Where what the hand is told begins: under the scrap, and under the tag.
+## Where what the hand is told begins: under the dial or its scrap, and under the tag.
 func _foot() -> float:
 	return _tag.position.y + _tag.size.y if _tag.visible else _scrap().end.y
 
@@ -91,8 +91,10 @@ func whole_rect() -> Rect2:
 			Vector2(maxf(scrap.size.x, S.dial_size), _bury.position.y + _bury.size.y if _bury.visible else _foot()))
 
 
-## The scrap with the clock: under the dial, or in its place while there is none.
+## The scrap: under the dial, or in its place while there is none. With no line on it, the dial's lower edge.
 func _scrap() -> Rect2:
+	if _line == "":
+		return Rect2(0.0, S.dial_size, S.dial_size, 0.0)
 	return Rect2(Vector2(S.dial_size - S.dial_scrap.x, 0.0) if _clock_only
 			else Vector2(S.dial_size - S.dial_scrap.x, S.dial_size + 6.0), S.dial_scrap)
 
@@ -110,7 +112,7 @@ func _process(delta: float) -> void:
 	var now := clampf(faith.exposure, 0.0, 1.0)
 	_offer(now > 0.01 and economy.in_city and visible and _is_asked(get_global_mouse_position()))
 	if _drop > 0.0:
-		_drop = maxf(_drop - delta / S.dial_hat_seconds, 0.0)
+		_drop = maxf(_drop - delta / S.dial_drop_seconds, 0.0)
 		queue_redraw()
 	if _foreseen >= 0.0 and _foreseen < _share:
 		queue_redraw()   # the stripes blink
@@ -120,10 +122,9 @@ func _process(delta: float) -> void:
 	_timer = S.refresh
 	# A jump turns the ring, forward or back.
 	var share := move_toward(_share, now, S.dial_turn * delta) if turning else now
-	var clock := "%d:%02d" % [floori(inspectors.next_in / 60.0), ceili(inspectors.next_in) % 60]
-	var line := S.dial_clock % clock
-	if not inspectors.out.is_empty():
-		line = S.dial_out if inspectors.out.size() == 1 else S.dial_out_more % inspectors.out.size()
+	var left := maxi(ceili(inspectors.next_in), 0)
+	var clock := "%d:%02d" % [floori(left / 60.0), left % 60]
+	var line := "" if faith.ever_exposed else S.dial_clock % clock
 	if not inspectors.districts.has_closed():   # said once, and gone
 		_farewell -= S.refresh
 		line = S.dial_nobody if _farewell > 0.0 else ""
@@ -131,13 +132,15 @@ func _process(delta: float) -> void:
 	if not visible:   # nobody is left to send
 		_offer(false)
 		return
-	if not is_equal_approx(share, _share) or line != _line or _clock_only == faith.ever_exposed:
+	if not is_equal_approx(share, _share) or line != _line or clock != _when or inspectors.at_once() != _count \
+			or _clock_only == faith.ever_exposed:
 		_clock_only = not faith.ever_exposed
 		_share = share
 		_line = line
-		if inspectors.at_once() > _hats and _hats > 0 and not FloatingNote.quiet:
+		_when = clock
+		if inspectors.at_once() > _count and _count > 0 and not FloatingNote.quiet:
 			_drop = 1.0
-		_hats = inspectors.at_once()
+		_count = inspectors.at_once()
 		queue_redraw()
 	_say(_bury.visible or inspectors.districts.has_closed() and _is_on_ring(get_global_mouse_position()))
 
@@ -170,11 +173,10 @@ static func warning(of: Inspectors, more: float) -> String:
 
 func _draw() -> void:
 	var scrap := _scrap()
-	var out := not inspectors.out.is_empty()
 	if _line != "":
 		draw_rect(Rect2(scrap.position + Vector2(1, 3), scrap.size), S.paper_shadow)
 		draw_rect(scrap, S.tape_color)
-	_centred(_line, scrap.get_center().x, scrap.position.y + 22.0, S.red if out else S.ink)
+	_centred(_line, scrap.get_center().x, scrap.position.y + 22.0, S.ink)
 	if _clock_only:
 		return
 	var half := S.dial_size / 2.0
@@ -191,9 +193,9 @@ func _draw() -> void:
 		_draw_stripes(mid, ring)
 	_centred(S.dial_word, half, half - 26.0, S.ink)
 	_draw_eye(mid - Vector2(0.0, 7.0))
-	_draw_hats(mid + Vector2(0.0, 24.0))
-	var words := get_theme_font(&"font", &"Label")
-	draw_string(words, Vector2(0.0, half + 42.0), S.dial_at_a_time % _hats, HORIZONTAL_ALIGNMENT_CENTER, S.dial_size, 16, S.ink)
+	if inspectors.districts.has_closed():
+		_centred(S.dial_next % _count, half, half + 23.0 - S.dial_drop * _drop * _drop, S.red if _drop > 0.0 else S.ink)
+		_centred(S.dial_when % _when, half, half + 43.0, S.ink)
 	for n in range(1, ceili(I.per_exposure)):
 		var way := Vector2.from_angle(-PI / 2.0 + TAU * n / I.per_exposure)
 		draw_line(mid + way * (half - S.dial_mark), mid + way * (half + 4.0), S.ink, 3.0, true)
@@ -228,18 +230,6 @@ func _draw_eye(at: Vector2) -> void:
 		lid[k].y = 2.0 * at.y - lid[k].y
 	draw_polyline(lid, S.ink, 2.0, true)
 	draw_circle(at, 4.5, S.ink)
-
-
-## The hats side by side on a line, its middle at `at`; the newest may still be on its way down.
-func _draw_hats(at: Vector2) -> void:
-	for k in _hats:
-		var brim := at + Vector2((k - (_hats - 1) / 2.0) * S.dial_hat, 0.0)
-		var ink := S.ink
-		if k == _hats - 1 and _drop > 0.0:
-			brim.y -= S.dial_hat_drop * _drop * _drop
-			ink = S.red
-		draw_line(brim - Vector2(6.0, 0.0), brim + Vector2(6.0, 0.0), ink, 2.5, true)
-		draw_rect(Rect2(brim + Vector2(-4.0, -9.0), Vector2(8.0, 9.0)), ink)
 
 
 ## `text` with its middle at `x` and its baseline at `y`.

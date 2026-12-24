@@ -94,6 +94,8 @@ func _ready() -> void:
 	_cellar.number = _number
 	_cellar.guest.favour = favour
 	_cellar.guest.head = _head
+	_cellar.guest.words = get_theme_font(&"font", &"Label")
+	_cellar.guest.rooms = rooms
 	_seal = SealPainter.new(self, _slot, _rect)
 	_seal.beside = func() -> Rect2: return beside
 	_seal.rooms = rooms
@@ -518,6 +520,10 @@ func _house() -> Rect2:
 	var at := (size + Vector2(0.0, settings.next_floor_room - under) - area) / 2.0
 	at.y -= _slid * row * (layout.cellar - _cellar_shown())
 	return Rect2(at.floor(), area)
+
+
+func house_rect() -> Rect2:
+	return _house()
 
 
 ## Where the picture of the place `cell` is.

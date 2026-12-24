@@ -34,6 +34,15 @@ extends Resource
 @export var fly_distance_object := 20.0
 @export var bounds_margin := 60.0           # how far past the city edge the camera may go
 @export var bounds_free := 120.0            # from farther away that shrinks, to the middle of the town at distance_max
+## Shown something, the camera looks at spots so high over the street, tries so many yaws and these pitches
+## (degrees), and counts buildings within that share of its distance as in the way.
+@export var show_spot := 1.2
+@export var show_turns := 12
+@export var show_pitch := 48.0
+@export var show_pitch_high := 62.0
+@export var show_near := 0.55
+@export var show_near_harm := 2.0
+@export var show_turn_harm := 0.35
 @export var fade_radius := 1.4              # how wide a tube between camera and hand clears buildings
 @export_range(0.0, 1.0) var fade_amount := 0.6   # how see-through a faded building gets
 @export_range(0.0, 1.0) var fade_shown := 0.9    # and one that hides the last office as it gives up

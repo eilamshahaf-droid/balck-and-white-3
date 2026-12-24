@@ -6,6 +6,8 @@ extends Control
 ## carry him off; the homes that pull need none. It stays until a click elsewhere.
 
 signal opened
+## There is no Rep free: a room that trains some is asked for.
+signal rep_wanted
 
 const Sfx := preload("res://scripts/sfx.gd")
 const S: UiSettings = preload("res://data/ui.tres")
@@ -95,9 +97,14 @@ func _gui_input(event: InputEvent) -> void:
 	match _cell_at((event as InputEventMouseButton).position):
 		Answer.CARRY:
 			Sfx.ui(get_tree(), &"choose")
-			hand.rig.fly_to(appeals.clerk.global_position, true)
+			hand.rig.show_place(appeals.clerk.global_position, true)
 			_show(false)
-		Answer.REP: Sfx.ui(get_tree(), &"choose" if _can(Answer.REP) and campaigns.send(_index()) else &"error")
+		Answer.REP:
+			if _wants_rep():
+				_show(false)
+				rep_wanted.emit()
+			else:
+				Sfx.ui(get_tree(), &"choose" if _can(Answer.REP) and campaigns.send(_index()) else &"error")
 		Answer.PAY: Sfx.ui(get_tree(), &"choose" if appeals.pay() else &"error")
 
 
@@ -141,6 +148,11 @@ func _can(k: Answer) -> bool:
 	return true
 
 
+## Nobody can be sent: the way to a Rep Center.
+func _wants_rep() -> bool:
+	return campaigns.crew_sent(_index()) == 0 and not campaigns.has_free_rep()
+
+
 func _words(k: Answer) -> Array[String]:
 	match k:
 		Answer.REP:
@@ -175,16 +187,33 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, size.x - A.tag_inset.x - 16.0, 24, S.ink)
 	for k in _count():
 		_draw_cell(k as Answer)
+	if _hot == Answer.REP and _wants_rep():
+		_draw_note(S.pin_words)
+
+
+## Under the tag: what a Rep is.
+func _draw_note(lines: Array[String]) -> void:
+	var wide := 0.0
+	for line in lines:
+		wide = maxf(wide, _body.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT).x)
+	var r := Rect2(A.tag_inset.x, size.y + 6.0, wide + 24.0, lines.size() * 21.0 + 14.0)
+	Ink.paper(self, r, S.tape_color)
+	for k in lines.size():
+		draw_string(_body, r.position + Vector2(12.0, 22.0 + k * 21.0), lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, S.ink)
 
 
 func _draw_cell(k: Answer) -> void:
 	var r := _cell(k)
-	var can := _can(k)
+	var trains := k == Answer.REP and _wants_rep()
+	var can := _can(k) or trains
 	if can and k == _hot and k != Answer.HOMES:
 		draw_rect(r.grow(4.0), S.yellow)
 	draw_rect(r, A.cream if can else S.button_off)
 	draw_rect(r, S.ink if can else S.kraft_edge, false, 1.5)
 	var icon := Rect2(r.get_center().x - A.cell_icon / 2.0, r.position.y + 8.0, A.cell_icon, A.cell_icon)
+	if trains:
+		UiIcon.draw_on(self, UiIcon.Kind.PERSON, Rect2(icon.position - Vector2(icon.size.x * 0.55, 0.0), icon.size))
+		icon.position.x += icon.size.x * 0.55
 	UiIcon.draw_on(self, ICONS[k], icon)
 	if k == Answer.HOMES and can:
 		var at := icon.end + Vector2(2.0, -14.0)
@@ -192,5 +221,7 @@ func _draw_cell(k: Answer) -> void:
 	var words := _words(k)
 	for n in words.size():
 		var wide := _body.get_string_size(words[n], HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT).x
-		draw_string(_body, Vector2(r.get_center().x - wide / 2.0, r.position.y + A.cell_icon + 27.0 + 19.0 * n), words[n],
-				HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, S.ink)
+		var at := Vector2(r.get_center().x - wide / 2.0, r.position.y + A.cell_icon + 27.0 + 19.0 * n)
+		draw_string(_body, at, words[n], HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, S.ink)
+		if trains and n == words.size() - 1:
+			draw_line(at + Vector2(0.0, 3.0), at + Vector2(wide, 3.0), S.ink, 1.5)

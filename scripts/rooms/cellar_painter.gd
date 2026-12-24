@@ -34,6 +34,8 @@ func swing() -> void:
 
 ## The chalk room of building `index` at the place `cell`, or null.
 func chalk_at(index: int, cell: Vector2i) -> RoomKind:
+	if guest.written(index) == 0.0:
+		return null
 	for id: StringName in rooms.settings.cellar_chalk:
 		var kind := rooms.settings.kind(id)
 		if kind.cells.has(cell - rooms.settings.cellar_chalk[id]) and _is_chalked(index, kind):
@@ -64,16 +66,20 @@ func draw(index: int, cellar: Rect2, hot: RoomKind) -> void:
 	_on.draw_texture_rect(settings.cellar_bricks, Rect2(Vector2.ZERO, cellar.size / small), true)
 	_on.draw_set_transform(Vector2.ZERO)
 	var is_lit := layout.piece_at(rooms.settings.cellar_bulb) == null and layout.drawing_at(rooms.settings.cellar_bulb) == null
-	if is_lit:
+	var is_guest_alone := guest.written(index) == 0.0
+	if is_guest_alone:
+		guest.draw_light(index, cellar)
+	elif is_lit:
 		_on.draw_texture_rect(settings.cellar_light, cellar, false)
 	else:
 		_on.draw_rect(cellar, settings.cellar_dark)
 	for id: StringName in rooms.settings.cellar_chalk:
-		if _is_chalked(index, rooms.settings.kind(id)):
+		if not is_guest_alone and _is_chalked(index, rooms.settings.kind(id)):
 			_draw_chalk(index, cellar, rooms.settings.kind(id), hot)
 	for k in settings.cellar_things.size():
-		_draw_thing(layout, settings.cellar_things[k], rooms.settings.cellar_spots[k])
-	if is_lit:
+		if not is_guest_alone or rooms.settings.cellar_spots[k].y > -2.0:   # what stands on the floor would be behind his tag
+			_draw_thing(layout, settings.cellar_things[k], rooms.settings.cellar_spots[k])
+	if is_lit and not is_guest_alone:
 		_draw_bulb()
 	guest.draw(index)
 
@@ -82,36 +88,29 @@ func _draw_chalk(index: int, cellar: Rect2, kind: RoomKind, hot: RoomKind) -> vo
 	var first: bool = rooms.settings.cellar_chalk.keys()[0] == kind.id
 	var closed := rooms.is_locked(kind)
 	var chalk := Color(settings.chalk, 1.0 if kind == hot else settings.chalk_faint if closed else settings.chalk.a)
+	chalk.a *= guest.written(index)
 	_on.draw_texture_rect(settings.chalk_later if closed else settings.chalk_first if first else settings.chalk_second,
 			cellar, false, chalk)
+	if closed:
+		return   # what it will be is said under the hand
 	var words := _words_of(kind)
 	var origin := rooms.settings.cellar_chalk[kind.id]
 	var row := rooms.settings.cellar_words[kind.id]
 	var room: Rect2 = _place.call(origin + Vector2i(row.x, row.y))
 	room.size.x *= row.z
-	if closed:
-		room = _place.call(origin + Vector2i(0, RoomPictures.box_of(kind).y - 1))
-		var px := roundi(room.size.y * 0.45)
-		_on.draw_string(head, room.get_center() + Vector2(-px * 0.25, px * 0.36), words[0], HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, chalk)
-		return
 	var y := room.get_center().y - (words.size() - 1) * TEXT * 0.7 + TEXT * 0.36
 	for k in words.size():
 		var font := number if k == words.size() - 1 and k > 0 else head
 		var wide := font.get_string_size(words[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT).x
 		var left := minf(room.get_center().x - wide / 2.0, room.end.x - wide - settings.chalk_inside)
-		if first and k == words.size() - 1 and guest.is_here(index):   # he rubbed out what it costs
-			var share := guest.written(index)
-			if share == 0.0:
-				guest.draw_smear(Vector2(left + wide / 2.0, y + (k - 0.25) * TEXT * 1.4), room.size.x * 0.62)
-			words[k] = words[k].left(ceili(words[k].length() * share))
+		if first and k == words.size() - 1:   # he writes what it costs
+			words[k] = words[k].left(ceili(words[k].length() * guest.written(index)))
 		_on.draw_string(font, Vector2(left, y + k * TEXT * 1.4), words[k],
 				HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, chalk)
 
 
 ## Its name over two lines where they are short, and its price.
 func _words_of(kind: RoomKind) -> PackedStringArray:
-	if rooms.is_locked(kind):
-		return ["?"]
 	var money := roundi(rooms.money_of(kind))
 	var price := settings.chalk_free if money == 0 else "$%d" % money
 	return [kind.title, settings.chalk_later_words % price if rooms.is_too_dear(kind) else price]

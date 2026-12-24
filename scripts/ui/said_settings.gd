@@ -46,6 +46,8 @@ extends Resource
 @export_group("Paper")
 ## Over the lower edge of the screen, and over a hint that stands there.
 @export var foot := 20.0
+## Under a line about a house that a click opens.
+@export var opens := "Open that house"
 @export var over_hint := 12.0
 @export var widest := 452.0   # of the words
 @export var face_size := 58.0

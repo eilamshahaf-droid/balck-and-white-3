@@ -393,7 +393,10 @@ func _own_building_at(paper: Node3D) -> Node3D:
 func _on_release() -> void:
 	match _press:
 		Press.PENDING_OBJECT:
-			_tap(_press_target)
+			if _is_house_meant():
+				_knock_at_house()
+			else:
+				_tap(_press_target)
 		Press.PENDING_GROUND:
 			# However slow: a press that is still waiting has opened no tags.
 			if carried:
@@ -402,8 +405,7 @@ func _on_release() -> void:
 				if is_instance_valid(_press_paper):
 					paper_clicked.emit(_press_paper)
 				else:
-					_knock(_press_hit.position, Sfx.surface_of(_press_hit.collider))
-					_click_building()
+					_knock_at_house()
 		Press.DRAG_GROUND:
 			rig.end_ground_drag()
 		Press.PULLING:
@@ -415,6 +417,21 @@ func _on_release() -> void:
 			else:
 				_release()
 	_press = Press.NONE
+
+
+## A click on a house goes to it, whatever lies or walks before it, unless that is somebody the hand gives
+## orders to or an inspector.
+func _is_house_meant() -> bool:
+	if not is_instance_valid(_press_yours) and BuildingBox.building_of(_press_hit.get("collider")) == null:
+		return false
+	var who := _press_target as Citizen
+	return is_instance_valid(_press_target) and not _press_target is Inspector \
+			and (who == null or who.resident.rank == Resident.Rank.BELIEVER)
+
+
+func _knock_at_house() -> void:
+	_knock(_press_hit.position, Sfx.surface_of(_press_hit.collider))
+	_click_building()
 
 
 ## Is the press so far no more than a click.

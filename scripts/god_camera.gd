@@ -11,10 +11,11 @@ extends Node3D
 ## `building` is in the way and nearly gone, or it is back: what hangs on it goes and comes with it.
 signal seen_through(building: Node3D, on: bool)
 
-const S = preload("res://data/hand_settings.tres")
+const S: HandSettings = preload("res://data/hand_settings.tres")
 const LAYER_WORLD := 1
 const NEAREST := 0.05          # the near plane when right up against something
 const RAY_LENGTH := 3000.0
+const SHOW_LOOKS: Array[float] = [-0.75, -0.25, 0.25, 0.75]   # over the screen, from its middle to its edges
 const PROPS_GO := 0.5          # so far faded a building loses what hangs on it
 const MIN_RAY_DOWN := 0.12      # ignore drag rays this close to the horizon: they jump wildly
 
@@ -143,6 +144,53 @@ func fly_to(point: Vector3, close: bool, to_distance := -1.0) -> void:
 			else clampf(target_distance, S.fly_distance_least, S.fly_distance_ground)
 	if to_distance > 0.0:
 		_fly_to_distance = to_distance
+
+
+## Fly to `at` as `fly_to` does, and end where it can be seen: with a wall before it or a roof under the
+## camera's nose the view turns, no farther than it has to. `building` is what stands there, if one does.
+func show_place(at: Vector3, close := false, building: Node3D = null) -> void:
+	fly_to(at, close)
+	var spots: Array[Vector3] = [at + Vector3.UP * S.show_spot, at + Vector3.UP * S.show_spot * 2.0]
+	if building:
+		var size := BuildingBox.size_of(building)
+		spots = [BuildingBox.door_of(building) + Vector3.UP * S.show_spot,
+				building.to_global(Vector3(0.0, size.y * 0.25, -size.z / 2.0 - 0.5)),
+				building.to_global(Vector3(0.0, size.y / 2.0 + 0.5, 0.0))]
+	var least := INF
+	var best := Vector2(target_yaw, target_pitch)
+	for from_above in [target_pitch, maxf(target_pitch, deg_to_rad(S.show_pitch)), deg_to_rad(S.show_pitch_high)]:
+		for step in S.show_turns:
+			var view := Vector2(target_yaw + TAU * ceilf(step / 2.0) * (1.0 if step % 2 else -1.0) / S.show_turns, from_above)
+			var harm := absf(view.x - target_yaw) / PI * S.show_turn_harm + absf(view.y - target_pitch) * S.show_turn_harm
+			if harm >= least:
+				continue
+			harm += _hidden_from(view, spots, building)
+			if harm < least:
+				least = harm
+				best = view
+		if least == 0.0:
+			break
+	turn_to(best)
+
+
+## How bad the `view` (yaw, pitch) of where it flies to is: the share of `spots` that can't be seen, and of the
+## screen that a building near the camera takes.
+func _hidden_from(view: Vector2, spots: Array[Vector3], building: Node3D) -> float:
+	var back := Vector3(sin(view.x) * cos(view.y), sin(view.y), cos(view.x) * cos(view.y))
+	var eye := _fly_to_pivot + back * _fly_to_distance
+	var space := get_world_3d().direct_space_state
+	var hidden := 0.0
+	for spot in spots:
+		hidden += float(not space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, spot, LAYER_WORLD)).is_empty())
+	var look := Basis.looking_at(-back)
+	var tall := tan(deg_to_rad(camera.fov / 2.0))
+	var near := 0.0
+	for x: float in SHOW_LOOKS:
+		for y: float in SHOW_LOOKS:
+			var way := look * Vector3(x * tall * 1.6, y * tall, -1.0)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, eye + way * _fly_to_distance * S.show_near, LAYER_WORLD))
+			near += float(not hit.is_empty() and BuildingBox.building_of(hit.collider) not in [null, building])
+	return hidden / spots.size() + near / (SHOW_LOOKS.size() * SHOW_LOOKS.size()) * S.show_near_harm
 
 
 ## From where, `away` metres from `middle`, most of `spots` can be seen: its yaw and pitch. The

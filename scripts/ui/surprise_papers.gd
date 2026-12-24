@@ -19,6 +19,8 @@ const WIDE := 1.0
 @export var frame: DeskFrame
 
 var _near: Node3D
+var _busy: Node3D       # where he went in,
+var _busy_left := 0.0   # and how long that is to be watched
 
 
 ## A red door in `r`: `open` of the way (0 to 1), its leaf swinging out to the left.
@@ -42,7 +44,17 @@ func _ready() -> void:
 		set_process(not surprise.offices().is_empty())
 		_near = null
 		queue_redraw())
+	surprise.goes_in.connect(func(office: Node3D) -> void:
+		_busy = office
+		_busy_left = S.quiet_seconds
+		set_process(true))
 	set_process(false)
+
+
+## Nothing else is said at `building`: he is about to be set down there, or was, until it is over and the hand
+## has gone elsewhere.
+func hides(building: Node3D) -> bool:
+	return building != null and (building == _near or building == _busy)
 
 
 ## Is he near a door.
@@ -55,7 +67,11 @@ func put_away() -> void:
 	pass
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_busy_left -= delta
+	if _busy and _busy_left <= 0.0 and surprise.hand.pointed_part != _busy:
+		_busy = null
+	set_process(_busy != null or not surprise.offices().is_empty())
 	var before := _near
 	_near = surprise.near()
 	if _near and before == null:
@@ -71,7 +87,7 @@ func _draw() -> void:
 		var at := camera.unproject_position(door)
 		if office == _near:
 			_draw_line(office)
-			_draw_tag(at)
+			_draw_tag(office, at)
 		else:
 			_draw_scrap(at)
 
@@ -95,9 +111,25 @@ func _draw_scrap(door: Vector2) -> void:
 			-1.0, 17, U.ink)
 
 
-func _draw_tag(door: Vector2) -> void:
-	var r := frame.inside(Rect2(door + Vector2(-S.tag_room.x / 2.0, S.under_door + 6.0), S.tag_room), Vector2.INF)
-	Ink.tie(self, Vector2(clampf(door.x, r.position.x, r.end.x), r.position.y), door)
+## Over the roof of `office`, or on the side away from its `door`: the door, the man and the glove stay to be seen.
+func _tag_at(office: Node3D, door: Vector2) -> Rect2:
+	var box := marks.bounds_of(office)
+	var keep := Rect2(door, Vector2.ZERO).grow(S.door_free)
+	var gap := U.open_gap
+	var left := Vector2(box.position.x - gap - S.tag_room.x, box.get_center().y - S.tag_room.y / 2.0)
+	var right := Vector2(box.end.x + gap, left.y)
+	var sides: Array[Vector2] = [Vector2(box.get_center().x - S.tag_room.x / 2.0, box.position.y - gap - S.tag_room.y)]
+	sides.append_array([left, right] if door.x > box.get_center().x else [right, left])
+	for at in sides:
+		var r := frame.inside(Rect2(at, S.tag_room), Vector2.INF)
+		if not r.intersects(keep) and r.position.distance_to(at) < gap * 2.0:
+			return r
+	return frame.inside(Rect2(Vector2(door.x - S.tag_room.x / 2.0, door.y - S.door_free - gap - S.tag_room.y), S.tag_room), Vector2.INF)
+
+
+func _draw_tag(office: Node3D, door: Vector2) -> void:
+	var r := _tag_at(office, door)
+	frame.open.draw_tip(self, r, office, U.yellow)
 	Ink.paper(self, r, U.yellow)
 	draw_rect(r, U.ink, false, 2.5)
 	var at := r.position + Vector2(16.0, 32.0)

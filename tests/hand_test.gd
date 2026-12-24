@@ -291,6 +291,11 @@ func _test_opening(home: Node3D) -> void:
 	await _release()
 	_check(editor.visible, "a click on a house of yours opens its rooms")
 	editor.close()
+	var hand := _hand as GodHand
+	hand._press_hit = {"collider": home}
+	hand._press_target = _parked_taxis()[0]
+	_check(hand._is_house_meant(), "even with something to pick up under the hand")
+	hand._press_target = null
 	var over := true
 	while over:   # to the first place beside its wall
 		_move(get_viewport().get_mouse_position() + Vector2(4.0, 0.0))

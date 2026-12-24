@@ -709,9 +709,29 @@ func _test_taking() -> void:
 
 # --- What pushes back ---
 
+## Two inspectors for the same house are one row among City Hall's papers.
+func _test_one_row() -> void:
+	var forms: AuditForms = _main.get_node("HUD/Desk/AuditForms")
+	var pair: Array[Inspector] = []
+	for k in 2:
+		pair.append(_inspectors.send_to(_districts.start_building()))
+	forms._refresh()
+	var rows := func() -> int: return forms._forms.filter(
+			func(slip: PinkSlip) -> bool: return slip is AuditForm and slip.visible).size()
+	_check(rows.call() == 1, "two for the same house are one row of paper")
+	pair[1].arrived = true
+	forms._refresh()
+	_check(rows.call() == 2, "until one of them is at the door")
+	for inspector in pair:
+		_inspectors.lose(inspector)
+		inspector.free()
+	forms._refresh()
+
+
 func _test_inspectors() -> void:
 	print("Inspectors (6b, 17)")
 	_check(_inspectors._targets() == [_districts.start_building()], "the headquarters is a target while it is all you have")
+	_test_one_row()
 	_check(is_equal_approx(_inspectors.next_in, 120.0), "the first after two minutes")
 	_check(is_equal_approx(_inspectors.demand_cost(), 48.0), "he asks 45, and 3 for every building")
 	var plain := _plain_building()
@@ -1033,12 +1053,12 @@ func _test_favour() -> void:
 	editor.open_cellar()
 	await _frames(30)
 	var guest: CellarGuest = editor._view._cellar.guest
-	editor._view.point_to(guest._tag().get_center())
-	_check(editor._view.guest_under() and guest.written(_hq) == 0.0, "in the cellar he has rubbed out the price")
+	editor._view.point_to(guest._tag(_hq).get_center())
+	_check(editor._view.guest_under() and guest.written(_hq) == 0.0, "in the cellar he waits alone, with nothing on the wall")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	click.position = editor._view.position + guest._tag().get_center()
+	click.position = editor._view.position + guest._tag(_hq).get_center()
 	editor._on_gui_input(click)
 	_check(not editor.visible and hand.carried != null and papers.is_open(), "a click on his tag, and he hangs from the hand")
 	favour.put_back()
@@ -1060,7 +1080,7 @@ func _test_favour() -> void:
 	_check(is_equal_approx(_breaches.bar_of(office), 0.25), "the quarter stays for a Fixer")
 	editor.open_cellar()
 	await _frames(300)
-	_check(favour.state == Favour.State.GONE and guest.written(_hq) == 1.0, "he writes the price again and climbs out")
+	_check(favour.state == Favour.State.GONE and guest.written(_hq) == 1.0, "he writes the price and climbs out")
 	editor.close()
 
 

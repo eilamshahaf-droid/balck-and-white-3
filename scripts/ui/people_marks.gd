@@ -18,6 +18,8 @@ const CHEST := 1.2
 var _marked: Array[Resident] = []
 var _names: Dictionary[Resident, Rect2] = {}   # where they lie on the screen
 var _timer := 0.0
+var _told: Resident
+var _tells := -1.0   # seconds that what a pin means still stands there; below 0 before the first time
 
 
 func _ready() -> void:
@@ -31,6 +33,8 @@ func _process(delta: float) -> void:
 	if _timer <= 0.0:
 		_timer = S.refresh
 		_look()
+	if _tells > 0.0:
+		_tells = maxf(_tells - delta, 0.0)
 	# They walk, and the camera moves under them.
 	queue_redraw()
 
@@ -83,6 +87,24 @@ func _draw() -> void:
 				spot.position.x = scrap.end.x if spot.get_center().x > scrap.get_center().x \
 						else scrap.position.x - pin.x
 		draw_texture_rect(S.pin_texture, spot, false)
+		if _tells < 0.0 and spot.grow(S.pin_near).has_point(get_local_mouse_position()):
+			_tells = S.pin_seconds
+			_told = r
+		if _tells > 0.0 and r == _told:
+			_draw_told(spot)
+
+
+## What a pin means, beside the one at `spot`.
+func _draw_told(spot: Rect2) -> void:
+	var font := get_theme_font(&"font", &"Label")
+	var wide := 0.0
+	for line in S.pin_words:
+		wide = maxf(wide, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x)
+	var tall := S.pin_words.size() * 21.0 + 14.0
+	var note := frame.inside(Rect2(spot.end.x + 8.0, spot.get_center().y - tall / 2.0, wide + 24.0, tall), -Vector2.ONE * 1000.0)
+	Ink.paper(self, note, S.tape_color)
+	for k in S.pin_words.size():
+		draw_string(font, note.position + Vector2(12.0, 22.0 + k * 21.0), S.pin_words[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 
 
 func _title_of(r: Resident) -> String:
@@ -108,6 +130,8 @@ func _draw_scrap(at: Vector2, line: String, color: Color, others: Array[Rect2]) 
 		if scrap.intersects(other):
 			scrap.position.y = other.end.y + 2.0
 	scrap = frame.outline.off(scrap)
+	if frame.is_under_sign(scrap):
+		return Rect2()
 	draw_rect(Rect2(scrap.position + Vector2(1, 3), scrap.size), S.paper_shadow)
 	draw_rect(scrap, color)
 	draw_string(font, scrap.position + Vector2(9.0, 17.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)

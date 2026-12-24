@@ -34,7 +34,8 @@ var _still := 0.0   # seconds none of them moves up yet
 var _shown: PinkSlip       # the one whose click the camera followed, or null
 var _went := Vector3.ZERO   # to there
 var _came := Vector3.ZERO   # from there,
-var _came_far := 0.0        # so far away
+var _came_far := 0.0        # so far away,
+var _came_view := Vector2.ZERO   # looking that way
 
 
 func _ready() -> void:
@@ -108,12 +109,14 @@ func _show(form: PinkSlip, at: Vector3) -> void:
 	if _is_there(form):
 		_shown = null
 		rig.fly_to(_came, false, _came_far)
+		rig.turn_to(_came_view)
 	else:
 		_shown = form
 		_came = rig.target_pivot
 		_came_far = rig.target_distance
+		_came_view = Vector2(rig.target_yaw, rig.target_pitch)
 		_went = at
-		rig.fly_to(at, false)
+		rig.show_place(at)
 	_timer = 0.0
 
 
@@ -173,6 +176,26 @@ func clear_to(top: float, bottom: float) -> float:
 	return edge
 
 
+## Men who come to the same house together are one row until they part.
+func _put_together() -> void:
+	var shown: Array[AuditForm] = []
+	for slip in _forms:
+		var form := slip as AuditForm
+		if form == null or form.leaving or not form.visible or _closed.has(form):
+			continue
+		form.count = 1
+		for first in shown:
+			if first.is_like(form):
+				first.count += 1
+				form.visible = false
+				break
+		if form.visible:
+			shown.append(form)
+	for form in shown:
+		if form.count > 1:
+			form.say_each(inspectors.demand_cost())
+
+
 ## Every form's figures, soonest first; those whose inspector is gone start leaving.
 func _refresh() -> void:
 	var hiding := inspectors.out.filter(func(who: Inspector) -> bool: return who.is_hiding()).size()
@@ -191,6 +214,7 @@ func _refresh() -> void:
 		form.visible = not form.is_hiding() and not form.is_asleep()
 		if not form.leaving:
 			form.update(inspectors.demand_cost(), faith.belief_pool, not pull.targets.is_empty())
+	_put_together()
 	if _neighbours:
 		if hiding > 0:
 			_neighbours.update(hiding)

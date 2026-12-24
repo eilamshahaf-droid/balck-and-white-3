@@ -316,16 +316,19 @@ extends Resource
 
 @export_group("Like another house (PlanPhotos)")
 @export var plan_title := "Like one of these?"
+@export var plan_as := "as house %d"
 ## Why each lies there (HousePlan.Why).
 @export var plan_why := PackedStringArray(["earns the most", "pulls the most", "the last one"])
 ## A photograph, how far each is turned (degrees), the space between two, the paper's edge, and how
 ## high the house on it is.
-@export var plan_small := Vector2(118, 158)
+@export var plan_small := Vector2(120, 180)
 @export var plan_tilts := PackedFloat32Array([-3.0, 2.0, -2.0])
-@export var plan_gap := 9.0
-@export var plan_edge := 9.0
+@export var plan_gap := 6.0
+@export var plan_edge := 7.0
 @export var plan_house := 72.0
-## The one under the hand, over the others.
+## They slide out of the house so fast when a room is taken in the hand.
+@export var plan_slides := 14.0
+## The one under the hand.
 @export var plan_large := Vector2(280, 290)
 @export var plan_house_large := 140.0
 @export var plan_number := Color("b07a1c")
@@ -396,6 +399,8 @@ func plan_tilt(k: int) -> float:
 ## The price and the line of a room that is given (RoomKind.first_given).
 @export var given_price := "Free"
 @export var given_words := "with your Fixer"
+## On the card of the home in the hand, while the house has not what it needs.
+@export var needs_too := "needs %s too"
 ## The cards of rooms that can't be had yet: how high, where the lock is and its size, what
 ## the tape leaves out of RoomKind.locked_words; and how the lock drops off.
 @export var closed_card := 50.0

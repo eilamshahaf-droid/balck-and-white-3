@@ -67,7 +67,8 @@ func _ready() -> void:
 		elif body is Citizen and (body as Citizen).resident.rank == Resident.Rank.AGENT:
 			show_tags(mission.fixer_place()))
 	mission.way_asked.connect(show_tags)
-	mission.show_asked.connect(func(building: Node3D) -> void: hand.rig.fly_to(building.global_position, false))
+	answers.rep_wanted.connect(wish_cards.help.open_rep_center)
+	mission.show_asked.connect(func(building: Node3D) -> void: hand.rig.show_place(building.global_position, false, building))
 
 	_outline.albedo_color = Color(1.0, 0.9, 0.5)
 	_outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -118,7 +119,7 @@ func _input(event: InputEvent) -> void:
 ## The key that finds the way back.
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_1:
-		hand.rig.fly_to(districts.buildings[districts.headquarters].global_position, false)
+		hand.rig.show_place(districts.buildings[districts.headquarters].global_position, false, districts.buildings[districts.headquarters])
 
 
 ## A second click on what was just chosen does nothing.
@@ -194,7 +195,7 @@ func _answers_appeal(building: Node3D) -> bool:
 func show_tags(building: Node3D) -> void:
 	if building == null:
 		return
-	hand.rig.fly_to(building.global_position, false)
+	hand.rig.show_place(building.global_position, false, building)
 	while hand.rig.is_flying():
 		await get_tree().process_frame
 	_on_building_clicked({"collider": building}, _place_of(building))
@@ -249,12 +250,14 @@ func _form_of(items: Array[Dictionary]) -> Dictionary:
 ## A click on a paper: a sign over a house of yours opens its rooms, the Fixer's card his orders,
 ## and anything else is shown where it is.
 func _on_paper_clicked(what: Node3D) -> void:
-	if what is PlotLawn:
+	if mission.said.taken().has_point(hand.get_viewport().get_mouse_position()):
+		menus.choose(&"rooms", what)
+	elif what is PlotLawn:
 		plot_papers.press(what)
 	elif what is CellarMan:
 		editor.open_cellar()
 	elif EdgeLabel.is_out(hand.rig.get_viewport().get_camera_3d(), what.global_position):
-		hand.rig.fly_to(what.global_position, false)
+		hand.rig.show_place(what.global_position, false, BuildingBox.building_of(what))
 	elif petition.tooltip.is_at(hand.get_viewport().get_mouse_position()):
 		_on_house_paper(what)
 	elif wish_cards.block_at(hand.get_viewport().get_mouse_position()) >= 0:
@@ -264,12 +267,13 @@ func _on_paper_clicked(what: Node3D) -> void:
 	elif districts.plans(districts.index_of(what)):
 		menus.choose(&"rooms", what)
 	elif held.is_on_card(what) and held.first_before(districts.index_of(what)) >= 0:
-		hand.rig.fly_to(districts.buildings[held.first_before(districts.index_of(what))].global_position, false)
+		var first := districts.buildings[held.first_before(districts.index_of(what))]
+		hand.rig.show_place(first.global_position, false, first)
 	elif breaches.has_fixer(what) and cards.cases.takes_orders(what) \
 			or held.is_on_card(what):
 		_on_building_clicked({"collider": what}, hand.get_viewport().get_mouse_position())
 	else:
-		hand.rig.fly_to(what.global_position, false)
+		hand.rig.show_place(what.global_position, false, BuildingBox.building_of(what))
 
 
 ## The tag beside `building` was clicked: that is a click on the house.

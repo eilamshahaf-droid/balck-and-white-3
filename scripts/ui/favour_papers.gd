@@ -111,7 +111,7 @@ func _on_changed() -> void:
 		var home := districts.start_building().global_position
 		offices.sort_custom(func(a: Node3D, b: Node3D) -> bool:
 			return a.global_position.distance_squared_to(home) < b.global_position.distance_squared_to(home))
-		hand.rig.fly_to(offices[0].global_position, false)
+		hand.rig.show_place(offices[0].global_position, false, offices[0])
 
 
 func _process(delta: float) -> void:

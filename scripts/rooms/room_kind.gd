@@ -13,6 +13,8 @@ enum Ground { ANY, ON, OFF }
 
 @export var id := &""
 @export var title := ""
+## In the middle of a sentence, where that is shorter than the title.
+@export var called := ""
 ## What it is for, in a sentence, under the hand (its card shows RoomSigns).
 @export var note := ""
 @export var color := Color.WHITE

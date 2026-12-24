@@ -124,6 +124,9 @@ func press(lawn: PlotLawn) -> void:
 		_choose_for(NONE if _choosing == k else k)
 		Sfx.ui(get_tree(), &"open")
 		return
+	if _signs.has(lawn) and _signs[lawn].has_point(get_viewport().get_mouse_position()):
+		hand.rig.show_place(lawn.global_position)
+		return
 	var place := lawn.place_at(lawns.ground_at(get_viewport().get_mouse_position()))
 	if plots.all[k].pieces[place]:
 		_open = lawn
@@ -261,6 +264,9 @@ func _process(delta: float) -> void:
 	if economy.in_city and not on_paper and hand.held == null and not hand.is_pointing() \
 			and get_viewport().gui_get_hovered_control() == null and hand.paper_at(mouse) is PlotLawn:
 		_over = _lawn_at(mouse)
+		if not plots.asks(_over.k) and _signs.has(_over) and _signs[_over].has_point(mouse):
+			_over = null   # the sign only shows where it is
+	if _over:
 		_place = _over.place_at(lawns.ground_at(mouse))
 	if before and before != _over and _choosing != before.k:
 		before.try_on(null)
@@ -331,9 +337,11 @@ func _draw() -> void:
 		if plots.asks(lawn.k) and lawn.k != _choosing:
 			for kind in s.kinds:   # taken now, so that no card comes without its picture
 				pictures.picture(kind)
-			_draw_sign(lawn)
+			_draw_sign(lawn, s.asks)
 		elif plots.undo_left(lawn.k) > 0.0:
 			_draw_photo(lawn)
+		elif districts.is_won() and plots.is_open(lawn.k) and lawn != _over and plots.all[lawn.k].pieces.has(null):   # what is left to do
+			_draw_sign(lawn, plots.all[lawn.k].kind.title)
 	if _choosing >= 0:
 		for n in s.kinds.size():
 			_draw_card(n)
@@ -345,14 +353,14 @@ func _draw() -> void:
 		_draw_offer(_over, _place)
 
 
-## "What goes here?" on a post in the middle of the lawn.
-func _draw_sign(lawn: PlotLawn) -> void:
+## "What goes here?", or whatever `words` say, on a post in the middle of the lawn.
+func _draw_sign(lawn: PlotLawn, words: String) -> void:
 	var top := lawn.global_position + Vector3.UP * s.asks_high
 	if camera.is_position_behind(top) or party.is_on() or held.is_falling() or frame.is_open() \
 			or frame.is_quiet(districts.buildings[districts.office_of(plots.all[lawn.k].block)]):
 		return
 	var foot := camera.unproject_position(lawn.global_position)
-	var room := s.asks_card if lawn == _over else HandSign.line_size(self, s.asks)   # one line until the hand is there
+	var room := s.asks_card if lawn == _over else HandSign.line_size(self, words)   # one line until the hand is there
 	var card := Rect2(camera.unproject_position(top) - Vector2(room.x / 2.0, room.y), room)
 	card.position.y = minf(card.position.y, foot.y - room.y - 24.0)   # from far away the post still shows
 	if not get_rect().intersects(card) or frame.is_covered(card, null) \
@@ -363,7 +371,7 @@ func _draw_sign(lawn: PlotLawn) -> void:
 	draw_line(foot, post, U.kraft_edge, 9.0, true)
 	draw_line(foot, post, U.picket_wood, 7.0, true)
 	if lawn != _over:
-		HandSign.draw_line_on(self, card, s.asks, false)
+		HandSign.draw_line_on(self, card, words, false)
 		return
 	draw_set_transform(card.get_center(), deg_to_rad(U.picket_tilt))
 	HandSign.draw(self, Rect2(-card.size / 2.0, card.size), U.yellow, s.asks, s.asks_font, lawn.k * 2)

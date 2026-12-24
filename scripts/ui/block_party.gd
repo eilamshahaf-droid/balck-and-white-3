@@ -59,6 +59,16 @@ func is_on() -> bool:
 	return _row_left > 0.0 or _banner_block >= 0
 
 
+## Does what is being celebrated lie over `r`.
+func covers(r: Rect2) -> bool:
+	if not _tape.visible and _banner_block < 0 or not economy.in_city or not _sheet.visible:
+		return false
+	var box := _tape.get_rect()
+	if _banner_block >= 0:
+		box = box.merge(Rect2((_sheet.size.x - S.party_banner.x) / 2.0, box.end.y, S.party_banner.x, S.party_string + S.party_banner.y))
+	return box.grow(S.frame_gap).intersects(r)
+
+
 func _on_block_changed(block: int, state: Districts.State) -> void:
 	if FloatingNote.quiet or not state in [Districts.State.TAKEN, Districts.State.FREE]:
 		return

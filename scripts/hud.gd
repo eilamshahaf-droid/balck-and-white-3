@@ -144,7 +144,7 @@ func _ready() -> void:
 	add_child(_grant)
 	_saving.top_level = true
 	_saving.pencil = pencil
-	_saving.asked.connect(func(index: int) -> void: rig.fly_to(districts.buildings[index].global_position, false))
+	_saving.asked.connect(func(index: int) -> void: rig.show_place(districts.buildings[index].global_position, false, districts.buildings[index]))
 	add_child(_saving)
 	faith.spent.connect(func(amount: float, _use: StringName) -> void:
 		_show_spent(amount, Item.PAPERWORK))
@@ -304,7 +304,8 @@ func _fly_to_slot(slot: int) -> void:
 	if pull.target >= 0 and _row.block_of(slot, districts) < 0:
 		block = pull.target
 	if block >= 0:
-		rig.fly_to(districts.buildings[districts.office_of(block)].global_position, false)
+		var office := districts.buildings[districts.office_of(block)]
+		rig.show_place(office.global_position, false, office)
 
 
 ## The words after the pull: what the next house of the block being won asks, while there is

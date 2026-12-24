@@ -154,6 +154,7 @@ needs = Array[StringName]([&"mail", &"laundry"])
 script = ExtResource("2")
 id = &"laundry"
 title = "Laundry Room"
+called = "laundry"
 note = "Level 2 homes need one in their building."
 color = Color(0.557, 0.796, 0.773, 1)
 sort = 1

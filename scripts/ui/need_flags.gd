@@ -16,6 +16,7 @@ extends Control
 ## A sign went up over `building`, or the one there says something else now.
 signal raised(building: Node3D, lack: Economy.Lack)
 
+const HOT_LINE := 20.0
 const BUILDERS := -1   # nothing is missing: somebody is at it
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -115,9 +116,9 @@ func _sign_size(building: Node3D) -> Vector2:
 	return S.sign_near if _host_of(building) else S.ask_card
 
 
-## Is it folded: while another paper is open, and an invitation until it is looked at.
+## Is it folded: while another paper is open; an invitation, and what homes lack, until it is looked at.
 func _is_folded(building: Node3D) -> bool:
-	return frame.is_open() or _is_asking(building) and not (frame.open.is_at(building) and not frame.open.by_hand)
+	return frame.is_open() or _lacks[building] == Economy.Lack.NEEDS and not frame.open.is_at(building) or _is_asking(building) and not (frame.open.is_at(building) and not frame.open.by_hand)
 
 
 ## Can the words on its sign be read from here.
@@ -269,8 +270,9 @@ func _draw_asking(card: Rect2, paper: Color, building: Node3D) -> void:
 
 ## The card of the sign under the hand, which stands at `foot`.
 func _hot_card(foot: Vector2) -> Rect2:
-	return Rect2(foot - Vector2(S.house_on_sign.x / 2.0 + 14.0, S.picket_stick + S.house_on_sign.y + 26.0),
-			S.house_on_sign + Vector2(28.0, 52.0))
+	var line := HOT_LINE if _lacks[_hot] == Economy.Lack.NEEDS else 0.0   # it says two
+	return Rect2(foot - Vector2(S.house_on_sign.x / 2.0 + 14.0, S.picket_stick + S.house_on_sign.y + 26.0 + line),
+			S.house_on_sign + Vector2(28.0, 52.0 + line))
 
 
 ## The sign under the hand: yellow, with the house on it.
@@ -285,10 +287,17 @@ func _draw_hot(foot: Vector2, building: Node3D) -> void:
 				board), S.yellow, building)
 	elif _lacks[building] == Economy.Lack.ROOMS:
 		_draw_plan(Vector2(card.get_center().x, card.position.y + 20.0), districts.index_of(building))
+	elif _lacks[building] == Economy.Lack.NEEDS:
+		var lines := MissingSign.words(economy.missing_pictures(districts.index_of(building)),
+				economy.staying_away(districts.index_of(building)))
+		for k in lines.size():
+			var wide := IconText.width(lines[k], _font, S.picket_font)
+			IconText.draw(self, Vector2(card.get_center().x - wide / 2.0, card.position.y + 26.0 + HOT_LINE * k), lines[k],
+					_font, S.picket_font, S.ink)
 	else:
 		_write(Vector2(card.get_center().x, card.position.y + 26.0), (S.picket_rooms % _pair(pencil.built_in(
 				districts.index_of(building))) if _lacks[building] == BUILDERS else S.picket_look))
-	HousePicture.draw(self, Rect2(card.position + Vector2(14.0, 38.0), S.house_on_sign),
+	HousePicture.draw(self, Rect2(Vector2(card.position.x + 14.0, card.end.y - 14.0 - S.house_on_sign.y), S.house_on_sign),
 			rooms.layout_of(districts.index_of(building)))
 
 

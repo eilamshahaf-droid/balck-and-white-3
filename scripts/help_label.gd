@@ -12,6 +12,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var hand: GodHand
 @export var favour: Favour
 
+var _timer := 0.0
 var _card := HelpCard.new()
 var _left: Array[String] = [S.help_click, S.help_lift]
 
@@ -28,6 +29,15 @@ func _ready() -> void:
 			_done(S.help_lift))
 	favour.changed.connect(_write)
 	_write()
+
+
+## The sign of a man who can be lifted comes before what it says.
+func _process(delta: float) -> void:
+	_timer -= delta
+	if _timer <= 0.0:
+		_timer = S.refresh
+		var under := tools.cards.cases.frame.signs.taken().any(func(r: Rect2) -> bool: return r.intersects(get_global_rect()))
+		self_modulate.a = 0.0 if _card.visible or under else 1.0
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -16,7 +16,8 @@ extends Resource
 
 @export_group("His words")
 @export var hatch_words: Array[String] = ["I know a man.", "It's me."]
-@export var cellar_words: Array[String] = ["The first one is", "on the house."]
+@export var cellar_words: Array[String] = ["My first job is", "on the house."]
+@export var cellar_foot := "Take him to an office"
 @export var deed_words: Array[String] = ["One house signs.", "Nobody saw a thing."]
 ## The petition that wishes for a word, after a favour there.
 @export_multiline var not_a_word := "That was a favour.\nWe mean properly."
@@ -74,10 +75,15 @@ extends Resource
 @export var man_chalks: Texture2D = preload("res://assets/ui/cellar/man_chalks.svg")
 @export var man_stands: Texture2D = preload("res://assets/ui/cellar/man_stands.svg")
 ## Where he stands, in places along the row (his feet on its floor), and how high he is, in rows.
-@export var stands_at := 2.72
+@export var stands_at := 3.5
+@export var stands_aside := 2.6            # where a room is in that place
 @export var chalks_at := 3.2
 @export var ladder_at := 4.5
 @export var man_high := 1.24
+## While he waits the light falls only on him: how dark it is far from the hatch, and from there down.
+@export var gloom := Color(0.04, 0.03, 0.03, 0.72)
+@export var beam := Color(1.0, 0.9, 0.66, 0.34)
+@export var beam_wide := Vector2(0.24, 0.62)   # at the hatch and on the floor, half of it, in places
 ## He writes the price, waits, walks and climbs.
 @export var writes := 1.2
 @export var waits := 0.5

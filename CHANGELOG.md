@@ -3,6 +3,17 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.32.1 (2026-12-24): what the second district's player tripped over
+- **A house you click always opens**, even with a trash bag, a taxi or a passer-by under the hand.
+- **"Show me" shows it.** The camera ends where the house, the lawn or the man can really be seen: it comes closer, looks from another side, or turns what stands in the way to glass.
+- **The man in the cellar waits alone** in the light of the hatch, with one tag: "My first job is on the house. Take him to an office." The chalk only comes when he writes his price. The question marks on the wall are gone.
+- **"Like one of these?"**: the photographs of your other houses lie in the empty house itself, and slide to the side as soon as you take a room or click elsewhere.
+- **City Hall's appeal in the planner counts honestly:** a home that lacks its mail room shows what it adds now, and under it what it would add "with a mail room too".
+- **What a Rep is** is said the first time you touch a red pin, and "train one" at an appeal opens the house where you can.
+- **Fewer papers at once** (the UI designer's list): several inspectors for one house are one row, "x3"; the dial says "next: 1 in 1:00"; a house without mail is a small pin until your hand is on it; the yellow tag for a surprise inspection stands over the roof and leaves the door free; nothing peeps out behind a man's sign.
+- When the Secretary has news about a house, the line carries a link that opens it. In the second district she says how many candles a full Shrine house would light.
+- How to try it: click a house where somebody stands in front of it.
+
 ## Trial 0.32.0 (2026-12-24): let him inspect them
 - **A second thing to do with an inspector.** Once a block is won, lift one: the doors of closed offices beside a block of yours stand ajar. Set him down there (don't throw him). He looks at his list, shrugs and goes in: "Surprise inspection." The blinds come down one after the other, they are busy with him from then on, and one house of that block signs. Once for each office; the clerk of an appeal isn't that easily led.
 - **A tag is its house.** A click on the tag beside a house does what a click on the house does, and never reaches the one behind. In place of "Click it" its yellow foot says what opens: "Win them over...", "Plan it".

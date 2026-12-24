@@ -127,7 +127,7 @@ func _draw() -> void:
 	var done := part_of(line, strip.share)
 	if done.size() > 1:
 		draw_polyline(done, S.freedom, S.join_line - S.join_edge * 2.0, true)
-	if frame.is_taken():
+	if frame.is_taken() or frame.is_under_sign(_paper):
 		return
 	Ink.paper(self, _paper, S.yellow if strip.fast else S.note_paper, S.kraft_edge)
 	var words := _words(strip)

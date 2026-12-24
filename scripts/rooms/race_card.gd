@@ -10,7 +10,9 @@ const A: AppealSettings = preload("res://data/appeals.tres")
 var settings: DollhouseSettings
 var appeals: Appeals
 
-var _more := 0.0   # points the room in the hand would add
+var _more := 0.0   # points the room in the hand would add,
+var _full := 0.0   # with what it needs in the house too,
+var _needs := ""   # which is this
 
 @onready var _number: Font = get_theme_font(&"font", &"Number")
 
@@ -21,8 +23,12 @@ func _ready() -> void:
 	visible = false
 
 
-func refresh(more: float) -> void:
+## The room in the hand would add `more` points, or `full` with the rooms it `needs` ("" for none).
+func refresh(more: float, full := 0.0, needs := "") -> void:
 	_more = maxf(more, 0.0)
+	_full = full
+	_needs = needs
+	custom_minimum_size.y = A.card_height + (0.0 if needs == "" else A.card_needs_height)
 	visible = appeals.clerk != null and appeals.is_free() and not appeals.is_too_late()
 	if visible:
 		queue_redraw()
@@ -43,3 +49,6 @@ func _draw() -> void:
 	var then := appeals.points_missing(_more)
 	var words := A.race_moving if now == 0 else A.card_missing % (str(now) if then == now else "%d → %d" % [now, then])
 	IconText.draw(self, Vector2(left, 78.0), words, _number, 18, U.ink)
+	if _needs != "":
+		draw_string(get_theme_font(&"font", &"Label"), Vector2(left, 102.0), A.card_with % [appeals.points_missing(_full), _needs],
+				HORIZONTAL_ALIGNMENT_LEFT, size.x - left * 2.0, 16, U.ink)

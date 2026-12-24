@@ -83,7 +83,7 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	accept_event()
 	if shrine.yawns() < 1:
-		rig.fly_to(shrine.house().global_position, false)
+		rig.show_place(shrine.house().global_position, false, shrine.house())
 	elif not yawns.take():
 		Sfx.ui(get_tree(), &"error")
 

@@ -68,7 +68,11 @@ extends Resource
 ## What each thing on the strip is, under the hand: paperwork, money, pull, Reps.
 @export var strip_words: Array[String] = ["Paperwork, from offices. You can keep %d.",
 		"Money, from shops. You can keep $%d.", "Pull: who lives in your homes, on the block you are winning over.",
-		"", "Reps, from a Rep Center."]
+		"", "Reps work for you on a house until it signs. They come from a Rep Center."]
+## The first time the hand is on the pin of one, for so many seconds.
+@export var pin_words: Array[String] = ["A Rep works for you on a house until it signs.", "They come from a Rep Center."]
+@export var pin_seconds := 6.0
+@export var pin_near := 6.0   # pixels round it
 
 @export_group("Little pictures")
 ## Drawn in the same units, by UiIcon.Kind (the coin and the pin are photographs).
@@ -861,6 +865,9 @@ extends Resource
 @export var plate_size := Vector2(36, 25)
 @export var plate_font := 20
 @export var form_slide := 9.0
+## Men after the same house, no more than so many seconds apart, share one.
+@export var form_many := "x%d"
+@export var form_together := 1.5
 ## The list closes up again so many seconds after the hand left it.
 @export var form_still := 1.0
 ## The yellow edge of the one under the hand (pixels).
@@ -873,16 +880,13 @@ extends Resource
 @export var dial_face := Color("f6f0e2")
 ## The exposure is a red ring this wide round the words.
 @export var dial_ring := 17.0
-## So many hats come at a time now, under the eye: how wide a hat is; and how far the line across
-## the ring reaches in where one more comes. What the scrap with the clock says (while there is
-## nothing to hide, while there is, and with one out).
-@export var dial_hat := 17.0
+## How far the line across the ring reaches in where one more comes; how many come next, and when; and
+## what the scrap says while there is nothing to hide.
 @export var dial_mark := 26.0
-@export var dial_at_a_time := "%d at a time"
 @export var dial_word := "NOTICED"
+@export var dial_next := "next: %d"
+@export var dial_when := "in %s"
 @export var dial_clock := "inspector %s"
-@export var dial_out := "on his way"
-@export var dial_out_more := "%d on their way"
 @export var dial_scrap := Vector2(190, 32)
 @export var dial_tag := "City Hall has noticed"
 @export var dial_tag_one := "One inspector at a time now."
@@ -892,9 +896,9 @@ extends Resource
 ## What an action that crosses a mark brings, on its own slip.
 @export var dial_from_then := "%s at a time from then on"
 @export var dial_sooner := "Inspectors every %d s"
-## A new hat drops into the middle from so high, in so many seconds.
-@export var dial_hat_drop := 40.0
-@export var dial_hat_seconds := 0.4
+## A higher number drops into the middle from so high, in so many seconds.
+@export var dial_drop := 40.0
+@export var dial_drop_seconds := 0.4
 @export var dial_tag_width := 330.0
 ## The part of the ring that would go is striped, and turns solid and back so many times a
 ## second; its stripes are so many degrees wide.

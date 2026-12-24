@@ -121,7 +121,11 @@ func _process(delta: float) -> void:
 			more = economy.plan(_index, change.adding, change.leaving).points - economy.plan(_index).points
 		_pull.refresh(more)
 		_candles.refresh(_index)
-		_race.refresh(more if change or _view.ghost == null else _view.ghost.points)
+		var ghost := _view.ghost
+		if ghost and change == null:   # no place under the hand yet
+			more = economy.plan(_index, ghost).points - economy.plan(_index).points
+		var needs := economy.needs_of(_index, ghost) if ghost else ""
+		_race.refresh(more, more + ghost.points * (1.0 - Economy.S.lacking_share) if needs != "" else more, needs)
 		_pull.visible = mission.asks_for_block()   # not before there is one to choose
 
 
@@ -164,6 +168,7 @@ func _hint_out() -> String:
 
 func open(building: Node3D) -> void:
 	_index = districts.index_of(building)
+	_likes.is_aside = false
 	last_planned = _index
 	_view.index = _index
 	_write_title()
@@ -324,6 +329,8 @@ func _hold(kind: RoomKind) -> void:
 	_set_hint("" if _placed >= S.hint_rooms else _hint_place())
 	_take_out.set_pressed_no_signal(false)
 	_palette.in_hand = kind
+	if _likes.visible:
+		_lay_out()
 	_refresh()
 
 
@@ -394,6 +401,9 @@ func _on_gui_input(event: InputEvent) -> void:
 			elif _view.seal_under() != SealPainter.On.NOTHING:
 				_click_seal(event.position - _view.position)
 			else:
+				if _likes.visible and not _likes.is_aside:
+					_likes.is_aside = true
+					_lay_out()
 				_click(_view.cell_at(event.position - _view.position))
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			if _view.draft_under() and _view.ghost == null:
@@ -596,7 +606,7 @@ func _build_house() -> void:
 	_palette.picked.connect(_on_picked)
 	_palette.asked_where.connect(func(office: int) -> void:
 		close()
-		rig.fly_to(districts.buildings[office].global_position, false))
+		rig.show_place(districts.buildings[office].global_position, false, districts.buildings[office]))
 	_board.add_child(_palette)
 	_hint.theme_type_variation = &"HintTape"
 	_hint.text = HINT
@@ -684,10 +694,12 @@ func _lay_out() -> void:
 	_take_out.reset_size()
 	_take_out.position = _back.position + Vector2(_back.size.x - _take_out.size.x, -S.button_gap - _take_out.size.y)
 	var buttons := _take_out.position.y if _take_out.visible else _back.position.y
-	_likes.position = Vector2(_side.position.x, buttons - S.button_gap - _likes.size.y)
+	if _index >= 0 and _likes.visible:
+		_likes.lie(Rect2(_view.position + _view.house_rect().position, _view.house_rect().size),
+				Vector2(_side.position.x, buttons - S.button_gap - _likes.tall()), _view.ghost != null)
 	var foot := _side.position.y + _side.get_combined_minimum_size().y + S.margin
 	_photos.table = Rect2(_side.position.x, foot, S.card_width, buttons - foot - S.button_gap)
-	var free_to := _likes.position.y if _likes.visible else buttons
+	var free_to := buttons - S.button_gap - _likes.tall() if _index >= 0 and _likes.visible else buttons
 	_view.beside = Rect2() if _photos.has_photos() else Rect2(left, foot, screen.x - S.margin - left, free_to - foot - S.button_gap)
 	_view.beside.position -= _view.position
 	_set_hint(_hint.text)

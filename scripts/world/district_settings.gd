@@ -113,6 +113,10 @@ extends Resource
 ## What the Secretary says by themselves, once: when there are Reps (after the first block it is StageProfile.goal_news).
 @export var rep_news := "Two Reps at an open door, and the office is ours."
 @export var dearer_news := "The others saw that. Now they want more."
+## And with so many inspectors out (or the clerk) and a yawn half lit, once in so many seconds.
+@export var candles_news := "More people in the drawers would light more candles."
+@export var candles_crowd := 2
+@export var candles_again := 300.0
 ## What the Secretary has to say after what is on the slip, a line for every further click, in turn.
 @export var secretary_news: Array[String] = [
 	"Someone asked what we believe in. I said: lunch.",

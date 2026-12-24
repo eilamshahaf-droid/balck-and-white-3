@@ -227,7 +227,10 @@ func _draw_card(card: int) -> void:
 	var poor := economy.runs_dry(_index, kind)
 	var given := rooms.is_given(kind)
 	var full := waits and pencil.why_not_wait() != ""
-	if goes:
+	var needs := economy.needs_of(_index, kind) if held else ""
+	if goes and needs != "":
+		draw_string(_body, line, settings.needs_too % needs, HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - 10.0, TEXT_SIZE, U.ink)
+	elif goes:
 		var idle := economy.hands_for(_index, kind, [], true)
 		var signs := RoomSigns.to_find(kind, idle.plain, idle.skilled) if kind.sort in [RoomKind.Sort.SHOP, RoomKind.Sort.OFFICE] and idle.all() < kind.seats() \
 				else RoomSigns.of(kind, idle.plain, idle.skilled, _cards)

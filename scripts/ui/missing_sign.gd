@@ -13,8 +13,8 @@ const MARGIN := 8.0
 
 ## Draw the `lacking` ones over `card`, in words too when it says how many stay `away`.
 static func draw(on: Control, card: Rect2, lacking: Array[UiIcon.Kind], away: int) -> void:
-	var words := LINE * 2.0 + 4.0 if away > 0 else 0.0
-	var room := Rect2(card.position, card.size - Vector2(0.0, words)).grow(-MARGIN)
+	var written := LINE * 2.0 + 4.0 if away > 0 else 0.0
+	var room := Rect2(card.position, card.size - Vector2(0.0, written)).grow(-MARGIN)
 	var part := room.size.x / maxi(lacking.size(), 1)
 	for k in lacking.size():
 		var r := Rect2(room.position + Vector2(part * k, 0.0), Vector2(part, room.size.y))
@@ -24,10 +24,16 @@ static func draw(on: Control, card: Rect2, lacking: Array[UiIcon.Kind], away: in
 			_draw_letter(on, r)
 	if away <= 0:
 		return
+	var lines := MissingSign.words(lacking, away)
+	_write(on, lines[0], Vector2(card.get_center().x, card.end.y - LINE - 9.0), &"Label")
+	_write(on, lines[1], Vector2(card.get_center().x, card.end.y - 9.0), &"Number")
+
+
+## "no mail:" and "3 stay away".
+static func words(lacking: Array[UiIcon.Kind], away: int) -> PackedStringArray:
 	var names := PackedStringArray(lacking.map(func(kind: UiIcon.Kind) -> String:
 		return S.picket_no % S.picket_lacking.get(String(IconText.PICTURES.find_key(kind)), "")))
-	_write(on, ", ".join(names) + ":", Vector2(card.get_center().x, card.end.y - LINE - 9.0), &"Label")
-	_write(on, S.picket_away % [away, "s" if away == 1 else ""], Vector2(card.get_center().x, card.end.y - 9.0), &"Number")
+	return [", ".join(names) + ":", S.picket_away % [away, "s" if away == 1 else ""]]
 
 
 ## A line with as many shirts as fit.

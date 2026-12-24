@@ -46,7 +46,7 @@ func _on_gave_up(who: Clerk) -> void:
 	var rig := hand.rig
 	if EdgeLabel.is_out(camera, who.global_position) \
 			and rig.target_pivot.distance_to(who.global_position) < A.never_far:
-		rig.fly_to(who.global_position, false)
+		rig.show_place(who.global_position, false)
 
 
 func _process(delta: float) -> void:

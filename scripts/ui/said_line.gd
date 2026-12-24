@@ -14,6 +14,7 @@ class Line:
 	var words: String
 	var rows := PackedStringArray()   # as it stands on the paper
 	var speaker: Node3D               # null for a voice from nowhere
+	var about: Node3D                 # the house a click opens
 	var stays := 0.0
 	var reads := 0.0                  # seconds until it can have been read
 	var waits := 0.0
@@ -43,6 +44,7 @@ func _ready() -> void:
 	_paper.draw.connect(_draw_line)
 	add_child(_paper)
 	_paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hand.papers.append(func(at: Vector2) -> Node3D: return _now.about if taken().has_point(at) else null)
 	hand.shields.append(func(at: Vector2) -> bool: return taken().has_point(at))
 	_paper.visible = false
 
@@ -57,8 +59,9 @@ func taken() -> Rect2:
 	return _place() if _now and _paper.visible else Rect2()
 
 
-## `voice` says `words` when it is its turn, as Voice asks; `speaker` is null for one not in sight.
-func take(voice: StringName, words: String, speaker: Node3D, when: Voice.When) -> void:
+## `voice` says `words` when it is its turn, as Voice asks; `speaker` is null for one not in sight, and a click
+## on the line opens the house `about`.
+func take(voice: StringName, words: String, speaker: Node3D, when: Voice.When, about: Node3D = null) -> void:
 	if when == Voice.When.MUMBLED:
 		if not is_free() or _mumbled.get(words, -INF) > _clock - S.mumbles_again:
 			return
@@ -71,12 +74,15 @@ func take(voice: StringName, words: String, speaker: Node3D, when: Voice.When) -
 	line.voice = voice
 	line.words = words
 	line.speaker = speaker
+	line.about = about
 	var count := words.split(" ", false).size()
 	line.stays = S.stays + S.per_word * count
 	line.reads = S.read_word * count
 	line.cuts = when == Voice.When.NOW
 	line.waits = S.answers_wait if line.cuts else S.waits
 	line.rows = _broken("\"%s\"" % words)
+	if about:
+		line.rows.append(S.opens)
 	if _now == null or line.cuts and _age >= _now.reads:
 		_start(line)
 	else:
@@ -169,6 +175,8 @@ func _draw_line() -> void:
 	var fades := clampf((_now.stays - _age) / S.goes, 0.0, 1.0) if _next == null else 1.0
 	_paper.modulate.a = fades
 	Ink.paper(_paper, r, S.paper)
+	if _now.about and r.has_point(_paper.get_local_mouse_position()):
+		_paper.draw_rect(r.grow(2.0), U.yellow, false, 4.0)
 	var face := Rect2(r.position + S.margin, Vector2.ONE * S.face_size)
 	_paper.draw_texture_rect(S.face(_now.voice), face, false)
 	_paper.draw_rect(face, U.ink, false, 2.0)
@@ -176,7 +184,11 @@ func _draw_line() -> void:
 	_paper.draw_string(_paper.get_theme_font(&"font", &"Number"), at, S.name_of(_now.voice), HORIZONTAL_ALIGNMENT_LEFT, -1.0,
 			S.name_font, U.ink)
 	at.y += S.line_high
-	for row in _now.rows:
+	for k in _now.rows.size():
+		var row := _now.rows[k]
+		if _now.about and k == _now.rows.size() - 1:
+			var wide := _paper.get_theme_font(&"font", &"Label").get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.font).x
+			_paper.draw_line(at + Vector2(0.0, 3.0), at + Vector2(wide, 3.0), U.ink, 1.5)
 		_paper.draw_string(_paper.get_theme_font(&"font", &"Label"), at, row, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.font, U.ink)
 		at.y += S.line_high
 

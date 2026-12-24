@@ -113,6 +113,11 @@ func _needs_secret() -> bool:
 	return population.agent_count == 0 and training.seconds_for(Resident.Rank.AGENT) <= 0.0
 
 
+## A place for a room that trains Reps.
+func open_rep_center() -> void:
+	_open_with(rooms.settings.kind(&"rep_center"))
+
+
 func _open_with(kind: RoomKind) -> void:
 	var house := _house_for(kind)
 	editor.open_with(districts.buildings[house if house >= 0 else districts.headquarters], kind)
@@ -141,4 +146,4 @@ func _go_to_lawn(lawn: PlotLawn) -> void:
 	if plots.asks(lawn.k):
 		plot_papers.press(lawn)
 	else:
-		rig.fly_to(lawn.global_position, false)
+		rig.show_place(lawn.global_position, false)

@@ -131,6 +131,7 @@ extends Resource
 @export var tape_complaint := "He tried. They filed a complaint."
 
 @export_group("Texts")
+@export var papers_within := 0.8   # seconds in which several men's papers are one note
 @export var papers_note := "Papers in order: -%d paperwork"
 @export var short_note := "Short of papers: -%d paperwork"
 @export var gave_up_note := "Inspector gave up"
@@ -156,6 +157,7 @@ extends Resource
 @export var form_gives_up := "He gives up on the way."
 @export var form_delayed := "delayed by you"
 @export var form_wants := "{paper} takes %d of your %d"
+@export var form_each := "{paper} take %d each"
 @export var form_costs := "Nobody joins now."
 @export var form_looks := "looks around"
 ## The one about all who pass for neighbours.

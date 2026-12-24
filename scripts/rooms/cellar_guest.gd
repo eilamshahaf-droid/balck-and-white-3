@@ -1,17 +1,19 @@
 class_name CellarGuest
 extends RefCounted
-## The man who waits at the cellar's wall with a favour (Favour): he has rubbed out the price beside
-## him, and his yellow tag or he himself, clicked, goes along on the hand. Once he has done it he
-## writes the price again and climbs the ladder. CellarPainter draws him over its chalk.
+## The man who waits in the cellar with a favour (Favour): alone in the light from the hatch, with
+## nothing on the wall yet that his words could be about. He or his tag, clicked, goes along on the hand. Once
+## he has done it he writes what a room here costs and climbs the ladder. CellarPainter draws him over its chalk.
 
 const S: FavourSettings = preload("res://data/favour.tres")
 const U: UiSettings = preload("res://data/ui.tres")
 const LINE := 27.0
 const FONT := 20
-const RUBS := 7   # layers of the smear
+const FOOT := 34.0   # how high the yellow foot of his tag is
 
 var favour: Favour
 var head: Font
+var words: Font
+var rooms: Rooms
 ## The hand is on him.
 var is_hot := false
 
@@ -32,7 +34,7 @@ func is_here(index: int) -> bool:
 			and (favour.is_waiting() or favour.state == Favour.State.LEAVING)
 
 
-## How much of the price is written: 0 while it is rubbed out.
+## How much is written on the wall: 0 while he waits.
 func written(index: int) -> float:
 	return clampf(_clock / S.writes, 0.0, 1.0) if is_here(index) else 1.0
 
@@ -57,27 +59,46 @@ func show(index: int, on: bool) -> void:
 ## The hand is at screen point `at`; true when that changes something.
 func point_to(index: int, at: Vector2) -> bool:
 	var hot := _shown and is_here(index) and favour.is_waiting() \
-			and (_man(S.stands_at, S.man_waves).has_point(at) or _tag().has_point(at))
+			and (_man(_stands_at(index), S.man_waves).has_point(at) or _tag(index).has_point(at))
 	if hot == is_hot:
 		return false
 	is_hot = hot
 	return true
 
 
-## Where the price was, with its middle at `at`.
-func draw_smear(at: Vector2, wide: float) -> void:
-	_on.draw_set_transform(at, deg_to_rad(-7.0), Vector2(1.0, 0.26))
-	for k in RUBS:
-		_on.draw_circle(Vector2.ZERO, wide * 0.5 * (k + 1.0) / RUBS, Color(0.95, 0.94, 0.89, 0.085), true, -1.0, true)
-	_on.draw_set_transform(Vector2.ZERO)
+## The `cellar` while he waits: dark but for where he stands, under the open hatch.
+func draw_light(index: int, cellar: Rect2) -> void:
+	var man := _man(_stands_at(index), S.man_waves).get_center().x
+	var near := lerpf(cellar.position.x, man, 0.45)
+	var clear := Color(S.gloom, 0.0)
+	_on.draw_rect(Rect2(cellar.position, Vector2(near - cellar.position.x, cellar.size.y)), S.gloom)
+	_shade(near, man, cellar, S.gloom, clear)
+	var hatch: Rect2 = _place.call(Vector2i(floori(S.ladder_at), -1))
+	var under := hatch.position.x + hatch.size.x * fposmod(S.ladder_at, 1.0)
+	_on.draw_polygon(PackedVector2Array([Vector2(under - S.beam_wide.x * hatch.size.x, cellar.position.y),
+			Vector2(under + S.beam_wide.x * hatch.size.x, cellar.position.y),
+			Vector2(minf(under + S.beam_wide.y * hatch.size.x, cellar.end.x), cellar.end.y),
+			Vector2(minf(man, under) - S.beam_wide.y * hatch.size.x, cellar.end.y)]),
+			PackedColorArray([S.beam, S.beam, Color(S.beam, S.beam.a * 0.3), Color(S.beam, S.beam.a * 0.3)]))
+
+
+func _shade(from: float, to: float, cellar: Rect2, a: Color, b: Color) -> void:
+	_on.draw_polygon(PackedVector2Array([Vector2(from, cellar.position.y), Vector2(to, cellar.position.y), Vector2(to, cellar.end.y),
+			Vector2(from, cellar.end.y)]), PackedColorArray([a, b, b, a]))
+
+
+## He waits under the hatch, or where a room is there already, beside it.
+func _stands_at(index: int) -> float:
+	var is_free := rooms.layout_of(index).is_free(Vector2i(floori(S.stands_at), -2))
+	return S.stands_at if is_free else S.stands_aside
 
 
 func draw(index: int) -> void:
 	if not is_here(index):
 		return
 	if favour.is_waiting():
-		_draw_man(S.stands_at, S.man_waves)
-		_draw_tag()
+		_draw_man(_stands_at(index), S.man_waves)
+		_draw_tag(index)
 		return
 	var clock := maxf(_clock, 0.0) - S.writes
 	if clock < S.waits:
@@ -107,18 +128,30 @@ func _man(along: float, picture: Texture2D) -> Rect2:
 	return Rect2(place.position + Vector2(place.size.x * fposmod(along, 1.0) - size.x / 2.0, place.size.y - tall), size)
 
 
-func _tag() -> Rect2:
-	var man := _man(S.stands_at, S.man_waves)
-	var wide := 0.0
+## His tag, on his left with its point at him.
+func _tag(index: int) -> Rect2:
+	var man := _man(_stands_at(index), S.man_waves)
+	var wide := words.get_string_size(S.cellar_foot, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.tag_text).x + S.tag_pad
 	for line in S.cellar_words:
 		wide = maxf(wide, head.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT).x)
-	return Rect2(man.position + man.size * Vector2(0.86, 0.12),
-			Vector2(wide + S.tag_point + S.tag_pad * 2.0, LINE * S.cellar_words.size() + 20.0))
+	var tag := Vector2(wide + S.tag_pad * 2.0, LINE * S.cellar_words.size() + FOOT + 30.0)
+	return Rect2(Vector2(man.position.x - S.tag_point - tag.x, minf(man.position.y + man.size.y * 0.42 - tag.y / 2.0, man.end.y - tag.y)), tag)
 
 
-func _draw_tag() -> void:
-	var r := _tag()
-	FavourPapers.draw_tag(_on, r, U.yellow, is_hot)
+func _draw_tag(index: int) -> void:
+	var r := _tag(index)
+	var mid := r.get_center().y
+	var shape := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), Vector2(r.end.x, mid - S.tag_point * 0.7),
+			Vector2(r.end.x + S.tag_point, mid), Vector2(r.end.x, mid + S.tag_point * 0.7), r.end, Vector2(r.position.x, r.end.y)])
+	_on.draw_colored_polygon(Transform2D(0.0, Vector2(2.0, 4.0)) * shape, U.paper_shadow)
+	_on.draw_colored_polygon(shape, U.help_kraft)
+	shape.append(shape[0])
+	_on.draw_polyline(shape, U.kraft_edge, 1.5, true)
 	for k in S.cellar_words.size():
-		_on.draw_string(head, r.position + Vector2(S.tag_point + S.tag_pad, 29.0 + LINE * k), S.cellar_words[k],
+		_on.draw_string(head, r.position + Vector2(S.tag_pad, 29.0 + LINE * k), S.cellar_words[k],
 				HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT, U.ink)
+	var foot := Rect2(r.position.x + S.tag_pad, r.end.y - FOOT - 10.0, r.size.x - S.tag_pad * 2.0, FOOT)
+	_on.draw_rect(foot, U.yellow)
+	_on.draw_rect(foot, U.ink, false, 3.0 if is_hot else 2.0)
+	_on.draw_string(words, Vector2(foot.position.x, foot.get_center().y + S.tag_text * 0.33), S.cellar_foot,
+			HORIZONTAL_ALIGNMENT_CENTER, foot.size.x, S.tag_text, U.ink)

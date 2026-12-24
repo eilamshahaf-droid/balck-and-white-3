@@ -42,6 +42,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var under := _under_hand()
+	if under and frame.surprise.hides(under):
+		under = null
 	var here := under != null
 	if under == null:
 		under = _waiting()
@@ -187,7 +189,7 @@ func _waiting() -> Node3D:
 	if appeals.building():
 		return appeals.building()
 	var office := cases.waiting()
-	return office if office else _last
+	return office if office else null if frame.surprise.hides(_last) else _last
 
 
 func _kept_in(r: Rect2) -> Rect2:

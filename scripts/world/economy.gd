@@ -188,7 +188,8 @@ func needs_of(index: int, kind: RoomKind) -> String:
 	var out := PackedStringArray()
 	for id in kind.needs:
 		if not rooms.layout_of(index).has_open(id):
-			out.append("a " + rooms.settings.kind(id).title.to_lower())
+			var room := rooms.settings.kind(id)
+			out.append("a " + (room.called if room.called != "" else room.title.to_lower()))
 	return " and ".join(out)
 
 

@@ -1,11 +1,11 @@
 class_name PlanPhotos
 extends Control
-## "Like one of these?": beside an empty house in the room editor lie photographs of up to three
+## "Like one of these?": on a paper in an empty house in the room editor lie photographs of up to three
 ## of yours that would go into it (HousePlan), each with what it is the best at. The one
-## under the hand lies large and yellow over the rest, as it would stand in this house, and its rooms
-## stand there in pencil; a click sends the builders, who put them up one by one (Pencil). From then
-## on a button to stop them lies in the same place. The photographs go when a room of the player's
-## own stands in the house.
+## under the hand is yellow and lies large beside the house, as it would stand in this one, and its rooms
+## stand there in pencil; a click sends the builders, who put them up one by one (Pencil). With a room in
+## the hand the photographs lie beside the house, out of the way, and so does the button that stops the
+## builders. They go when a room of the player's own stands in the house.
 
 ## The hand is on `plan` now (null: on none).
 signal pointed(plan: HousePlan)
@@ -22,7 +22,13 @@ var pencil: Pencil
 
 var _index := -1
 var _plans: Array[HousePlan] = []
+## The player clicked into the house beside them: from then on they lie there too.
+var is_aside := false
+
 var _hot := -1
+var _in_house := false
+var _aside := Vector2.ZERO   # its place beside the house
+var _goal := Vector2.ZERO
 var _built := Vector2i.ZERO
 var _stop := Button.new()
 var _title := Label.new()
@@ -36,12 +42,13 @@ var _large := Control.new()   # over the papers above
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_exited.connect(_point.bind(-1))
-	size = Vector2(settings.card_width, _tall())
+	size = Vector2(settings.card_width, tall())
 	_title.theme_type_variation = &"MatTitle"
 	_title.add_theme_font_size_override(&"font_size", 26)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.size = Vector2(size.x, TITLE)
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.resized.connect(queue_redraw)
 	add_child(_title)
 	_stop.theme_type_variation = &"TapeButton"
 	_stop.text = settings.plan_stop
@@ -50,7 +57,6 @@ func _ready() -> void:
 	add_child(_stop)
 	_large.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_large.size = settings.plan_large
-	_large.position = Vector2((size.x - _large.size.x) / 2.0, TITLE - 8.0 - _large.size.y)
 	_large.draw.connect(_draw_large)
 	add_child(_large)
 	visible = false
@@ -69,14 +75,38 @@ func look(index: int) -> void:
 	_stop.position = Vector2((size.x - _stop.get_combined_minimum_size().x) / 2.0, TITLE + 8.0)
 	_title.text = settings.plan_built % [_built.x, _built.y] if _stop.visible else settings.plan_title
 	visible = _stop.visible or not _plans.is_empty()
-	size.y = _tall()
+	size.y = tall()
 	_hot = -1
 	_large.visible = false
 	queue_redraw()
 
 
+## They lie in the `house`, or at `aside` with a room in the hand; the button always lies there.
+func lie(house: Rect2, aside: Vector2, is_busy: bool) -> void:
+	var was := _in_house
+	_in_house = not is_busy and not is_aside and _built.y == 0 and not _plans.is_empty()
+	_aside = aside
+	size.x = settings.plan_gap * 2.0 + (settings.plan_small.x + settings.plan_gap) * maxi(_plans.size(), 2) if _in_house else settings.card_width
+	size.y = tall() + (settings.plan_gap if _in_house else 0.0)
+	_goal = (house.get_center() - size / 2.0).floor() if _in_house else aside
+	_title.size.x = size.x
+	_title.theme_type_variation = &"Handwriting" if _in_house else &"MatTitle"
+	if was == _in_house or not is_visible_in_tree():
+		position = _goal
+	set_process(position != _goal)
+	_large.position = _aside - _goal + Vector2((settings.card_width - _large.size.x) / 2.0, tall() - _large.size.y)
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	position = position.lerp(_goal, 1.0 - exp(-settings.plan_slides * delta))
+	if position.distance_to(_goal) < 1.0:
+		position = _goal
+		set_process(false)
+
+
 ## The photographs, or only the button.
-func _tall() -> float:
+func tall() -> float:
 	return TITLE + (settings.plan_small.y + 12.0 if _built.y == 0 else _stop.get_combined_minimum_size().y + 8.0)
 
 
@@ -113,6 +143,8 @@ func photo(k: int) -> Rect2:
 
 
 func _draw() -> void:
+	if _in_house:
+		Ink.paper(self, Rect2(Vector2.ZERO, size), Color.WHITE)
 	for k in _plans.size():
 		var r := photo(k)
 		var plan := _plans[k]
@@ -127,8 +159,8 @@ func _draw() -> void:
 		y += 26.0 + settings.plan_house
 		IconText.draw(self, Vector2(x, y + 22.0), PayScrap.money_a_second(plan.earns()), _number, TEXT, U.ink)
 		IconText.draw(self, Vector2(x, y + 45.0), "{pull}+%d" % roundi(plan.sum.points), _number, TEXT, U.ink)
-		_write_back(self, Vector2(paper.end.x - settings.plan_edge, y + 45.0), _name_of(plan), _number, settings.plan_number)
-		_write_back(self, Vector2(paper.end.x - settings.plan_edge, y + 22.0), "$%d" % roundi(plan.money), _number, U.ink)
+		draw_string(_body, Vector2(x, y + 67.0), _name_of(plan), HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, U.ink)
+		_write_back(self, Vector2(paper.end.x - settings.plan_edge, y + 45.0), "$%d" % roundi(plan.money), _number, U.ink)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -161,8 +193,8 @@ func _draw_large() -> void:
 func _draw_paper(on: CanvasItem, r: Rect2, hot: bool) -> void:
 	on.draw_rect(Rect2(r.position + Vector2(4, 6), r.size), settings.shadow)
 	on.draw_rect(r, U.yellow if hot else Color.WHITE)
-	if hot:
-		on.draw_rect(r, U.ink, false, 2.5)
+	if hot or _in_house:
+		on.draw_rect(r, U.ink, false, 2.5 if hot else 1.5)
 
 
 func _draw_house(on: CanvasItem, r: Rect2, plan: HousePlan) -> void:
@@ -170,10 +202,10 @@ func _draw_house(on: CanvasItem, r: Rect2, plan: HousePlan) -> void:
 	HousePicture.cross_out(on, r, plan.layout, plan.crossed())
 
 
-## The number of its house; nothing for one that has none.
+## Which house it is like; nothing for one that has no number.
 func _name_of(plan: HousePlan) -> String:
 	var n := rooms.districts.number_of(plan.source)
-	return str(n) if n > 0 else ""
+	return settings.plan_as % n if n > 0 else ""
 
 
 func _fitting(words: String, wide: float) -> int:

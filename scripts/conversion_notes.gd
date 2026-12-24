@@ -25,12 +25,12 @@ const PER_SECOND := 6.0   # notes over people
 
 var _budget := 0.0
 var _heard := -1   # the house that has its note already
+var _shown: Dictionary[Node3D, float] = {}   # building -> the papers shown there in this moment
 
 
 func _ready() -> void:
 	population.rank_changed.connect(_on_rank_changed)
-	inspectors.papers_shown.connect(func(b: Node3D, cost: float) -> void:
-		_over(b, I.papers_note % roundi(cost)))
+	inspectors.papers_shown.connect(_on_papers_shown)
 	inspectors.short_taken.connect(func(b: Node3D, taken: float) -> void:
 		_over(b, I.short_note % roundi(taken), FloatingNote.Look.BAD))
 	rooms.room_closed.connect(func(i: int, piece: BuildingLayout.Piece, lack: StringName) -> void:
@@ -44,7 +44,11 @@ func _ready() -> void:
 	districts.building_joined.connect(_on_building_joined)
 	pull.heard_a_word.connect(func(i: int, part: int) -> void:
 		_heard = i
-		_over(districts.buildings[i], UI.heard_note if part > 0 else Surprise.S.seen_note, FloatingNote.Look.GAIN))
+		if part > 0:
+			_over(districts.buildings[i], UI.heard_note, FloatingNote.Look.GAIN)
+		else:   # after the blinds and the name
+			get_tree().create_timer(Surprise.S.seen_after, false).timeout.connect(
+					_over.bind(districts.buildings[i], Surprise.S.seen_note, FloatingNote.Look.GAIN)))
 	breaches.left_alone.connect(func(_b: Node3D, who: Resident) -> void:
 		if who and is_instance_valid(who.body):
 			Voice.say(who.body, UI.fixer_left))
@@ -57,6 +61,15 @@ func _ready() -> void:
 		_over(b, Appeals.S.note_lost, FloatingNote.Look.BAD))
 	inspectors.gave_up.connect(func(at: Vector3) -> void:
 		FloatingNote.pop(self, at + ABOVE, I.gave_up_note))
+
+
+## Several men at one door ask one after the other in a moment: that is one note.
+func _on_papers_shown(building: Node3D, cost: float) -> void:
+	if not _shown.has(building):
+		get_tree().create_timer(I.papers_within, false).timeout.connect(func() -> void:
+			_over(building, I.papers_note % roundi(_shown[building]))
+			_shown.erase(building))
+	_shown[building] = _shown.get(building, 0.0) + cost
 
 
 func _physics_process(delta: float) -> void:

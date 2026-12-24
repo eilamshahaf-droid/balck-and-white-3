@@ -20,6 +20,8 @@ extends Resource
 @export var tag_words: Array[String] = ["They'll be busy with him.", "One house signs."]
 ## Over the house that signs.
 @export_multiline var seen_note := "They saw who\nwent in there."
+## So many seconds after its name.
+@export var seen_after := 1.6
 ## What the tag of such an office says for good.
 @export var used_words := "Being inspected"
 
@@ -39,6 +41,8 @@ extends Resource
 @export_group("Papers")
 @export var scrap := Vector2(150, 54)
 @export var under_door := 16.0
+@export var door_free := 90.0   # pixels round the door that the yellow tag leaves
+@export var quiet_seconds := 6.0   # nothing else is said at that office
 @export var tag_room := Vector2(262, 92)
 @export var door_drawn := Vector2(28, 42)
 @export var leaf := Color("8f1f22")

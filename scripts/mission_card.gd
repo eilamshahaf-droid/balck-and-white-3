@@ -110,6 +110,7 @@ var _news := 0            # the next of their news
 var _told_reps := false   # what a Rep is: said once
 var _told_goal := false   # and how many blocks it takes
 var _told_dearer := false # and why the next one asks for more
+var _candles_in := 0.0     # the time from which they speak of candles again
 var _makes_way := false   # it would lie on the house it is about
 var _home := 0.0          # where its top is otherwise
 
@@ -382,6 +383,8 @@ func _has_one_left(block: int) -> bool:
 
 ## The Secretary was touched: what is on the slip, and once that is said, news.
 func _on_secretary_asked() -> void:
+	if districts.is_won():
+		_task = ""   # there is no step any more
 	var line := _task.replace("[", "").replace("]", "")
 	if _task != "" and quiet.is_asking():   # in full: the player asked
 		_said = _task
@@ -413,6 +416,17 @@ func _tell_news() -> void:
 	elif not _told_dearer and districts.freed_count() == 1:
 		_told_dearer = true
 		_tell(S.dearer_news)
+	elif _candles_in <= _clock and _is_crowd():
+		_candles_in = _clock + S.candles_again
+		Voice.say_about(population.priest.body, S.candles_news, shrine.house())
+
+
+## More are out for City Hall than a hand can hold, a yawn is not far, and in the Shrine's house is room for
+## more people.
+func _is_crowd() -> bool:
+	return shrine.is_here() and (inspectors.out.size() >= S.candles_crowd or appeals.clerk != null) \
+			and shrine.candles >= Shrine.S.yawn_cost / 2.0 and shrine.candles < Shrine.S.yawn_cost \
+			and rooms.layout_of(districts.gift).free_cells() > 0
 
 
 ## The house the step is about, or null.

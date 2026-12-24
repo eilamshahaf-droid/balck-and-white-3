@@ -123,11 +123,11 @@ func inside(r: Rect2, roof: Vector2) -> Rect2:
 
 
 ## Does label `r` of `building` lie under something the player opened over another one, under the
-## slip, under City Hall's appeal, or under the sign the hand is on.
+## slip, under City Hall's appeal, under the sign the hand is on, or under the banner of a won block.
 func is_covered(r: Rect2, building: Node3D) -> bool:
 	return tools.covers(r, building) or mission.visible and mission.get_global_rect().intersects(r) \
 			or appeal_label.rect().intersects(r) and building != appeals.building() \
-			or flags.covers(r, building)
+			or flags.covers(r, building) or flags.party.covers(r)
 
 
 ## Does `r` lie on the paper that is open.
@@ -136,12 +136,22 @@ func is_on_paper(r: Rect2) -> bool:
 			or tools.covers(r, null) or plots.covers_with_cards(r)
 
 
-## Does `building` stand in the block City Hall appeals for: nothing else is said there.
+## Does `building` stand in the block City Hall appeals for, or does an inspector inspect his own people there:
+## nothing else is said there.
 func is_quiet(building: Node3D) -> bool:
+	if surprise.hides(building):
+		return true
 	var districts := appeals.districts
 	var index := districts.index_of(building)
 	return districts.appealed >= 0 and districts.block_of(index) == districts.block_of(districts.appealed) \
 			or index == appeals.said_no
+
+
+## Does a man's sign stand on `r`, or a pin: a line that says little goes then, so that nothing of it peeps out.
+func is_under_sign(r: Rect2) -> bool:
+	return signs.taken().any(func(other: Rect2) -> bool:
+			return other.grow_side(SIDE_BOTTOM, S.plate_size.y / 2.0).intersects(r)) or flags.cards_but(null).any(
+			func(other: Rect2) -> bool: return other.intersects(r))
 
 
 ## The string from label `r` to `roof`: from the middle of the edge that faces it.
