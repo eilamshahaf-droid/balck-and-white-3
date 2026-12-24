@@ -1076,8 +1076,14 @@ func _test_surprise() -> void:
 	_check(surprise.offices().all(func(o: Node3D) -> bool:
 		return _districts.state_of(_districts.block_of(_districts.index_of(o))) == Districts.State.CLOSED), "and closed offices' doors do")
 	hand.pointed_part = office
+	_faith.exposure = 0.0
 	hand.released.emit(inspector, 9.0)
 	_check(_inspectors.out.has(inspector) and surprise.used.is_empty(), "thrown he only flies")
+	_check(is_equal_approx(_faith.exposure, Witnesses.I.seen_exposure), "and somebody saw that")
+	_faith.exposure = 0.7
+	hand.released.emit(inspector, 9.0)
+	_check(_faith.exposure == 0.7, "an eye that is wide open has seen it all")
+	_faith.exposure = 0.0
 	hand.lifted.emit(inspector)
 	hand.pointed_part = office
 	hand.released.emit(inspector, 0.0)

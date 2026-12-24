@@ -4,6 +4,7 @@ One entry per update, newest first. Each entry says what changed and how to try 
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
 ## Trial 0.38.1 (not out yet)
+- **Somebody saw that.** Once your first block is won, every inspector you throw opens City Hall's eye by a twentieth. Whoever walked by looks up. Carrying one off and setting him down is seen by nobody, and above two thirds of the eye a throw adds nothing: they have seen it all.
 - A long sweep over the windows no longer sounds like a siren: after eleven steps up it wanders and gets quieter.
 - All four clicks of a button are equally loud. "Something is missing" waits until the last of several rooms stands. The snoring is a little louder.
 - "The rest is for love." stays on the card it is about.

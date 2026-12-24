@@ -11,6 +11,13 @@ extends Resource
 ## Exposure that goes away when an inspector catches the Fixer: City Hall is satisfied
 ## for a while.
 @export var satisfied_exposure := 0.12
+## From so many blocks won on every throw of one of theirs is seen: what that adds, up to which exposure it still adds
+## anything, how near somebody has to walk to be the one who says so (metres), and what he says.
+@export var seen_from_blocks := 1
+@export var seen_exposure := 0.05
+@export var seen_until := 0.667
+@export var seen_within := 18.0
+@export var seen_note := "Somebody saw that"
 
 @export_group("Sending inspectors")
 ## When they come and how many is the district's (StageProfile); exposure sends more at once,

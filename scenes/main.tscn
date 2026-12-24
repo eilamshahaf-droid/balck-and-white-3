@@ -23,6 +23,7 @@
 [ext_resource type="Script" path="res://scripts/inspection/graves.gd" id="99_graves"]
 [ext_resource type="Script" path="res://scripts/inspection/leavings.gd" id="99_leavings"]
 [ext_resource type="Script" path="res://scripts/ui/shouts.gd" id="99_shouts"]
+[ext_resource type="Script" path="res://scripts/inspection/witnesses.gd" id="witnesses"]
 [ext_resource type="Script" path="res://scripts/world/askers.gd" id="99_askers"]
 [ext_resource type="Script" path="res://scripts/world/economy.gd" id="97_economy"]
 [ext_resource type="Script" path="res://scripts/world/pull.gd" id="97_pull"]
@@ -344,6 +345,13 @@ economy = NodePath("../Economy")
 [node name="Leavings" type="Node3D" parent="." node_paths=PackedStringArray("inspectors")]
 script = ExtResource("99_leavings")
 inspectors = NodePath("../Inspectors")
+
+[node name="Witnesses" type="Node" parent="." node_paths=PackedStringArray("hand", "districts", "faith", "population")]
+script = ExtResource("witnesses")
+hand = NodePath("../GodHand")
+districts = NodePath("../Districts")
+faith = NodePath("../Faith")
+population = NodePath("../Population")
 
 [node name="Treasury" type="Node" parent="."]
 script = ExtResource("18_treasury")
