@@ -3,6 +3,17 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.18.0 (2026-12-24): your own plot
+- **Two of the blocks have an empty plot, and with the block it is yours**, whichever way you won it. Until then the block's office holds it: a card with an empty lawn hangs under its roof. Afterwards a sign on the grass asks "What goes here?"
+- **Four things can stand there**: a Park (homes everywhere pull more), a Mall (every shop earns more), a Health Centre (Reps take an office faster), a School (everything that takes time takes less). One of each in the district.
+- **They grow piece by piece**: four places, $200 a piece, and as many as people come to see it. In a free block those come who have no job; in a taken one everybody who lives there. You see them walk over.
+- The hand over a place shows the next piece there in glass. A wrong one comes back with a photograph and "Undo" for half a minute, all the money too; later half of it.
+- **A second Secret Office says what it eats**: "1 paper a second. You make 0.5 more than you use.", in red when you would run dry.
+- The stamps of earlier games are already on the certificate when it lands, in pale ink; this game's are thumped in over them. A number that is 0 leaves the line.
+- The pieces are stand-ins until the Artist's are ready.
+- The bot wins the district in 32 minutes, free or taking. Taking, it won a plot at 23 minutes and put six pieces up; free, both big blocks came last and it built none.
+- Try it: win the Zoning Board's block or the Records Annex's, and click the sign on the lawn.
+
 ## Trial 0.17.0 (2026-12-24): six stamps
 - **The certificate remembers your game**: "212 people housed. 31 inspectors thrown. 24 minutes."
 - **Six stamps to collect on it**: ALL FREE, ALL OURS, PAPERLESS (no inspector ever got a paper), TWO AT ONCE (two blocks won in the same minute), BEFORE LUNCH (25 minutes), NO PIGEON HARMED (nothing you threw hit a pigeon; so yes, now you can hit one). What you earned is thumped in one by one; the hand on a stamp says what it is for.

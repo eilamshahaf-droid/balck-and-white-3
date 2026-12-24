@@ -338,7 +338,7 @@ func _on_press(event: InputEventMouseButton) -> void:
 		hit = {"collider": paper, "position": paper.global_position}
 	var yours := _own_building_at(paper)
 	_press_yours = null
-	if event.double_click and not yours:
+	if event.double_click and not yours and not paper is PlotLawn:
 		_press = Press.NONE
 		if hit:
 			rig.fly_to(hit.position, _is_grabbable(hit.collider))

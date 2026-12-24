@@ -75,6 +75,8 @@ func _ready() -> void:
 	await _open()
 	_test_appeal_free()
 	await _open()
+	_test_plots()
+	await _open()
 	await _test_end()
 	print("CULT TEST: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -100,7 +102,8 @@ func _open() -> void:
 	_menus = _main.get_node("BuildingMenus")
 	_decrees = _main.get_node("Decrees")
 	_appeals = _main.get_node("Appeals")
-	for system: Node in [_rooms, _economy, _campaigns, _pull, _breaches, _training, _inspectors, _appeals]:
+	for system: Node in [_rooms, _economy, _campaigns, _pull, _breaches, _training, _inspectors, _appeals,
+			_main.get_node("Plots")]:
 		system.set_physics_process(false)
 	await _frames(10)
 	_hq = _districts.headquarters
@@ -927,7 +930,7 @@ func _test_appeal_taken() -> void:
 	_run(_breaches, 120.0)
 	_check(is_equal_approx(_breaches.bar_of(building), 0.5), "which waits for him")
 	_check(_pull.why_not(block) != "", "the pull can't win it back")
-	_economy._recount()
+	_economy.recount()
 	_check(_economy.sum_of(office).money == 0.0 and _rooms.layout_of(office).pieces.size() >= 2,
 			"its rooms stand still and wait")
 	_districts.take(office)
@@ -996,9 +999,83 @@ func _district_house(index: int) -> int:
 	return -1
 
 
+## The empty plots of the two big blocks: whose they are, what stands there, and who visits.
+func _test_plots() -> void:
+	var plots: Plots = _main.get_node("Plots")
+	var s := plots.settings
+	var park := s.kind(&"park")
+	var mall := s.kind(&"mall")
+	var school := s.kind(&"school")
+	var health := s.kind(&"health")
+	_rich()
+	_check(plots.all.size() == 2 and s.kinds.size() == 4, "two blocks have an empty plot, for one of four kinds")
+	_check(not plots.asks(0) and not plots.build(0, 0, park), "City Hall's plot is reserved")
+	var held: HeldCards = _main.get_node("HUD/Desk/Held")
+	_check(held.title_at(_districts.office_of(plots.all[0].block)) == HeldCards.S.held_lawn,
+			"its office shows the empty lawn")
+	_free(plots.all[0].block - 1)
+	_check(plots.asks(0) and _asking(plots.all[0].block).is_empty(), "won, the lawn asks what goes there, and no house does")
+	var idle := 0
+	for i in _districts.block_members(plots.all[0].block):
+		idle += _economy.living_in(i)
+	var pull := _economy.points
+	var money := _treasury.money
+	_check(plots.gain_to_be(0, park) == 100.0 and plots.build(0, 0, park), "the first piece of a park")
+	_check(is_equal_approx(_economy.points, pull + 100.0) and is_equal_approx(_treasury.money, money - 200.0),
+			"costs $200 and pulls 100")
+	_check(plots.why_not(0, 1, mall) != "" and plots.why_not(0, 0, park) != "", "one kind on a plot, a piece in a place")
+	for place in [2, 1, 3]:
+		plots.build(0, place, park)
+	var visitors := plots.all[0].pieces.map(func(p: Plots.Piece) -> int: return p.visitors)
+	_check(visitors[0] == 80 and visitors[2] == 80 and visitors[1] == mini(idle - 160, 80)
+			and visitors.reduce(func(a: int, b: int) -> int: return a + b, 0) == mini(idle, 320), "the older pieces fill first")
+	_check(is_equal_approx(plots.gain_of(0), 100.0 * mini(idle, 320) / 80.0), "and each gives as much as it is full")
+	_free(0)
+	_economy.recount()
+	_check(is_equal_approx(plots.gain_of(0), 400.0), "people of another free block come too")
+	# The second block is taken: only its own people.
+	var office := _districts.office_of(plots.all[1].block)
+	_districts.open_key(office)
+	_districts.take(office)
+	_check(plots.asks(1) and plots.why_not(1, 0, park) == s.have_one, "every kind stands once")
+	_check(plots.build(1, 0, school) and is_equal_approx(plots.haste(), 1.05), "a school makes everything faster")
+	_check(is_equal_approx(plots.taking(), 1.0), "but the Reps at an office no more than that")
+	money = _treasury.money
+	_check(plots.take_out(1, 0) and is_equal_approx(_treasury.money, money + 200.0) and plots.asks(1),
+			"taken out at once it pays all of it back, and the plot is empty again")
+	_check(plots.undo_left(1) > 0.0 and plots.undo() and plots.all[1].kind == school, "undone")
+	plots._physics_process(31.0)
+	money = _treasury.money
+	_check(plots.take_out(1, 0) and is_equal_approx(_treasury.money, money + 100.0), "later it pays half")
+	_check(plots.price_of(1, 0, school) == 100.0 and plots.price_of(1, 1, school) == 200.0, "and can go back for that")
+	_check(plots.build(1, 1, health) and is_equal_approx(plots.taking(), 1.2), "rested Reps")
+	_check(plots.undo_left(1) == 0.0, "nothing to undo once another kind stands there")
+	_districts.lose(office)
+	_economy.recount()
+	_check(is_equal_approx(plots.taking(), 1.0) and plots.all[1].count() == 1 and not plots.take_out(1, 1),
+			"while City Hall has the block it stands still")
+	_test_mall(plots, mall)
+
+
+## In a third city's worth of shops: every open one pulls.
+func _test_mall(plots: Plots, mall: PlotKind) -> void:
+	for place in Plots.PLACES:
+		plots.take_out(0, place)
+	_check(plots.build(0, 0, mall) and plots.gain_of(0) == 8.0 * _economy.open_shops(), "a mall pulls with every shop")
+	var house := _plain_building()
+	_districts.take(house)
+	var before := _economy.open_shops()
+	for id: StringName in [&"mail", &"small_apartment", &"corner"]:
+		_check(_rooms.place_anywhere(house, _kind(id)), "%s in house %d" % [id, house])
+	_check(_economy.open_shops() == before + 1 and plots.gain_of(0) == 8.0 * (before + 1), "one more shop, 8 more")
+
+
 func _test_end() -> void:
 	print("The end of the district")
 	_rich()
+	_rooms.place_anywhere(_hq, _kind(&"mail"))
+	_rooms.place_anywhere(_hq, _kind(&"small_apartment"))
+	_run(_economy, 70.0)
 	for k in 5:
 		if k == 2:
 			_districts.take(_districts.keys[k])
@@ -1046,7 +1123,9 @@ func _test_stamps() -> void:
 	_check(stamps.fresh.has(Stamps.Stamp.BEFORE_LUNCH) and Stamps.all_earned(path) == stamps.fresh, "what it earned is filed")
 	stamps._pigeon = true
 	stamps.file(path)
-	_check(stamps.fresh.is_empty() and Stamps.all_earned(path).has(Stamps.Stamp.NO_PIGEON_HARMED), "once, and for good")
+	_check(stamps.before.has(Stamps.Stamp.NO_PIGEON_HARMED) and not stamps.fresh.has(Stamps.Stamp.NO_PIGEON_HARMED)
+			and Stamps.all_earned(path).has(Stamps.Stamp.NO_PIGEON_HARMED), "one earned before stays, in pale ink")
+	_check(Stamps.F.played_line(9, 0, 12) == "9 people housed. 12 minutes.", "nobody thrown: the line says nothing of it")
 	DirAccess.remove_absolute(path)
 
 

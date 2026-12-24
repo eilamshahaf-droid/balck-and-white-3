@@ -141,14 +141,7 @@ func _on_roof_moved(building: Node3D, drop: float) -> void:
 ## buildings that touch; a block may have a few.
 func _rings(block: int) -> Array[PackedVector2Array]:
 	var merged: Array[PackedVector2Array] = []
-	for i in districts.block_members(block):
-		var piece := districts.buildings[i]
-		var half := BuildingBox.size_of(piece) / 2.0 + Vector3.ONE * S.unit_ring_join
-		var shape := PackedVector2Array()
-		for corner in [Vector3(-half.x, 0, -half.z), Vector3(half.x, 0, -half.z),
-				Vector3(half.x, 0, half.z), Vector3(-half.x, 0, half.z)]:
-			var p: Vector3 = piece.global_transform * corner
-			shape.append(Vector2(p.x, p.z))
+	for shape in _footprints(block):
 		# Fold the new footprint into every outline it overlaps.
 		var rest: Array[PackedVector2Array] = []
 		for other in merged:
@@ -167,6 +160,29 @@ func _rings(block: int) -> Array[PackedVector2Array]:
 		for poly in Geometry2D.offset_polygon(ring, S.unit_ring_margin - S.unit_ring_join, Geometry2D.JOIN_MITER):
 			if not Geometry2D.is_polygon_clockwise(poly):
 				out.append(poly)
+	return out
+
+
+## The ground every building of `block` stands on, and its empty plot, grown by the yards that join them.
+func _footprints(block: int) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for i in districts.block_members(block):
+		var building := districts.buildings[i]
+		var size := BuildingBox.size_of(building)
+		out.append(_footprint(building.global_transform, Vector2(size.x, size.z)))
+	if districts.has_plot(block):
+		var unit := districts.city.plan.units[block]
+		out.append(_footprint(Transform3D(Basis(Vector3.UP, -unit.plot_angle),
+				Vector3(unit.plot.x, 0.0, unit.plot.y)), unit.plot_size))
+	return out
+
+
+func _footprint(where: Transform3D, size: Vector2) -> PackedVector2Array:
+	var half := size / 2.0 + Vector2.ONE * S.unit_ring_join
+	var out := PackedVector2Array()
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var p := where * Vector3(corner.x * half.x, 0.0, corner.y * half.y)
+		out.append(Vector2(p.x, p.z))
 	return out
 
 

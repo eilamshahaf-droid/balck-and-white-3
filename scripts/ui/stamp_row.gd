@@ -1,14 +1,14 @@
 class_name StampRow
 extends Control
 ## The six stamps on the certificate (Stamps): a dashed circle with the words for one still
-## to earn, a double blue ring for one that was. `play` thumps in the new ones, left to
-## right. Under the hand each says what it is for, on a scrap below the glove.
+## to earn, a double blue ring for one that was: pale and straight from an earlier city, there
+## when the paper comes. `play` thumps in this city's, left to right, over the pale ones. Under the hand each says what it is for, on a scrap below the glove.
 
 const F: FarewellSettings = preload("res://data/farewell.tres")
 const S: UiSettings = preload("res://data/ui.tres")
 const Sfx := preload("res://scripts/sfx.gd")
 
-var _earned: Array[Stamps.Stamp] = []
+var _before: Array[Stamps.Stamp] = []
 var _fresh: Array[Stamps.Stamp] = []
 var _down: Array[float] = []   # how far each has come down, 0..1
 var _hot := -1
@@ -17,12 +17,11 @@ var _note := Label.new()
 @onready var _face: Font = get_theme_font(&"font", &"FormHeader")
 
 
-func _init(earned: Array[Stamps.Stamp], fresh: Array[Stamps.Stamp]) -> void:
-	_earned = earned
+func _init(before: Array[Stamps.Stamp], fresh: Array[Stamps.Stamp]) -> void:
+	_before = before
 	_fresh = fresh
 	size = Vector2(Stamps.Stamp.size() * (F.stamp_size + F.stamp_gap) - F.stamp_gap, F.stamp_size)
-	for stamp: Stamps.Stamp in Stamps.Stamp.values():
-		_down.append(1.0 if earned.has(stamp) and not fresh.has(stamp) else 0.0)
+	_down.resize(Stamps.Stamp.size())
 	_note.theme_type_variation = &"WhiteNote"
 	_note.visible = false
 	_note.z_index = 1   # over the seal
@@ -63,16 +62,21 @@ func _middle(k: int) -> Vector2:
 
 func _draw() -> void:
 	for k in _down.size():
-		if _down[k] < 1.0:
+		if _before.has(k):
+			_draw_stamp(k, 0.0, 1.0, F.stamp_pale)
+		elif _down[k] < 1.0:
 			_draw_blank(k)
 		if _down[k] > 0.0:
-			var large := lerpf(1.7, 1.0, _down[k])
-			draw_set_transform(_middle(k), deg_to_rad(F.stamp_tilt(k)), Vector2.ONE * large)
-			var ink := Color(S.blue, _down[k])
-			draw_arc(Vector2.ZERO, F.stamp_size / 2.0 - 1.5, 0.0, TAU, 64, ink, 2.5, true)
-			draw_arc(Vector2.ZERO, F.stamp_size / 2.0 - 7.0, 0.0, TAU, 64, ink, 1.5, true)
-			_write(k, ink)
-			draw_set_transform(Vector2.ZERO)
+			_draw_stamp(k, deg_to_rad(F.stamp_tilt(k)), lerpf(1.7, 1.0, _down[k]), _down[k])
+
+
+func _draw_stamp(k: int, turned: float, large: float, solid: float) -> void:
+	draw_set_transform(_middle(k), turned, Vector2.ONE * large)
+	var ink := Color(S.blue, solid)
+	draw_arc(Vector2.ZERO, F.stamp_size / 2.0 - 1.5, 0.0, TAU, 64, ink, 2.5, true)
+	draw_arc(Vector2.ZERO, F.stamp_size / 2.0 - 7.0, 0.0, TAU, 64, ink, 1.5, true)
+	_write(k, ink)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_blank(k: int) -> void:

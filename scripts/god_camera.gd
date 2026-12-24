@@ -144,6 +144,33 @@ func fly_to(point: Vector3, close: bool, to_distance := -1.0) -> void:
 		_fly_to_distance = to_distance
 
 
+## From where, `away` metres from `middle`, most of `spots` can be seen: its yaw and pitch. The
+## first of the best, so put those you like first. A place with a building within `room` metres
+## counts for less.
+func best_view(spots: Array[Vector3], middle: Vector3, away: float, yaws: Array[float], pitches: Array[float],
+		room := 0.0) -> Vector2:
+	var most := -INF
+	var best := Vector2(target_yaw, target_pitch)
+	for from_above in pitches:
+		for round_it in yaws:
+			var eye := middle + Vector3(sin(round_it) * cos(from_above), sin(from_above),
+					cos(round_it) * cos(from_above)) * away
+			var seen := 0.0 if room <= 0.0 else -2.0 * _bodies_between(eye, eye + Vector3.UP * 0.1, room).size()
+			for spot in spots:
+				seen += float(get_world_3d().direct_space_state.intersect_ray(
+						PhysicsRayQueryParameters3D.create(spot, eye, LAYER_WORLD)).is_empty())
+			if seen > most:
+				most = seen
+				best = Vector2(round_it, from_above)
+	return best
+
+
+## Turn to look the way `view` says (yaw, pitch), the short way round.
+func turn_to(view: Vector2) -> void:
+	target_yaw += angle_difference(target_yaw, view.x)
+	target_pitch = view.y
+
+
 func is_flying() -> bool:
 	return _flying
 

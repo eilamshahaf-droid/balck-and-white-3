@@ -142,22 +142,13 @@ func _fly_before(office: Node3D) -> void:
 	for y: float in [-0.42, 0.0, 0.42]:
 		for x: float in [-0.42, 0.0, 0.42]:
 			spots.append(office.to_global(Vector3(size.x * x, size.y * y, -size.z / 2.0 - 0.3)))
-	var most := -1
-	var best := Vector2.ZERO   # yaw, pitch
+	var yaws: Array[float] = []
+	for aside in F.asides:
+		yaws.append(atan2(front.x, front.z) + deg_to_rad(aside))
+	var pitches: Array[float] = []
 	for pitch in F.pitches:
-		for aside in F.asides:
-			var pose := Vector2(atan2(front.x, front.z) + deg_to_rad(aside), deg_to_rad(pitch))
-			var eye := office.global_position + Vector3(sin(pose.x) * cos(pose.y), sin(pose.y),
-					cos(pose.x) * cos(pose.y)) * away
-			var seen := 0
-			for spot in spots:
-				seen += int(office.get_world_3d().direct_space_state.intersect_ray(
-						PhysicsRayQueryParameters3D.create(spot, eye, GodCamera.LAYER_WORLD)).is_empty())
-			if seen > most:
-				most = seen
-				best = pose
-	rig.target_yaw += angle_difference(rig.target_yaw, best.x)
-	rig.target_pitch = best.y
+		pitches.append(deg_to_rad(pitch))
+	rig.turn_to(rig.best_view(spots, office.global_position, away, yaws, pitches))
 	rig.fly_to(office.global_position, false, away)
 
 
@@ -343,7 +334,7 @@ func show_certificate() -> void:
 	var free := districts.freed_count()
 	var sheet := Certificate.new(city.plan.districts[city.plan.start_district].name, free,
 			districts.settled_count() - free, F.played_line(stamps.housed(), stamps.thrown, floori(stamps.won_at / 60.0)),
-			Stamps.all_earned(), stamps.fresh)
+			stamps.before, stamps.fresh)
 	_papers.add_child(sheet)
 	_add_card(F.line_for(free))
 	_add_buttons()

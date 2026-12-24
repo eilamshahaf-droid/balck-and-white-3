@@ -16,7 +16,6 @@ signal raised(building: Node3D, lack: Economy.Lack)
 
 const BUILDERS := -1   # nothing is missing: somebody is at it
 const S: UiSettings = preload("res://data/ui.tres")
-const D: DistrictSettings = preload("res://data/districts.tres")
 
 @export var districts: Districts
 @export var economy: Economy
@@ -33,7 +32,6 @@ var _asked_last: Node3D
 var _seen := Transform3D()
 
 @onready var _font: Font = get_theme_font(&"font", &"Number")
-@onready var _pen: Font = get_theme_font(&"font", &"Handwriting")
 
 
 func _ready() -> void:
@@ -198,26 +196,13 @@ func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-## "Would you do ours?" on the sign of whoever asks; those with none of their own write it by
-## hand, with two scraps of the block's own tape on its corners.
+## "Would you do ours?" on the sign of whoever asks; those with none of their own write it by hand.
 func _draw_asking(card: Rect2, paper: Color, building: Node3D) -> void:
 	var host := _host_of(building)
 	if host:
 		draw_texture_rect(host.sign_near if card.size == S.sign_near else host.sign_far, card, false)
 		return
-	Ink.paper(self, card, paper, S.ink)
-	var lines := S.ask_words.split("\n")
-	for k in lines.size():
-		var wide := _pen.get_string_size(lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.ask_font).x
-		draw_string(_pen, Vector2(card.get_center().x - wide / 2.0,
-				card.position.y + S.ask_font * (0.95 + 0.86 * k) + 2.0), lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-				S.ask_font, S.ask_ink)
-	var n := districts.index_of(building)
-	for side in 2:
-		var at := Vector2(card.position.x + 6.0 if side == 0 else card.end.x - 6.0, card.position.y + 5.0)
-		draw_colored_polygon(Transform2D(deg_to_rad(-28.0 if side == 0 else 28.0), at)
-				* PackedVector2Array([Vector2(-19, -7), Vector2(19, -7), Vector2(19, 7), Vector2(-19, 7)]),
-				Color(D.free_color(n + side), 0.92))
+	HandSign.draw(self, card, paper, S.ask_words, S.ask_font, districts.index_of(building))
 
 
 ## The card of the sign under the hand, which stands at `foot`.

@@ -36,7 +36,9 @@ var _jumping := 0.0                  # 1 when a click couldn't be paid, back to 
 var _dear: Array[bool] = []          # per card: there isn't enough for it yet
 var _hover := -1
 var _pitch := 0.0                    # from one card to the next
+var _note := PanelContainer.new()   # what there is to say about the card under the hand
 var _words := Label.new()
+var _alarm := Label.new()           # and in red what would run dry
 
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
 @onready var _body: Font = get_theme_font(&"font", &"Label")
@@ -46,11 +48,18 @@ var _words := Label.new()
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_exited.connect(_point_at.bind(Vector2(-1, -1)))
-	_words.theme_type_variation = &"YellowNote"
-	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_words.z_index = 1   # over the house
-	_words.visible = false
-	add_child(_words)
+	_note.theme_type_variation = &"YellowSheet"
+	_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note.z_index = 1   # over the house
+	_note.visible = false
+	add_child(_note)
+	var lines := VBoxContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note.add_child(lines)
+	_alarm.theme_type_variation = &"Alarm"
+	for line: Label in [_words, _alarm]:
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lines.add_child(line)
 	_closed.settings = settings
 	_closed.rooms = rooms
 	_closed.said.connect(_put_words)
@@ -266,11 +275,12 @@ func _upkeep_of(kind: RoomKind) -> String:
 
 ## The words for card `card`, on a yellow note beside it.
 func _say(card: int) -> void:
-	_words.visible = card >= 0
+	_note.visible = card >= 0
 	if card < 0:
 		return
 	var kind := _cards[card]
 	var lines := PackedStringArray([kind.note])
+	var alarm := ""
 	var asking := economy.homes_asking_for(_index, kind.id)
 	if asking > 0:
 		lines.append("%d home%s here need%s it." % [asking, "" if asking == 1 else "s", "s" if asking == 1 else ""])
@@ -278,17 +288,24 @@ func _say(card: int) -> void:
 		lines.append(economy.warning_for(_index, kind) + ".")
 	if economy.leaves_little(_index, kind):
 		lines.append(settings.left_over % PayScrap.money_a_second(economy.money_after(_index, kind)))
-	elif kind.upkeep_paperwork > 0.0:
-		var spare := economy.paperwork_rate
-		lines.append(settings.uses_paper % [String.num(kind.upkeep_paperwork, 1).trim_suffix(".0"),
-				settings.paper_spare % spare if spare > 0.0 else settings.paper_short])
-	elif economy.runs_dry(_index, kind):
+	elif kind.upkeep_paperwork == 0.0 and economy.runs_dry(_index, kind):
 		lines.append(settings.left_over % PayScrap.paperwork_a_second(economy.paperwork_after(_index, kind)))
-	_put_words("\n".join(lines), _card_rect(card))
+	if kind.upkeep_paperwork > 0.0:
+		var spare := economy.paperwork_rate
+		var after := economy.paperwork_after(_index, kind)
+		var line := settings.uses_paper % [String.num(kind.upkeep_paperwork, 1).trim_suffix(".0"),
+				settings.paper_spare % spare if after >= 0.0 or spare > 0.0 else settings.paper_short % -after]
+		if after < 0.0:
+			alarm = line
+		else:
+			lines.append(line)
+	_put_words("\n".join(lines), _card_rect(card), alarm)
 
 
-func _put_words(text: String, beside: Rect2) -> void:
-	_words.visible = text != ""
+func _put_words(text: String, beside: Rect2, alarm := "") -> void:
+	_note.visible = text != ""
 	_words.text = text
-	_words.reset_size()
-	_words.position = Vector2(size.x - settings.card_shift + 10.0, beside.position.y + 4.0)
+	_alarm.text = alarm
+	_alarm.visible = alarm != ""
+	_note.reset_size()
+	_note.position = Vector2(size.x - settings.card_shift + 10.0, beside.position.y + 4.0)

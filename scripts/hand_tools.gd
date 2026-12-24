@@ -27,6 +27,7 @@ enum Mode { NONE, BUILDING, FIXER }
 @export var cards: FixerCards
 ## What City Hall holds: a click on such a card is one on its office.
 @export var held: HeldCards
+@export var plot_papers: PlotPapers
 ## What can be done about City Hall's appeal: every click on that building or its clerk opens it.
 @export var answers: AppealAnswers
 ## Its two ways to win a block are buttons.
@@ -213,7 +214,9 @@ func _open(hit: Dictionary, at: Vector2) -> void:
 ## A click on a paper: a sign over a house of yours opens its rooms, the Fixer's card his orders,
 ## and anything else is shown where it is.
 func _on_paper_clicked(what: Node3D) -> void:
-	if EdgeLabel.is_out(hand.rig.get_viewport().get_camera_3d(), what.global_position):
+	if what is PlotLawn:
+		plot_papers.press(what)
+	elif EdgeLabel.is_out(hand.rig.get_viewport().get_camera_3d(), what.global_position):
 		hand.rig.fly_to(what.global_position, false)
 	elif _answers_appeal(what):
 		return

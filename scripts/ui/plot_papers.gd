@@ -1,0 +1,482 @@
+class_name PlotPapers
+extends Control
+## The papers about the special plots (Plots). On an empty lawn that is yours a handwritten sign
+## asks what goes there; a click on it, or anywhere on the lawn, brings the camera near and lays
+## down four cards, and the kind under the hand stands on the lawn to look at. After that a click
+## on a free part puts up the next piece, with a small tag that says what it would really give.
+## The tag of the plot shows who comes: a square for each piece, filled by its visitors. A click
+## on a piece keeps that tag open, with a button to take the piece out; its photograph then lies
+## beside the lawn, with Undo, for as long as everything comes back.
+
+const Sfx := preload("res://scripts/sfx.gd")
+const U: UiSettings = preload("res://data/ui.tres")
+const NONE := -1
+const TEXT := 16
+const TITLE := 22
+
+@export var plots: Plots
+@export var lawns: PlotLawns
+@export var districts: Districts
+@export var economy: Economy
+@export var rooms: Rooms
+@export var camera: Camera3D
+@export var hand: GodHand
+@export var frame: DeskFrame
+@export var petition: Petition
+@export var party: BlockParty
+@export var held: HeldCards
+@export var help: CanvasItem   # makes room for the cards
+
+var pictures: PlotPictures
+
+var _choosing := NONE     # the plot the four cards are for
+var _over: PlotLawn       # the lawn under the hand
+var _place := NONE        # and the place on it
+var _open: PlotLawn       # whose tag is up
+var _piece := NONE        # the piece that was clicked: the tag stays, with the button for it
+var _stays := 0.0
+var _hot_card := NONE
+var _signs: Dictionary[PlotLawn, Rect2] = {}   # where they hang on the screen
+var _tag := Rect2()
+var _photo := Rect2()
+var _early := EarlyClick.new()
+
+@onready var s: PlotSettings = plots.settings
+@onready var _head: Font = get_theme_font(&"font", &"Heading")
+@onready var _body: Font = get_theme_font(&"font", &"Label")
+@onready var _number: Font = get_theme_font(&"font", &"Number")
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP   # only over its papers (_has_point)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pictures = PlotPictures.new(s)
+	add_child(pictures)
+	add_child(_early)
+	hand.papers.append(_lawn_at)
+	plots.changed.connect(func(k: int) -> void:
+		if k == _choosing and not plots.asks(k):
+			_choose_for(NONE)
+		if _open and _open.k == k and (_piece < 0 or plots.all[k].pieces[_piece] == null):
+			_close_tag())
+
+
+# --- What the hand is on ---
+
+func _has_point(at: Vector2) -> bool:
+	return _card_at(at) >= 0 or _photo.has_point(at) or _piece >= 0 and _tag.has_point(at)
+
+
+## The lawn at `at` on the screen, by its sign or itself: the hand can do something there.
+func _lawn_at(at: Vector2) -> PlotLawn:
+	for lawn: PlotLawn in _signs:
+		if _signs[lawn].has_point(at):
+			return lawn
+	var lawn := lawns.lawn_at(at)
+	return lawn if lawn and (plots.is_open(lawn.k) or plots.all[lawn.k].kind) else null
+
+
+## Does a sign lie over label `r`: what an office holds waits for it (HeldCards).
+func covers(r: Rect2) -> bool:
+	return _signs.values().any(func(card: Rect2) -> bool: return card.intersects(r))
+
+
+## A click on `lawn` (HandTools).
+func press(lawn: PlotLawn) -> void:
+	var k := lawn.k
+	if plots.asks(k):
+		_choose_for(NONE if _choosing == k else k)
+		Sfx.ui(get_tree(), &"open")
+		return
+	var place := lawn.place_at(lawns.ground_at(get_viewport().get_mouse_position()))
+	if plots.all[k].pieces[place]:
+		_open = lawn
+		_piece = place
+		Sfx.ui(get_tree(), &"click")
+	else:
+		_buy(k, place, plots.all[k].kind)
+
+
+## Put a piece of `kind` up; short of money by a moment the click waits for it.
+func _buy(k: int, place: int, kind: PlotKind) -> void:
+	if plots.build(k, place, kind):
+		return
+	Sfx.ui(get_tree(), &"error")
+	if plots.is_open(k):
+		_early.press(func() -> bool: return plots.why_not(k, place, kind) == "",
+				func() -> void: plots.build(k, place, kind))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel") and (_choosing >= 0 or _piece >= 0):
+		_choose_for(NONE)
+		_close_tag()
+		get_viewport().set_input_as_handled()
+
+
+func _input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT or _has_point(click.position):
+		return
+	_close_tag()
+	if _choosing >= 0 and _lawn_at(click.position) == null:
+		_choose_for(NONE)
+
+
+func _gui_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	accept_event()
+	var card := _card_at(click.position)
+	if card >= 0:
+		_take_card(s.kinds[card])
+	elif _photo.has_point(click.position):
+		Sfx.ui(get_tree(), &"choose" if plots.undo() else &"error")
+	elif _button().has_point(click.position):
+		plots.take_out(_open.k, _piece)
+	else:
+		for place in Plots.PLACES:
+			if _square(place).has_point(click.position) and plots.all[_open.k].pieces[place] == null:
+				_buy(_open.k, place, plots.all[_open.k].kind)
+
+
+func _take_card(kind: PlotKind) -> void:
+	var elsewhere := plots.where_is(kind)
+	if elsewhere >= 0:
+		_choose_for(NONE)
+		_look_at(lawns.lawns[elsewhere])
+		return
+	_buy(_choosing, 0, kind)
+
+
+## Lay the cards down for plot `k`, or put them away.
+func _choose_for(k: int) -> void:
+	if k == _choosing:
+		return
+	if _choosing >= 0:
+		lawns.lawns[_choosing].try_on(null)
+	_choosing = k
+	_hot_card = NONE
+	help.modulate.a = 0.0 if k >= 0 else 1.0
+	if k >= 0:
+		_look_at(lawns.lawns[k])
+
+
+## The camera comes near and round to where nothing hides `lawn`, which comes to lie over the cards.
+func _look_at(lawn: PlotLawn) -> void:
+	var spots: Array[Vector3] = [lawn.global_position + Vector3.UP * 0.5]
+	for corner in lawn.corners():   # and what is round it, so the camera stands in the open
+		spots.append(corner + Vector3.UP * 0.5)
+		spots.append(lawn.global_position.lerp(corner, s.look_round) + Vector3.UP * 0.5)
+	var yaws: Array[float] = []
+	for turn in s.look_turns:
+		yaws.append(hand.rig.target_yaw + deg_to_rad(turn))
+	var pitches: Array[float] = []
+	for pitch in s.look_pitches:
+		pitches.append(deg_to_rad(pitch))
+	var view: Vector2 = hand.rig.best_view(spots, lawn.global_position, s.look_from, yaws, pitches, s.look_room)
+	hand.rig.turn_to(view)
+	hand.rig.fly_to(lawn.global_position + Vector3(sin(view.x), 0.0, cos(view.x)) * s.look_from * s.look_down,
+			false, s.look_from)
+
+
+func _close_tag() -> void:
+	_piece = NONE
+	_open = null
+
+
+# --- Every frame ---
+
+func _process(delta: float) -> void:
+	var mouse := get_viewport().get_mouse_position()
+	var on_paper := _has_point(mouse)
+	Pointer.ask(self, on_paper and economy.in_city)
+	var before := _over
+	var place_before := _place
+	_over = null
+	_place = NONE
+	if economy.in_city and not on_paper and hand.held == null and not hand.is_pointing() \
+			and get_viewport().gui_get_hovered_control() == null and hand.paper_at(mouse) is PlotLawn:
+		_over = _lawn_at(mouse)
+		_place = _over.place_at(lawns.ground_at(mouse))
+	if before and before != _over and _choosing != before.k:
+		before.try_on(null)
+	if _choosing >= 0:
+		_hot_card = _card_at(mouse)
+		var free := _hot_card >= 0 and plots.where_is(s.kinds[_hot_card]) < 0
+		lawns.lawns[_choosing].try_on(s.kinds[_hot_card] if free else null)
+	elif _over:
+		var free := plots.is_open(_over.k) and plots.all[_over.k].pieces[_place] == null
+		_over.try_on(plots.all[_over.k].kind if free else null, _place)
+	if _piece < 0:
+		if _over and _choosing < 0 and plots.all[_over.k].pieces[_place]:
+			_open = _over
+			_stays = s.tag_stays
+		else:
+			_stays -= delta
+			if _stays <= 0.0 or _over and _place != place_before:
+				_open = null
+	queue_redraw()
+
+
+# --- Where they lie ---
+
+func _card_rect(n: int) -> Rect2:
+	var count := s.kinds.size()
+	var wide := count * s.card.x + (count - 1) * s.card_gap
+	return Rect2(Vector2((size.x - wide) / 2.0 + n * (s.card.x + s.card_gap), size.y - s.cards_up - s.card.y), s.card)
+
+
+func _card_at(at: Vector2) -> int:
+	if _choosing >= 0:
+		for n in s.kinds.size():
+			if _card_rect(n).has_point(at):
+				return n
+	return NONE
+
+
+## What `corners` (in the world) take up on the screen; an empty one behind the camera.
+func _bounds(corners: Array[Vector3]) -> Rect2:
+	var out := Rect2()
+	for n in corners.size():
+		if camera.is_position_behind(corners[n]):
+			return Rect2()
+		var p := camera.unproject_position(corners[n])
+		out = Rect2(p, Vector2.ZERO) if n == 0 else out.expand(p)
+	return out
+
+
+## A paper of `sheet` pixels beside `about`: on the right, or on the left where there is no room.
+func _beside(about: Rect2, sheet: Vector2) -> Rect2:
+	var x := about.end.x + s.tag_beside
+	if x + sheet.x > size.x - U.frame_edge:
+		x = about.position.x - s.tag_beside - sheet.x
+	return frame.inside(Rect2(Vector2(x, about.get_center().y - sheet.y / 2.0), sheet), -Vector2.ONE * 1000.0)
+
+
+# --- Drawing ---
+
+func _draw() -> void:
+	_signs.clear()
+	_photo = Rect2()
+	_tag = Rect2()
+	if not economy.in_city or not visible:
+		return
+	for lawn in lawns.lawns:
+		if plots.asks(lawn.k) and lawn.k != _choosing:
+			_draw_sign(lawn)
+		elif plots.undo_left(lawn.k) > 0.0:
+			_draw_photo(lawn)
+	if _choosing >= 0:
+		for n in s.kinds.size():
+			_draw_card(n)
+		if _hot_card >= 0:
+			_draw_note(_card_rect(_hot_card), s.kinds[_hot_card].note)
+	elif _open:
+		_draw_tag(_open)
+	elif _over and plots.is_open(_over.k) and plots.all[_over.k].kind and plots.all[_over.k].pieces[_place] == null:
+		_draw_offer(_over, _place)
+
+
+## "What goes here?" on a post in the middle of the lawn.
+func _draw_sign(lawn: PlotLawn) -> void:
+	var top := lawn.global_position + Vector3.UP * s.asks_high
+	if camera.is_position_behind(top) or party.is_on() or held.is_falling() \
+			or frame.is_quiet(districts.buildings[districts.office_of(plots.all[lawn.k].block)]):
+		return
+	var foot := camera.unproject_position(lawn.global_position)
+	var card := Rect2(camera.unproject_position(top) - Vector2(s.asks_card.x / 2.0, s.asks_card.y), s.asks_card)
+	card.position.y = minf(card.position.y, foot.y - s.asks_card.y - 24.0)   # from far away the post still shows
+	if not get_rect().intersects(card) or frame.is_covered(card, null) \
+			or petition.visible and petition.get_rect().intersects(card):
+		return
+	_signs[lawn] = card
+	var post := Vector2(card.get_center().x, card.end.y - 4.0)
+	draw_line(foot, post, U.kraft_edge, 9.0, true)
+	draw_line(foot, post, U.picket_wood, 7.0, true)
+	draw_set_transform(card.get_center(), deg_to_rad(U.picket_tilt))
+	HandSign.draw(self, Rect2(-card.size / 2.0, card.size), U.yellow if lawn == _over else U.picket_paper,
+			s.asks, s.asks_font, lawn.k * 2)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_card(n: int) -> void:
+	var kind := s.kinds[n]
+	var r := _card_rect(n)
+	var elsewhere := plots.where_is(kind) >= 0
+	var hot := n == _hot_card
+	Ink.paper(self, r, U.yellow if hot else (U.note_paper if elsewhere else s.card_paper), U.ink)
+	if hot:
+		draw_rect(r, U.ink, false, 3.0)
+	var inner := Rect2(r.position + Vector2.ONE * 9.0, Vector2(r.size.x - 18.0, s.card_picture))
+	draw_picture(self, inner, kind, PlotPictures.ALL, Color(1.0, 1.0, 1.0, 0.45 if elsewhere else 1.0))
+	var at := Vector2(inner.position.x + 3.0, inner.end.y + 26.0)
+	draw_string(_head, at, kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE, U.muted if elsewhere else U.ink)
+	_write(at + Vector2(0.0, s.tag_line), kind.gain, inner.size.x - 3.0, U.muted if elsewhere else U.ink)
+	var last := s.a_piece % roundi(s.price)
+	var why := plots.why_not(_choosing, 0, kind)
+	if why == s.too_dear:
+		last += "   " + _wait(s.price)
+	elif why != "":
+		last = why
+	draw_string(_body, at + Vector2(_early.shift() if hot else 0.0, s.tag_line * 2.0 - 1.0), last,
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, U.ink if elsewhere or why == "" else U.muted)
+
+
+## How long until there is `price`: a piece can't wait in the line like a room (Pencil).
+func _wait(price: float) -> String:
+	return PlotPictures.D.wait_text(rooms.wait_of(price, 0.0, economy.money_rate, 0.0).seconds)
+
+
+## The longer sentence, on a yellow note under the card.
+func _draw_note(card: Rect2, words: String) -> void:
+	var wide := _body.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT).x + 24.0
+	var r := Rect2(Vector2(clampf(card.get_center().x - wide / 2.0, U.frame_edge, size.x - U.frame_edge - wide),
+			card.end.y + 10.0), Vector2(wide, 32.0))
+	Ink.paper(self, r, U.yellow)
+	draw_string(_body, r.position + Vector2(12.0, 22.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, U.ink)
+
+
+## Photograph `place` of `kind` (PlotPictures) over `r`, on any paper `on`; cut to its shape.
+func draw_picture(on: CanvasItem, r: Rect2, kind: PlotKind, place: int, tint := Color.WHITE) -> void:
+	var picture := pictures.picture(kind, place)
+	if picture == null:
+		on.draw_rect(r, U.house_empty * tint)
+		return
+	var shape := picture.get_size()
+	var cut := r.size * minf(shape.x / r.size.x, shape.y / r.size.y)
+	on.draw_texture_rect_region(picture, r, Rect2((shape - cut) / 2.0, cut), tint)
+
+
+## IconText in the number font, as small as it must be to fit into `room`.
+func _write(at: Vector2, words: String, room: float, ink: Color) -> void:
+	var px := TEXT + 1
+	while px > 15 and IconText.width(words, _number, px) > room:
+		px -= 1
+	IconText.draw(self, at, words, _number, px, ink)
+
+
+## A kraft tag of `sheet` pixels beside `about`, with its hole.
+func _kraft(about: Rect2, sheet: Vector2) -> Rect2:
+	var r := _beside(about, sheet)
+	draw_style_box(get_theme_stylebox(&"normal", &"TagLabel"), r)
+	var hole := Vector2(r.position.x + s.tag_inset / 2.0, r.get_center().y)
+	draw_circle(hole, U.cuff_eyelet, U.kraft_edge.lightened(0.35), true, -1.0, true)
+	draw_circle(hole, U.cuff_eyelet * 0.45, U.ink, true, -1.0, true)
+	return r
+
+
+## What the next piece on the free part under the hand is, costs and would give.
+func _draw_offer(lawn: PlotLawn, place: int) -> void:
+	var kind := plots.all[lawn.k].kind
+	var title := kind.piece(place)
+	var why := plots.why_not(lawn.k, place, kind)
+	var price := plots.price_of(lawn.k, place, kind)
+	var words := "$%d   %s" % [roundi(price), plots.words(kind, plots.gain_to_be(lawn.k, kind))]
+	if why == s.too_dear:
+		words += "   " + _wait(price)
+	var wide := maxf(_head.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE).x,
+			IconText.width(words, _number, TEXT + 1))
+	var r := _kraft(_bounds(lawn.corners(place)), Vector2(wide + s.tag_inset + 20.0, 72.0))
+	var at := r.position + Vector2(s.tag_inset, 30.0)
+	draw_string(_head, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE, U.ink)
+	IconText.draw(self, at + Vector2(_early.shift(), s.tag_line + 2.0), words, _number, TEXT + 1,
+			U.ink if why == "" else U.muted.darkened(0.3))
+
+
+## The square of piece `place` on the open tag.
+func _square(place: int) -> Rect2:
+	return Rect2(_tag.position + Vector2(s.tag_inset + place * (s.square + s.square_gap), 44.0), Vector2.ONE * s.square)
+
+
+## The button on it that takes the clicked piece out.
+func _button() -> Rect2:
+	if _piece < 0 or not plots.is_open(_open.k):
+		return Rect2()
+	return Rect2(_tag.position.x + s.tag_inset, _tag.end.y - s.button - 14.0, _tag.size.x - s.tag_inset - 18.0, s.button)
+
+
+func _draw_tag(lawn: PlotLawn) -> void:
+	var plot := plots.all[lawn.k]
+	var lines := _lines_of(lawn.k)
+	var row := Plots.PLACES * (s.square + s.square_gap) - s.square_gap
+	var sheet := Vector2(s.tag_inset + row + 20.0, 44.0 + s.square + 30.0 + lines.size() * 21.0 + 8.0)
+	if _piece >= 0 and plots.is_open(lawn.k):
+		sheet.y += s.button + 10.0
+	_tag = _kraft(_bounds(lawn.corners()), sheet)
+	var at := _tag.position + Vector2(s.tag_inset, 30.0)
+	draw_string(_head, at, plot.kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE, U.ink)
+	IconText.draw_back(self, Vector2(_tag.end.x - 20.0, at.y), plots.words(plot.kind, plots.gain_of(lawn.k)),
+			_number, TEXT + 2, U.ink)
+	for place in Plots.PLACES:
+		_draw_square(lawn.k, place)
+	for n in lines.size():
+		draw_string(_body, Vector2(at.x, _square(0).end.y + 42.0 + n * 21.0), lines[n], HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+				TEXT, U.ink)
+	var button := _button()
+	if button.has_area():
+		PayButton.draw(self, button, s.take_out % roundi(plots.refund_of(lawn.k, _piece)), true,
+				button.has_point(get_local_mouse_position()))
+
+
+## Who comes to plot `k`, and from where.
+func _lines_of(k: int) -> PackedStringArray:
+	var plot := plots.all[k]
+	if not plots.is_open(k):
+		return PackedStringArray([s.stands_still])
+	var lines := PackedStringArray()
+	var filling: Plots.Piece = null   # the oldest that isn't full: the next to come go there
+	for piece in plot.pieces:
+		if piece and piece.visitors < s.visitors and (filling == null or piece.order < filling.order):
+			filling = piece
+	if filling:
+		lines.append(s.people_line % [filling.visitors, s.visitors])
+	var free := districts.freed_count()
+	lines.append(s.from_free % [free, "" if free == 1 else "s"] if districts.state_of(plot.block) == Districts.State.FREE
+			else s.from_taken)
+	return lines
+
+
+func _draw_square(k: int, place: int) -> void:
+	var r := _square(place)
+	var piece := plots.all[k].pieces[place]
+	var under := ""
+	if piece:
+		var share := float(piece.visitors) / s.visitors
+		draw_rect(r, s.empty_color)
+		draw_rect(Rect2(r.position.x, r.end.y - r.size.y * share, r.size.x, r.size.y * share), s.full_color)
+		UiIcon.draw_on(self, UiIcon.Kind.PERSON, r.grow(-10.0))
+		draw_rect(r, U.ink, false, 3.5 if place == _piece else 1.5)
+		under = plots.words(plots.all[k].kind, plots.gain_at(k, place)).get_slice("}", 1)
+	else:
+		var hot := _piece >= 0 and r.has_point(get_local_mouse_position())
+		if hot:
+			draw_rect(r, U.yellow)
+		var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+		for n in 4:
+			draw_dashed_line(corners[n], corners[(n + 1) % 4], U.ink, 1.5, 5.0)
+		for arm: Vector2 in [Vector2(8.0, 0.0), Vector2(0.0, 8.0)]:
+			draw_line(r.get_center() - arm, r.get_center() + arm, U.ink, 2.5, true)
+		under = "$%d" % roundi(plots.price_of(k, place, plots.all[k].kind))
+	var wide := _number.get_string_size(under, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT).x
+	draw_string(_number, Vector2(r.get_center().x - wide / 2.0, r.end.y + 18.0), under, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			TEXT, U.ink)
+
+
+## The piece just taken out, as a photograph beside the lawn, and Undo.
+func _draw_photo(lawn: PlotLawn) -> void:
+	var about := _bounds(lawn.corners())
+	if not about.has_area() or not get_rect().intersects(about) or _open == lawn:
+		return
+	_photo = frame.inside(Rect2(Vector2(about.position.x - s.tag_beside - s.photo.x, about.get_center().y - s.photo.y / 2.0),
+			s.photo), -Vector2.ONE * 1000.0)
+	Ink.paper(self, _photo, s.card_paper, U.ink)
+	var inner := Rect2(_photo.position + Vector2.ONE * 8.0, Vector2(s.photo.x - 16.0, s.photo.y - 78.0))
+	draw_picture(self, inner, plots.undo_kind(), plots.undo_place())
+	var words := s.paid_back % roundi(plots.price_of(lawn.k, plots.undo_place(), plots.undo_kind()))
+	var wide := _number.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT).x
+	draw_string(_number, Vector2(_photo.get_center().x - wide / 2.0, inner.end.y + 20.0), words,
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, U.ink)
+	PayButton.draw(self, Rect2(inner.position.x, _photo.end.y - s.button - 6.0, inner.size.x, s.button),
+			s.undo % ceili(plots.undo_left(lawn.k)), true, _photo.has_point(get_local_mouse_position()))

@@ -11,7 +11,7 @@ const PICTURES := {
 	"post": UiIcon.Kind.POST, "laundry": UiIcon.Kind.LAUNDRY, "arrow": UiIcon.Kind.ARROW,
 	"house": UiIcon.Kind.HOUSE, "fixer": UiIcon.Kind.FIXER, "pencil": UiIcon.Kind.PENCIL, "tick": UiIcon.Kind.TICK,
 	"hand": UiIcon.Kind.HAND, "eye": UiIcon.Kind.EYE,
-	"shut_eye": UiIcon.Kind.SHUT_EYE,
+	"shut_eye": UiIcon.Kind.SHUT_EYE, "clock": UiIcon.Kind.CLOCK,
 }
 const PHOTOS: Array[UiIcon.Kind] = [UiIcon.Kind.MONEY, UiIcon.Kind.REP]
 

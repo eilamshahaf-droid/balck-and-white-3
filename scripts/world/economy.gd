@@ -71,6 +71,7 @@ class Hands:
 @export var rooms: Rooms
 @export var treasury: Treasury
 @export var faith: Faith
+@export var plots: Plots
 
 ## Money and paperwork a second, net of upkeep; the points of all homes, now and once
 ## everybody has moved in.
@@ -91,7 +92,7 @@ var _timer := 0.0
 
 
 func _ready() -> void:
-	rooms.changed.connect(func(_index: int) -> void: _recount())
+	rooms.changed.connect(func(_index: int) -> void: recount())
 	districts.block_changed.connect(_on_block_changed)
 
 
@@ -114,7 +115,7 @@ func _physics_process(delta: float) -> void:
 		for piece in rooms.layout_of(index).pieces:
 			if piece.kind.residents > 0 and piece.open and piece.moved_in < 1.0:
 				piece.moved_in = minf(piece.moved_in + S.tick / S.fill_seconds, 1.0)
-	_recount()
+	recount()
 	_settle(MONEY)
 	_settle(PAPERWORK)
 
@@ -122,6 +123,24 @@ func _physics_process(delta: float) -> void:
 ## What building `index` comes to now.
 func sum_of(index: int) -> Sum:
 	return _sums.get(index, Sum.new())
+
+
+## Everybody who lives in building `index`, planned by you or not.
+func living_in(index: int) -> int:
+	var sum := sum_of(index)
+	if _sums.has(index):
+		return sum.plain + sum.residents
+	var layout := rooms.layout_of(index)
+	return (layout.columns - 1) * layout.rows * S.plain_per_place
+
+
+## Your shops that are open.
+func open_shops() -> int:
+	var n := 0
+	for index in _sums:
+		for piece in rooms.layout_of(index).pieces:
+			n += int(piece.open and piece.kind.sort == RoomKind.Sort.SHOP)
+	return n
 
 
 ## Is the headquarters still paying, and its rooms running for free.
@@ -431,7 +450,7 @@ func _notice() -> void:
 
 
 ## Count everybody again and find them work.
-func _recount() -> void:
+func recount() -> void:
 	fitted = fitted or not has_kinds(districts.headquarters, S.first_rooms).has(false)
 	points = 0.0
 	points_to_be = 0.0
@@ -447,6 +466,9 @@ func _recount() -> void:
 		points_to_be += sum.points_to_be
 		money_rate += sum.money - sum.upkeep
 		paperwork_rate += sum.paperwork - sum.upkeep_paperwork
+	var visited := plots.recount()
+	points += visited
+	points_to_be += visited
 	changed.emit()
 
 
@@ -562,4 +584,4 @@ func from_save(saved: Dictionary) -> void:
 	pay_left = saved.pay_left
 	_notice_in = saved.get("notice_in", INF)
 	fitted = saved.get("fitted", true)
-	_recount()
+	recount()

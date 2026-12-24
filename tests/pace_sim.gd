@@ -41,6 +41,7 @@ var _treasury: Treasury
 var _faith: Faith
 var _inspectors: Inspectors
 var _appeals: Appeals
+var _plots: Plots
 var _answers: Array[int] = [0, 0, 0, 0]   # by Appeals.How
 var _losses := 0
 var _population: Population
@@ -86,6 +87,8 @@ func _ready() -> void:
 	_faith = _main.get_node("Faith")
 	_inspectors = _main.get_node("Inspectors")
 	_appeals = _main.get_node("Appeals")
+	_plots = _main.get_node("Plots")
+	_plots.built.connect(func(_k: int, _p: int) -> void: _moved())
 	_appeals.answered.connect(func(_b: Node3D, how: Appeals.How) -> void: _answers[how] += 1)
 	_appeals.lost.connect(func(_b: Node3D, _office: bool) -> void: _losses += 1)
 	_population = _main.get_node("Population")
@@ -119,10 +122,11 @@ func _physics_process(delta: float) -> void:
 			_population.missionary_count, _population.agent_count, roundi(_faith.exposure * 100.0)])
 	if _clock >= _minutes * 60.0 or _districts.is_won():
 		_moved()
-		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried; appeals paid %d, answered by homes %d, lost %d" % [
+		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots" % [
 				_districts.settled_count(), Districts.S.blocks_to_win, _clock / 60.0, roundi(_longest),
 				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0)), _forms, _inspectors.buried,
-				_answers[Appeals.How.PAID], _answers[Appeals.How.HOMES], _losses])
+				_answers[Appeals.How.PAID], _answers[Appeals.How.HOMES], _losses,
+				_plots.all.reduce(func(n: int, plot: Plots.Plot) -> int: return n + plot.count(), 0)])
 		get_tree().quit()
 
 
@@ -142,6 +146,7 @@ func _act() -> void:
 				_rooms.reopen(index, piece)
 	_saving = false
 	_paper_step()
+	_plot_step()
 	while (_free_step() if _way == "free" else _take_step()) and not _saving:
 		pass
 
@@ -352,6 +357,19 @@ func _place(i: int, id: StringName) -> bool:
 func _count_in(i: int, id: StringName) -> int:
 	return _rooms.layout_of(i).pieces.filter(
 			func(p: BuildingLayout.Piece) -> bool: return p.kind.id == id).size()
+
+
+## A piece more on a plot of its own that enough people would visit, as soon as there is money:
+## a park and a school for the builder, a health centre and a school for the conqueror.
+func _plot_step() -> void:
+	var first := &"park" if _way == "free" else &"health"
+	for k in _plots.all.size():
+		var kind := _plots.all[k].kind
+		for id: StringName in [first, &"school"]:
+			if kind == null and _plots.where_is(_plots.settings.kind(id)) < 0:
+				kind = _plots.settings.kind(id)
+		if kind and _plots.gain_to_be(k, kind) >= _plots.step_of(kind) * 0.5:
+			_plots.build(k, _plots.free_place(k), kind)
 
 
 ## The hand's stand-in: so many of the inspectors are carried off once, when half way.

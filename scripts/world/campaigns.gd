@@ -20,6 +20,7 @@ const E: EconomySettings = preload("res://data/economy.tres")
 @export var districts: Districts
 @export var population: Population
 @export var hand: GodHand
+@export var plots: Plots
 
 var _done: Dictionary[int, float] = {}    # building -> how much of its bar is full, 0..1
 var _next: Dictionary[int, int] = {}      # open block -> the building that signs now
@@ -83,10 +84,10 @@ func seconds_for(index: int) -> float:
 func speed_of(index: int) -> float:
 	var speed := 0.0
 	if districts.is_key(index):
-		speed = mini(crew_at(index), S.office_reps)
+		speed = mini(crew_at(index), S.office_reps) * plots.taking()
 	elif next_in(districts.block_of(index)) == index:
 		speed = S.rep_speed if crew_at(index) > 0 else 1.0
-	return speed * (E.attention if is_watched(index) else 1.0)
+	return speed * plots.haste() * (E.attention if is_watched(index) else 1.0)
 
 
 ## The god's hand is over building `index`.

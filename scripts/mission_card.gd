@@ -168,8 +168,8 @@ func _process(delta: float) -> void:
 	elif won == 0:
 		_show(WIN, S.mission_win, _full_line(), 0.0)
 		_ways.refresh([pull.won_share(), _forced()], [pull.reached_share(), _forced(true)], _block_size())
-	elif not _furnished:
-		if districts.freed_count() > 0:
+	elif not _furnished and (_is_asked() or _taken_size() > 0):
+		if _is_asked():
 			_show(6, S.mission_asked, S.mission_asked_hint, 0.0)
 		else:
 			_show(6, S.mission_furnish % UI.number_word(_taken_size()), S.mission_furnish_hint, 0.0)
@@ -272,6 +272,12 @@ func _taken_size() -> int:
 		if districts.state_of(block) == Districts.State.TAKEN:
 			return districts.block_members(block).size()
 	return 0
+
+
+## Is there a free block where a house asks the player in: not in one with a plot (Plots).
+func _is_asked() -> bool:
+	return range(districts.block_count()).any(func(block: int) -> bool:
+		return districts.state_of(block) == Districts.State.FREE and not districts.has_plot(block))
 
 
 ## Has the player come to the step that asks for a block to win over.

@@ -19,6 +19,7 @@ const UI: UiSettings = preload("res://data/ui.tres")
 @export var economy: Economy
 @export var inspectors: Inspectors
 @export var faith: Faith
+@export var plots: Plots
 
 ## The closed blocks the homes pull at, in the order they were chosen.
 var targets: Array[int] = []
@@ -259,7 +260,7 @@ func progress_of(index: int) -> float:
 ## Seconds a building of `block` takes now.
 func join_seconds(block := target) -> float:
 	var share := share_of(block) / whole_price(block)
-	var seconds := lerpf(S.seconds, S.fastest_seconds, clampf(share - 1.0, 0.0, 1.0))
+	var seconds := lerpf(S.seconds, S.fastest_seconds, clampf(share - 1.0, 0.0, 1.0)) / plots.haste()
 	return seconds / S.enough_speed if share >= 1.0 else seconds
 
 

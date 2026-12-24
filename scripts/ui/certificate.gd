@@ -24,8 +24,8 @@ var _seal := Control.new()
 var _stamps: StampRow
 
 
-## `played` is the player's line; `earned` the stamps any city has, `fresh` those of this one.
-func _init(district: String, free: int, taken: int, played: String, earned: Array[Stamps.Stamp],
+## `played` is the player's line; `before` the stamps earlier cities had, `fresh` those of this one.
+func _init(district: String, free: int, taken: int, played: String, before: Array[Stamps.Stamp],
 		fresh: Array[Stamps.Stamp]) -> void:
 	size = F.sheet.size
 	position = F.sheet.position
@@ -52,7 +52,7 @@ func _init(district: String, free: int, taken: int, played: String, earned: Arra
 	parts.append(F.count_last)
 	_line(316.0, &"CardLine", ", ".join(parts)).add_theme_font_size_override(&"font_size", 24)
 	_line(346.0, &"CardLine", played)
-	_stamps = StampRow.new(earned, fresh)
+	_stamps = StampRow.new(before, fresh)
 	_stamps.position = Vector2((size.x - _stamps.size.x) / 2.0, F.stamps_at - _stamps.size.y / 2.0)
 	add_child(_stamps)
 	var name_line := _line(SIGN_LINE.position.y - 46.0, &"Handwriting", F.signature)

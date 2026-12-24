@@ -281,9 +281,9 @@ func plan_tilt(k: int) -> float:
 ## On a room that would leave hardly any money, or not enough paperwork, coming in.
 @export var left_over := "It leaves %s."
 ## For a room that uses paperwork: how much, and what there is to spare now.
-@export var uses_paper := "Uses %s paper a second. %s"
+@export var uses_paper := "%s paper a second. %s"
 @export var paper_spare := "You make %.1f more than you use."
-@export var paper_short := "You already use more than you make."
+@export var paper_short := "You would use %.1f more than you make."
 @export var paper := Color("eee0c1")
 @export var paper_edge := Color("8d7a58")
 @export var paper_new := Color("fff6da")

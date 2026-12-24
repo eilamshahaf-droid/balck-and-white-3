@@ -319,6 +319,7 @@ extends Resource
 @export var held_name_font := 24
 @export var held_how := "Win this block"
 @export var held_envelope := "Envelope"
+@export var held_lawn := "Lawn"
 @export var envelope_paper := Color("c79a63")
 ## The red tape: its height with and without words, how far it sticks out, what is printed on it.
 @export var held_tape := 24.0

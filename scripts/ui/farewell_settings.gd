@@ -69,10 +69,11 @@ extends Resource
 @export var count_free := "%d free"
 @export var count_taken := "%d taken"
 @export var count_last := "1 gave up"
-## The player's own line: people housed, inspectors thrown, minutes.
-@export var played := "%d people housed. %s thrown. %d minutes."
-@export var played_one := "1 inspector"
-@export var played_more := "%d inspectors"
+## The player's own line. A number that is 0 leaves it, with its sentence.
+@export var played_housed := "%d people housed."
+@export var played_one := "1 inspector thrown."
+@export var played_more := "%d inspectors thrown."
+@export var played_minutes := "%d minutes."
 @export var signature := "G."
 @export var signed := "On behalf of the applicant"
 @export var freedom := "FREEDOM"
@@ -101,6 +102,8 @@ extends Resource
 @export var stamp_font := 16
 @export var stamp_line := 18.0
 @export var stamp_blank := Color("8f8064")
+## How much ink one from an earlier city has left.
+@export var stamp_pale := 0.45
 ## Seconds between one thump and the next, and those one takes.
 @export var stamp_every := 0.35
 @export var stamp_falls := 0.14
@@ -136,7 +139,14 @@ extends Resource
 
 
 func played_line(housed: int, thrown: int, minutes: int) -> String:
-	return played % [housed, played_one if thrown == 1 else played_more % thrown, minutes]
+	var parts := PackedStringArray()
+	if housed > 0:
+		parts.append(played_housed % housed)
+	if thrown > 0:
+		parts.append(played_one if thrown == 1 else played_more % thrown)
+	if minutes > 0:
+		parts.append(played_minutes % minutes)
+	return " ".join(parts)
 
 
 func stamp_word(k: int) -> String:

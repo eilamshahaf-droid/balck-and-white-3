@@ -46,6 +46,11 @@ class Unit:
 	var office := -1
 	var buildings := PackedInt32Array()
 	var next := PackedInt32Array()
+	## The empty plot of a big block: its middle, its size along the street and back from it, and
+	## the angle of its street side; no size without one.
+	var plot := Vector2.ZERO
+	var plot_size := Vector2.ZERO
+	var plot_angle := 0.0
 
 
 const NODE_CELL := 12.0   # spatial hash cell for nearest_node
@@ -207,6 +212,10 @@ func _read(data: Dictionary) -> void:
 		unit.office = int(u.office)
 		unit.buildings = PackedInt32Array(u.buildings)
 		unit.next = PackedInt32Array(u.next)
+		if u.has("plot"):
+			unit.plot = _vec(u.plot.c)
+			unit.plot_size = _vec(u.plot.size)
+			unit.plot_angle = u.plot.angle
 		units.append(unit)
 	var t: Array = data.trees
 	for k in range(0, t.size(), 3):

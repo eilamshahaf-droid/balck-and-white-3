@@ -104,6 +104,11 @@ func is_office(index: int) -> bool:
 	return office_of(block_of(index)) == index
 
 
+## Is there an empty plot in `block` (Plots).
+func has_plot(block: int) -> bool:
+	return city.plan.units[block].plot_size != Vector2.ZERO
+
+
 ## Places in the grid of building `index`, stairs included.
 func places_of(index: int) -> int:
 	var b := city.plan.buildings[index]
@@ -316,6 +321,8 @@ func join(index: int) -> void:
 ## The house of the freed `block` with somebody to ask you in asks for you, or else the
 ## ordinary one nearest to the headquarters.
 func _let_ask(block: int) -> void:
+	if has_plot(block):   # there the plot is what you may build
+		return
 	for i in block_members(block):
 		if _asks[i] == 1:
 			return

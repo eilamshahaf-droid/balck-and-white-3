@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="PlotSettings" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/plot_settings.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/world/plot_kind.gd" id="2"]
+
+[ext_resource type="FontFile" path="res://assets/fonts/SpecialElite-Regular.woff2" id="3"]
+
+[sub_resource type="Resource" id="park"]
+script = ExtResource("2")
+id = &"park"
+title = "Park"
+gives = 0
+step = 100.0
+gain = "{pull}+100"
+sum = "{pull}+%d"
+note = "Free people in a good mood. Your homes pull harder."
+pieces = Array[String](["Pond", "Bandstand", "Playground", "Kiosk"])
+
+[sub_resource type="Resource" id="mall"]
+script = ExtResource("2")
+id = &"mall"
+title = "Mall"
+gives = 1
+step = 8.0
+gain = "{pull}+8 a shop"
+sum = "{pull}+%d"
+note = "Every shop you have pulls too."
+pieces = Array[String](["Corner Store", "Fountain", "Department Store", "Ice Cream Stand"])
+
+[sub_resource type="Resource" id="health"]
+script = ExtResource("2")
+id = &"health"
+title = "Health Centre"
+gives = 2
+step = 0.2
+gain = "{rep}Reps 20% faster"
+sum = "{rep}+%d%%"
+note = "Rested Reps take an office building faster."
+pieces = Array[String](["Pool", "Clinic", "Yoga Lawn", "Hot Tubs"])
+
+[sub_resource type="Resource" id="school"]
+script = ExtResource("2")
+id = &"school"
+title = "School"
+gives = 3
+step = 0.05
+gain = "{clock}5% faster"
+sum = "{clock}+%d%%"
+note = "Joining, Reps, Fixers: 5% faster."
+pieces = Array[String](["Classroom", "Ball Court", "Library", "Vegetable Beds"])
+
+[resource]
+script = ExtResource("1")
+post_font = ExtResource("3")
+kinds = Array[ExtResource("2")]([SubResource("park"), SubResource("mall"), SubResource("health"), SubResource("school")])

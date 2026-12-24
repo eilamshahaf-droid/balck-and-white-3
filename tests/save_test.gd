@@ -136,6 +136,14 @@ func _play() -> void:
 	var empty: int = districts.converted_buildings().map(districts.index_of).filter(
 			func(i: int) -> bool: return pencil.draw_house(i, plan))[0]
 	_check(pencil.built_in(empty) == Vector2i(0, 2), "builders wait for the money too")
+	var plots: Plots = _main.get_node("Plots")
+	for i in districts.block_members(plots.all[1].block):
+		districts.join(i)
+	_give()
+	_check(plots.build(1, 0, plots.settings.kind(&"park")) and plots.build(1, 3, plots.settings.kind(&"park")),
+			"two pieces of a park stand in a free block")
+	(_main.get_node("Treasury") as Treasury).money = 432.0
+	(_main.get_node("Faith") as Faith).belief_pool = 87.0
 	await _frames(120)
 	_check(inspectors.out.size() >= 1, "an inspector is out")
 	_check((_main.get_node("Appeals") as Appeals).clerk != null, "a clerk is after the office you took")
@@ -155,6 +163,9 @@ func _go_on(before: Dictionary) -> void:
 	_check(districts.was_won(districts.block_of(_lost)) and not districts.is_joined(_lost),
 			"the house City Hall got back is still theirs")
 	_check(districts.asks(_asked) and not districts.is_yours(_asked), "the house that asked is still theirs")
+	var plots: Plots = _main.get_node("Plots")
+	_check(plots.all[1].kind.id == &"park" and plots.all[1].count() == 2 and plots.gain_of(1) == 200.0,
+			"the park is there, and visited")
 	_check((_main.get_node("Graves") as Graves).newest() != Vector3.ZERO, "the buried file has its stone")
 	_check((_main.get_node("Pull") as Pull).target == _won, "the homes still pull at the block")
 	_give()

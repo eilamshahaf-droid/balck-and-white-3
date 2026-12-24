@@ -36,6 +36,7 @@ class Job:
 @export var faith: Faith
 @export var hand: GodHand
 @export var treasury: Treasury
+@export var plots: Plots
 
 var settings: FixerSettings = load("res://data/fixer.tres")
 
@@ -66,7 +67,7 @@ func _work(building: Node3D, job: Job) -> void:
 		return
 	if job.doing == null:
 		return
-	job.left -= settings.tick * (E.attention if hand.pointed_part == building else 1.0)
+	job.left -= settings.tick * plots.haste() * (E.attention if hand.pointed_part == building else 1.0)
 	if job.left > 0.0:
 		return
 	_bar[building] = minf(bar_of(building) + settings.progress(job.doing), 1.0)

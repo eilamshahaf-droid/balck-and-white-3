@@ -20,8 +20,9 @@ const LAYER_CRITTERS := 8
 
 var thrown := 0            # inspectors, every throw
 var won_at := -1.0         # seconds into the game when the last office gave up
-## Those this city earned that no city had before: they are stamped before the player's eyes.
+## What this city earned, stamped before the player's eyes; `before` is what earlier ones had.
 var fresh: Array[Stamp] = []
+var before: Array[Stamp] = []
 
 var _paid := false         # an inspector got a paper
 var _two := false          # two blocks won within a minute
@@ -118,12 +119,12 @@ static func to_go() -> String:
 
 ## Write down what this city earned.
 func file(path := PATH) -> void:
-	var had := all_earned(path)
+	before = all_earned(path)
 	var paper := ConfigFile.new()
 	paper.load(path)
 	fresh.clear()
 	for stamp: Stamp in Stamp.values():
-		if is_earned(stamp) and not had.has(stamp):
+		if is_earned(stamp):
 			fresh.append(stamp)
 			paper.set_value(SECTION, _key(stamp), true)
 	if not fresh.is_empty():

@@ -19,6 +19,7 @@ const JOIN_STEPS := 6   # joined_1 to joined_6
 @export var economy: Economy
 @export var appeals: Appeals
 @export var flags: NeedFlags
+@export var lawns: PlotLawns
 
 var _money := 0.0
 var _need_wait := 0.0   # seconds until another building may call for something missing
@@ -66,6 +67,8 @@ func _ready() -> void:
 	population.canvasser_set_down.connect(func(_r: Resident, b: Node3D) -> void: _near(b, &"set_down"))
 	population.fixer_set_down.connect(func(_r: Resident, b: Node3D) -> void: _near(b, &"set_down"))
 	breaches.opened.connect(func(_b: Node3D) -> void: _ui(&"key_open"))
+	lawns.plots.built.connect(func(k: int, _p: int) -> void: _near(lawns.lawns[k], &"room_placed"))
+	lawns.plots.taken_out.connect(func(k: int, _p: int) -> void: _near(lawns.lawns[k], &"room_removed"))
 	districts.building_joined.connect(_on_joined)
 	districts.block_changed.connect(func(_b: int, state: Districts.State) -> void:
 		if districts.settled_count() >= Districts.S.blocks_to_win:
