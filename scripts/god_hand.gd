@@ -62,8 +62,6 @@ var hovered: Node3D = null
 ## What hangs from its finger until a click sets it down somewhere (CellarMan): meanwhile a click is only
 ## that, and nothing else can be lifted. Whoever hangs it there draws it, and the hand.
 var carried: Node3D = null
-## Where on the screen that is set down, from the fingertip.
-var carried_foot := Vector2.ZERO
 ## While that hangs there a drag doesn't move the city.
 var keeps_map := false
 ## Smoothed hand velocity; drives wind and throws.
@@ -170,9 +168,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var foot := carried_foot if carried else Vector2.ZERO
-	var hit := _raycast_mouse(0xFFFFFFFF, true, foot)
-	var first_wall := _raycast_mouse(LAYER_WORLD, false, foot)
+	var hit := _raycast_mouse(0xFFFFFFFF)
+	var first_wall := _raycast_mouse(LAYER_WORLD, false)
 	pointed_part = null
 	var on_paper := get_viewport().gui_get_hovered_control() != null   # what lies under it is out of reach
 	if not on_paper and _press != Press.PULLING and first_wall and BuildingBox.building_of(first_wall.collider):
@@ -347,7 +344,7 @@ func _on_press(event: InputEventMouseButton) -> void:
 		return
 	if carried == null and (_take_by_sign(event.position) or _take_end(event.position)):
 		return
-	var hit := _raycast_mouse(0xFFFFFFFF, true, carried_foot if carried else Vector2.ZERO)
+	var hit := _raycast_mouse(0xFFFFFFFF)
 	var paper := paper_at(event.position) if carried == null else null
 	if carried == null and paper == null and _near_man() == null and shields.any(func(is_at: Callable) -> bool: return is_at.call(event.position)):
 		_press = Press.PENDING_GROUND   # the city can still be dragged by it

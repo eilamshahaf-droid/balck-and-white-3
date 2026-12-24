@@ -4,7 +4,7 @@ extends Control
 ## (JoinOutline), tied to its roof: the next one signing over in an open block, an office the Fixer opened,
 ## the next one to come over in the block the homes pull at. It says how long that still takes or what it
 ## waits for, after a push pin for every Rep at the door; under the god's hand, where that counts, it is yellow. Where two would
-## overlap the one farther from the hand goes. A line at the office of the block being won counts who
+## overlap the one farther from the hand goes. "send a Rep to it" is a button that does it. A line at the office of the block being won counts who
 ## has joined for a moment after each, and while nobody is joining says what the pull lacks; the office of the
 ## closed block under the hand says its name, not where a card says what they want (WishCards). In the
 ## block City Hall appeals for (Appeals) there are none, and none lies over the building it wants.
@@ -46,6 +46,7 @@ var needed: Strip
 var _strips: Array[Strip] = []
 var _news: Dictionary[int, float] = {}   # block -> seconds its count still shows after somebody joined
 var _papers: Array[Rect2] = []   # where they are drawn now
+var _asks: Dictionary[Node3D, Rect2] = {}   # and those of them that want a Rep
 var _timer := 0.0
 var _seen := Transform3D()
 var _pressed := 0.0   # seconds the button has been held on a house it hurries
@@ -55,8 +56,9 @@ var _rest_left := S.strip_rest_seconds   # that the word about not pressing stil
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hand.papers.append(asking_at)
 	hand.shields.append(func(at: Vector2) -> bool:
-		return _papers.any(func(r: Rect2) -> bool: return r.has_point(at)))
+		return asking_at(at) == null and _papers.any(func(r: Rect2) -> bool: return r.has_point(at)))
 	districts.building_joined.connect(func(index: int) -> void:
 		_news[districts.block_of(index)] = S.strip_news_seconds
 		_timer = 0.0)
@@ -89,6 +91,14 @@ func _watch_press() -> void:
 ## Has the button been held on it for so long that somebody thinks it has to be.
 func is_pressed_too_long(strip: Strip) -> bool:
 	return strip.fast and _pressed >= S.strip_rest_after and _rest_left > 0.0
+
+
+## The house whose "send a Rep to it" is at the screen place `at`.
+func asking_at(at: Vector2) -> Node3D:
+	for house in _asks:
+		if _asks[house].has_point(at) and is_instance_valid(house):
+			return house
+	return null
 
 
 ## Is a house all but yours, or about to join: something is just about to happen.
@@ -202,6 +212,7 @@ func _add(index: int, line: String) -> void:
 func _draw() -> void:
 	_seen = camera.global_transform
 	_papers.clear()
+	_asks.clear()
 	var mouse := get_local_mouse_position()
 	var shown: Array[Strip] = []
 	for strip in _strips:
@@ -226,7 +237,18 @@ func _draw() -> void:
 		if _papers.any(func(other: Rect2) -> bool: return other.intersects(r)) or keep_off.intersects(r):
 			continue
 		_papers.append(r)
-		DeskFrame.draw_fold(self, r, _words(strip), strip.roof, strip.fast)
+		if strip.line == S.strip_rep:
+			_asks[strip.building] = r
+			_draw_asking(r, strip.roof, r.has_point(mouse))
+		else:
+			DeskFrame.draw_fold(self, r, _words(strip), strip.roof, strip.fast)
+
+
+func _draw_asking(r: Rect2, roof: Vector2, hot: bool) -> void:
+	DeskFrame.tie(self, r, roof)
+	var face := Ink.button(self, r, S.yellow if hot else S.note_paper, hot)
+	IconText.draw(self, face.position + Vector2(8.0, S.fold_height / 2.0 + S.fold_font * 0.36), S.strip_rep,
+			get_theme_font(&"font", &"Number"), S.fold_font, S.ink)
 
 
 func _words(strip: Strip) -> String:

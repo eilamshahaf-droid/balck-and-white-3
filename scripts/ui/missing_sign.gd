@@ -1,13 +1,14 @@
 class_name MissingSign
 extends RefCounted
 ## What a house's homes lack, on the sign over its roof (NeedFlags): the washing that isn't on the
-## line, the letter that didn't come, in dashes; under it in words what is missing and how many
+## line, the letter that didn't come, in the red dashes of the missing people; under it in words what is missing and how many
 ## people stay away because of it.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const DASH := 4.0
 const LINE := 20.0
 const SHIRT := 26.0   # how wide one is
+const PEG := 7.0
 const MARGIN := 8.0
 
 
@@ -27,6 +28,15 @@ static func draw(on: Control, card: Rect2, lacking: Array[UiIcon.Kind], away: in
 	var lines := MissingSign.words(lacking, away)
 	_write(on, lines[0], Vector2(card.get_center().x, card.end.y - LINE - 9.0), &"Label")
 	_write(on, lines[1], Vector2(card.get_center().x, card.end.y - 9.0), &"Number")
+
+
+## The gap where one `kind` of them is missing, over `r` in a line of words.
+static func draw_gap(on: CanvasItem, kind: UiIcon.Kind, r: Rect2) -> void:
+	if kind == IconText.PICTURES["laundry"]:
+		on.draw_line(Vector2(r.position.x - 2.0, r.position.y), Vector2(r.end.x + 2.0, r.position.y), S.ink, 1.5, true)
+		_draw_shirt(on, r)
+	else:
+		_draw_letter(on, r)
 
 
 ## "no mail:" and "3 stay away".
@@ -50,16 +60,19 @@ static func _draw_washing(on: Control, r: Rect2) -> void:
 		_draw_shirt(on, Rect2(x - SHIRT / 2.0, r.position.y + sag * 0.9, SHIRT, r.size.y - sag))
 
 
-static func _draw_shirt(on: Control, r: Rect2) -> void:
+static func _draw_shirt(on: CanvasItem, r: Rect2) -> void:
 	var out := PackedVector2Array()
 	for p: Vector2 in [Vector2(0.3, 0.0), Vector2(0.42, 0.14), Vector2(0.58, 0.14), Vector2(0.7, 0.0), Vector2(1.0, 0.28),
 			Vector2(0.86, 0.46), Vector2(0.76, 0.38), Vector2(0.76, 1.0), Vector2(0.24, 1.0), Vector2(0.24, 0.38),
 			Vector2(0.14, 0.46), Vector2(0.0, 0.28), Vector2(0.3, 0.0)]:
 		out.append(r.position + p * r.size)
 	_dash(on, out)
+	for x: float in [0.3, 0.7]:   # its pegs
+		var peg := r.position + Vector2(x * r.size.x, 0.0)
+		on.draw_line(peg - Vector2(0.0, PEG / 2.0), peg + Vector2(0.0, PEG / 2.0), S.kraft_edge, 3.0)
 
 
-static func _draw_letter(on: Control, r: Rect2) -> void:
+static func _draw_letter(on: CanvasItem, r: Rect2) -> void:
 	var tall := minf(r.size.y, r.size.x * 0.64)
 	var box := Rect2(r.get_center() - Vector2(tall / 0.64, tall) / 2.0, Vector2(tall / 0.64, tall))
 	_dash(on, PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end,
@@ -67,9 +80,9 @@ static func _draw_letter(on: Control, r: Rect2) -> void:
 	_dash(on, PackedVector2Array([box.position, box.get_center() + Vector2(0.0, tall * 0.1), Vector2(box.end.x, box.position.y)]))
 
 
-static func _dash(on: Control, line: PackedVector2Array) -> void:
+static func _dash(on: CanvasItem, line: PackedVector2Array) -> void:
 	for k in line.size() - 1:
-		on.draw_dashed_line(line[k], line[k + 1], S.ink, 1.8, DASH)
+		on.draw_dashed_line(line[k], line[k + 1], S.red, 1.8, DASH)
 
 
 static func _write(on: Control, text: String, middle: Vector2, look: StringName) -> void:

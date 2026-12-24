@@ -75,7 +75,7 @@ func _look() -> void:
 	var who := _held()
 	var goes := favour.state == Favour.State.CARRIED or who != null and (who.preaches() or who.rank == Resident.Rank.AGENT)
 	set_process(goes)
-	var foot := hand.held.global_position if who else hand.over()   # he may still swing
+	var foot := hand.over()   # what the finger is on, however he swings
 	among = ([] as Array[Node3D]) if not goes else population.work_of(who) if who else favour.offices()
 	var next := Population.nearest_of(foot, among) if goes and not _is_at_home(foot) else null
 	if next != to or next and foot.distance_to(_from) > S.way_apart:

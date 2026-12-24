@@ -27,6 +27,8 @@ const Sfx := preload("res://scripts/sfx.gd")
 var state := State.NONE
 ## Where it was let go, or where the hand would: on the street or a roof.
 var at := Vector3.ZERO
+## The hand is on the tag of one: `at` is where most of them would sleep, if anybody would.
+var is_offered := false
 ## Seconds since it was let go.
 var clock := 0.0
 ## So many were let go in this city.
@@ -53,6 +55,8 @@ func _process(delta: float) -> void:
 		at = hand.over()
 		var house := BuildingBox.building_of(hand.pointed_part)
 		at.y = house.global_position.y + BuildingBox.size_of(house).y / 2.0 if house else 0.0
+	elif is_offered and state == State.NONE:
+		at = _best_place()
 	if not is_running():
 		return
 	asks_left -= delta
@@ -72,6 +76,14 @@ func is_running() -> bool:
 ## Seconds until everybody wakes.
 func seconds_left() -> float:
 	return S.night_at + S.sleeps - clock if state in [State.FALLING, State.NIGHT] else 0.0
+
+
+## The hand is on its tag, or off it again.
+func offer(on: bool) -> void:
+	is_offered = on
+	if on and state == State.NONE:
+		at = _best_place()
+	changed.emit()
 
 
 ## The hand takes one of the Shrine's. False when it can't now.
@@ -107,13 +119,37 @@ func cast() -> void:
 
 ## Whom it would put to sleep here.
 func reached() -> Array[Inspector]:
-	var out: Array[Inspector] = []
-	for who in inspectors.out:
-		if reaches(who):
-			out.append(who)
-	if appeals.clerk and reaches(appeals.clerk):
-		out.append(appeals.clerk)
-	return out
+	var men := _everybody()
+	var near := men.filter(reaches)
+	return men.filter(func(who: Inspector) -> bool:   # those at one door are in one place
+		return near.has(who) or who.arrived and near.any(func(other: Inspector) -> bool:
+			return other.arrived and other.building == who.building))
+
+
+func _everybody() -> Array[Inspector]:
+	var men := inspectors.out.duplicate()
+	if appeals.clerk:
+		men.append(appeals.clerk)
+	return men
+
+
+## At the feet of the one with the most others round him.
+func _best_place() -> Vector3:
+	var was := at
+	var best := at
+	var most := 0
+	for who in _everybody():
+		at = who.global_position
+		var count_here := reached().size()
+		if count_here > most:
+			most = count_here
+			best = at
+	at = was
+	return best
+
+
+func reaches_anybody() -> bool:
+	return not reached().is_empty()
 
 
 func reaches(who: Node3D) -> bool:

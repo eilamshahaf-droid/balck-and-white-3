@@ -75,14 +75,17 @@ func _draw() -> void:
 	var caught := hand.hovered as Citizen
 	if caught and caught.resident and caught.resident.rank > Resident.Rank.BELIEVER and hand.held == null:
 		InspectorSigns.draw_ring_on(self, camera, caught.global_position, true)
+	var hanging := frame.hanging.rect().grow(S.pin_near)   # nothing is written under who hangs there
 	for r in _marked:
-		if is_instance_valid(r.body) and r.rank != Resident.Rank.MISSIONARY and _on_screen(r.body.global_position):
+		if is_instance_valid(r.body) and r.rank != Resident.Rank.MISSIONARY and _on_screen(r.body.global_position) \
+				and not frame.hanging.shows(r.body) and not hanging.has_point(camera.unproject_position(r.body.global_position)):
 			scraps.append(_draw_scrap(camera.unproject_position(r.body.global_position), _title_of(r),
 					S.yellow if _asks(r) else S.tape_color, scraps))
 			_names[r] = scraps[-1]
 	var pin := S.pin_texture.get_size() * (S.head_pin / S.pin_texture.get_width())
 	for r in _marked:
-		if not is_instance_valid(r.body) or r.rank != Resident.Rank.MISSIONARY or not _on_screen(_head(r)):
+		if not is_instance_valid(r.body) or r.rank != Resident.Rank.MISSIONARY or not _on_screen(_head(r)) \
+				or frame.hanging.shows(r.body):
 			continue
 		var spot := Rect2(camera.unproject_position(_head(r)) - Vector2(pin.x / 2.0, pin.y), pin)
 		for scrap in scraps:   # off somebody else's name, to the nearer side

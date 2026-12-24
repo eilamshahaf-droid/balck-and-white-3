@@ -73,6 +73,7 @@ func _process(delta: float) -> void:
 
 func _point(on: bool) -> void:
 	_is_hot = on
+	yawns.offer(on and shrine.yawns() > 0)
 	Pointer.ask(self, on)
 	queue_redraw()
 
@@ -107,7 +108,8 @@ func _draw() -> void:
 			draw_texture_rect(S.picture_at(_clock - k * S.yawns_for), Rect2(at - Vector2.ONE * wide / 2.0, Vector2.ONE * wide), false)
 	_draw_plate(have)
 	if _is_hot:
-		_draw_note(S.yawn_words if have > 0 else S.few_words % ceili(S.yawn_cost - shrine.candles))
+		_draw_note(S.few_words % ceili(S.yawn_cost - shrine.candles) if have == 0
+				else S.yawn_words if yawns.reaches_anybody() else S.yawn_words + "\n" + S.offer_nobody)
 
 
 ## What a yawn is good for, or how many candles are missing yet and who lights them.

@@ -90,6 +90,10 @@ extends Resource
 ## Seconds the tag shakes when the hand lets go over nobody.
 @export var tag_shakes := 0.5
 @export var sleep_nobody := "Nobody here\nto put to sleep."
+## With the hand on the tag of a yawn the place it would do most is shown, so strongly, and how many are there.
+@export_range(0.0, 1.0) var offers := 0.7
+@export var offer_words := "%d would sleep"
+@export var offer_nobody := "Nobody to put\nto sleep."
 @export var z_seconds := 1.6
 
 @export_group("The moment")

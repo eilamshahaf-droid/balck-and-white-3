@@ -13,7 +13,8 @@ the UI designer's pages. `signs/` are the signs of the seven houses that ask you
 rendered from the UI designer's page `d20_houses.html`. `city_hall/` holds the signs over inspectors and the clerk,
 their heads for the pink slips and the hats that fall off, from the same designer's `d26_signs.html`, and `tape.png`, the print of City Hall's red tape
 (`d29_tape.html`). `title/` holds the title screen's pictures. `faces/` are the faces on the line at the bottom where people speak (`data/said.tres`), drawn after
-the UI designer's `d43_rosa.png` from the heads in `city_hall/`; City Hall itself is an envelope. `cellar/` is the cellar under the headquarters (bricks, light, chalk
+the UI designer's `d43_rosa.png` from the heads in `city_hall/`; City Hall itself is an envelope. `hanging/` is whoever hangs from the hand, head to feet, made from the
+same heads after `d52_pia.png`. `cellar/` is the cellar under the headquarters (bricks, light, chalk
 outlines and what stands about), rendered from `d28_cellar.html`. `shrine/` is the hand on the desk in four stages
 (`hand_0..3`) and the yawn in it, by the Artist (2026-12-24).
 `wishes/` are the pictures on the cards of what the neighbours want (a word with an office, a full house) and the signed

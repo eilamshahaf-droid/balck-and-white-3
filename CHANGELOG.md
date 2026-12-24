@@ -3,6 +3,17 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.36.0 (2026-12-24): what hangs from your hand, and what comes next
+- **Whoever hangs from your hand is large.** An inspector kicks under the glove with his hat and briefcase, as big as a playing card, and so do a Rep and the Fixer. Nothing is written under him. Let go and he shrinks down to where he lands.
+- **What is built next stands beside the money**: its picture, its house, "$63 of $180" and a bar. The hand on it lists what comes after; a click opens the house.
+- **"joins you in 18 s" is a button.** Three players pressed it, so now it does what they hoped: the hand on it holds that house's door, twice as fast. A hand a little beside the house helps it too, never the neighbour.
+- **"send a Rep to it" sends one.** With nobody free it opens the planner with a Rep Center in your hand.
+- **A yawn shows whom it would catch** before you take it: an oval in the street and "3 would sleep". All who stand at one door count.
+- **What is missing is a gap**: a red dashed place with the laundry, the letter or the person in it, in the city and in the planner.
+- "200 full" is written in plain ink. Red is for danger only. The gold balls on the roofs are gone.
+- The office somebody walks to is the one nearest to your fingertip.
+- How to try it: lift an inspector; or win a block and rest the hand on "joins you in".
+
 ## Trial 0.35.0 (2026-12-24): one house comes along
 - **"Next district" no longer leaves everything behind.** The certificate slides off and the city asks: "One house comes along. Which?" Every house you planned can come; a photograph hangs over the one you worked on longest. Under the hand its people run out and pick it up. "We travel light" is there too.
 - **They carry it.** After Freedom neighbours of every colour, out of step, with the sofa and the lamp; after Control your Reps, in step. The loading card is the road between the two districts, and how far they are is how much is loaded. A click skips the walk.

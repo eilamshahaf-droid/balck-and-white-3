@@ -190,6 +190,8 @@ func _stay() -> void:
 ## Holding opens the tags, unless none of them could be chosen and the hand hurries that house
 ## just by being there: then TakeoverBars says that it need not be pressed.
 func _on_long_pressed(hit: Dictionary, at: Vector2) -> void:
+	if petition.frame.outline.is_on_button(at):
+		return   # he holds its door
 	var building := BuildingBox.building_of(hit.collider)
 	if building and menus.campaigns.is_at_work(districts.index_of(building)) and menus.items(building).all(
 			func(tag: Dictionary) -> bool: return not tag.get("enabled", true)):
@@ -277,6 +279,10 @@ func _form_of(items: Array[Dictionary]) -> Dictionary:
 func _on_paper_clicked(what: Node3D) -> void:
 	if mission.said.taken().has_point(hand.get_viewport().get_mouse_position()):
 		menus.choose(&"rooms", what)
+	elif petition.frame.outline.is_on_button(hand.get_viewport().get_mouse_position()):
+		return   # being there is all it takes
+	elif petition.frame.bars.asking_at(hand.get_viewport().get_mouse_position()):
+		_send_rep_to(what)
 	elif what is PlotLawn:
 		plot_papers.press(what)
 	elif what is CellarMan:
@@ -299,6 +305,14 @@ func _on_paper_clicked(what: Node3D) -> void:
 		_on_building_clicked({"collider": what}, hand.get_viewport().get_mouse_position())
 	else:
 		hand.rig.show_place(what.global_position, false, BuildingBox.building_of(what))
+
+
+## A Rep goes to the door of `building`; with none free the room that trains them is in the hand.
+func _send_rep_to(building: Node3D) -> void:
+	if menus.campaigns.has_free_rep():
+		Sfx.ui(get_tree(), &"choose" if menus.campaigns.send_all(districts.index_of(building)) else &"error")
+	else:
+		wish_cards.help.open_rep_center()
 
 
 ## The tag beside `building` was clicked: that is a click on the house.

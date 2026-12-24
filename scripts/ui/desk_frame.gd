@@ -42,6 +42,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var way: WayPapers
 @export var yawn: YawnPapers
 @export var shrine_hand: ShrineHand
+@export var hanging: Hanging
 
 var _open := false
 
@@ -92,8 +93,8 @@ func _put_away_but(paper: Node) -> void:
 
 ## Where the screen begins for label `r`: under the number strip and the scraps that hang from it there.
 func top_over(r: Rect2) -> float:
-	var hanging := strip.hanging()
-	return maxf(S.frame_top, hanging.end.y + S.frame_gap) if r.position.x < hanging.end.x and r.end.x > hanging.position.x \
+	var row := strip.hanging()
+	return maxf(S.frame_top, row.end.y + S.frame_gap) if r.position.x < row.end.x and r.end.x > row.position.x \
 			else S.frame_top
 
 

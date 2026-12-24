@@ -25,6 +25,8 @@ const E: EconomySettings = preload("res://data/economy.tres")
 
 ## The Reps who took the last office.
 var last_crew := 0
+## The house the hand is a little beside of: it helps that one, never the neighbour it is on (JoinOutline).
+var beside: Node3D
 
 var _done: Dictionary[int, float] = {}    # building -> how much of its bar is full, 0..1
 var _next: Dictionary[int, int] = {}      # open block -> the building that signs now
@@ -94,9 +96,9 @@ func speed_of(index: int) -> float:
 	return speed * plots.haste() * (E.attention if is_watched(index) else 1.0)
 
 
-## The god's hand is over building `index`.
+## The god's hand is over building `index`, or close beside it.
 func is_watched(index: int) -> bool:
-	return hand.pointed_part == districts.buildings[index]
+	return (beside if beside else hand.pointed_part) == districts.buildings[index]
 
 
 ## Building `index` is the next of its block to sign over.

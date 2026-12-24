@@ -7,7 +7,7 @@ extends PanelContainer
 ## to do with them. Each says what it is on a yellow note under the hand. The
 ## exposure has its own dial (ExposureDial). While the player saves up for a room the money, or
 ## the paperwork if that is what it waits for, reads "$430 of $800" with a bar, and which room
-## that is hangs under it (SavingBar), beside the holiday pay (PayScrap) and the grant (GrantTag). What is paid shows in
+## that is hangs under it (NextScrap), beside the holiday pay (PayScrap) and the grant (GrantTag). What is paid shows in
 ## red over the rate for a moment, "-$120"; when City Hall's mistake ends the old rate stands there
 ## struck out beside the new one.
 
@@ -35,6 +35,7 @@ enum Item { PAPERWORK, MONEY, PULL, CANDLES, REPS, BLOCKS }
 @export var shrine: Shrine
 @export var marks: WorldMarks
 @export var menus: BuildingMenus
+@export var editor: RoomEditor
 
 var _timer := 0.0
 var _numbers: Array[Label] = []
@@ -53,7 +54,7 @@ var _words := Label.new()               # what the thing under the hand is
 var _pay := PayScrap.new()              # the holiday pay, hanging under the money
 var _was := StrikeLabel.new()           # and what came in with it, once that is over
 var _grant := GrantTag.new()
-var _saving := SavingBar.new()          # what the player saves for, in the same place
+var _coming := NextScrap.new()          # what is built next, in the same place
 var _gauges: Array[Control] = []         # paperwork and money: how far that is
 var _spent: Array[Label] = []           # paperwork and money: the amount just paid
 var _spent_sum := PackedFloat32Array([0.0, 0.0])
@@ -144,11 +145,11 @@ func _ready() -> void:
 	_grant.grants = grants
 	_grant.economy = economy
 	add_child(_grant)
-	_saving.top_level = true
-	_saving.pencil = pencil
-	_saving.asked.connect(func(index: int) -> void: menus.choose(&"rooms", districts.buildings[index]))
-	_saving.pointed.connect(func(index: int) -> void: marks.shown = districts.buildings[index] if index >= 0 else null)
-	add_child(_saving)
+	_coming.pencil = pencil
+	_coming.editor = editor
+	_coming.asked.connect(func(index: int) -> void: menus.choose(&"rooms", districts.buildings[index]))
+	_coming.pointed.connect(func(index: int) -> void: marks.shown = districts.buildings[index] if index >= 0 else null)
+	add_child(_coming)
 	faith.spent.connect(func(amount: float, _use: StringName) -> void:
 		_show_spent(amount, Item.PAPERWORK))
 	treasury.spent.connect(_show_spent.bind(Item.MONEY))
@@ -219,12 +220,12 @@ func _process(delta: float) -> void:
 	_to_go.text = S.strip_to_go % [won, needed] if won < needed and not shrine.is_lit else ""   # they make room for the candles
 	_put_out(true)
 	_explain()
-	_saving.refresh()
+	_coming.refresh()
 	var under := Vector2(S.money_row_left, S.strip_position.y + size.y)
 	_pay.refresh(under)
-	for scrap: Control in [_pay, _saving]:
-		if scrap == _saving:
-			_saving.global_position = under + Vector2(0.0, S.money_row_down)
+	for scrap: Control in [_pay, _coming]:
+		if scrap == _coming:
+			_coming.global_position = under + Vector2(0.0, S.money_row_down)
 		if scrap.visible:
 			under.x += scrap.size.x + S.saving_gap
 	_candle_news.visible = _candle_news_left > 0.0
@@ -237,7 +238,7 @@ func _process(delta: float) -> void:
 ## What the scraps under the strip take of the screen: City Hall's mistake, what is saved for, the first candle, a grant.
 func hanging() -> Rect2:
 	var out := Rect2()
-	for scrap: Control in [_pay, _saving, _candle_news, _grant]:
+	for scrap: Control in [_pay, _coming, _candle_news, _grant]:
 		if scrap.visible:
 			out = scrap.get_global_rect() if not out.has_area() else out.merge(scrap.get_global_rect())
 	return out
@@ -340,13 +341,12 @@ func _show(i: Item, number: String, rate: String, trend: float) -> void:
 
 
 ## What can be kept of item `i` once it is nearly full. Full, and what comes in is lost: no rate,
-## the word in red, and now and then one falls off the strip.
+## and now and then one falls off the strip.
 func _show_cap(i: Item, cap: float, have: float, trend: float) -> void:
 	var full := have >= cap - 0.5 and trend > 0.0
 	var line := S.full_word if full else ("of %d" % roundi(cap) if have >= cap * S.cap_from else "")
 	if _caps[i].text != line:
 		_caps[i].text = line
-		_caps[i].theme_type_variation = &"FullTag" if full else &"Rate"
 	_rates[i].visible = not full
 	if not full:
 		return

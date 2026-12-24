@@ -64,7 +64,7 @@ extends Resource
 @export var cap_from := 0.8
 ## In place of the rate when no more can be kept; as long as it is, one falls off the strip
 ## every so many seconds: its size, how it falls (pixels a second), for how long.
-@export var full_word := "FULL"
+@export var full_word := "full"
 @export var spill_every := 2.0
 @export var spill_size := Vector2(24, 24)
 @export var spill_aside := 45.0
@@ -216,7 +216,7 @@ extends Resource
 @export var dearer_seconds := 8.0
 
 @export_group("The money's row")
-## What hangs under the strip, a line high each (PayScrap, SavingBar, GrantTag): where the first begins, clear
+## What hangs under the strip, a line high each (PayScrap, NextScrap, GrantTag): where the first begins, clear
 ## of the minutes slip, how far under the strip on its thread, how high, and the type's line and size.
 @export var money_row_left := 404.0
 @export var money_row_down := 14.0
@@ -267,9 +267,15 @@ extends Resource
 @export var saving_height := 32.0
 @export var saving_line := 26.0
 @export var saving_for := "saving for a%s %s"
-## The scrap: which room, in which house, for how much.
-@export var saving_next := "next: %s, %s, $%d"
-@export var saving_number := "No. %d"
+## What is built next (NextScrap): its words, how large the room's picture is, the bar under it, how many of those
+## after it hang below under the hand, and how high each is.
+@export var next_words := "next, house"
+@export var next_house := "house"
+@export var next_then_words := "and then"
+@export var next_picture := Vector2(40, 24)
+@export var next_bar := 5.0
+@export var next_then := 2
+@export var next_row := 34.0
 @export var saving_bar := Vector2(92, 15)
 ## Between it and City Hall's mistake beside it.
 @export var saving_gap := 14.0
@@ -533,6 +539,8 @@ extends Resource
 ## White edges stay along the colour that fills it.
 @export var join_edge := 1.5
 @export var join_near := 90.0
+## So many pixels beside the house the hand helps it still, and not the neighbour it is on.
+@export var join_beside := 40.0
 ## Its line springs open so far when it comes over, in so many seconds.
 @export var join_spring_px := 46.0
 @export var join_springs := 0.7
@@ -589,7 +597,7 @@ extends Resource
 @export var strip_rest := "No need to press. Just rest it there."
 @export var strip_rest_after := 2.0
 @export var strip_rest_seconds := 6.0
-@export var strip_signing := "joins in %d s"
+@export var strip_signing := "joins you in %d s"
 @export var strip_rep := "send a Rep to it"
 @export var strip_rep_comes := "a Rep is on the way"
 @export var strip_taking := "yours in %d s"
@@ -820,8 +828,8 @@ extends Resource
 @export var mark_margin := 7.0
 ## How strong the line under the dashes is.
 @export_range(0.0, 1.0) var mark_under := 0.5
+## The brass tack that pins the menu's sign.
 @export var target_texture: Texture2D
-@export var target_size := Vector2(30, 44)
 ## The sign over an inspector (InspectorSigns) wears what he does, by Inspector.Wear: out in the
 ## street and at a door; and the one over the clerk who appeals.
 @export var signs: Array[Texture2D] = []
@@ -829,6 +837,21 @@ extends Resource
 @export var clerk_sign: Texture2D
 ## Their heads alone, on City Hall's slips.
 @export var heads: Array[Texture2D] = []
+## Whoever hangs from the hand (Hanging): as each of them looks there, how high he is drawn, the seconds until he
+## is that large, until he has his own size again as he flies or comes down, and how fast he kicks.
+@export var hanging: Array[Texture2D] = [
+	preload("res://assets/ui/hanging/hat.svg"), preload("res://assets/ui/hanging/helmet.svg"),
+	preload("res://assets/ui/hanging/dented.svg"), preload("res://assets/ui/hanging/bare.svg"),
+	preload("res://assets/ui/hanging/neighbour.svg"),
+]
+@export var hanging_clerk: Texture2D = preload("res://assets/ui/hanging/clerk.svg")
+@export var hanging_rep: Texture2D = preload("res://assets/ui/hanging/rep.svg")
+@export var hanging_fixer: Texture2D = preload("res://assets/ui/hanging/fixer.svg")
+@export var hang_high := 112.0
+@export var hang_grows := 0.12
+@export var hang_flies := 0.8
+@export var hang_lands := 0.3
+@export var hang_kicks := 9.0
 ## The sign is a handle: how large it is drawn, stick and all, how much of it the hand can
 ## grab, how far over his head it stands and how near the screen's edge it stops.
 @export var alert_size := Vector2(77, 109)
@@ -1037,6 +1060,10 @@ func free_color(n: int) -> Color:
 ## The sign over an inspector who wears `wear`.
 func sign_of(wear: Inspector.Wear, at_door: bool) -> Texture2D:
 	return signs_at_door[wear] if at_door else signs[wear]
+
+
+func hanging_of(wear: Inspector.Wear) -> Texture2D:
+	return hanging[wear]
 
 
 func head_of(wear: Inspector.Wear) -> Texture2D:

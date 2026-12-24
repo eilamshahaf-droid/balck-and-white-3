@@ -594,8 +594,21 @@ func _test_form() -> void:
 	_check(_pull.why_not_form() == "an inspector is watching", "nobody signs under an inspector's eyes")
 
 
+## The hand on "joins you in", or a little beside that house, helps it and nobody else.
+func _test_beside() -> void:
+	var campaigns: Campaigns = _main.get_node("Campaigns")
+	var hand: GodHand = _main.get_node("GodHand")
+	campaigns.beside = _districts.buildings[_districts.keys[0]]
+	hand.pointed_part = _districts.buildings[_districts.keys[1]]
+	_check(campaigns.is_watched(_districts.keys[0]) and not campaigns.is_watched(_districts.keys[1]),
+			"a hand beside a house helps that one, not the neighbour it is on")
+	campaigns.beside = null
+	hand.pointed_part = null
+
+
 func _test_taking() -> void:
 	print("Taking a block (8, 10, 14, 15)")
+	_test_beside()
 	_rich()
 	var key := _districts.keys[0]
 	var office := _districts.buildings[key]

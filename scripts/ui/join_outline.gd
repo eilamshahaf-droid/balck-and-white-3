@@ -4,7 +4,8 @@ extends Control
 ## runs a line drawn over everything in the city, and it is the bar: white, filling between its
 ## white edges with green-blue, from the top left on. One paper stands beside the house and says how
 ## long it takes (what signing for it costs is on the petition). No other paper lies on that house
-## (`clear`), and those near it fold to pins (`is_near`).
+## (`clear`), and those near it fold to pins (`is_near`). Where the hand hurries it the paper is a button: the hand
+## on it holds that house's door, and so does the hand a little beside the house (Campaigns.beside).
 ## When a house comes over its line closes and springs open round it, which is seen from anywhere.
 
 const S: UiSettings = preload("res://data/ui.tres")
@@ -31,11 +32,14 @@ var _springs: Tween
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hand.shields.append(func(at: Vector2) -> bool: return clear.has_area() and _paper.has_point(at) and not frame.is_taken())
+	hand.papers.append(func(at: Vector2) -> Node3D: return bars.needed.building if is_on_button(at) else null)
+	hand.shields.append(func(at: Vector2) -> bool:
+		return clear.has_area() and _paper.has_point(at) and not frame.is_taken() and not is_on_button(at))
 	bars.districts.building_joined.connect(_on_building_joined)
 
 
 func _process(delta: float) -> void:
+	bars.campaigns.beside = _beside()
 	_timer -= delta
 	if _timer > 0.0 and camera.global_transform == _seen:
 		return
@@ -57,6 +61,30 @@ func _on_building_joined(index: int) -> void:
 		_open = share
 		queue_redraw(), 0.0, 1.0, S.join_springs).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_springs.tween_callback(func() -> void: _over = null)
+
+
+## Is the screen place `at` on the paper of a house that the hand hurries.
+func is_on_button(at: Vector2) -> bool:
+	return clear.has_area() and _paper.has_point(at) and bars.needed != null and is_instance_valid(bars.needed.building) \
+			and bars.needed.by_hand and not frame.is_taken()
+
+
+## The house, where the hand is only a little beside it.
+func _beside() -> Node3D:
+	var strip := bars.needed
+	if not clear.has_area() or strip == null or not strip.by_hand or hand.held or hand.carried or hand.is_pointing() \
+			or frame.is_taken() or not is_instance_valid(strip.building):
+		return null
+	var at := get_local_mouse_position()
+	if not clear.grow(S.join_beside).has_point(at):
+		return null
+	var line := marks.outline_of(strip.building)
+	if Geometry2D.is_point_in_polygon(at, line):
+		return strip.building
+	for k in line.size() - 1:
+		if Geometry2D.get_closest_point_to_segment(at, line[k], line[k + 1]).distance_to(at) <= S.join_beside:
+			return strip.building
+	return null
 
 
 ## Is label `r` on the house or close to it: then it folds to a pin.
@@ -151,10 +179,14 @@ func _draw() -> void:
 		draw_polyline(done, S.freedom, S.join_line - S.join_edge * 2.0, true)
 	if frame.is_taken() or frame.is_under_sign(_paper):
 		return
-	Ink.paper(self, _paper, S.yellow if strip.fast else S.note_paper, S.kraft_edge)
+	var face := _paper
+	if strip.by_hand:
+		face = Ink.button(self, _paper, S.yellow if strip.fast else S.note_paper, strip.fast)
+	else:
+		Ink.paper(self, _paper, S.note_paper, S.kraft_edge)
 	var words := _words(strip)
 	for k in words.size():
-		IconText.draw(self, _paper.position + Vector2(12.0, 6.0 + S.join_row * (k + 0.75)), words[k], _font(), S.join_font, S.ink)
+		IconText.draw(self, face.position + Vector2(12.0, 6.0 + S.join_row * (k + 0.75)), words[k], _font(), S.join_font, S.ink)
 
 
 ## The line of the house that came over, whole, opening away from it and getting thin.

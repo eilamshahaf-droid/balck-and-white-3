@@ -57,6 +57,8 @@ var _errand_line := ""
 var _errand_face := Vector3.ZERO
 var _errand_say := 0.0
 var _yawn_left := 0.0          # seconds of a yawn still to come
+## Hanging draws him on the screen instead.
+var is_on_paper := false
 var _from_hand := false       # the fall in progress started in the hand
 
 
@@ -92,8 +94,9 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_yawn_left -= delta
-	if (_body.material_overlay != null) != _body.visible:
-		_show_own_body(not _body.visible)
+	var alone := _body.material_overlay != null and not is_on_paper
+	if alone != _body.visible:
+		_show_own_body(alone)
 	match state:
 		State.HELD:
 			move_and_slide()  # The god's hand drives our velocity through a spring.
@@ -149,7 +152,7 @@ func _exit_tree() -> void:
 
 ## Where the crowd draws this body (nowhere while it shows its own mesh).
 func body_transform() -> Transform3D:
-	if _body.visible:
+	if _body.visible or is_on_paper:
 		return Transform3D(Basis.from_scale(Vector3.ZERO), global_position)
 	var t := global_transform * _body.transform
 	if _yawn_left > 0.0:   # he stretches, from the feet up
@@ -161,6 +164,11 @@ func body_transform() -> Transform3D:
 	# Grow about the feet, so a priest doesn't sink into the street.
 	var s := _people.priest_scale
 	return Transform3D(t.basis.scaled(Vector3.ONE * s), global_position + (t.origin - global_position) * s)
+
+
+## Which way his head points while he flies.
+func body_up() -> Vector3:
+	return (global_basis * _body.basis).y
 
 
 ## It is catching: he stretches, and walks on.

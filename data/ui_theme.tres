@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=68 format=3]
+[gd_resource type="Theme" load_steps=67 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/SpecialElite-Regular.woff2" id="1_body"]
 [ext_resource type="FontFile" path="res://assets/fonts/CourierPrime-Bold.woff2" id="2_num"]
@@ -86,13 +86,6 @@ content_margin_left = 18.0
 content_margin_top = 12.0
 content_margin_right = 56.0
 content_margin_bottom = 12.0
-
-[sub_resource type="StyleBoxFlat" id="full_tag"]
-bg_color = Color(0.702, 0.149, 0.118, 1)
-content_margin_left = 7.0
-content_margin_top = 1.0
-content_margin_right = 7.0
-content_margin_bottom = 1.0
 
 [sub_resource type="StyleBoxFlat" id="bar_back"]
 bg_color = Color(1, 1, 1, 0.25)
@@ -581,9 +574,6 @@ Rate/font_sizes/font_size = 16
 RateUp/base_type = &"Rate"
 RateUp/colors/font_color = Color(0.11, 0.322, 0.149, 1)
 RateDown/base_type = &"Rate"
-FullTag/base_type = &"Rate"
-FullTag/colors/font_color = Color(0.984, 0.965, 0.918, 1)
-FullTag/styles/normal = SubResource("full_tag")
 RateDown/colors/font_color = Color(0.702, 0.149, 0.118, 1)
 Rate/colors/font_color = Color(0.247, 0.208, 0.165, 1)
 Spent/base_type = &"Label"

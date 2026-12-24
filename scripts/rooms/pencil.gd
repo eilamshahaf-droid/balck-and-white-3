@@ -209,8 +209,8 @@ func wait(plan := next()) -> Rooms.Wait:
 ## How far `plan` is, in words: "$430 of $800".
 func sum_so_far(plan: Plan) -> String:
 	var cost := price(plan)
-	return SavingBar.sum_of(faith.belief_pool, cost.y, "{paper}") if wait(plan).for_paper \
-			else SavingBar.sum_of(treasury.money, cost.x, "$")
+	return SavingBar.sum_of(minf(faith.belief_pool, cost.y), cost.y, "{paper}") if wait(plan).for_paper \
+			else SavingBar.sum_of(minf(treasury.money, cost.x), cost.x, "$")
 
 
 ## The same on a ticket: "$430/$800".

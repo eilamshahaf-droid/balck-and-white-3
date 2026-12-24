@@ -98,7 +98,7 @@ func _draw() -> void:
 ## The sign over him and the ring round his feet; out of sight only the sign, at the edge. In
 ## the hand he needs none.
 func _draw_man(inspector: Inspector, texture: Texture2D) -> void:
-	if hand.held == inspector or yawns.hides(inspector):
+	if hand.held == inspector or frame.hanging.shows(inspector) or yawns.hides(inspector):
 		return
 	var r := sign_of(inspector)
 	if r.has_area():

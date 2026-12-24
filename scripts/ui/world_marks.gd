@@ -2,14 +2,11 @@ class_name WorldMarks
 extends Control
 ## What a message on the desk points at in the city (the UI brief): the house of yours under
 ## the hand in a yellow line, or the one that who hangs from it will walk to (WayAhead), the refused building
-## in a red dashed outline, and a named brass tack on the roof every inspector is after (red push
-## pins are Reps only; his way there is InspectorTrails, the sign over him InspectorSigns).
-## One Control draws them all over the city and under the paper, and draws again only
+## in a red dashed outline. One Control draws them all over the city and under the paper, and draws again only
 ## while something moves.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
-@export var inspectors: Inspectors
 @export var districts: Districts
 @export var camera: Camera3D
 @export var hand: GodHand
@@ -53,23 +50,18 @@ func _process(_delta: float) -> void:
 	if under != _under:
 		_under = under
 		queue_redraw()
-	var busy := not inspectors.out.is_empty()
-	if busy or not _blank and camera.global_transform != _seen or not busy and _refused == null \
-			and _under == null and not _blank:
+	if not _blank and (camera.global_transform != _seen or _refused == null and _under == null):
 		queue_redraw()
 
 
 func _draw() -> void:
 	_seen = camera.global_transform
-	_blank = inspectors.out.is_empty() and _refused == null and _under == null
+	_blank = _refused == null and _under == null
 	if is_instance_valid(_under) and _under != _refused:
 		var hull := outline_of(_under)
 		if not hull.is_empty():
 			draw_polyline(hull, S.ink, S.mark_width + 4.0, true)
 			draw_polyline(hull, S.yellow, S.mark_width, true)
-	for inspector in inspectors.out:
-		if is_instance_valid(inspector.building) and not inspector.is_hiding():
-			_draw_tack(inspector.building)
 	if is_instance_valid(_refused):
 		_outline(_refused)
 
@@ -133,20 +125,3 @@ static func outline_from(from: Camera3D, building: Node3D) -> PackedVector2Array
 	var out: PackedVector2Array = grown[0]
 	out.append(out[0])
 	return out
-
-
-func _draw_tack(building: Node3D) -> void:
-	# At the end of the roof farther right on screen: its middle is for picket signs.
-	var half := BuildingBox.size_of(building) / 2.0
-	var at := Vector2(-INF, 0.0)
-	for side: float in [-1.0, 1.0]:
-		var end := building.global_transform * Vector3(half.x * side * 0.85, half.y, 0.0)
-		if camera.is_position_behind(end):
-			return
-		var seen := camera.unproject_position(end)
-		if seen.x > at.x:
-			at = seen
-	if not get_rect().has_point(at):
-		return
-	draw_texture_rect(S.target_texture,
-			Rect2(at - Vector2(S.target_size.x / 2.0, S.target_size.y), S.target_size), false)

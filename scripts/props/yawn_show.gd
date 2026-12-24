@@ -51,7 +51,7 @@ func _ready() -> void:
 
 ## The pieces are made when the first yawn is near, and stay.
 func _wake() -> void:
-	if yawns.state != Yawns.State.NONE:
+	if yawns.state != Yawns.State.NONE or yawns.is_offered:
 		_build()
 		set_process(true)
 
@@ -130,18 +130,24 @@ func _add_thread(piece: MeshInstance3D, top: float) -> void:
 func _process(delta: float) -> void:
 	var state := yawns.state
 	if yawns.is_running():
-		_aim = move_toward(_aim, 1.0 if state == Yawns.State.HELD else 0.0, delta / S.hushes)
+		var aims := 1.0 if state == Yawns.State.HELD else S.offers if _is_offered() else 0.0
+		_aim = move_toward(_aim, aims, delta / S.hushes)
 		var is_night := state == Yawns.State.NIGHT
 		_night = move_toward(_night, 1.0 if is_night else 0.0, delta / (S.night_comes if is_night else S.night_goes))
 		_down = move_toward(_down, 1.0 if is_night else 0.0, delta / (S.comes_down if is_night else S.pulled_up))
-	if state != Yawns.State.NONE:
+	if state != Yawns.State.NONE or _is_offered():
 		global_position = yawns.at
 	_show_paper()
 	_show_ball()
 	_hang()
-	if state == Yawns.State.NONE and _aim == 0.0 and _night == 0.0 and _down == 0.0:
+	if state == Yawns.State.NONE and not yawns.is_offered and _aim == 0.0 and _night == 0.0 and _down == 0.0:
 		_paper.visible = false
 		set_process(false)
+
+
+## Would it reach anybody, with the hand on its tag.
+func _is_offered() -> bool:
+	return yawns.is_offered and yawns.state == Yawns.State.NONE and not yawns.reached().is_empty()
 
 
 func _show_paper() -> void:

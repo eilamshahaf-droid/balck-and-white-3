@@ -16,6 +16,7 @@ const LINE := 21.0
 @export var yawns: Yawns
 @export var frame: DeskFrame
 @export var signs: InspectorSigns
+@export var camera: Camera3D
 
 var _quiet: QuietDesk
 var _right_at := Vector2.INF
@@ -61,7 +62,7 @@ func _on_changed() -> void:
 		_clock = 0.0
 		opened.emit()
 		_quiet.hush([self, signs], S.hushes)
-	elif yawns.state == Yawns.State.NONE:
+	elif yawns.state == Yawns.State.NONE and not yawns.is_offered:
 		_quiet.speak(S.hushes)
 
 
@@ -73,7 +74,7 @@ func _process(delta: float) -> void:
 	if yawns.state == Yawns.State.NIGHT and yawns.clock >= S.desk_back:
 		_quiet.speak(S.hushes)
 	queue_redraw()
-	if yawns.state == Yawns.State.NONE and _form_left <= 0.0:
+	if yawns.state == Yawns.State.NONE and _form_left <= 0.0 and not yawns.is_offered:
 		set_process(false)
 
 
@@ -95,6 +96,21 @@ func _draw() -> void:
 		_draw_held(get_local_mouse_position())
 	elif _form_left > 0.0:
 		_draw_form()
+	elif yawns.is_offered:
+		_draw_offer()
+
+
+## Over the place where one would do most: how many it would reach there.
+func _draw_offer() -> void:
+	var count := yawns.reached().size()
+	if count == 0 or EdgeLabel.is_out(camera, yawns.at):
+		return
+	var words := S.offer_words % count
+	var wide := _body.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.tag_text).x + 28.0
+	var top := camera.unproject_position(yawns.at + camera.global_basis.y * S.reach)
+	var r := frame.inside(Rect2(top - Vector2(wide / 2.0, LINE + 26.0), Vector2(wide, LINE + 14.0)), Vector2.INF)
+	Ink.paper(self, r, U.god_paper, U.god_ink)
+	draw_string(_body, r.position + Vector2(14.0, 24.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.tag_text, U.ink)
 
 
 ## On the glove's finger, and beside it what it would do.

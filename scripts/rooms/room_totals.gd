@@ -37,7 +37,6 @@ var _is_red := false   # City Hall has just taken some
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_saving.on_tape = false
 	_saving.pencil = pencil
 	_saving.asked.connect(asked.emit)
 	add_child(_saving)

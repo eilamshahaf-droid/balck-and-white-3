@@ -95,7 +95,7 @@ func place(house: Node3D, room: Vector2) -> Rect2:
 		var r := _kept_in(Rect2(at, room))
 		var off := r.position.distance_to(at) * room.y + _shared(r, box) * 4.0
 		for other: Rect2 in [frame.mission.get_global_rect() if frame.mission.visible else Rect2(), frame.outline.clear
-				if frame.outline.clear.get_center().distance_to(box.get_center()) > 40.0 else Rect2(), frame.mission.said.taken()]:
+				if frame.outline.clear.get_center().distance_to(box.get_center()) > 40.0 else Rect2(), frame.mission.said.taken(), frame.hanging.rect()]:
 			off += _shared(r, other) * 2.0
 		for other in kept_off:
 			off += _shared(r, other) * 3.0
@@ -185,6 +185,8 @@ func _under_hand() -> Node3D:
 	var mouse := marks.get_local_mouse_position()
 	if is_instance_valid(building) and by_hand and _lies.has_point(mouse):
 		return building
+	if frame.outline.is_on_button(mouse):   # that says it all
+		return null
 	var paper := hand.paper_at(mouse)
 	if paper:
 		return paper if districts.index_of(paper) >= 0 else null
