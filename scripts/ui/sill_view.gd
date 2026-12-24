@@ -181,6 +181,7 @@ func _press(at: Vector2) -> void:
 	for k in _s.kinds.size():
 		if _card_rect(k).has_point(at):
 			kind = _s.kinds[k]
+			_full_for = 0.0   # that was about the other one
 			things.glint()
 			Sfx.ui(get_tree(), &"choose")
 			return
