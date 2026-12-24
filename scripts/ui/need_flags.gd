@@ -306,8 +306,9 @@ func _draw_asking(card: Rect2, paper: Color, building: Node3D) -> void:
 
 func _draw_asking_small(r: Rect2, building: Node3D) -> void:
 	var host := _host_of(building)
-	if host:
-		draw_texture_rect(host.sign_near, r, false)
+	if host:   # the words under the picture would only be a scribble
+		draw_texture_rect_region(host.sign_near, r, S.ask_picture)
+		draw_rect(r, S.ink, false, 1.5)
 	else:
 		HandSign.draw(self, r, S.note_paper.lightened(0.6), S.ask_mark, roundi(r.size.y * 0.8), districts.index_of(building))
 

@@ -788,6 +788,8 @@ extends Resource
 @export var sign_words_until := 120.0
 ## Folded and from farther than that a question shows only its picture: this large, or this instead of a picture.
 @export var ask_words_until := 170.0
+## The part of a tenant's sign (its picture, without the words) that shows then, in pixels of it.
+@export var ask_picture := Rect2(108, 14, 180, 150)
 @export var ask_small := Vector2(48, 40)
 @export var ask_mark := "?"
 @export var sign_grip := 0.09
