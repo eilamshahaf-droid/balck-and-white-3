@@ -13,7 +13,7 @@ Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-
 - A clerk who comes after the office he works for has closed is late: his tag turns green, "The clerk is too late.", and the ribbon falls off.
 - The next drawing in line shows an empty place for a coin, and the coin that pays it flies there. No money is kept back for builders.
 - The Secretary signs the certificate for "God", not with a blank.
-- The bot, three games each: free 30 minutes with or without a Fixer, taking 30 to 34. Second district 32 to 38.
+- The bot, three games each: free 30 to 34 minutes, taking 30 to 34 (it was 28 to 30 and 32 to 36). Second district 36 to 40.
 - How to try it: win three blocks and look up at the offices.
 
 ## Trial 0.26.0 (2026-12-24): the race can be seen
