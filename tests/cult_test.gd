@@ -70,6 +70,8 @@ func _ready() -> void:
 	await _open()
 	_test_holiday_pay()
 	await _open()
+	_test_grant()
+	await _open()
 	_test_level_two()
 	_test_tags()
 	await _test_screens()
@@ -902,6 +904,33 @@ func _test_holiday_pay() -> void:
 	_check(not _economy.is_paying() and is_equal_approx(_economy.money_rate, -0.2), "and the headquarters pays its own bills")
 
 
+## 150 papers become 200 dollars, two minutes later and one at a time.
+func _test_grant() -> void:
+	print("City Hall takes applications")
+	var grants: Grants = _main.get_node("Grants")
+	_treasury.money = 0.0
+	_faith.belief_pool = Economy.S.paperwork_cap
+	_run(grants, 1.0)
+	_check(not grants.is_open, "not before the first block")
+	_free(0)
+	_faith.belief_pool = Economy.S.paperwork_cap - 10.0
+	_run(grants, 1.0)
+	_check(not grants.can_apply(), "nor before the papers are full")
+	_faith.belief_pool = Economy.S.paperwork_cap
+	_run(grants, 1.0)
+	_check(grants.can_apply() and grants.urged_left > 0.0, "then the first can be made, and the slip says so")
+	_check(grants.apply() and is_equal_approx(_faith.belief_pool, 50.0) and not grants.can_apply(), "it takes 150 papers")
+	_faith.belief_pool = 180.0
+	_check(not grants.apply(), "one at a time")
+	_run(grants, 119.0)
+	_check(_treasury.money == 0.0, "City Hall takes its time")
+	_run(grants, 4.0)
+	_check(is_equal_approx(_treasury.money, 200.0), "and $200 fall out of the envelope")
+	_check(grants.can_apply(), "the next can be sent")
+	_faith.belief_pool = 149.0
+	_check(not grants.can_apply(), "with papers enough")
+
+
 func _test_level_two() -> void:
 	print("Lv.2 rooms")
 	_rich()
@@ -1443,7 +1472,8 @@ func _live(inspector: Inspector, seconds: float) -> void:
 
 ## `system` lives through `seconds`.
 func _run(system: Node, seconds: float) -> void:
-	system._timer = 0.0
+	if "_timer" in system:
+		system._timer = 0.0
 	for n in roundi(seconds / STEP):
 		system._physics_process(STEP)
 

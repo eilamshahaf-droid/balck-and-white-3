@@ -46,6 +46,7 @@ static var wanted := false
 @export var tapes: Tapes
 @export var seals: Seals
 @export var wishes: Wishes
+@export var grants: Grants
 
 ## The last save worked (or none was tried yet).
 var works := true
@@ -118,7 +119,8 @@ func state() -> Dictionary:
 		"pull": pull.to_save(), "events": events.to_save(), "treasury": treasury.to_save(), "faith": faith.to_save(),
 		"population": population.to_save(), "campaigns": campaigns.to_save(),
 		"breaches": breaches.to_save(), "inspectors": inspectors.to_save(), "appeals": appeals.to_save(),
-		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "farewell": farewell.to_save(), "stamps": stamps.to_save(), "plots": plots.to_save(), "tapes": tapes.to_save(), "seals": seals.to_save(), "wishes": wishes.to_save(), "played": played,
+		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "farewell": farewell.to_save(), "stamps": stamps.to_save(), "plots": plots.to_save(), "tapes": tapes.to_save(), "seals": seals.to_save(), "wishes": wishes.to_save(), "grants": grants.to_save(),
+		"played": played,
 	}
 
 
@@ -151,6 +153,7 @@ func restore(saved: Dictionary) -> void:
 	treasury.from_save(saved.treasury)
 	faith.from_save(saved.faith)
 	events.from_save(saved.events)
+	grants.from_save(saved.get("grants", {}))
 	stamps.from_save(saved.get("stamps", {}))
 	farewell.from_save(saved.get("farewell", false))
 	played = saved.played

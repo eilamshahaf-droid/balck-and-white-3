@@ -7,7 +7,7 @@ extends PanelContainer
 ## to do with them. Each says what it is on a yellow note under the hand. The
 ## exposure has its own dial (ExposureDial). While the player saves up for a room the money, or
 ## the paperwork if that is what it waits for, reads "$430 of $800" with a bar, and which room
-## that is hangs under it (SavingBar), beside the holiday pay (PayScrap). What is paid shows in
+## that is hangs under it (SavingBar), beside the holiday pay (PayScrap) and the grant (GrantTag). What is paid shows in
 ## red over the rate for a moment, "-$120"; when City Hall's mistake ends the old rate stands there
 ## struck out beside the new one.
 
@@ -27,6 +27,7 @@ enum Item { PAPERWORK, MONEY, PULL, REPS, BLOCKS }
 @export var training: Training
 @export var inspectors: Inspectors
 @export var tapes: Tapes
+@export var grants: Grants
 @export var pencil: Pencil
 @export var rig: GodCamera
 
@@ -44,6 +45,7 @@ var _red := 0.0                         # seconds the paperwork is still red
 var _words := Label.new()               # what the thing under the hand is
 var _pay := PayScrap.new()              # the holiday pay, hanging under the money
 var _was := StrikeLabel.new()           # and what came in with it, once that is over
+var _grant := GrantTag.new()
 var _saving := SavingBar.new()          # what the player saves for, in the same place
 var _gauges: Array[Control] = []         # paperwork and money: how far that is
 var _spent: Array[Label] = []           # paperwork and money: the amount just paid
@@ -124,6 +126,9 @@ func _ready() -> void:
 	add_child(_spill)
 	_pay.economy = economy
 	add_child(_pay)
+	_grant.grants = grants
+	_grant.economy = economy
+	add_child(_grant)
 	_saving.top_level = true
 	_saving.pencil = pencil
 	_saving.asked.connect(func(index: int) -> void: rig.fly_to(districts.buildings[index].global_position, false))
@@ -199,13 +204,18 @@ func _process(delta: float) -> void:
 	_saving.refresh()
 	var under := Vector2(maxf(_numbers[Item.MONEY].get_global_rect().end.x + S.number_gap + S.pay_shift, S.pay_left), S.strip_position.y + size.y)
 	_saving.global_position = under + Vector2(0.0, S.pay_string)
-	_pay.refresh(under + (Vector2(_saving.size.x + S.saving_gap, 0.0) if _saving.visible else Vector2.ZERO))
+	for scrap: Control in [_saving, _pay]:   # those that hang there already, side by side
+		if scrap == _pay:
+			_pay.refresh(under)
+		if scrap.visible:
+			under.x += scrap.size.x + S.saving_gap
+	_grant.refresh(under)
 
 
-## What the scraps under the strip take of the screen: City Hall's mistake, and what is saved for.
+## What the scraps under the strip take of the screen: City Hall's mistake, what is saved for, a grant.
 func hanging() -> Rect2:
 	var out := Rect2()
-	for scrap: Control in [_pay, _saving]:
+	for scrap: Control in [_pay, _saving, _grant]:
 		if scrap.visible:
 			out = scrap.get_global_rect() if not out.has_area() else out.merge(scrap.get_global_rect())
 	return out
@@ -221,17 +231,19 @@ func _put_out(falling: bool) -> void:
 		_items[Item.BLOCKS].put_out(falling)
 
 
-## Which things are on the strip.
+## Which things are on the strip, and whether the grant's tag has swung.
 func to_save() -> Array[bool]:
 	var out: Array[bool] = []
 	for item in _items:
 		out.append(item.visible)
+	out.append(_grant.was_seen())
 	return out
 
 
 func from_save(saved: Array) -> void:
 	for i in _items.size():
 		_items[i].visible = saved[i]
+	_grant.set_seen(saved.size() > _items.size() and saved[-1])
 
 
 ## The words for what the hand is on.
@@ -251,6 +263,11 @@ func _explain() -> void:
 		_: _words.text = S.words_for(over)
 	_words.reset_size()
 	_words.global_position = Vector2(_items[over].global_position.x, S.strip_position.y + size.y + 8.0)
+
+
+## The middle of the grant's envelope on the screen; Vector2.INF while it isn't to be seen.
+func envelope_at() -> Vector2:
+	return _grant.get_global_rect().get_center() if _grant.visible else Vector2.INF
 
 
 ## Where the holiday pay's slip hangs now; empty when it doesn't.

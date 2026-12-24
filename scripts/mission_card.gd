@@ -15,6 +15,7 @@ const BLOCKS := 8   # the way to the end: it shows the row of blocks
 const TWO := 9      # the homes can win two blocks at once: said once, on the way
 const WISHES := 10  # what the closed blocks want: said once, and while the pull waits for it
 const PLOT := 11    # an empty lawn within reach: said for a while
+const GRANT := 12   # City Hall takes applications: said once
 const S: DistrictSettings = preload("res://data/districts.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
 
@@ -27,6 +28,7 @@ signal show_asked(building: Node3D)
 @export var campaigns: Campaigns
 @export var pull: Pull
 @export var wishes: Wishes
+@export var grants: Grants
 @export var help: WishHelp
 @export var economy: Economy
 @export var inspectors: Inspectors
@@ -230,6 +232,8 @@ func _process(delta: float) -> void:
 	elif _heard > 0.0:
 		_heard -= UI.refresh
 		_show(WISHES, S.mission_heard % _heard_what, "", 0.0)
+	elif grants.urged_left > 0.0 and grants.can_apply():
+		_show(GRANT, S.mission_grant, S.mission_grant_hint, 0.0)
 	elif not wishes.all.is_empty() and _wishes > 0.0:
 		_wishes -= UI.refresh
 		var n := wishes.all.size()
@@ -256,7 +260,7 @@ func _process(delta: float) -> void:
 	_row.visible = _item in [BLOCKS, WISHES]
 	_show_ways()
 	_offer_to_show()
-	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, WISHES, PLOT]
+	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, WISHES, PLOT, GRANT]
 
 
 ## The Secretary was touched: what is on the slip, and once that is said, news.
@@ -536,7 +540,7 @@ func _forced(soon := false) -> float:
 func _show(item: int, title: String, hint: String, value: float, done: Array = []) -> void:
 	if _task != title:
 		if title != S.mission_answered and (item == 0 or _item == 0 and not _threw or _item == SECOND and not _second_done \
-				or _item == TWO and not _two_done or _item in [BLOCKS, WISHES, PLOT]):   # put off, not done
+				or _item == TWO and not _two_done or _item in [BLOCKS, WISHES, PLOT, GRANT]):   # put off, not done
 			_done.text = ""
 		elif _task != "":
 			_done.text = _task.replace("[", "").replace("]", "")

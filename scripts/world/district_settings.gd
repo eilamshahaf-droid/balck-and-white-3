@@ -140,6 +140,8 @@ extends Resource
 @export var mission_plot_seconds := 120.0
 ## The homes win one block and could win two; it goes when a house of each joined within so many
 ## seconds, or after a while, which starts again when the second is chosen.
+@export var mission_grant := "Your papers are full"
+@export var mission_grant_hint := "City Hall takes applications."
 @export var mission_two := "Win two blocks at once"
 @export var mission_two_hint := "Your homes can pull at a second block now."
 @export var mission_two_both := "With pull enough both sign at the same time."

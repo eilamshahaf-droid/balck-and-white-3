@@ -155,6 +155,10 @@ func _play() -> void:
 	breaches._told[key] = 1
 	(_main.get_node("Treasury") as Treasury).money = 432.0
 	(_main.get_node("Faith") as Faith).belief_pool = 87.0
+	var grants: Grants = _main.get_node("Grants")
+	(_main.get_node("Faith") as Faith).belief_pool = 237.0
+	grants.is_open = true
+	_check(grants.apply(), "an application for a grant is on its way")
 	for n in 2:
 		inspectors.send_to(districts.start_building())
 	inspectors._waiting = [Inspectors.ANY]
@@ -190,6 +194,8 @@ func _go_on(before: Dictionary) -> void:
 	_check(wishes.says(_half) == wishes.of(_half).kind.last and not wishes.is_glad(_half), "half a wish is still half true")
 	var parts: Array[int] = []
 	breaches.part_filled.connect(func(_building: Node3D, part: int) -> void: parts.append(part))
+	var grants: Grants = _main.get_node("Grants")
+	_check(grants.left > 60.0 and not grants.can_apply(), "the grant is still on its way")
 	_check(appeals.race_share() < 1.0, "the race with the clerk goes on")
 	_give()
 	await _frames(60 * 60)

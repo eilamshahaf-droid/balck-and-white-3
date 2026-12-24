@@ -16,3 +16,5 @@ Which set plays is one line in `data/sounds.tres`: `use_desk_set`.
 `pencil_*`, `pencil_rub_*` and `ticket` (2026-12-24) are the room planner's: a room drawn in the line, its drawing erased, its ticket moved to the front. They have no note on purpose; `room_placed` plays when the room is paid for and real.
 
 `tape_on` and `tape_off` (2026-12-24) are City Hall's red tape on a room and the hand that rips it off. No note either. `seal_broken` and `seal_torn` (same day) are a sealed floor: the wax cracks over its papers, two quiet notes up; or the old paper comes off in one pull, and a last crumb of wax falls after it.
+
+`grant_sent`, `grant_arrives` and `hatch_open` (2026-12-24): an application stapled and sent off, the envelope that comes back with its own coins, and the cellar hatch the Fixer looks out of.

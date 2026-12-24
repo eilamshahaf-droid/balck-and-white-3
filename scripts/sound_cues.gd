@@ -21,6 +21,7 @@ const JOIN_STEPS := 6   # joined_1 to joined_6
 @export var flags: NeedFlags
 @export var lawns: PlotLawns
 @export var tapes: Tapes
+@export var grants: Grants
 
 var _money := 0.0
 var _need_wait := 0.0   # seconds until another building may call for something missing
@@ -43,6 +44,8 @@ func _ready() -> void:
 	treasury.money_changed.connect(_on_money_changed)
 	economy.pay_noticed.connect(func(_seconds: float) -> void: _later(_s.notice_after, &"pay_notice"))
 	economy.pay_ended.connect(func() -> void: _on_beat(&"pay_ended"))
+	grants.applied.connect(_ui.bind(&"grant_sent"))
+	grants.approved.connect(func(_count: int) -> void: _ui(&"grant_arrives"))
 	flags.raised.connect(_on_sign_raised)
 	faith.spent.connect(_on_paperwork_spent)
 	campaigns.taken.connect(func(b: Node3D) -> void:
@@ -138,14 +141,14 @@ func _at(index: int, event: StringName) -> void:
 
 
 func _on_money_changed(money: float) -> void:
-	if absf(money - _money) >= _s.coins_min:
+	if absf(money - _money) >= _s.coins_min and not grants.is_paying():   # the envelope has coins of its own
 		_ui(&"coins")
 	_money = money
 
 
 ## Paperwork handed over rustles.
 func _on_paperwork_spent(amount: float, use: StringName) -> void:
-	if amount >= 1.0 and use != &"appeal":   # that has a sound of its own
+	if amount >= 1.0 and not use in [&"appeal", &"grant"]:   # those have a sound of their own
 		_ui(&"pages")
 
 
