@@ -348,14 +348,16 @@ func has_kinds(index: int, wanted: Array[StringName]) -> Array:
 
 
 ## The headquarters until its first rooms are there; then the empty building to plan next, the
-## nearest to it, while a mail room and a small apartment for it can be paid; -1 when there is
-## none.
+## nearest to it, while a mail room and a small apartment for it can be paid, or anything is drawn in pencil
+## already: whoever draws needs no money for the next. -1 when there is none.
 func next_to_plan() -> int:
 	if not fitted:
 		return districts.headquarters
 	var mail := rooms.settings.kind(&"mail")
-	if treasury.money < mail.money + rooms.settings.kind(&"small_apartment").money \
-			or faith.belief_pool < mail.paperwork:
+	var is_paid := treasury.money >= mail.money + rooms.settings.kind(&"small_apartment").money \
+			and faith.belief_pool >= mail.paperwork
+	if not is_paid and not districts.planned_buildings().any(func(b: Node3D) -> bool:
+		return not rooms.layout_of(districts.index_of(b)).drawings.is_empty()):
 		return -1
 	var from := districts.start_building().global_position
 	var best := -1

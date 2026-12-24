@@ -97,7 +97,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		if inspector.arrived:
 			_at_door(inspector)
-		elif inspector.lost or inspector.age > I.patience_seconds:
+		elif inspector.lost or inspector.is_walking() and inspector.age > I.patience_seconds:   # never out of the hand
 			gave_up.emit(inspector.global_position)
 			_remove(inspector)
 	_let_out()

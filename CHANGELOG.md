@@ -3,6 +3,14 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.36.1 (2026-12-24): the hand can't die
+- Fixed: **the hand stopped working** for up to half a minute when an inspector lost his patience while he hung from it. In the hand nobody gives up any more, and whatever is taken out of the city while you hold it leaves the hand free at once.
+- **"PLAN US" calls without money too**, as soon as you have drawn a room in pencil anywhere: drawing is free, so an empty house needn't wait for $170.
+- **A throw is as strong on a slow computer as on a fast one.** The hand measured its speed by the clock, and jumped when pictures took long.
+- Fixed: the sign over the next house to plan stood half under the line round a joining one until the map was moved.
+- Inside: the planner's, the mission card's and the hand's long scripts are split into smaller ones. Nothing looks different.
+- How to try it: lift an inspector and hold him for as long as you like.
+
 ## Trial 0.36.0 (2026-12-24): what hangs from your hand, and what comes next
 - **Whoever hangs from your hand is large.** An inspector kicks under the glove with his hat and briefcase, as big as a playing card, and so do a Rep and the Fixer. Nothing is written under him. Let go and he shrinks down to where he lands.
 - **What is built next stands beside the money**: its picture, its house, "$63 of $180" and a bar. The hand on it lists what comes after; a click opens the house.

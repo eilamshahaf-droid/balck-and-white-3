@@ -376,7 +376,7 @@ func _on_picked(kind: RoomKind) -> void:
 	Sfx.ui(get_tree(), &"click")
 	_view.point_to(_view.get_local_mouse_position())   # the hand is on the card, not where it left the house
 	_hold(kind)
-	mission.on_room_taken(kind)
+	mission.news.on_room_taken(kind)
 
 
 func _on_take_out(on: bool) -> void:

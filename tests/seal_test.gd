@@ -140,14 +140,14 @@ func _test_planner() -> void:
 	editor.open(_districts.buildings[i])
 	await _frames(3)
 	var view: DollhouseView = editor._view
-	var paper := view._slot(_seals.of(i).origin)
+	var paper := view.shape.slot(_seals.of(i).origin)
 	view.point_to(paper.position + Vector2.ONE * 6.0)
 	_check(view.seal_under() == SealPainter.On.PAPER, "the planner has the paper over that floor")
 	view.take_paper(paper.position)
-	_check(not view.pull_paper(paper.position + Vector2(view._house().size.x * 0.2, 0.0)), "pulled a little it holds")
+	_check(not view.pull_paper(paper.position + Vector2(view.shape.house().size.x * 0.2, 0.0)), "pulled a little it holds")
 	view.let_go_of_paper()
 	view.take_paper(paper.position)
-	_check(view.pull_paper(paper.position + Vector2(view._house().size.x * 0.5, 0.0)), "pulled further it tears")
+	_check(view.pull_paper(paper.position + Vector2(view.shape.house().size.x * 0.5, 0.0)), "pulled further it tears")
 	view.let_go_of_paper()
 	editor.close()
 

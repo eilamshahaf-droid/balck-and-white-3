@@ -317,10 +317,17 @@ func _test_pencil() -> void:
 	var spot := _rooms.first_place(i, flat)
 	_check(not _rooms.place(i, flat, spot), "sixty dollars don't pay a flat")
 	_check(not pencil.has_drawn, "the cards still say how")
+	var empty := _plain_building()
+	_districts.take(empty)
+	var was_fitted := _economy.fitted
+	_economy.fitted = true
+	_check(_economy.next_to_plan() < 0, "without money no house calls PLAN US")
 	var first := pencil.draw(i, flat, spot)
 	_check(pencil.has_drawn, "and know that it was done once")
 	_check(first != null and _treasury.money == 60.0, "it is pencilled in for nothing")
 	_check(not _rooms.layout_of(i).is_free(spot) and _rooms.first_place(i, flat) != spot, "and takes its places")
+	_check(_economy.next_to_plan() == empty, "but once something is drawn the next one does: drawing is free")
+	_economy.fitted = was_fitted
 	_check(pencil.draw(i, flat, spot) == null, "nothing goes over a drawing")
 	var second := pencil.draw(i, mail, _rooms.first_place(i, mail))
 	pencil._physics_process(5.0)
@@ -798,6 +805,14 @@ func _test_inspectors() -> void:
 	_run(_inspectors, 2.0)
 	await _frames(1)
 	_check(_inspectors.out.is_empty() and is_equal_approx(_faith.belief_pool, 49.0), "and leaves, having asked once")
+	inspector = _inspectors.send_to(_districts.buildings[plain])
+	inspector.age = 1000.0
+	inspector.on_grabbed()
+	_run(_inspectors, 1.0)
+	_check(_inspectors.out.has(inspector), "in the hand nobody gives up")
+	inspector.put_back()
+	_run(_inspectors, 1.0)
+	_check(not _inspectors.out.has(inspector), "on the street he does")
 	_faith.belief_pool = 10.0
 	inspector = _inspectors.send_to(_districts.buildings[plain])
 	inspector.arrived = true

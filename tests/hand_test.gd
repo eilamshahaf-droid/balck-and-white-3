@@ -32,6 +32,7 @@ func _ready() -> void:
 	await _frames(SETTLE)
 	await _test_pick_and_throw()
 	await _test_focus_loss_while_holding()
+	await _test_held_vanishes()
 	await _test_tap_taxi()
 	await _test_knock()
 	await _test_wind()
@@ -102,6 +103,27 @@ func _test_focus_loss_while_holding() -> void:
 	await _frames(120)
 
 
+## Whatever hangs from the hand can be taken out of the city by somebody else: the hand is free, and works on.
+func _test_held_vanishes() -> void:
+	var person := await _hover_one_of(_people_alone())
+	if person == null:
+		_check(false, "hover a person who will vanish")
+		return
+	await _press()
+	await _drag(Vector2(0, -30), 6)
+	_check(_hand.held == person, "holding whoever will vanish")
+	person.queue_free()
+	await _frames(3)
+	_check(_hand.held == null and _hand._press == GodHand.Press.NONE, "the hand is empty when he is gone")
+	await _release()
+	var other := await _hover_one_of(_people_alone())
+	await _press()
+	await _drag(Vector2(0, -30), 6)
+	_check(other != null and _hand.held == other, "and picks up the next one")
+	await _release()
+	await _frames(120)
+
+
 func _test_tap_taxi() -> void:
 	var taxi := await _hover_one_of(_parked_taxis())
 	_check(taxi != null, "hover a taxi")
@@ -165,7 +187,7 @@ func _test_wind_target_freed() -> void:
 	tree.free()
 	_move(Vector2(5, 5))
 	await _physics(5)
-	var windy: Dictionary = _hand.get("_windy")
+	var windy: Dictionary = _hand._wind._reached
 	_check(windy.keys().all(func(n: Variant) -> bool: return is_instance_valid(n)),
 			"the wind survives a tree freed while it blows on it")
 

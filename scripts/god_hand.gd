@@ -34,17 +34,11 @@ signal building_clicked(hit: Dictionary, screen_pos: Vector2)
 signal end_pulled(what: Node3D)
 signal end_let_go
 const RAY_LENGTH := 3000.0
-const RIGID_GRAVITY := 9.8
 const LAYER_WORLD := 1
 const LAYER_CITIZENS := 2
 const LAYER_PROPS := 4
-const LAYER_CRITTERS := 8
-## Extra reach of the wind query: a tree feels the wind at its crown, above its base.
-const WIND_QUERY_MARGIN := 4.0
 ## Looks round a double click that hit no house, for one of yours.
 const NEAR_LOOKS := 8
-## Samples kept for throw speed: half a second at up to 120 physics ticks.
-const HISTORY_SIZE := 64
 
 ## A click on `building` (null: on nothing) while something hangs from the finger (`carried`).
 signal carried_to(building: Node3D)
@@ -57,7 +51,14 @@ enum Press { NONE, PENDING_GROUND, PENDING_OBJECT, DRAG_GROUND, HOLDING, PULLING
 
 @onready var rig: Node3D = get_node("../CameraRig")
 
-var held: Node3D = null
+## What hangs from the hand. When it goes by itself (somebody else took it out of the city) the hand is empty at once.
+var held: Node3D = null:
+	set(value):
+		if held:
+			held.tree_exiting.disconnect(_lose_held)
+		held = value
+		if held:
+			held.tree_exiting.connect(_lose_held)
 var hovered: Node3D = null
 ## What hangs from its finger until a click sets it down somewhere (CellarMan): meanwhile a click is only
 ## that, and nothing else can be lifted. Whoever hangs it there draws it, and the hand.
@@ -81,11 +82,7 @@ var shields: Array[Callable] = []
 var ends: Array[Callable] = []
 
 var _visual: Node3D
-var _shadow: MeshInstance3D
-var _shadow_mat := StandardMaterial3D.new()
-var _arc_mesh := ImmediateMesh.new()
-var _arc_mat := StandardMaterial3D.new()
-var _outline_mat := StandardMaterial3D.new()
+var _marks := HandMarks.new()
 
 var _press := Press.NONE
 var _press_frame := 0    # which one it came in
@@ -99,13 +96,9 @@ var _pressed_end: Node3D = null   # what the hand pulls at; null once that is of
 var _by_sign := false   # what the hand holds it took by his sign
 var _press_yours: Node3D = null   # the building of yours that was pressed: a click opens it
 var _surface := Vector3.ZERO
-# Recent hand samples, oldest first, for throw velocity.
-var _history_time := PackedFloat64Array()
-var _history_pos := PackedVector3Array()
-var _history_mouse := PackedVector2Array()
-var _windy := {}           # wind_reactive nodes the wind reached last tick (used as a set)
+var _motion := HandMotion.new()
+var _wind := HandWind.new()
 var _pick_query := PhysicsShapeQueryParameters3D.new()
-var _wind_query := PhysicsShapeQueryParameters3D.new()
 var _tap_timer := 0.0
 var _snatch_timer := 0.0
 var _point_anchor := Vector3.INF   # while a wheel is open: where the hand stays
@@ -120,51 +113,11 @@ func _ready() -> void:
 	_visual.scale = Vector3.ONE * S.hand_scale
 	_visual.position = HandVisual.FINGERTIP_OFFSET * S.hand_scale
 	add_child(_visual)
+	add_child(_marks)
 
-	# Soft round shadow under the hand: the main depth cue.
-	var gradient := Gradient.new()
-	gradient.set_color(0, Color(0, 0, 0, 0.7))
-	gradient.set_color(1, Color(0, 0, 0, 0))
-	var tex := GradientTexture2D.new()
-	tex.gradient = gradient
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	_shadow_mat.albedo_texture = tex
-	_shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(3, 3)
-	_shadow = MeshInstance3D.new()
-	_shadow.mesh = plane
-	_shadow.material_override = _shadow_mat
-	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_shadow.top_level = true
-	add_child(_shadow)
-
-	_arc_mat.albedo_color = Color(1, 1, 1, 0.6)
-	_arc_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_arc_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var arc := MeshInstance3D.new()
-	arc.mesh = _arc_mesh
-	arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	arc.top_level = true
-	add_child(arc)
-
-	_outline_mat.albedo_color = Color(1.0, 0.9, 0.5)
-	_outline_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_outline_mat.cull_mode = BaseMaterial3D.CULL_FRONT
-	_outline_mat.grow = true
-	_outline_mat.grow_amount = 0.08
-
-	# The pick and the wind only look at what is near the hand; the physics
-	# engine already knows where everything is.
+	# The pick only looks at what is near the hand; the physics engine already knows where everything is.
 	_pick_query.shape = SphereShape3D.new()
 	_pick_query.collision_mask = LAYER_CITIZENS | LAYER_PROPS
-	_wind_query.shape = SphereShape3D.new()
-	(_wind_query.shape as SphereShape3D).radius = S.wind_fade_radius + WIND_QUERY_MARGIN
-	_wind_query.collision_mask = LAYER_PROPS | LAYER_CRITTERS
-	_wind_query.collide_with_areas = true
 
 
 func _physics_process(delta: float) -> void:
@@ -202,19 +155,15 @@ func _physics_process(delta: float) -> void:
 	global_position = global_position.lerp(goal, 1.0 - exp(-S.follow_rate * delta))
 	rotation.y = rig.yaw - _point_angle()
 	_update_point_zoom(delta)
-	_record_history()
-	hand_velocity = _motion().limit_length(S.throw_max_speed)
-	_blow()
+	_motion.record(delta, global_position, get_viewport().get_mouse_position())
+	hand_velocity = _motion.velocity().limit_length(S.throw_max_speed)
+	_wind.blow(self)
 
 	if held:
-		if is_instance_valid(held):
-			_pull_held(delta)
-		else:
-			held = null
-			_press = Press.NONE
+		_pull_held(delta)
 	_update_hover(target)
-	_update_shadow()
-	_update_arc()
+	_marks.update_shadow(held)
+	_marks.update_arc(held, _motion.throw())
 	_update_pose(delta)
 
 
@@ -521,6 +470,11 @@ func _grab(obj: Node3D) -> void:
 	lifted.emit(held)
 
 
+func _lose_held() -> void:
+	held = null
+	_press = Press.NONE
+
+
 func _hold_rigid(body: RigidBody3D) -> void:
 	body.gravity_scale = 0.0
 	body.angular_damp = 6.0
@@ -537,7 +491,7 @@ func _pull_held(delta: float) -> void:
 	var m := _mass(held)
 	var k: float = S.spring_stiffness * m
 	var c := 2.0 * S.spring_damping * sqrt(k * m)
-	var with_hand := _motion() * S.spring_lead
+	var with_hand := _motion.velocity() * S.spring_lead
 	if held is RigidBody3D:
 		held.apply_central_force(k * to_anchor - c * (held.linear_velocity - with_hand))
 	else:
@@ -547,9 +501,9 @@ func _pull_held(delta: float) -> void:
 func _release(allow_throw := true) -> void:
 	if not held:
 		return
-	var v := _throw_velocity() if allow_throw else Vector3.ZERO
+	var v := _motion.throw() if allow_throw else Vector3.ZERO
 	# Intent comes from the mouse: a mouse at rest means "put it down", whatever the hand did.
-	if v.length() < S.place_max_speed or _mouse_speed() < S.place_max_mouse_speed:
+	if v.length() < S.place_max_speed or _motion.mouse_speed() < S.place_max_mouse_speed:
 		v = Vector3.ZERO
 	if held is RigidBody3D:
 		held.gravity_scale = S.thrown_weight if v != Vector3.ZERO else 1.0
@@ -577,62 +531,6 @@ func _put_back() -> void:
 	held = null
 	who.put_back()
 	tapped.emit(who)
-
-
-func _throw_velocity() -> Vector3:
-	var v := _motion() * S.throw_multiplier
-	# The hand hops up onto every roof it passes: that is no part of the throw.
-	var along := Vector2(v.x, v.z).length()
-	v.y = clampf(v.y, -along, along * S.throw_lob)
-	return v.limit_length(S.throw_max_speed)
-
-
-## How fast the hand moves, over its last tenth of a second.
-func _motion() -> Vector3:
-	var oldest := _throw_window_start()
-	if oldest < 0:
-		return Vector3.ZERO
-	var last := _history_time.size() - 1
-	var dt := _history_time[last] - _history_time[oldest]
-	return (_history_pos[last] - _history_pos[oldest]) / dt
-
-
-func _record_history() -> void:
-	var now := _time()
-	if _history_time.size() >= HISTORY_SIZE:
-		_drop_oldest_sample()
-	_history_time.append(now)
-	_history_pos.append(global_position)
-	_history_mouse.append(get_viewport().get_mouse_position())
-	while _history_time.size() > 2 and now - _history_time[0] > 0.5:
-		_drop_oldest_sample()
-
-
-func _drop_oldest_sample() -> void:
-	_history_time.remove_at(0)
-	_history_pos.remove_at(0)
-	_history_mouse.remove_at(0)
-
-
-## Index of the sample one throw window before the newest, or -1 if there is
-## no time span to measure over.
-func _throw_window_start() -> int:
-	var last := _history_time.size() - 1
-	if last < 1:
-		return -1
-	var i := last - 1
-	while i > 0 and _history_time[last] - _history_time[i] < S.throw_window:
-		i -= 1
-	return i if _history_time[last] > _history_time[i] else -1
-
-
-## Mouse speed in pixels per second over the throw window.
-func _mouse_speed() -> float:
-	var oldest := _throw_window_start()
-	if oldest < 0:
-		return 0.0
-	var last := _history_time.size() - 1
-	return _history_mouse[last].distance_to(_history_mouse[oldest]) / (_history_time[last] - _history_time[oldest])
 
 
 func _tap(obj: Node3D) -> void:
@@ -665,25 +563,6 @@ func _knock(where: Vector3, surface: StringName) -> void:
 			c.notice(where)
 
 
-## Tell everything within the wind's reach about it, plus whatever it reached
-## last tick, so things that just fell out of reach can settle.
-func _blow() -> void:
-	_wind_query.transform = Transform3D(Basis.IDENTITY, global_position)
-	var reached := {}
-	for near in get_world_3d().direct_space_state.intersect_shape(_wind_query, 128):
-		var node: Node = near.collider
-		if node.is_in_group("wind_reactive"):
-			reached[node] = true
-	# Untyped: a tree removed since last tick is a freed key here, and a typed
-	# loop variable would fail on it before the validity check.
-	for node: Variant in _windy:
-		if is_instance_valid(node) and not reached.has(node):
-			(node as Node).on_hand_wind(self)
-	for node: Node in reached:
-		node.on_hand_wind(self)
-	_windy = reached
-
-
 ## How strongly the hand's wind reaches `p`: full and sharpening inside the
 ## inner radius, fading smoothly to zero at the outer one; a moving hand blows harder.
 func wind_strength(p: Vector3) -> float:
@@ -697,7 +576,7 @@ func wind_strength(p: Vector3) -> float:
 	return s * lerpf(S.wind_idle, 1.0, motion)
 
 
-# --- Feedback: hover outline, shadow, throw arc, pose ---
+# --- Feedback: what it reaches for, its pose ---
 
 ## What the hand is reaching for. One rule for everything grabbable, with no
 ## per-object code: the whole drawn hand is the grab area, and each object
@@ -820,69 +699,17 @@ func _update_hover(h: Node3D) -> void:
 	if h == hovered:
 		return
 	if hovered and is_instance_valid(hovered):
-		_set_outline(hovered, false)
+		_marks.outline(hovered, false)
 		if hovered is Inspector:
 			(hovered as Inspector).show_liftable(false)
 	hovered = h
 	if hovered:
-		_set_outline(hovered, true)
+		_marks.outline(hovered, true)
 		if hovered is Inspector:
 			(hovered as Inspector).show_liftable(true)
 			(hovered as Inspector).look_up()
 		elif hovered is Citizen:
 			(hovered as Citizen).notice(global_position)
-
-
-func _set_outline(node: Node, on: bool) -> void:
-	for mesh in node.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_overlay = _outline_mat if on else null
-		if mesh is BatchedMesh:
-			(mesh as BatchedMesh).stand_out(on, BatchedMesh.Why.OUTLINE)
-
-
-func _update_shadow() -> void:
-	var query := PhysicsRayQueryParameters3D.create(global_position, global_position - Vector3.UP * 500.0, LAYER_WORLD | LAYER_PROPS)
-	if held is CollisionObject3D:
-		query.exclude = [held.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit:
-		_shadow.visible = false
-		return
-	_shadow.visible = true
-	var height: float = global_position.y - hit.position.y
-	_shadow.global_position = hit.position + Vector3.UP * 0.05
-	_shadow.scale = Vector3.ONE * clampf(0.8 + height * 0.08, 0.8, 3.0)
-	_shadow_mat.albedo_color.a = clampf(1.0 - height / 25.0, 0.25, 1.0)
-
-
-func _update_arc() -> void:
-	_arc_mesh.clear_surfaces()
-	if not held or not S.show_arc:
-		return
-	var v := _throw_velocity()
-	if v.length() < S.arc_min_speed:
-		return
-	if not (held is RigidBody3D or held is Citizen):
-		return  # rooted things don't fly
-	var g: float = RIGID_GRAVITY * S.thrown_weight if held is RigidBody3D else (held as Citizen).fall_gravity
-	var space := get_world_3d().direct_space_state
-	var p: Vector3 = held.global_position
-	var step := 0.05
-	_arc_mesh.surface_begin(Mesh.PRIMITIVE_LINES, _arc_mat)
-	for i in 80:
-		var next := p + v * step
-		v.y -= g * step
-		var query := PhysicsRayQueryParameters3D.create(p, next, LAYER_WORLD)
-		var hit := space.intersect_ray(query)
-		if hit:
-			next = hit.position
-		if i % 2 == 0 or hit:
-			_arc_mesh.surface_add_vertex(p)
-			_arc_mesh.surface_add_vertex(next)
-		if hit:
-			break
-		p = next
-	_arc_mesh.surface_end()
 
 
 func _update_pose(delta: float) -> void:
