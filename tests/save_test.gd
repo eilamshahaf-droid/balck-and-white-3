@@ -127,6 +127,14 @@ func _play() -> void:
 		var kind := rooms.settings.kind(id)
 		_check((_main.get_node("Pencil") as Pencil).draw(_taken, kind, rooms.first_place(_taken, kind)) != null,
 				"%s is pencilled in" % id)
+	var pencil: Pencil = _main.get_node("Pencil")
+	var plan := HousePlan.new()
+	plan.layout = BuildingLayout.new()
+	plan.layout.draw_in(rooms.settings.kind(&"mail"), Vector2i(0, 1))
+	plan.layout.draw_in(rooms.settings.kind(&"small_apartment"), Vector2i(0, 2))
+	var empty: int = districts.converted_buildings().map(districts.index_of).filter(
+			func(i: int) -> bool: return pencil.draw_house(i, plan))[0]
+	_check(pencil.built_in(empty) == Vector2i(0, 2), "builders wait for the money too")
 	await _frames(120)
 	_check(inspectors.out.size() >= 1, "an inspector is out")
 	_check((_main.get_node("Appeals") as Appeals).clerk != null, "a clerk is after the office you took")

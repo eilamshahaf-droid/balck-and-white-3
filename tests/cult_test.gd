@@ -51,6 +51,10 @@ func _ready() -> void:
 	await _open()
 	_test_pull()
 	await _open()
+	_test_two_blocks()
+	await _open()
+	_test_plans()
+	await _open()
 	_test_form()
 	await _open()
 	await _test_taking()
@@ -122,7 +126,7 @@ func _test_map() -> void:
 	var held := {}
 	for key in _districts.keys:
 		held[_districts.held_at(key)] = true
-	_check(held.size() == 5 and held.has(&""), "four offices hold a kind of room each")
+	_check(held.size() == 6 and held.has(&"") and held.has(Districts.ENVELOPE), "four offices hold a kind of room each, one the envelope")
 
 
 func _test_start() -> void:
@@ -422,6 +426,89 @@ func _test_pull() -> void:
 	_check(_menus.items(_districts.buildings[_districts.keys[0]]).is_empty(), "a free block has nothing to run")
 
 
+## From the second settled block on the homes pull at two at once.
+func _test_two_blocks() -> void:
+	print("Two blocks at once")
+	var a := _districts.block_of(_districts.keys[2])
+	var b := _districts.block_of(_districts.keys[3])
+	var third := _districts.block_of(_districts.keys[6])
+	_free(0)
+	_pull.aim(a)
+	var second := _districts.block_of(_districts.keys[1])
+	_check(_pull.most() == 1 and _pull.aim(second) and _pull.targets == [second], "with one block settled the first one waits")
+	_free(1)
+	_check(_pull.aim(a) and _pull.aim(b) and _pull.targets.size() == 2, "with two settled both can be won")
+	var each := _pull.price()
+	_economy.points = each * 2.0
+	_check(_pull.share_of(a) == each and _pull.share_of(b) == each, "half each while that is enough for both")
+	_run(_pull, 51.0)
+	_check(_districts.joined_in(a) == 1 and _districts.joined_in(b) == 1, "and one house of each joins")
+	_check(_pull.share_of(a) + _pull.share_of(b) == each * 2.0 and not (_pull.is_pulling(a) and _pull.is_pulling(b)),
+			"then all of it goes to one of them")
+	_districts.join(_pull.next_building(b))
+	_check(_pull.target == a and _pull.is_waiting(b), "the one whose next house it can reach")
+	_economy.points = each * 3.0
+	_check(_pull.target == b and _pull.is_pulling(b) and _pull.is_waiting(a), "and if it can reach both, the one nearer its end")
+	_faith.belief_pool = 200.0
+	_check(not _pull.fill_form(a) and _pull.fill_form(b) and _pull.is_signing(b) and not _pull.is_signing(a), "the form is for that one")
+	_run(_pull, 1.0)
+	_check(_districts.joined_in(b) == 3, "and its next house joins")
+	var saved := _pull.to_save()
+	_pull.from_save(saved)
+	_check(_pull.targets.size() == 2, "a city filed with both has both")
+	_check(_pull.leaves_for(third) == a and _pull.aim(third) and _pull.targets == [b, third], "a third takes the place of the farther one")
+	var inspector := _inspectors.send_to(_districts.start_building())
+	inspector.arrived = true
+	_economy.points = 2000.0
+	_run(_pull, 60.0)
+	_check(_districts.joined_in(b) == 3 and _districts.joined_in(third) == 0, "an inspector who looks around stops both")
+	_pull.from_save({"target": b, "done": {}, "form": false})
+	_check(_pull.targets == [b], "and one from before there could be two comes back")
+
+
+## An empty house can have the plan of another, and the builders put it up.
+func _test_plans() -> void:
+	print("Like one of these?")
+	var pencil: Pencil = _main.get_node("Pencil")
+	pencil.set_physics_process(false)
+	var alike: Array[int] = []
+	for k in [0, 1, 2, 3]:
+		_free(k)
+	for i in _districts.buildings.size():
+		var layout := _rooms.layout_of(i)
+		if layout.columns == 4 and layout.rows == 4 and not _districts.is_office(i) and not _rooms.settings.tenants.has(i):
+			_districts.take(i)
+			alike.append(i)
+	var from := alike[0]
+	var to: int = alike.filter(func(i: int) -> bool: return _rooms.layout_of(i).stairs != _rooms.layout_of(from).stairs)[0]
+	_check(HousePlan.all_for(to, _rooms, _economy).is_empty(), "no house is planned yet")
+	_rich()
+	for id: StringName in [&"corner", &"mail"]:
+		for x in 4:
+			_rooms.place(from, _kind(id), Vector2i(x, 0 if id == &"corner" else 3))
+	var plans := HousePlan.all_for(to, _rooms, _economy)
+	_check(plans.size() == 1 and plans[0].source == from, "a house that is the best at everything is there once")
+	var plan := plans[0]
+	_check(plan.to_build().size() + plan.blocked.size() == _rooms.layout_of(from).pieces.size() and not plan.blocked.is_empty()
+			and plan.crossed().all(_rooms.layout_of(to).is_stairs), "the stairs are in the way of some rooms")
+	_check(plan.to_build()[0].kind.id == &"mail", "what homes need goes up first")
+	_rooms.remove(from, plan.to_build()[0].origin)
+	var price := plan.money
+	_treasury.money = price + 99.0
+	_check(pencil.draw_house(to, plan) and pencil.has_builders(to) and _treasury.money == price + 99.0, "the builders come for nothing")
+	_check(not pencil.draw_house(to, plan), "once")
+	_check(pencil.why_not_wait() == "", "their rooms don't fill the player's own line")
+	for n in 20:
+		_faith.belief_pool = PLENTY
+		pencil._physics_process(5.0)
+	var all := plan.to_build().size()
+	_check(pencil.built_in(to) == Vector2i(all - 1, all) and _treasury.money >= 100.0, "they never spend the last hundred")
+	_check(pencil.is_short_for(to), "and say what the next one waits for")
+	pencil.stop_builders(to)
+	_check(not pencil.has_builders(to) and pencil.line.is_empty() and _rooms.layout_of(to).pieces.size() == all - 1,
+			"stopped, what is built stays")
+
+
 ## Signing for the next house instead of waiting for it.
 func _test_form() -> void:
 	print("Filling in the form")
@@ -482,6 +569,16 @@ func _test_taking() -> void:
 	for action in _breaches.actions_at(office):
 		if action.loud:
 			loud = action
+	_check(_breaches.actions_at(office).size() == 3, "the Stamp Office holds the envelope")
+	_districts._was_won[_districts.block_of(_districts.holder_of(Districts.ENVELOPE))] = 1
+	var envelope := _breaches.settings.envelope
+	var papers := _faith.belief_pool
+	var money := _treasury.money
+	_check(_breaches.actions_at(office).back() == envelope and _breaches.act(office, envelope), "won, the Fixer can leave it anywhere")
+	_check(_faith.exposure == exposure and _faith.belief_pool == papers and is_equal_approx(_treasury.money, money - 600.0),
+			"it costs money and nothing else")
+	_run(_breaches, 32.0)
+	_check(is_equal_approx(_breaches.bar_of(office), 0.3) and _breaches.doing_at(office) == null, "and fills a good part of the bar")
 	_check(_breaches.act(office, loud) and _faith.exposure > exposure, "what he does is noticed")
 	_check(not _inspectors.out.is_empty(), "a loud thing brings an inspector to his door")
 	for n in 20:

@@ -84,26 +84,36 @@ func _read() -> void:
 			var joined := districts.joined_in(districts.block_of(index))
 			_add(index, S.strip_taking + (S.strip_again % joined if joined > 0 else ""))
 	var under := _closed_block_under()
-	if under >= 0 and under != pull.target and not districts.is_key_open(districts.office_of(under)) \
+	if under >= 0 and not pull.targets.has(under) and not districts.is_key_open(districts.office_of(under)) \
 			and not breaches.has_fixer(districts.buildings[districts.office_of(under)]):
 		_strips.append(_count_at(districts.office_of(under), districts.key_name(districts.office_of(under))))
-	var next := pull.next_building()
+	for block in pull.targets:
+		_read_pull(block)
+
+
+## The next house of `block`, which the homes pull at, and the count at its office: of two
+## such blocks with the share each has.
+func _read_pull(block: int) -> void:
+	var next := pull.next_building(block)
 	if next < 0:
 		return
-	var office := districts.office_of(pull.target)
-	var counted: Array = [districts.joined_in(pull.target), districts.block_members(pull.target).size()]
-	if pull.is_pulling():
+	var office := districts.office_of(block)
+	var counted: Array = [districts.joined_in(block), districts.block_members(block).size()]
+	var both := pull.targets.size() > 1
+	if pull.is_waiting(block):
+		_strips.append(_count_at(office, S.strip_turn % counted))
+	elif pull.is_pulling(block):
 		var strip := Strip.new()
 		strip.building = districts.buildings[next]
 		strip.share = pull.progress_of(next)
 		strip.coming = true
 		strip.line = S.strip_watched if inspectors.is_watching() \
-				else S.strip_joining % ceili((1.0 - strip.share) * pull.join_seconds())
+				else S.strip_joining % ceili((1.0 - strip.share) * pull.join_seconds(block))
 		_strips.append(strip)
 		if next != office:
-			_strips.append(_count_at(office, S.strip_joined % counted))
+			_strips.append(_count_at(office, S.strip_joined % counted + (S.strip_share % pull.words(block) if both else "")))
 	else:
-		counted.append(pull.words(pull.target))
+		counted.append(pull.words(block))
 		_strips.append(_count_at(office, S.strip_waiting % counted))
 
 

@@ -1,0 +1,131 @@
+class_name HousePlan
+extends RefCounted
+## A house you planned, as it would be in an empty one of the same columns and floors
+## (PlanPhotos): the rooms that fit there, those the staircase or a tenant is in the way of, what it all
+## costs and what it would come to with everybody moved in. Nothing is built by it: Pencil does
+## that.
+
+## What it is the best of your houses at.
+enum Why { EARNS, PULLS, LAST }
+
+## The house whose plan it is.
+var source := -1
+var why := Why.EARNS
+## The other house with those rooms pencilled in, in the order they would go up: what the homes
+## need first, then homes, then the rest.
+var layout: BuildingLayout
+## What doesn't fit there.
+var blocked: Array[BuildingLayout.Piece] = []
+var money := 0.0       # the price
+var paperwork := 0.0
+var sum: Economy.Sum
+var stood := 0.0       # seconds since its first room was built
+
+
+func to_build() -> Array[BuildingLayout.Piece]:
+	return layout.drawings
+
+
+## Money a second, after the upkeep.
+func earns() -> float:
+	return sum.money - sum.upkeep
+
+
+## The plans that could be repeated in the empty building `index`: the best earner, the one with
+## the most points and the last one you planned, each house only once.
+static func all_for(index: int, rooms: Rooms, economy: Economy) -> Array[HousePlan]:
+	var found: Array[HousePlan] = []
+	for building in rooms.districts.planned_buildings():
+		var from := rooms.districts.index_of(building)
+		if is_like(from, index, rooms):
+			var plan := _repeat(from, index, rooms, economy)
+			if not plan.to_build().is_empty():
+				found.append(plan)
+	var out: Array[HousePlan] = []
+	for best_at: Why in Why.values():
+		var best: HousePlan = null   # no plan is the best earner here when none earns
+		for plan in out + found:   # one that is there already wins a draw
+			if best == null or plan._worth(best_at) > best._worth(best_at):
+				best = plan
+		if best and not out.has(best) and (best_at == Why.LAST or best._worth(best_at) > 0.0):
+			best.why = best_at
+			out.append(best)
+	return out
+
+
+func _worth(at: Why) -> float:
+	match at:
+		Why.EARNS: return earns()
+		Why.PULLS: return sum.points
+	return -stood
+
+
+## How many of its rooms could be built at once with so much money and paperwork, when
+## `leave` of both must stay.
+func built_now(has_money: float, has_paperwork: float, leave: Vector2, rooms_of: Rooms) -> int:
+	var n := 0
+	for room in to_build():
+		has_money -= room.kind.money
+		has_paperwork -= rooms_of.paperwork_of(room.kind)
+		if has_money < leave.x or has_paperwork < leave.y:
+			break
+		n += 1
+	return n
+
+
+## The places crossed out: the stairs or the tenant's room where a room should stand, or all of a
+## room that can't stand there for another reason.
+func crossed() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for piece in blocked:
+		var taken := piece.cells().filter(func(c: Vector2i) -> bool:
+			return not layout.is_place(c) or layout.piece_at(c) != null)
+		for cell: Vector2i in piece.cells() if taken.is_empty() else taken:
+			if not out.has(cell):
+				out.append(cell)
+	return out
+
+
+## Has building `from` rooms of yours and the shape of building `index`.
+static func is_like(from: int, index: int, rooms: Rooms) -> bool:
+	var a := rooms.layout_of(from)
+	var b := rooms.layout_of(index)
+	return from != index and a.columns == b.columns and a.rows == b.rows and not a.is_untouched() \
+			and rooms.districts.is_office(from) == rooms.districts.is_office(index)
+
+
+static func _repeat(from: int, index: int, rooms: Rooms, economy: Economy) -> HousePlan:
+	var plan := HousePlan.new()
+	plan.source = from
+	var there := rooms.layout_of(index)
+	plan.layout = BuildingLayout.new()
+	plan.layout.columns = there.columns
+	plan.layout.rows = there.rows
+	plan.layout.stairs = there.stairs
+	plan.layout.pieces = there.pieces.duplicate()
+	var like := rooms.layout_of(from)
+	var wanted := (like.pieces + like.drawings).filter(func(p: BuildingLayout.Piece) -> bool: return not p.tenant)
+	wanted.sort_custom(_goes_up_before)
+	for piece: BuildingLayout.Piece in wanted:
+		plan.stood = maxf(plan.stood, piece.age)
+		var kind := piece.kind
+		if rooms.why_not_stand(index, kind, piece.origin) != "":
+			plan.blocked.append(piece)
+			continue
+		plan.layout.draw_in(kind, piece.origin)
+		plan.money += kind.money
+		plan.paperwork += rooms.paperwork_of(kind)
+	var kinds: Array[RoomKind] = []
+	kinds.assign((plan.layout.pieces + plan.layout.drawings).map(func(p: BuildingLayout.Piece) -> RoomKind: return p.kind))
+	plan.sum = economy.sum_with(index, kinds)
+	return plan
+
+
+static func _goes_up_before(a: BuildingLayout.Piece, b: BuildingLayout.Piece) -> bool:
+	if _turn(a.kind) != _turn(b.kind):
+		return _turn(a.kind) < _turn(b.kind)
+	return a.origin.y < b.origin.y or a.origin.y == b.origin.y and a.origin.x < b.origin.x
+
+
+static func _turn(kind: RoomKind) -> int:
+	return 0 if kind.sort == RoomKind.Sort.UTILITY else (1 if kind.sort == RoomKind.Sort.HOME else 2)

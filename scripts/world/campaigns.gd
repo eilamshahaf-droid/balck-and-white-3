@@ -13,8 +13,6 @@ signal mark_refused(building: Node3D, why: String)
 signal taken(building: Node3D)
 ## `building` is next to sign over in its block.
 signal next_changed(building: Node3D)
-## The tag sent a Rep on his way to `building`.
-signal rep_sent(rep: Citizen, building: Node3D)
 
 const S: CampaignSettings = preload("res://data/campaigns.tres")
 const E: EconomySettings = preload("res://data/economy.tres")
@@ -136,7 +134,6 @@ func send(index: int) -> bool:
 	if rep == null:
 		return false
 	_put_to_work(rep, index)
-	rep_sent.emit(rep.body, districts.buildings[index])
 	return true
 
 

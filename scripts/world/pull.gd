@@ -1,15 +1,16 @@
 class_name Pull
 extends Node
 ## Winning a block over without taking it: every full home adds points, and all of them
-## are aimed at one closed block the player chose, next to yours or to a free one. Its
+## are aimed at a closed block the player chose, next to yours or to a free one, and once a few
+## blocks are settled at two (`targets`), which share them (`share_of`). Its
 ## buildings come over one at a time, the nearest to your headquarters first and the office
 ## last, each asking for more points than the one before; for paperwork the god fills in the
 ## form for the next one, and it comes at once (`fill_form`). Nobody dares while an inspector
 ## is looking around at a building of yours. When all have come the block is free. The Fixer
 ## may be at work on the same block meanwhile: whichever way is done first wins it.
 
-## The block the homes pull at changed (-1: none).
-signal target_changed(block: int)
+## The blocks the homes pull at changed.
+signal targets_changed
 
 const S: PullSettings = preload("res://data/pull.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
@@ -19,12 +20,16 @@ const UI: UiSettings = preload("res://data/ui.tres")
 @export var inspectors: Inspectors
 @export var faith: Faith
 
-## The closed block the homes pull at, or -1.
-var target := -1
+## The closed blocks the homes pull at, in the order they were chosen.
+var targets: Array[int] = []
+## Of those the one nearer its end, or -1.
+var target: int:
+	get:
+		return _first_of(targets, economy.points)
 
-var _order: Array[int] = []   # the target's buildings, the next one to join first
+var _orders: Dictionary[int, Array] = {}   # target -> its buildings, the next one to join first
 var _done: Dictionary[int, float] = {}   # building -> how far it has come over, 0..1
-var _form := false   # the next one's form is being filled in
+var _form := -1   # the building whose form is being filled in; -1 for none
 var _timer := 0.0
 
 
@@ -33,60 +38,118 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _form:
-		_go_on(delta / S.form_seconds)
+	if _form >= 0:
+		_go_on(_form, delta / S.form_seconds)
 		return
 	_timer -= delta
-	if _timer > 0.0 or target < 0:
+	if _timer > 0.0 or targets.is_empty():
 		return
 	_timer = S.tick
-	if not is_pulling() or inspectors.is_watching():
+	if inspectors.is_watching():
 		return
-	_go_on(S.tick / join_seconds())
+	# Decided for both first: a house that joins changes what its block asks, and so the shares.
+	var steps: Dictionary[int, float] = {}
+	for block in targets:
+		if is_pulling(block):
+			steps[next_building(block)] = S.tick / join_seconds(block)
+	for index in steps:
+		_go_on(index, steps[index])
 
 
-## The next building comes over by `share` more; when that is all of it, it joins.
-func _go_on(share: float) -> void:
-	var index := next_building()
+## Building `index` comes over by `share` more; when that is all of it, it joins.
+func _go_on(index: int, share: float) -> void:
 	_done[index] = minf(progress_of(index) + share, 1.0)
 	if _done[index] < 1.0:
 		return
 	_done.erase(index)
-	_form = false
+	if index == _form:
+		_form = -1
 	districts.join(index)
 
 
-## Why the form for the next building can't be filled in now; "" when it can.
-func why_not_form() -> String:
-	return "needs %d paperwork" % roundi(S.form_paperwork) if lacks_paper() else _why_not_sign()
+## How many blocks the homes can pull at at once.
+func most() -> int:
+	return 2 if districts.settled_count() >= S.two_from else 1
+
+
+## Points `block` has of `points` (what the homes give now), as one of those chosen, or if it
+## were: with two, half each while that is enough for the next building of both, and otherwise
+## all of it for the one nearer its end.
+func share_of(block: int, points := economy.points) -> float:
+	var all := targets if targets.has(block) else _with(block)
+	if all.size() < 2:
+		return points
+	if all.all(func(b: int) -> bool: return points / 2.0 >= needed_for(b)):
+		return points / 2.0
+	return points if _first_of(all, points) == block else 0.0
+
+
+## The one of `blocks` the pull goes to when it isn't enough for all: whose next building
+## `points` can reach, and of two such the one with less still to come; -1 for no blocks.
+func _first_of(blocks: Array[int], points: float) -> int:
+	var best := -1
+	for block in blocks:
+		if best < 0:
+			best = block
+			continue
+		var reached := points >= needed_for(block)
+		if reached != (points >= needed_for(best)):
+			best = block if reached else best
+		elif won_share(block) > won_share(best):
+			best = block
+	return best
+
+
+## Those chosen once `block` is one of them.
+func _with(block: int) -> Array[int]:
+	var out := targets.duplicate()
+	out.erase(leaves_for(block))
+	out.append(block)
+	return out
+
+
+## The one that waits when the homes turn to `block`: the farther from its end; -1 for none.
+func leaves_for(block: int) -> int:
+	if targets.size() < most() or targets.has(block):
+		return -1
+	var least := targets[0]
+	for other in targets:
+		if won_share(other) < won_share(least):
+			least = other
+	return least
+
+
+## Why the god can't fill in the next form of `block`; "" when he can.
+func why_not_form(block := target) -> String:
+	return "needs %d paperwork" % roundi(S.form_paperwork) if lacks_paper(block) else _why_not_sign(block)
 
 
 ## Only the paperwork is missing for it.
-func lacks_paper() -> bool:
-	return _why_not_sign() == "" and faith.belief_pool < S.form_paperwork
+func lacks_paper(block := target) -> bool:
+	return _why_not_sign(block) == "" and faith.belief_pool < S.form_paperwork
 
 
-func _why_not_sign() -> String:
-	if not is_pulling():
+func _why_not_sign(block: int) -> String:
+	if not is_pulling(block):
 		return "not enough pull yet"
 	if inspectors.is_watching():
 		return "an inspector is watching"
-	if _form:
+	if _form >= 0:
 		return "signing already"
 	return ""
 
 
-## Fill in the form for the next building: it joins as soon as it is written.
-func fill_form() -> bool:
-	if not S.form_on or why_not_form() != "" or not faith.spend(S.form_paperwork, &"form"):
+## Fill in the form for the next building of `block`: it joins as soon as it is written.
+func fill_form(block := target) -> bool:
+	if not S.form_on or why_not_form(block) != "" or not faith.spend(S.form_paperwork, &"form"):
 		return false
-	_form = true
+	_form = next_building(block)
 	return true
 
 
-## The glove is writing.
-func is_signing() -> bool:
-	return _form
+## The glove is writing, in `block`.
+func is_signing(block := target) -> bool:
+	return _form >= 0 and districts.block_of(_form) == block
 
 
 ## Why `block` can't be won over now; "" when it can.
@@ -102,24 +165,22 @@ func why_not(block: int) -> String:
 	return ""
 
 
-## Aim the homes at `block`; the same again stops.
+## Aim the homes at `block` too, or instead of `leaves_for` it; the same again stops.
 func aim(block: int) -> bool:
-	if _form:
-		_go_on(1.0)   # it is paid for
-	if target == block:
-		_set_target(-1)
-		return true
-	if why_not(block) != "":
+	if _form >= 0:
+		_go_on(_form, 1.0)   # it is paid for
+	if targets.has(block):
+		_drop(block)
+	elif why_not(block) != "":
 		return false
-	_set_target(block)
+	else:
+		_set_targets(_with(block))
 	return true
 
 
-## The building of the target that comes over next, or -1.
-func next_building() -> int:
-	if target < 0:
-		return -1
-	for i in _order:
+## The building of `block` that comes over next, or -1.
+func next_building(block := target) -> int:
+	for i: int in _orders.get(block, []):
 		if not districts.is_joined(i):
 			return i
 	return -1
@@ -142,15 +203,15 @@ func price() -> float:
 	return S.price + S.price_step * districts.freed_count()
 
 
-## Points the last building of the target asks: what the whole block takes.
-func whole_price() -> float:
-	return price() * _order.size()
+## Points the last building of `block` asks: what the whole block takes.
+func whole_price(block := target) -> float:
+	return price() * districts.block_members(block).size()
 
 
-## The nearest price in the target the pull hasn't reached, 0 when it is enough for all.
-func next_price() -> float:
-	var next := price() * maxi(floori(economy.points / price()) + 1, districts.joined_in(target) + 1)
-	return next if next <= whole_price() else 0.0
+## The nearest price in `block` its pull hasn't reached, 0 when it is enough for all.
+func next_price(block := target) -> float:
+	var next := price() * maxi(floori(share_of(block) / price()) + 1, districts.joined_in(block) + 1)
+	return next if next <= whole_price(block) else 0.0
 
 
 ## Points the next building of `block` asks.
@@ -158,29 +219,36 @@ func needed_for(block: int) -> float:
 	return price() * (districts.joined_in(block) + 1)
 
 
-## How much of the target has come over, 0..1.
-func won_share() -> float:
-	if target < 0:
+## How much of `block` has come over, 0..1.
+func won_share(block := target) -> float:
+	if block < 0:
 		return 0.0
-	var next := next_building()
-	return (districts.joined_in(target) + (progress_of(next) if next >= 0 else 0.0)) / _order.size()
+	var next := next_building(block)
+	return (districts.joined_in(block) + (progress_of(next) if next >= 0 else 0.0)) \
+			/ districts.block_members(block).size()
 
 
-## What the pull there is would bring in the end, 0..1.
-func reached_share() -> float:
-	return clampf(economy.points / whole_price(), 0.0, 1.0) if target >= 0 else 0.0
+## What the pull `block` has would bring in the end, 0..1.
+func reached_share(block := target) -> float:
+	return clampf(share_of(block) / whole_price(block), 0.0, 1.0) if block >= 0 else 0.0
 
 
-## The pull against what the next building of `block` asks, in words: "20 of 40", and with
+## The pull at `block` against what its next building asks, in words: "20 of 40", and with
 ## enough of it "120, next 40" and a tick.
 func words(block: int) -> String:
-	var there := [roundi(economy.points), roundi(needed_for(block))]
-	return (UI.pull_short if economy.points < needed_for(block) else UI.pull_enough_next) % there
+	var share := share_of(block)
+	return (UI.pull_short if share < needed_for(block) else UI.pull_enough_next) \
+			% [roundi(share), roundi(needed_for(block))]
 
 
-## Are there points enough for the target's next building.
-func is_pulling() -> bool:
-	return target >= 0 and economy.points >= needed_for(target)
+## Has `block` points enough for its next building.
+func is_pulling(block := target) -> bool:
+	return targets.has(block) and share_of(block) >= needed_for(block)
+
+
+## `block` is one of two, and all of the pull is at the other one now.
+func is_waiting(block: int) -> bool:
+	return targets.has(block) and share_of(block) == 0.0 and economy.points > 0.0
 
 
 ## How far building `index` has come over, 0..1.
@@ -188,36 +256,52 @@ func progress_of(index: int) -> float:
 	return _done.get(index, 0.0)
 
 
-## Seconds a building of the target takes now.
-func join_seconds() -> float:
-	var share := economy.points / whole_price()
+## Seconds a building of `block` takes now.
+func join_seconds(block := target) -> float:
+	var share := share_of(block) / whole_price(block)
 	var seconds := lerpf(S.seconds, S.fastest_seconds, clampf(share - 1.0, 0.0, 1.0))
 	return seconds / S.enough_speed if share >= 1.0 else seconds
 
 
-func _set_target(block: int) -> void:
-	target = block
-	_order.clear()
-	if block >= 0:
-		_order = order_of(block)
-	target_changed.emit(target)
+func _set_targets(blocks: Array[int]) -> void:
+	targets = blocks
+	_orders.clear()
+	for block in blocks:
+		_orders[block] = order_of(block)
+	targets_changed.emit()
+
+
+func _drop(block: int) -> void:
+	var left := targets.duplicate()
+	left.erase(block)
+	_set_targets(left)
 
 
 func _on_block_changed(block: int, _state: Districts.State) -> void:
 	for i in districts.block_members(block):
 		_done.erase(i)
-	if block == target:
-		_form = false
-		_set_target(-1)
+	if targets.has(block):
+		if is_signing(block):
+			_form = -1
+		_drop(block)
 
 
 ## What a saved city keeps of this (Saving).
 func to_save() -> Dictionary:
-	return {"target": target, "done": _done, "form": _form}
+	return {"targets": targets, "done": _done, "form": _form}
 
 
 ## Back to a saved city: after Districts, whose blocks would call the pull off.
 func from_save(saved: Dictionary) -> void:
-	_set_target(saved.target)
+	var blocks: Array[int] = []
+	if saved.has("targets"):
+		blocks.assign(saved.targets)
+	elif saved.target >= 0:   # filed before there could be two
+		blocks.append(saved.target)
+	_set_targets(blocks)
 	_done.assign(saved.done)
-	_form = saved.get("form", false)
+	_form = -1
+	if saved.get("form") is int:
+		_form = saved.form
+	elif saved.get("form", false):
+		_form = next_building()

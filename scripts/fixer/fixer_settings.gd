@@ -23,6 +23,15 @@ extends Resource
 @export_range(0.0, 1.0) var loud_progress := 0.45
 @export var loud_seconds := 30.0
 
+@export_group("The envelope")
+## A fourth action at every office, once the block whose office holds it (DistrictSettings.holds)
+## is won: for much money and nothing else.
+@export var envelope: FixerAction
+@export var envelope_money := 600.0
+@export_range(0.0, 1.0) var envelope_progress := 0.3
+@export var envelope_seconds := 30.0
+@export var card_clean := "Nobody notices"
+
 @export_group("Lying low")
 ## From this exposure on the Fixer starts nothing until it fades.
 @export_range(0.0, 1.0) var gate_exposure := 0.7
@@ -62,22 +71,32 @@ extends Resource
 
 
 func paperwork(a: FixerAction) -> float:
+	if a == envelope:
+		return 0.0
 	return loud_paperwork if a.loud else quiet_paperwork
 
 
 func money(a: FixerAction) -> float:
+	if a == envelope:
+		return envelope_money
 	return loud_money if a.loud else quiet_money
 
 
 func exposure(a: FixerAction) -> float:
+	if a == envelope:
+		return 0.0
 	return loud_exposure if a.loud else quiet_exposure
 
 
 func progress(a: FixerAction) -> float:
+	if a == envelope:
+		return envelope_progress
 	return loud_progress if a.loud else quiet_progress
 
 
 func seconds(a: FixerAction) -> float:
+	if a == envelope:
+		return envelope_seconds
 	return loud_seconds if a.loud else quiet_seconds
 
 

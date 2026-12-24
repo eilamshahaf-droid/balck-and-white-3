@@ -1,7 +1,7 @@
 class_name HeldCards
 extends Control
 ## What City Hall holds: under the name of every closed office that keeps a kind of room from
-## the player hangs its picture and its name, with a strip of City Hall's printed red tape
+## the player (or the Fixer's envelope) hangs its picture and its name, with a strip of City Hall's printed red tape
 ## across it, until the Fixer has opened it. They go up when the player is to choose a block. When the block is won the tape
 ## tears and the card falls, while the desk's other papers step back (Rooms has the kind from
 ## then on).
@@ -20,7 +20,7 @@ const NAME_GAP := 14.0   # round a name
 @export var hand: GodHand
 @export var step_back: Array[CanvasItem]   # while a card falls
 
-var _hung := {}      # office index -> the RoomKind on its card
+var _hung := {}      # office index -> the RoomKind on its card; null: the envelope
 var _shown := {}     # and those on the screen: office index -> Rect2
 var _falling := {}   # and those coming down: office index -> 0..1
 var _timer := 0.0
@@ -61,9 +61,9 @@ func _building_at(at: Vector2) -> Node3D:
 	return null
 
 
-## What hangs at `office` now, or null.
-func kind_at(office: int) -> RoomKind:
-	return _hung.get(office) if not _falling.has(office) else null
+## The name of what hangs at `office`.
+func title_at(office: int) -> String:
+	return _title(_hung.get(office))
 
 
 ## Is a card coming down.
@@ -94,6 +94,15 @@ func _hang() -> void:
 	for office in districts.keys:
 		if districts.held_at(office) != &"":
 			_hung[office] = rooms.settings.kind(districts.held_at(office))
+
+
+static func _title(kind: RoomKind) -> String:
+	return kind.title if kind else S.held_envelope
+
+
+## How many bays and floors the picture of `kind` covers; the envelope as many as one place.
+static func _box_of(kind: RoomKind) -> Vector2i:
+	return RoomPictures.box_of(kind) if kind else Vector2i.ONE
 
 
 func _on_block_changed(block: int, _state: Districts.State) -> void:
@@ -161,15 +170,15 @@ func _card_at(edge: PackedVector2Array, office: int) -> Rect2:
 
 
 func _picture_size(kind: RoomKind, wide: float) -> Vector2:
-	var box := Vector2(RoomPictures.box_of(kind))
+	var box := Vector2(_box_of(kind))
 	var across := wide - S.held_edge * 2.0
 	return Vector2(across, across * box.y / box.x * rooms.settings.floor_height / rooms.settings.bay_width)
 
 
 ## Room for the first word of its name, in the empty corner of its picture if it has one.
 func _least_width(kind: RoomKind) -> float:
-	var word := _head.get_string_size(kind.title.get_slice(" ", 0), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
-	var places := RoomPictures.box_of(kind).x if _corner_of(kind).x >= 0 else 1
+	var word := _head.get_string_size(_title(kind).get_slice(" ", 0), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
+	var places := _box_of(kind).x if _corner_of(kind).x >= 0 else 1
 	return maxf(S.held_least, (word + NAME_GAP) * places + S.held_edge * 2.0)
 
 
@@ -182,6 +191,8 @@ func _tape_height(office: int, wide: float) -> float:
 
 ## A place in the box round `kind` that is none of its own, from the top left; (-1, -1) for none.
 static func _corner_of(kind: RoomKind) -> Vector2i:
+	if kind == null:
+		return Vector2i(-1, -1)
 	var box := RoomPictures.box_of(kind)
 	for y in box.y:
 		for x in box.x:
@@ -204,9 +215,11 @@ func _draw_card(r: Rect2, edge: PackedVector2Array, office: int, fallen: float) 
 	var card := Rect2(-r.size / 2.0, r.size)
 	Ink.paper(self, card, S.note_paper * clear, S.ink * clear)
 	var inner := Rect2(card.position + Vector2.ONE * S.held_edge, _picture_size(kind, r.size.x))
-	var box := Vector2(RoomPictures.box_of(kind))
-	var picture := editor.picture_of(kind)
-	if picture:
+	var box := Vector2(_box_of(kind))
+	var picture := editor.picture_of(kind) if kind else null
+	if kind == null:
+		_draw_envelope(inner, clear)
+	elif picture:
 		draw_texture_rect(picture, inner, false, clear)
 	else:
 		for cell in kind.cells:
@@ -216,9 +229,9 @@ func _draw_card(r: Rect2, edge: PackedVector2Array, office: int, fallen: float) 
 	var corner := _corner_of(kind)
 	if corner.x >= 0:
 		var place := inner.size / box
-		_write_name(kind.title.replace(" ", "\n"), Rect2(inner.position + Vector2(corner) * place, place), clear)
+		_write_name(_title(kind).replace(" ", "\n"), Rect2(inner.position + Vector2(corner) * place, place), clear)
 	else:
-		_write_name(kind.title, Rect2(card.position.x, y, card.size.x, S.held_line_tall), clear)
+		_write_name(_title(kind), Rect2(card.position.x, y, card.size.x, S.held_line_tall), clear)
 		y += S.held_line_tall
 	if words:
 		_centred(_body, S.held_how, Vector2(0.0, card.end.y - 9.0), 16, S.ink * clear)
@@ -226,6 +239,18 @@ func _draw_card(r: Rect2, edge: PackedVector2Array, office: int, fallen: float) 
 	if tape > 0.0:
 		_draw_tape(Rect2(-r.size.x / 2.0, y - 2.0, r.size.x, tape), words, fallen)
 	draw_set_transform(Vector2.ZERO)
+
+
+## A fat brown envelope, shut, over `room`.
+func _draw_envelope(room: Rect2, clear: Color) -> void:
+	draw_rect(room, S.house_empty * clear)
+	var r := room.grow_individual(-room.size.x * 0.14, -room.size.y * 0.2, -room.size.x * 0.14, -room.size.y * 0.2)
+	draw_rect(r, S.envelope_paper * clear)
+	var tip := r.get_center() + Vector2(0.0, r.size.y * 0.12)
+	draw_colored_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), tip]),
+			S.envelope_paper.darkened(0.12) * clear)
+	draw_polyline(PackedVector2Array([r.position, tip, Vector2(r.end.x, r.position.y)]), S.ink * clear, 2.0, true)
+	draw_rect(r, S.ink * clear, false, 2.0)
 
 
 ## City Hall's tape over `room`, printed, straight and flat; torn in two once the card falls.

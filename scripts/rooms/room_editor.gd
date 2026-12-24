@@ -2,7 +2,8 @@ class_name RoomEditor
 extends CanvasLayer
 ## The room editor: a building of yours as a dollhouse on the cutting mat with its front
 ## off (DollhouseView), the rooms on offer beside it (RoomPalette), what they come to
-## (RoomTotals) and what the homes pull at (PullCard). Pick a room, click a free place (rooms are never turned); with nothing in the
+## (RoomTotals), what the homes pull at (PullCard) and, for an empty house, those it could be like
+## (PlanPhotos). Pick a room, click a free place (rooms are never turned); with nothing in the
 ## hand, a click opens a closed room again. Opened from the building's tags ("Rooms") or by a double click;
 ## the game goes on behind it unless the player paused it.
 
@@ -40,6 +41,8 @@ var _palette := RoomPalette.new()
 var _side := VBoxContainer.new()
 var _totals := RoomTotals.new()
 var _pull := PullCard.new()
+var _likes := PlanPhotos.new()
+var _had_undo := false
 var _take_out := Button.new()
 var _photos := TablePhotos.new()
 var _back := Button.new()
@@ -73,6 +76,7 @@ func _ready() -> void:
 	rooms.changed.connect(_on_rooms_changed)
 	rooms.placed.connect(func(_i: int, _p: BuildingLayout.Piece) -> void: _placed += 1)
 	pencil.built.connect(_on_drawing_built)
+	pencil.changed.connect(_look_at_plans)
 	rooms.kinds_opened.connect(func() -> void:
 		if visible:
 			_offer(true))
@@ -91,6 +95,9 @@ func _process(delta: float) -> void:
 		_pointer.is_pencil = _view.would_draw()
 		_palette.refresh()
 		_view.next_floor.refresh(_index)
+		if _had_undo != rooms.undo_rooms(_index).is_empty():
+			_had_undo = not _had_undo
+			_look_at_plans()
 		var change := _change()
 		_totals.refresh(_index, change)
 		var more := 0.0
@@ -139,6 +146,7 @@ func open(building: Node3D) -> void:
 	_view.index = _index
 	_write_title()
 	_photos.clear()
+	_look_at_plans()
 	_view.point_to(Vector2(-1.0, -1.0))
 	_offer()
 	_hold(null)
@@ -308,6 +316,7 @@ func _on_rooms_changed(index: int) -> void:
 	if index == _index and visible:
 		_view.find_open()
 		_palette.find_places()
+		_look_at_plans()
 		_refresh()
 
 
@@ -368,6 +377,25 @@ func _click(cell: Vector2i) -> void:
 func _put_down_unless_more() -> void:
 	if _view.ghost.one_each or not rooms.has_place(_index, _view.ghost):
 		_hold(null)
+
+
+## The houses this one could be like, while it is empty; there is nothing to take out then.
+func _look_at_plans() -> void:
+	if _index < 0:
+		return
+	_view.plan = null
+	_likes.look(_index)
+	_take_out.visible = not rooms.layout_of(_index).is_untouched()
+
+
+func _on_plan_pointed(plan: HousePlan) -> void:
+	if plan:
+		_hold(null)
+	_view.plan = plan
+
+
+func _on_plan_chosen(plan: HousePlan) -> void:
+	Sfx.ui(get_tree(), &"pencil" if pencil.draw_house(_index, plan) else &"error")
 
 
 ## A drawing was paid for: its colour comes, if this is its house.
@@ -454,6 +482,12 @@ func _build_side() -> void:
 	_pull.pull = pull
 	_pull.inspectors = inspectors
 	_side.add_child(_pull)
+	_likes.settings = S
+	_likes.rooms = rooms
+	_likes.economy = economy
+	_likes.pencil = pencil
+	_likes.pointed.connect(_on_plan_pointed)
+	_likes.chosen.connect(_on_plan_chosen)
 	_take_out.theme_type_variation = &"TapeButton"
 	_take_out.text = "Take a room out"
 	_take_out.toggle_mode = true
@@ -467,6 +501,7 @@ func _build_side() -> void:
 	_side.add_child(_take_out)
 	# Always in the same corner, whatever the papers above it say.
 	_board.add_child(_back)
+	_board.add_child(_likes)
 	_forms.planner = true
 	_forms.inspectors = inspectors
 	_forms.districts = districts
@@ -496,6 +531,7 @@ func _lay_out() -> void:
 	_side.size = Vector2(S.card_width, 0.0)
 	_back.reset_size()
 	_back.position = screen - Vector2.ONE * S.margin - _back.size
+	_likes.position = Vector2(_side.position.x, _back.position.y - 18.0 - _likes.size.y)
 	var foot := _side.position.y + _side.get_combined_minimum_size().y + S.margin
 	_photos.table = Rect2(_side.position.x, foot, S.card_width, _back.position.y - foot - 18.0)
 	_set_hint(_hint.text)

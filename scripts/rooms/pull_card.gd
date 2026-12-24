@@ -35,8 +35,10 @@ func _draw() -> void:
 	Ink.paper(self, Rect2(Vector2.ZERO, size), settings.pull_paper, settings.paper_edge)
 	var left := settings.card_left
 	var target := pull.target
-	var title := settings.pull_title % districts.block_name(target) if target >= 0 \
-			else (settings.pull_none if districts.has_closed() else settings.pull_all)
+	var both := pull.targets.size() > 1
+	var title := settings.pull_none if districts.has_closed() else settings.pull_all
+	if target >= 0:
+		title = settings.pull_both if both else settings.pull_title % districts.block_name(target)
 	draw_string(_head, Vector2(left, 32.0), title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT,
 			size.x - left * 2.0, 16, U.ink)
 	var now := economy.points
@@ -45,21 +47,41 @@ func _draw() -> void:
 	IconText.draw(self, Vector2(left, 62.0), "{pull} " + sum, _number, 24, U.ink)
 	if target < 0:
 		return
+	if both:
+		var wide := (size.x - left * 2.0 - settings.pull_gap) / 2.0
+		for k in 2:
+			_draw_half(pull.targets[k], Rect2(left + k * (wide + settings.pull_gap), 76.0, wide, 20.0), will)
+		return
 	var marks := districts.block_members(target).size()
 	var whole := pull.whole_price()
 	var bar := Rect2(left, 76.0, size.x - left * 2.0, 20.0)
 	Ink.bar(self, bar, now / whole, will / whole, U.freedom)
-	var joined := districts.joined_in(target)
-	draw_string(_body, Vector2(left, 60.0), settings.pull_joined % [joined, marks], HORIZONTAL_ALIGNMENT_RIGHT,
-			size.x - left * 2.0, 16, U.ink)
-	for k in joined:   # a tick in the part of every building that has come over
+	draw_string(_body, Vector2(left, 60.0), settings.pull_joined % [districts.joined_in(target), marks],
+			HORIZONTAL_ALIGNMENT_RIGHT, size.x - left * 2.0, 16, U.ink)
+	_mark(bar, target)
+	IconText.draw(self, Vector2(left, 122.0), _said(target), _body, 16, U.ink)
+
+
+## One of two blocks: what it has of the pull and would have, and its name.
+func _draw_half(block: int, bar: Rect2, will: float) -> void:
+	var whole := pull.whole_price(block)
+	Ink.bar(self, bar, pull.share_of(block) / whole, pull.share_of(block, will) / whole, U.freedom)
+	_mark(bar, block)
+	draw_string(_body, Vector2(bar.position.x, 116.0), districts.block_name(block), HORIZONTAL_ALIGNMENT_LEFT,
+			bar.size.x, 16, U.ink)
+	IconText.draw(self, Vector2(bar.position.x, 136.0), "{pull}" + pull.words(block), _body, 16, U.ink)
+
+
+## A part of `bar` for every building of `block`, with a tick where it has come over.
+func _mark(bar: Rect2, block: int) -> void:
+	var marks := districts.block_members(block).size()
+	for k in districts.joined_in(block):
 		var mid := Vector2(bar.position.x + bar.size.x * (k + 0.5) / marks, bar.get_center().y)
 		draw_polyline(PackedVector2Array([mid + Vector2(-6.0, 0.0), mid + Vector2(-2.0, 5.0),
 				mid + Vector2(7.0, -6.0)]), U.ink, 2.5, true)
 	for k in range(1, marks):
 		var x := bar.position.x + bar.size.x * k / marks
 		draw_line(Vector2(x, bar.position.y), Vector2(x, bar.end.y), U.ink, 1.5)
-	IconText.draw(self, Vector2(left, 122.0), _said(target), _body, 16, U.ink)
 
 
 func _said(target: int) -> String:

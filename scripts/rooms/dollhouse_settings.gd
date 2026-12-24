@@ -81,6 +81,7 @@ extends Resource
 ## The pointer, when a click would pencil a room in.
 @export var pencil_degrees := 48.0
 @export var draft_tape := Vector2(42, 17)
+@export var draft_tape_inset := Vector2(4, 12)   # off the corner, so the name on the wood above stays free
 @export var draft_tape_color := Color(0.925, 0.89, 0.71, 0.8)
 @export var draft_tape_degrees := 38.0
 ## The ticket with its place in the line: where in the room, its size, how large at least the
@@ -224,10 +225,49 @@ extends Resource
 @export var undo_texture: Texture2D
 @export var undo_words := "Undo  %d s"
 
+@export_group("Like another house (PlanPhotos)")
+@export var plan_title := "Like one of these?"
+## Why each lies there (HousePlan.Why).
+@export var plan_why := PackedStringArray(["earns the most", "pulls the most", "the last one"])
+## A photograph, how far each is turned (degrees), the space between two, the paper's edge, and how
+## high the house on it is.
+@export var plan_small := Vector2(118, 158)
+@export var plan_tilts := PackedFloat32Array([-3.0, 2.0, -2.0])
+@export var plan_gap := 9.0
+@export var plan_edge := 9.0
+@export var plan_house := 72.0
+## The one under the hand, over the others.
+@export var plan_large := Vector2(280, 290)
+@export var plan_house_large := 140.0
+@export var plan_number := Color("b07a1c")
+@export var plan_price := "$%d · %d{paper}"
+@export var plan_price_money := "$%d"
+@export var plan_rooms := "%d rooms"
+@export var plan_room := "1 room"
+@export var plan_now := "%d now, %d as money comes"
+@export var plan_all_now := "all of them now"
+@export var plan_stop := "Stop the builders"
+@export var plan_built := "%d of %d rooms built"
+@export var plan_stairs := "The stairs"
+## How far the cross over a place that is taken stays off its edge.
+@export var blocked_inset := 14.0
+
+
+func plan_reason(why: HousePlan.Why) -> String:
+	return plan_why[why]
+
+
+func plan_tilt(k: int) -> float:
+	return plan_tilts[k % plan_tilts.size()]
+
+
 @export_group("Pull card")
 @export var pull_paper := Color("ecdeb4")
 @export var pull_size := Vector2(372, 148)
 @export var pull_title := "Pull on %s"
+## With two blocks: the title, and the space between their bars.
+@export var pull_both := "Pull on two blocks"
+@export var pull_gap := 18.0
 @export var pull_none := "Choose a block to win over"
 @export var pull_all := "Every block is won"
 @export var pull_joined := "%d of %d joined"

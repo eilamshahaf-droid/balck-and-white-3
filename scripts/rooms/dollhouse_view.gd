@@ -40,6 +40,13 @@ var away: Array[BuildingLayout.Piece] = []:
 			away = now
 			queue_redraw()
 
+## The plan of another house this empty one is shown with, or null.
+var plan: HousePlan:
+	set(now):
+		if now != plan:
+			plan = now
+			queue_redraw()
+
 var _drafts: DraftPainter
 var _spot := Vector2.ZERO   # the hand, in places from the house's bottom left corner
 var _origins: Array[Vector2i] = []   # where the corner of the room in the hand could go
@@ -320,7 +327,7 @@ func _slot(cell: Vector2i) -> Rect2:
 func _draw() -> void:
 	if index < 0 or not rooms.districts.plans(index):
 		return
-	var layout := rooms.layout_of(index)
+	var layout := plan.layout if plan else rooms.layout_of(index)
 	_draw_shell(layout)
 	for y in layout.rows:
 		for x in layout.columns:
@@ -339,7 +346,9 @@ func _draw() -> void:
 	_draw_people(layout)
 	_draw_strips(layout)
 	_drafts.draw_tickets(layout)
-	if draft_under():
+	if plan:
+		_draw_blocked()
+	elif draft_under():
 		_draw_draft_hover(layout.drawing_at(hover))
 	elif _fresh == null and ghost:
 		_draw_ghost(layout)
@@ -697,6 +706,18 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		_drafts.draw_ghost_ticket(there)
 	var warning := economy.warning_for(index, ghost, leaving)
 	_draw_hot_strip(ghost, aim, ghost.title, warning if warning != "" else economy.makes_line(index, ghost, leaving))
+
+
+## What the staircase, or somebody who lived here before, is in the way of: crossed out.
+func _draw_blocked() -> void:
+	for cell in plan.crossed():
+		if plan.layout.is_stairs(cell):
+			_write_strip(_strip_rect(cell, 1), settings.plan_stairs, "", false)
+		draw_rect(_rect(cell), settings.closed_place)
+		_trace([cell], U.ink)
+		var r := _rect(cell).grow(-settings.blocked_inset)
+		draw_line(r.position, r.end, U.ink, 3.0, true)
+		draw_line(Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), U.ink, 3.0, true)
 
 
 ## The hand is on a pencilled room; on its ticket that says it all.

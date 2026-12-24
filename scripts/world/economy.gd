@@ -197,6 +197,12 @@ func plan(index: int, adding: RoomKind = null, leaving: Array[BuildingLayout.Pie
 			costs = costs or not piece.tenant
 	if adding:
 		kinds.append(adding)
+	return sum_with(index, kinds, costs)
+
+
+## What rooms of `kinds` in building `index` come to together once everybody has moved in;
+## without `costs` for no upkeep.
+func sum_with(index: int, kinds: Array[RoomKind], costs := true) -> Sum:
 	var sum := Sum.new()
 	var there := {}
 	for kind in kinds:
@@ -301,7 +307,7 @@ func next_to_plan() -> int:
 	for building in districts.converted_buildings():
 		var index := districts.index_of(building)
 		var d := building.global_position.distance_squared_to(from)
-		if d < best_d and rooms.layout_of(index).is_untouched():
+		if d < best_d and rooms.layout_of(index).is_untouched() and rooms.layout_of(index).drawings.is_empty():
 			best_d = d
 			best = index
 	return best

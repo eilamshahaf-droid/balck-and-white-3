@@ -12,6 +12,7 @@ const FIRST_FIT := 3   # what a new building has first: a mail room, a home, a s
 const WIN := 5   # the step that stays open until the player acts on it
 const SECOND := 7   # room for a second Fixer: said once
 const BLOCKS := 8   # the way to the end: it shows the row of blocks
+const TWO := 9      # the homes can win two blocks at once: said once, on the way
 const S: DistrictSettings = preload("res://data/districts.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
 
@@ -52,6 +53,8 @@ var _was_appeal := false  # City Hall's first appeal is on
 var _appealed := false    # and over
 var _furnished := false   # a room in a house of a block that was won
 var _second := S.mission_second_seconds   # seconds the hint about a second Fixer still has
+var _two := S.mission_two_seconds         # and the one about two blocks at once
+var _two_done := false
 var _second_done := false # it was trained, not put off
 var _began := false       # a home or a Secret Office since a block was chosen
 var _open_for := {}       # office index -> seconds the slip has said that it is open
@@ -127,7 +130,7 @@ func _process(delta: float) -> void:
 	_appealed = _appealed or _was_appeal and appeals.clerk == null
 	var office := districts.headquarters
 	var first := economy.has_kinds(office, economy.S.first_rooms)
-	_chose = _chose or pull.target >= 0 or not breaches.targets().is_empty()
+	_chose = _chose or not pull.targets.is_empty() or not breaches.targets().is_empty()
 	var best := _best_fitted()
 	_shop = _shop or not best.slice(0, FIRST_FIT).has(false)
 	_shops = _shops or not best.has(false)
@@ -166,6 +169,9 @@ func _process(delta: float) -> void:
 	elif _is_room_for_second():
 		_second -= UI.refresh
 		_show(SECOND, S.mission_second, S.mission_second_hint, 0.0)
+	elif _is_time_for_two():
+		_two -= UI.refresh
+		_show(TWO, S.mission_two, S.mission_two_hint, 0.0)
 	else:
 		_show(BLOCKS, S.mission_blocks, _full_line() if _full_line() != "" else _other_way(), 0.0)
 	_row.show_wanted_back(districts)
@@ -174,7 +180,7 @@ func _process(delta: float) -> void:
 	_row.visible = _item == BLOCKS
 	_ways.visible = _item == WIN
 	custom_minimum_size.x = UI.ways_width if _item == WIN else S.mission_width
-	_bar.visible = not _item in [BLOCKS, WIN, SECOND]
+	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO]
 
 
 ## The Secretary was touched: what is on the slip, and once that is said, news.
@@ -218,6 +224,16 @@ func _is_room_for_second() -> bool:
 	return false
 
 
+## The homes win one block and could win two: worth saying for a while, and then never again.
+func _is_time_for_two() -> bool:
+	if pull.targets.size() > 1:
+		_two_done = true
+		_two = 0.0
+	return _two > 0.0 and pull.most() > 1 and pull.targets.size() == 1 \
+			and range(districts.block_count()).any(func(b: int) -> bool:
+				return not pull.targets.has(b) and pull.why_not(b) == "")
+
+
 func _has_secret(index: int) -> bool:
 	return economy.has_kinds(index, [&"secret"])[0]
 
@@ -234,7 +250,7 @@ func _other_way() -> String:
 	var freed := districts.freed_count()
 	if freed == districts.settled_count() and breaches.targets().is_empty():
 		return S.mission_also_fixer if population.agent_count > 0 else S.mission_also_secret
-	return S.mission_also_homes if freed == 0 and pull.target < 0 else ""
+	return S.mission_also_homes if freed == 0 and pull.targets.is_empty() else ""
 
 
 ## The houses of the block that was taken.
@@ -300,7 +316,8 @@ func _forced(soon := false) -> float:
 ## in square brackets those that are `done` are struck through.
 func _show(item: int, title: String, hint: String, value: float, done: Array = []) -> void:
 	if _task != title:
-		if item == 0 or _item == 0 and not _threw or _item == SECOND and not _second_done:   # put off, not done
+		if item == 0 or _item == 0 and not _threw or _item == SECOND and not _second_done \
+				or _item == TWO and not _two_done:   # put off, not done
 			_done.text = ""
 		elif _task != "":
 			_done.text = _task.replace("[", "").replace("]", "")
@@ -308,7 +325,7 @@ func _show(item: int, title: String, hint: String, value: float, done: Array = [
 			create_tween().tween_property(_done, ^"strike", 1.0, UI.strike_seconds)
 		_before.visible = item == 0 and _item > 0
 		_item = item
-		_caption.text = S.mission_item % item if item > 0 else S.mission_urgent
+		_caption.text = S.mission_item % mini(item, BLOCKS) if item > 0 else S.mission_urgent
 		_write(title, done)
 		_unfold()
 	elif done != _parts:
@@ -368,13 +385,13 @@ func to_save() -> Dictionary:
 			"signed": _signed,
 			"shop": _shop, "shops": _shops, "chose": _chose, "threw": _threw, "began": _began,
 			"appeal": _was_appeal, "appealed": _appealed, "furnished": _furnished, "second": _second,
-			"news": _news}
+			"news": _news, "two": _two}
 
 
 func from_save(saved: Dictionary) -> void:
 	_item = saved.item
 	_write(saved.title, [])
-	_caption.text = S.mission_item % _item if _item > 0 else S.mission_urgent
+	_caption.text = S.mission_item % mini(_item, BLOCKS) if _item > 0 else S.mission_urgent
 	_done.text = ""
 	_signed = saved.signed
 	_shops = saved.shops
@@ -387,3 +404,4 @@ func from_save(saved: Dictionary) -> void:
 	_appealed = saved.get("appealed", false)
 	_second = saved.get("second", _second)
 	_news = saved.get("news", 0)
+	_two = saved.get("two", _two)

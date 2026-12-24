@@ -154,7 +154,8 @@ func _paper_step() -> void:
 	var spare := _faith.belief_pool - _inspectors.demand_cost()
 	if _way == "take" and _faith.exposure >= BURY_AT:
 		_inspectors.bury()   # one demand short is cheaper than a Fixer who does nothing
-	elif _way == "free" and spare >= Pull.S.form_paperwork and _pull.fill_form():
+	elif _way == "free" and spare >= Pull.S.form_paperwork and _pull.targets.any(
+			func(b: int) -> bool: return _pull.fill_form(b)):
 		_forms += 1
 
 
@@ -164,11 +165,11 @@ func _enough() -> float:
 
 
 func _free_step() -> bool:
-	if _pull.target < 0:
+	if _pull.targets.size() < _pull.most():
 		var smallest := -1
 		for key in _districts.keys:
 			var block := _districts.block_of(key)
-			if _pull.why_not(block) == "" and (smallest < 0
+			if _pull.why_not(block) == "" and not _pull.targets.has(block) and (smallest < 0
 					or _districts.block_members(block).size() < _districts.block_members(smallest).size()):
 				smallest = block
 		if smallest >= 0:
@@ -254,9 +255,9 @@ func _earn_step() -> bool:
 	return false
 
 
-## What every building of the block being won asks together.
+## What the dearer of the blocks being won asks in all: the other gets the rest of the pull.
 func _whole_price() -> float:
-	return _pull.price() * _districts.block_members(_pull.target).size()
+	return _pull.targets.reduce(func(most: float, block: int) -> float: return maxf(most, _pull.whole_price(block)), 0.0)
 
 
 ## More homes for the pull, wherever they fit: better ones, with their laundry, once a block

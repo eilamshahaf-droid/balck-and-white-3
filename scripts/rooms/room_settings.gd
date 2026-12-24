@@ -22,6 +22,10 @@ extends Resource
 ## Rooms that can wait for their money at once, and the seconds between two that are built.
 @export var pencil_most := 12
 @export var pencil_gap := 1.0
+## From so many settled blocks on an empty house can have another's plan (HousePlan), and its
+## builders always leave you so much money and paperwork.
+@export var plans_from := 2
+@export var builders_leave := Vector2(100, 30)
 @export var pencil_full := "%d rooms are waiting already"
 
 @export_group("Tenants")

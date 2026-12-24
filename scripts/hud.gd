@@ -169,11 +169,11 @@ func _process(delta: float) -> void:
 
 ## What the player has to do with by now comes onto the strip, and stays.
 func _put_out(falling: bool) -> void:
-	if districts.freed_count() > 0 or (pull.target >= 0 and districts.joined_in(pull.target) > 0):
+	if districts.freed_count() > 0 or pull.targets.any(func(b: int) -> bool: return districts.joined_in(b) > 0):
 		_items[Item.PULL].put_out(falling)
 	if population.missionary_count > 0 or training.progress_for(Resident.Rank.MISSIONARY) > 0.0:
 		_items[Item.REPS].put_out(falling)
-	if districts.settled_count() > 0 or pull.target >= 0 or not breaches.targets().is_empty():
+	if districts.settled_count() > 0 or not pull.targets.is_empty() or not breaches.targets().is_empty():
 		_items[Item.BLOCKS].put_out(falling)
 
 
@@ -215,9 +215,9 @@ func pay_rect() -> Rect2:
 
 
 ## The words after the pull: what the next house of the block being won asks, while there is
-## one that doesn't come yet.
+## one that doesn't come yet. Of two blocks each office says it.
 func _next_line() -> String:
-	if pull.target < 0:
+	if pull.targets.size() != 1:
 		return ""
 	var next := pull.next_price()
 	return S.pull_next % roundi(next) if next > 0.0 else ""

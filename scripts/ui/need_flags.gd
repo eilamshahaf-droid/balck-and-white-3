@@ -8,11 +8,13 @@ extends Control
 ## and shows the house, and a click opens its rooms. A house of a free block that asked for you
 ## has a written sign over the neighbour on its roof (Askers) until a room stands in it: one of
 ## its own if it has a character (HouseTenant), from far away only the drawing on it, and small
-## while a later one asks too or City Hall appeals.
+## while a later one asks too or City Hall appeals. Where builders repeat a plan (Pencil) it says
+## how many rooms are up, and what the next one waits for.
 
 ## A sign went up over `building`, or the one there says something else now.
 signal raised(building: Node3D, lack: Economy.Lack)
 
+const BUILDERS := -1   # nothing is missing: somebody is at it
 const S: UiSettings = preload("res://data/ui.tres")
 const D: DistrictSettings = preload("res://data/districts.tres")
 
@@ -23,8 +25,9 @@ const D: DistrictSettings = preload("res://data/districts.tres")
 @export var rooms: Rooms
 @export var frame: DeskFrame
 @export var party: BlockParty
+@export var pencil: Pencil
 
-var _lacks := {}   # building -> Economy.Lack
+var _lacks := {}   # building -> Economy.Lack, or BUILDERS
 var _hot: Node3D   # its sign is under the hand
 var _asked_last: Node3D
 var _seen := Transform3D()
@@ -39,6 +42,7 @@ func _ready() -> void:
 	economy.changed.connect(_look)
 	districts.house_asked.connect(func(index: int) -> void: _asked_last = districts.buildings[index])
 	hand.papers.append(_building_at)
+	pencil.changed.connect(_look)
 
 
 func _process(_delta: float) -> void:
@@ -112,6 +116,8 @@ func _card_of(building: Node3D, foot: Vector2) -> Rect2:
 		r = Rect2(Vector2(-card.x / 2.0, -card.y - S.ask_up), card)
 		if _host_of(building):
 			r.position.y += card.y * S.sign_grip
+	elif _lacks[building] == BUILDERS:
+		r = Rect2(Vector2(-S.picket_built.x / 2.0, -S.picket_stick - 6.0), S.picket_built)
 	elif _lacks[building] == Economy.Lack.WORKERS:
 		r = Rect2(Vector2(-S.picket_short.x / 2.0, -S.picket_stick - 6.0), S.picket_short)
 	if not get_rect().has_point(foot):
@@ -128,6 +134,9 @@ func _look() -> void:
 	var to_plan := economy.next_to_plan()
 	for building in districts.planned_buildings():
 		var index := districts.index_of(building)
+		if pencil.has_builders(index):
+			_lacks[building] = BUILDERS
+			continue
 		var lack := Economy.Lack.ROOMS if index == to_plan else economy.lack_of(index)
 		if districts.asks(index) and (party.is_on() or index == districts.appealed):
 			continue   # first the party, or City Hall's ribbon, then the question
@@ -135,7 +144,7 @@ func _look() -> void:
 			_lacks[building] = lack
 			if before.get(building, Economy.Lack.NONE) != lack:
 				raised.emit(building, lack)
-	if _lacks != before:
+	if _lacks != before or _lacks.values().has(BUILDERS):   # what these say changes with the money
 		queue_redraw()
 
 
@@ -154,7 +163,7 @@ func _is_covered(building: Node3D, foot: Vector2) -> bool:
 	return frame.is_covered(Rect2(card.position + foot, card.size), building)
 
 
-func _draw_picket(foot: Vector2, lack: Economy.Lack, building: Node3D) -> void:
+func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
 	if _is_asking(building):
 		draw_set_transform(foot, deg_to_rad(S.picket_tilt))
 		_draw_asking(_card_of(building, foot), S.picket_paper, building)
@@ -171,6 +180,7 @@ func _draw_picket(foot: Vector2, lack: Economy.Lack, building: Node3D) -> void:
 		Economy.Lack.NEEDS: _draw_needs(card, building)
 		Economy.Lack.WORKERS: _draw_short(card, districts.index_of(building))
 		Economy.Lack.ROOMS: _write(middle + Vector2(0.0, 6.0), S.picket_empty)
+		BUILDERS: _draw_built(card, districts.index_of(building))
 		_:
 			_write(middle - Vector2(0.0, 3.0), S.picket_closed)
 			if lack == Economy.Lack.MONEY:
@@ -222,7 +232,8 @@ func _draw_hot(foot: Vector2, building: Node3D) -> void:
 				board), S.yellow, building)
 	else:
 		_write(Vector2(card.get_center().x, card.position.y + 26.0),
-				S.picket_empty if _lacks[building] == Economy.Lack.ROOMS else S.picket_look)
+				S.picket_empty if _lacks[building] == Economy.Lack.ROOMS else (S.picket_rooms % _pair(pencil.built_in(
+				districts.index_of(building))) if _lacks[building] == BUILDERS else S.picket_look))
 	HousePicture.draw(self, Rect2(card.position + Vector2(14.0, 38.0), S.house_on_sign),
 			rooms.layout_of(districts.index_of(building)))
 
@@ -230,6 +241,21 @@ func _draw_hot(foot: Vector2, building: Node3D) -> void:
 func _write(at: Vector2, words: String) -> void:
 	var wide := _font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.picket_font).x
 	draw_string(_font, at - Vector2(wide / 2.0, 0.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.picket_font, S.ink)
+
+
+## How many rooms of its plan are up, and the price the next one waits for.
+func _draw_built(card: Rect2, index: int) -> void:
+	var short := pencil.is_short_for(index)
+	_write(card.get_center() + Vector2(0.0, -4.0 if short else 6.0), S.picket_rooms % _pair(pencil.built_in(index)))
+	if short:
+		var wait := pencil.wait()
+		var price := S.picket_next_paper % roundi(pencil.price().y) if wait.for_paper else S.picket_next % roundi(pencil.price().x)
+		var wide := IconText.width(price, _font, S.picket_font)
+		IconText.draw(self, card.get_center() + Vector2(-wide / 2.0, 17.0), price, _font, S.picket_font, S.ink)
+
+
+static func _pair(n: Vector2i) -> Array[int]:
+	return [n.x, n.y]
 
 
 ## Its room with too few workers, a dashed one beside it, and how many are missing.

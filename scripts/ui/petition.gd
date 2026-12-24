@@ -24,7 +24,8 @@ const LINE_SIZE := 16
 @export var cases: KeyCases
 @export var breaches: Breaches
 
-var _building: Node3D   # the one under the hand, or the last that was, in the block being won
+var _building: Node3D   # the one under the hand, or the last that was, in a block being won
+var _block := -1         # that block
 var _stays := 0.0        # seconds it still waits for the hand
 var _pointed := false    # the hand is over the block now
 var _hot := false        # and on the button
@@ -57,20 +58,20 @@ static func sign_words(who: Resident, office: bool) -> String:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
-		if _button().has_point((event as InputEventMouseButton).position) and not pull.is_signing():
-			if pull.lacks_paper():
-				_early.press(func() -> bool: return pull.why_not_form() == "", _sign)
+		if _button().has_point((event as InputEventMouseButton).position) and not pull.is_signing(_block):
+			if pull.lacks_paper(_block):
+				_early.press(func() -> bool: return pull.why_not_form(_block) == "", _sign)
 			_sign()
 
 
 func _sign() -> void:
-	Sfx.ui(get_tree(), &"choose" if pull.fill_form() else &"error")
+	Sfx.ui(get_tree(), &"choose" if pull.fill_form(_block) else &"error")
 
 
 func _on_pointed(building: Node3D) -> void:
-	_pointed = building != null and pull.target >= 0 \
-			and districts.block_of(districts.index_of(building)) == pull.target
+	_pointed = building != null and pull.targets.has(districts.block_of(districts.index_of(building)))
 	if _pointed:
+		_block = districts.block_of(districts.index_of(building))
 		_building = building
 		_stays = S.petition_stays
 		if not visible:
@@ -93,17 +94,17 @@ func _process(delta: float) -> void:
 		_stays = S.petition_stays
 	elif not _pointed:
 		_stays -= delta
-	if pull.target < 0 or _stays <= 0.0 or tooltip.hand.is_pointing() and not under:   # signed, left, or a tag is being picked
+	if not pull.targets.has(_block) or _stays <= 0.0 or tooltip.hand.is_pointing() and not under:   # signed, left, or a tag is being picked
 		_show(false)
 		return
 	Pointer.ask(self, under)
 	_timer -= delta
 	var hot := under and _button().has_point(get_local_mouse_position())
-	if _timer > 0.0 and hot == _hot and not pull.is_signing():
+	if _timer > 0.0 and hot == _hot and not pull.is_signing(_block):
 		return
 	_timer = S.refresh
 	_hot = hot
-	_next = districts.joined_in(pull.target)
+	_next = districts.joined_in(_block)
 	# The button stands under the last line too, when that is the next one.
 	size = Vector2(S.petition_width, S.petition_foot
 			+ (_button().end.y if _next == _signers() - 1 and Pull.S.form_on else _under(_signers() - 1)))
@@ -121,7 +122,7 @@ func _place() -> Vector2:
 
 func _covers(left: bool) -> int:
 	var here := Rect2(_corner(left), size)
-	var office := districts.buildings[districts.office_of(pull.target)]
+	var office := districts.buildings[districts.office_of(_block)]
 	return int(here.intersects(marks.bounds_of(_building))) * 2 \
 			+ int(breaches.has_fixer(office) and here.intersects(cases.card_of(office)))
 
@@ -131,6 +132,11 @@ func _corner(left: bool) -> Vector2:
 	var top := minf(maxf(S.petition_top, under), _screen().y - S.petition_margin - size.y)
 	return Vector2(S.petition_margin if left
 			else forms.clear_to(top, top + size.y) - S.petition_margin - size.x, top)
+
+
+## The points this block has: of two each has its share.
+func _pull_here() -> float:
+	return pull.share_of(_block)
 
 
 func _screen() -> Vector2:
@@ -154,21 +160,21 @@ func _left_of_lines() -> float:
 
 
 func _signers() -> int:
-	return districts.block_members(pull.target).size()
+	return districts.block_members(_block).size()
 
 
 func _draw() -> void:
-	if pull.target < 0 or districts.joined_in(pull.target) >= _signers():
+	if not pull.targets.has(_block) or districts.joined_in(_block) >= _signers():
 		return
-	_next = districts.joined_in(pull.target)   # the block may be another one since the last look
+	_next = districts.joined_in(_block)   # the block may be another one since the last look
 	Ink.paper(self, Rect2(Vector2.ZERO, size), S.note_paper, Color(S.ink, 0.35))
 	var left := S.petition_inset
 	var count := _signers()
 	_write(_head, Vector2(left, 32.0), S.petition_header % count, LINE_SIZE)
 	_write(_title, Vector2(left, 62.0), S.petition_title, 24)
 	_draw_column(count)
-	var order := pull.order_of(pull.target)
-	var joined := districts.joined_in(pull.target)
+	var order := pull.order_of(_block)
+	var joined := districts.joined_in(_block)
 	for k in count:
 		_draw_line(k, order[k], joined)
 	if Pull.S.form_on:
@@ -176,11 +182,11 @@ func _draw() -> void:
 		button.position.x += _early.shift()
 		PayButton.draw(self, button, "%s {paper} %d" % [sign_words(population.head_of(
 				districts.buildings[order[_next]]), districts.is_key(order[_next])), roundi(Pull.S.form_paperwork)],
-				pull.why_not_form() == "" or pull.is_signing(), _hot)
-	if pull.is_signing() or pull.why_not_form() == "" and Pull.S.form_on:
+				pull.why_not_form(_block) == "" or pull.is_signing(_block), _hot)
+	if pull.is_signing(_block) or pull.why_not_form(_block) == "" and Pull.S.form_on:
 		_draw_pen(order[_next])
 	var foot := size.y - 14.0
-	_write(_number, Vector2(left, foot), S.petition_pull % roundi(economy.points), LINE_SIZE)
+	_write(_number, Vector2(left, foot), S.petition_pull % roundi(_pull_here()), LINE_SIZE)
 	_write_back(_body, Vector2(size.x - left, foot), S.strip_joined % [joined, count], LINE_SIZE)
 
 
@@ -189,10 +195,10 @@ func _draw_column(count: int) -> void:
 	var r := Rect2(S.petition_inset + S.petition_prices, S.petition_words, S.petition_column,
 			_under(count - 1) - S.petition_words)
 	draw_rect(r, S.note_paper.lightened(0.5))
-	var reached := _depth(economy.points)
+	var reached := _depth(_pull_here())
 	draw_rect(Rect2(r.position, Vector2(r.size.x, reached - r.position.y)), S.freedom)
 	# Hatched: what the people still moving in will add.
-	var to := _depth(economy.points_to_be)
+	var to := _depth(pull.share_of(_block, economy.points_to_be))
 	var y0 := reached
 	while y0 < to:
 		draw_line(Vector2(r.position.x, y0 + Ink.HATCH), Vector2(r.end.x, y0), S.freedom, 2.0, true)
@@ -218,7 +224,7 @@ func _draw_line(k: int, index: int, joined: int) -> void:
 	var from := _left_of_lines()
 	var to := size.x - S.petition_inset
 	var y := _under(k)
-	if k == _next and pull.is_pulling():
+	if k == _next and pull.is_pulling(_block):
 		draw_rect(Rect2(from, y - S.petition_line, to - from, S.petition_line + (S.petition_form if Pull.S.form_on else 0.0)),
 				Color(S.yellow, 0.3))
 	draw_line(Vector2(from, y), Vector2(to, y), S.ink, 1.5)
@@ -227,15 +233,18 @@ func _draw_line(k: int, index: int, joined: int) -> void:
 	if k < joined:
 		_write(_pen, pen, _signature(k, index), S.petition_hand, ink)
 		_draw_tick(Vector2(to - 14.0, y - 14.0))
-	elif k == _next and pull.is_pulling():
+	elif k == _next and pull.is_pulling(_block):
 		_write(_pen, pen, _written(k, index), S.petition_hand, ink)
 		if inspectors.is_watching():
 			_write_back(_body, Vector2(to, y - 8.0), S.strip_watched, LINE_SIZE)
-		elif not pull.is_signing():
+		elif not pull.is_signing(_block):
 			_write_back(_number, Vector2(to, y - 8.0), S.petition_time % ceili(
-					(1.0 - pull.progress_of(index)) * pull.join_seconds()), 20)
-	elif pull.price() * (k + 1) > economy.points and (k == joined or pull.price() * k <= economy.points):
-		var more := pull.price() * (k + 1) - economy.points
+					(1.0 - pull.progress_of(index)) * pull.join_seconds(_block)), 20)
+	elif pull.is_waiting(_block):
+		if k == joined:
+			_write_back(_body, Vector2(to, y - 8.0), S.petition_turn, LINE_SIZE)
+	elif pull.price() * (k + 1) > _pull_here() and (k == joined or pull.price() * k <= _pull_here()):
+		var more := pull.price() * (k + 1) - _pull_here()
 		var homes := ceili(more / rooms.settings.home_points())
 		_write_back(_body, Vector2(to, y - 8.0), S.petition_more % [ceili(more), homes,
 				"" if homes == 1 else "s"], LINE_SIZE)
@@ -254,7 +263,7 @@ func _draw_pen(index: int) -> void:
 	var end := at + S.petition_pen
 	draw_line(at, end, S.ink, 9.0, true)
 	draw_line(at + S.petition_pen * 0.2, end - S.petition_pen * 0.04, S.blue, 6.0, true)
-	if _hot or pull.is_signing():
+	if _hot or pull.is_signing(_block):
 		draw_set_transform(at + S.petition_pen * 0.55, S.petition_glove_turn)
 		draw_texture_rect(S.glove_texture, Rect2(Vector2(-S.petition_glove.x * 0.45, 0.0), S.petition_glove), false)
 		draw_set_transform(Vector2.ZERO)

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="FixerSettings" load_steps=45 format=3]
+[gd_resource type="Resource" script_class="FixerSettings" load_steps=46 format=3]
 
 [ext_resource type="Script" path="res://scripts/fixer/fixer_settings.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/fixer/fixer_action.gd" id="2"]
@@ -234,6 +234,13 @@ script = ExtResource("3")
 key = "Department of Departments"
 actions = Array[ExtResource("2")]([SubResource("a38"), SubResource("a39"), SubResource("a40")])
 
+[sub_resource type="Resource" id="envelope"]
+script = ExtResource("2")
+title = "The envelope"
+joke = "Everybody knows what is in it. Nobody has opened it."
+loud = false
+
 [resource]
 script = ExtResource("1")
+envelope = SubResource("envelope")
 sets = Array[ExtResource("3")]([SubResource("s5"), SubResource("s9"), SubResource("s13"), SubResource("s17"), SubResource("s21"), SubResource("s25"), SubResource("s29"), SubResource("s33"), SubResource("s37"), SubResource("s41")])

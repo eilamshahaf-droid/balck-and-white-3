@@ -77,7 +77,8 @@ func _process(delta: float) -> void:
 ## The petition says it all about the block being won, and AppealAnswers about the building City
 ## Hall wants back.
 func _signs_petition(building: Node3D) -> bool:
-	return districts.index_of(building) == districts.appealed or pull.target >= 0 and districts.block_of(districts.index_of(building)) == pull.target
+	var index := districts.index_of(building)
+	return index == districts.appealed or index >= 0 and pull.targets.has(districts.block_of(index))
 
 
 func _draw() -> void:
@@ -182,7 +183,7 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 	elif districts.is_key(i):
 		lines.append("Inspectors come from here")
 		if districts.held_at(i) != &"" and not held.rect_of(i).has_area():   # its card says it
-			lines.append(S.held_line % rooms.settings.kind(districts.held_at(i)).title)
+			lines.append(S.held_line % held.title_at(i))
 	if districts.is_key(i) and districts.is_key_open(i):
 		lines.append("Open: Reps can take it")
 	elif pull.why_not(block) != "":

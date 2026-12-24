@@ -1,6 +1,6 @@
 class_name SigningLine
 extends MultiMeshInstance3D
-## With pull enough for the whole block being won, the neighbours who haven't signed yet stand
+## With pull enough for the whole of a block being won, the neighbours who haven't signed yet stand
 ## in line before the next house, one for each. Only a sight: they sign no faster. When the
 ## next one has signed the line moves on to the house after it.
 
@@ -53,12 +53,15 @@ func is_under(camera: Camera3D, at: Vector2, reach: float) -> bool:
 
 ## The house they stand before now, or -1.
 func _house() -> int:
-	return pull.next_building() if pull.is_pulling() and economy.points >= pull.whole_price() else -1
+	for block in pull.targets:
+		if pull.share_of(block) >= pull.whole_price(block):
+			return pull.next_building(block)
+	return -1
 
 
 ## The houses that send somebody to stand before `house`.
 func _senders(house: int) -> Array[int]:
-	return pull.order_of(pull.target).filter(func(i: int) -> bool:
+	return pull.order_of(districts.block_of(house)).filter(func(i: int) -> bool:
 		return i != house and not districts.is_joined(i))
 
 

@@ -26,6 +26,8 @@ signal block_changed(block: int, state: State)
 enum State { CLOSED, OPEN, TAKEN, FREE, LEFT }
 
 const S: DistrictSettings = preload("res://data/districts.tres")
+## What an office holds that is no kind of room: the Fixer's fourth action (Breaches).
+const ENVELOPE := &"envelope"
 
 ## Every building, by index.
 var buildings: Array[Node3D] = []
@@ -348,7 +350,7 @@ func key_name(index: int) -> String:
 	return S.key_name(keys.find(index))
 
 
-## The office that holds the kind of room `id` until its block is won, or -1.
+## The office that holds the kind of room `id`, or the ENVELOPE, until its block is won, or -1.
 func holder_of(id: StringName) -> int:
 	for k in keys.size():
 		if S.held_by(k) == id and _was_won[block_of(keys[k])] == 0:
@@ -356,7 +358,7 @@ func holder_of(id: StringName) -> int:
 	return -1
 
 
-## The kind of room the office `index` still holds; empty for none.
+## The kind of room the office `index` still holds, or the ENVELOPE; empty for none.
 func held_at(index: int) -> StringName:
 	return S.held_by(keys.find(index)) if _was_won[block_of(index)] == 0 else &""
 

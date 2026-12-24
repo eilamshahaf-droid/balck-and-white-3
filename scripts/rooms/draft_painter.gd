@@ -44,6 +44,8 @@ func draw_tickets(layout: BuildingLayout) -> void:
 		_draw_tapes(drawing, 0.0)
 	for drawing in layout.drawings:
 		var place := pencil.place_of(drawing)
+		if place < 0:   # only shown, not in the line (HousePlan)
+			continue
 		_draw_ticket(ticket_rect(drawing), _words(drawing, place), drawing == hot and place > 0, 0.0)
 
 
@@ -144,9 +146,10 @@ func _draw_tapes(drawing: BuildingLayout.Piece, fallen: float) -> void:
 	var ends := _top_places(drawing.kind)
 	var left: Rect2 = _slot.call(drawing.origin + ends[0])
 	var right: Rect2 = _slot.call(drawing.origin + ends[1])
-	_draw_tape(left.position + Vector2(0.0, fallen), -settings.draft_tape_degrees, fallen)
+	var inset := settings.draft_tape_inset
+	_draw_tape(left.position + inset + Vector2(0.0, fallen), -settings.draft_tape_degrees, fallen)
 	if ends[0] != ends[1]:
-		_draw_tape(Vector2(right.end.x, right.position.y + fallen), settings.draft_tape_degrees, fallen)
+		_draw_tape(Vector2(right.end.x - inset.x, right.position.y + inset.y + fallen), settings.draft_tape_degrees, fallen)
 
 
 func _draw_tape(at: Vector2, degrees: float, fallen: float) -> void:

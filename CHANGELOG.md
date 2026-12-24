@@ -3,6 +3,17 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.15.0 (2026-12-24): two at once, and builders
+- **An empty house offers what worked before.** "Like one of these?" lies beside it in the planner, with up to three photographs of houses you planned: the one that earns the most, the one that pulls the most and the last one. Hold the hand over one and its rooms stand in this house in pencil, with the price, and with whatever the staircase or a tenant is in the way of crossed out.
+- **Click it and the builders come.** They put the rooms up one by one as money comes, mail room first, then homes, and never spend your last $100 and 30 paperwork. A sign on the roof says "3 of 9" and what the next room waits for. "Stop the builders" sends them home; what is built stays.
+- **Two blocks at once**, from the second one you win. Each gets half the pull while half is enough for its next house; otherwise all of it goes to the one nearer its end and the other waits its turn. Choose a third and the farther one steps aside. The strips, the petition and the planner's card all say it.
+- **The envelope.** The Stamp Office holds it. Win that block and the Fixer has a fourth thing to do at any office: $600, no paperwork, no exposure, and nearly a third of the bar. "Everybody knows what is in it. Nobody has opened it."
+- A Fixer's card that can't be picked says why in black, not in red: red is for danger.
+- From the UI designer's list: the Secretary's card no longer jumps on its first moment, no note about a Rep on the way (the strip says it), and people's names lie under the signs.
+- A pencilled room's tape no longer covers the first letter of the room above.
+- Bot (seeds 1 and 2): six free blocks in 34 and 32 minutes, six taken ones in 34. Two at once makes a district livelier, not shorter.
+- Try it: win two blocks, take a second house with an empty plan, and open its rooms.
+
 ## Trial 0.14.0 (2026-12-24): the inspectors learn
 - **Two blocks won, and they come with a helmet.** The first throw only dents it and he is up again at once; the second takes it off, and he lies there like before.
 - **Four blocks won, and they come as a neighbour**: a bright shirt, a moustache that is far too big, still the red tie and the case. No red trail, no clock on his card, only "somewhere". A pink sheet falls out of his case every few seconds. "I live here!" Nobody in the game says any of this.

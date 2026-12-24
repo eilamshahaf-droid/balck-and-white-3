@@ -4,9 +4,11 @@ extends PanelContainer
 ## beside them, never the slip, so that the task stays there to be read.
 
 const S: UiSettings = preload("res://data/ui.tres")
+const LAYS_OUT := 3   # frames
 
 var _speaker: Node3D
 var _left := 0.0
+var _waits := 0   # frames until it knows how high it is
 var _line := Label.new()
 
 
@@ -34,6 +36,8 @@ func tell(speaker: Node3D, line: String) -> void:
 	_speaker = speaker
 	_line.text = "\"%s\"" % line
 	_left = S.news_seconds
+	_waits = LAYS_OUT
+	modulate.a = 0.0
 	visible = true
 	set_process(true)
 
@@ -44,7 +48,8 @@ func _process(delta: float) -> void:
 		visible = false
 		set_process(false)
 		return
-	modulate.a = minf(_left / S.float_fade, 1.0)
+	_waits -= 1
+	modulate.a = 0.0 if _waits > 0 else minf(_left / S.float_fade, 1.0)
 	var camera := get_viewport().get_camera_3d()
 	var head := _speaker.global_position + Vector3.UP * S.speech_lift
 	if camera.is_position_behind(head):

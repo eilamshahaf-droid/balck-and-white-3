@@ -38,7 +38,7 @@ func _ready() -> void:
 		_tape_block(districts.block_of(index)))
 	districts.block_changed.connect(func(block: int, _state: Districts.State) -> void:
 		_tape_block(block))
-	pull.target_changed.connect(func(_block: int) -> void:
+	pull.targets_changed.connect(func() -> void:
 		for block in districts.block_count():
 			_tape_block(block))
 	(get_node("../Decrees") as Decrees).roof_moved.connect(_on_roof_moved)
@@ -199,7 +199,7 @@ func _tape_block(block: int) -> void:
 		k += _lay_free(first + k, n, k + 1 < coloured)
 		n += 1
 	for rest in range(coloured, count):
-		_lay_blank(first + rest, coming or block in [pull.target, _under])
+		_lay_blank(first + rest, coming or block == _under or pull.targets.has(block))
 
 
 ## Coloured strip `n` of a free block from dash `k` on, over the next dash too where that one

@@ -22,9 +22,9 @@ extends Resource
 		"Licence Desk", "Zoning Board", "Records Annex", "Noise Bureau", "Stamp Office",
 		"Queue Management", "Parking Authority", "Department of Departments"])
 ## What each of them holds until its block is won, in the same order: the id of a kind of room,
-## or nothing. (The empty ones: the two big blocks' plots, and the Fixer's envelope.)
+## the Fixer's envelope, or nothing. (The empty ones: the two big blocks' plots.)
 @export var holds := PackedStringArray(["cozy_apartment", "stationery", "medium_office", "", "",
-		"clothing", ""])
+		"clothing", "envelope"])
 @export var held_line := "Held here: %s"
 @export var key_board_color := Color(0.45, 0.12, 0.12)
 @export var key_board_width := 14.0
@@ -116,6 +116,10 @@ extends Resource
 @export var mission_second_hint := "Click the office. Give it a Secret Office."
 @export var mission_second_from := 800.0
 @export var mission_second_seconds := 120.0
+## The homes win one block and could win two; it goes when they do, or after a while (seconds).
+@export var mission_two := "Win two blocks at once"
+@export var mission_two_hint := "Your homes can pull at a second block now."
+@export var mission_two_seconds := 90.0
 
 @export_group("The end")
 ## Blocks that must be won before the last one gives up, and how many free or taken ones make

@@ -10,6 +10,8 @@ extends Resource
 ## on; every block freed before raises it by price_step.
 @export var price := 40.0
 @export var price_step := 15.0
+## With so many blocks settled the homes can pull at two at once.
+@export var two_from := 2
 
 @export_group("How long it takes")
 ## Seconds a building takes to come over when the pull is just what the whole block asks

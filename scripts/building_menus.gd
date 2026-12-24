@@ -52,7 +52,7 @@ func choose(id: StringName, building: Node3D) -> bool:
 		&"rooms": rooms_requested.emit(building)
 		&"sign": return campaigns.put_first(i)
 		&"send": return campaigns.send_all(i) if districts.is_key(i) else campaigns.send(i)
-		&"form": return pull.fill_form()
+		&"form": return pull.fill_form(districts.block_of(i))
 		&"win": return pull.aim(districts.block_of(i))
 		&"fixer", &"fixer_here": return breaches.send(building)
 		&"fixer_else": return breaches.send(breaches.other_than(building))
@@ -66,7 +66,7 @@ func soon(id: StringName, building: Node3D) -> float:
 	if id == &"floors" and not decrees.is_done(&"floors", building):
 		sheets = decrees.cost(&"floors", building)
 		money = decrees.money_cost(&"floors", building)
-	elif id != &"form" or not pull.lacks_paper():
+	elif id != &"form" or not pull.lacks_paper(districts.block_of(districts.index_of(building))):
 		return INF
 	return economy.rooms.wait_of(money, sheets, economy.money_rate, economy.paperwork_rate).seconds
 
@@ -82,15 +82,15 @@ func _own_items(building: Node3D, i: int) -> Array[Dictionary]:
 
 func _closed_items(building: Node3D, i: int) -> Array[Dictionary]:
 	var block := districts.block_of(i)
-	var aimed := pull.target == block
+	var aimed := pull.targets.has(block)
 	var out: Array[Dictionary] = [_tag(&"win", "Stop winning them" if aimed else "Win them over",
 			FREEDOM, "" if aimed else pull.why_not(block), "{pull}" + pull.words(block),
-			"" if aimed or pull.target < 0 else _who_waits(pull.target))]
+			"" if aimed else _beside(block))]
 	if aimed and Pull.S.form_on:   # on any house of the block, for the one that is next
-		var next := pull.next_building()
+		var next := pull.next_building(block)
 		out.push_front(_tag(&"form", Petition.sign_words(
 				population.head_of(districts.buildings[next]), districts.is_key(next)),
-				FREEDOM, pull.why_not_form(), "{paper} %d" % roundi(Pull.S.form_paperwork)))
+				FREEDOM, pull.why_not_form(block), "{paper} %d" % roundi(Pull.S.form_paperwork)))
 	if not districts.is_key(i):
 		return out
 	if districts.is_key_open(i):
@@ -105,6 +105,14 @@ func _closed_items(building: Node3D, i: int) -> Array[Dictionary]:
 		elif why != "" and training.progress_for(Resident.Rank.AGENT) > 0.0:
 			out[-1].bar = training.progress_for(Resident.Rank.AGENT)
 	return out
+
+
+## What becomes of the blocks the homes pull at now when they turn to `block` too.
+func _beside(block: int) -> String:
+	if pull.targets.is_empty() or pull.why_not(block) != "":
+		return ""
+	var leaves := pull.leaves_for(block)
+	return _who_waits(leaves) if leaves >= 0 else UI.both_words % districts.block_name(pull.target)
 
 
 ## What happens to `block`, which the homes pull at now, when they turn to another.

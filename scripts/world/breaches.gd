@@ -127,9 +127,17 @@ func is_at_work(who: Resident) -> bool:
 	return building != null and is_at(building)
 
 
-## The Fixer's actions at key building `building`.
+## The Fixer's actions at key building `building`; the envelope is the last, once it is yours.
 func actions_at(building: Node3D) -> Array[FixerAction]:
-	return settings.actions_for(districts.key_name(districts.index_of(building)))
+	var out := settings.actions_for(districts.key_name(districts.index_of(building))).duplicate()
+	if has_envelope():
+		out.append(settings.envelope)
+	return out
+
+
+## The block whose office held the envelope is won.
+func has_envelope() -> bool:
+	return districts.holder_of(Districts.ENVELOPE) < 0
 
 
 ## Why the Fixer can't be sent to `building` now; "" when he can.

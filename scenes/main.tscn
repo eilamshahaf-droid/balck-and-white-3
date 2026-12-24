@@ -231,8 +231,10 @@ rooms = NodePath("../Rooms")
 treasury = NodePath("../Treasury")
 faith = NodePath("../Faith")
 
-[node name="Pencil" type="Node" parent="." node_paths=PackedStringArray("rooms", "districts", "economy")]
+[node name="Pencil" type="Node" parent="." node_paths=PackedStringArray("rooms", "districts", "economy", "treasury", "faith")]
 script = ExtResource("101_pencil")
+treasury = NodePath("../Treasury")
+faith = NodePath("../Faith")
 rooms = NodePath("../Rooms")
 districts = NodePath("../Districts")
 economy = NodePath("../Economy")
@@ -323,6 +325,12 @@ petition = NodePath("../Petition")
 tools = NodePath("../../../HandTools")
 held = NodePath("../Held")
 
+[node name="People" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("population", "camera", "breaches")]
+script = ExtResource("92_people")
+breaches = NodePath("../../../Breaches")
+population = NodePath("../../../Population")
+camera = NodePath("../../../CameraRig/Camera3D")
+
 [node name="Held" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("hand", "step_back", "mission", "districts", "rooms", "breaches", "camera", "frame", "petition", "editor")]
 script = ExtResource("98_held")
 hand = NodePath("../../../GodHand")
@@ -341,20 +349,15 @@ script = ExtResource("98_tape")
 breaches = NodePath("../../../Breaches")
 held = NodePath("../Held")
 
-[node name="Flags" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "economy", "camera", "hand", "rooms", "frame", "party")]
+[node name="Flags" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("pencil", "districts", "economy", "camera", "hand", "rooms", "frame", "party")]
 script = ExtResource("97_flags")
+pencil = NodePath("../../../Pencil")
 party = NodePath("../../../BlockParty")
 frame = NodePath("../Frame")
 rooms = NodePath("../../../Rooms")
 hand = NodePath("../../../GodHand")
 districts = NodePath("../../../Districts")
 economy = NodePath("../../../Economy")
-camera = NodePath("../../../CameraRig/Camera3D")
-
-[node name="People" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("population", "camera", "breaches")]
-script = ExtResource("92_people")
-breaches = NodePath("../../../Breaches")
-population = NodePath("../../../Population")
 camera = NodePath("../../../CameraRig/Camera3D")
 
 [node name="Bars" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("appeals", "marks", "districts", "campaigns", "pull", "economy", "inspectors", "breaches", "hand", "camera", "frame")]

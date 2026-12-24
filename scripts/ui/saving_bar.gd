@@ -47,10 +47,9 @@ func refresh() -> void:
 func _say() -> String:
 	if _wait.seconds < INF:
 		return dollhouse.wait_text(_wait.seconds)
-	var kind := pencil.line[0].drawing.kind
 	if _wait.for_paper:
-		return U.saving_of % ["", floori(faith.belief_pool), "", roundi(pencil.rooms.paperwork_of(kind))]
-	return U.saving_of % ["$", floori(treasury.money), "$", roundi(kind.money)]
+		return U.saving_of % ["", floori(faith.belief_pool), "", roundi(pencil.price().y)]
+	return U.saving_of % ["$", floori(treasury.money), "$", roundi(pencil.price().x)]
 
 
 func _wide() -> float:

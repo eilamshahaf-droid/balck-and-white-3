@@ -1,10 +1,10 @@
 class_name FixerCards
 extends Control
-## The Fixer's three cards beside the key building he stands at, always in the same
+## The Fixer's three cards, and once it is his the envelope, beside the key building he stands at, always in the same
 ## order: what each opens, costs and adds to the exposure. The one under the hand is
 ## yellow; the pink card over the building (KeyCases) and the exposure dial then say what
 ## it would change. A card that can't be had is grey and says why. With too many eyes on him
-## all three say so, and under them hangs the way out: bury the file (BuryButton). HandTools
+## all of them say so, and under them hangs the way out: bury the file (BuryButton). HandTools
 ## opens and closes them and asks which one was chosen.
 
 const S: UiSettings = preload("res://data/ui.tres")
@@ -183,14 +183,19 @@ func _draw() -> void:
 			IconText.draw(self, Vector2(x, y), S.fixer_eyes, get_theme_font(&"font", &"Label"), 17, ink)
 			continue
 		_write(Vector2(x, y), f.card_opens % roundi(f.progress(action) * 100.0), &"Number", 19, ink)
-		_right(r, y, f.card_paperwork % roundi(f.paperwork(action)), ink)
+		# What costs only money says it here, where it still is on a card that can't be picked.
+		var paper := f.paperwork(action)
+		_right(r, y, f.card_paperwork % roundi(paper) if paper > 0.0 else f.card_money % roundi(f.money(action)), ink)
 		y += 26.0
 		if why != "":
-			_write(Vector2(x, y), why, &"Label", 17, S.red)
+			_write(Vector2(x, y), why, &"Label", 17, S.ink)
 		else:
-			_write(Vector2(x, y), f.card_exposure % roundi(breaches.settings.exposure(action) * 100.0),
-					&"Number", 19, S.red)
-			_right(r, y, f.card_money % roundi(f.money(action)), ink)
+			if f.exposure(action) > 0.0:
+				_write(Vector2(x, y), f.card_exposure % roundi(f.exposure(action) * 100.0), &"Number", 19, S.red)
+			else:
+				_write(Vector2(x, y), f.card_clean, &"Label", 17, ink)
+			if paper > 0.0:
+				_right(r, y, f.card_money % roundi(f.money(action)), ink)
 
 
 func _right(r: Rect2, y: float, text: String, color: Color) -> void:

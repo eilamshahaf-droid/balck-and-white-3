@@ -107,6 +107,8 @@ extends Resource
 @export var house_empty := Color("fffdf6")
 @export var house_stairs := Color("8a5a34")
 @export var house_step := Color("f0dcb8")
+## How far the color of a room only pencilled in is gone.
+@export var house_pale := 0.6
 ## On the tag of a house of yours, and on its sign under the hand.
 @export var house_on_tag := Vector2(190, 100)
 @export var house_on_sign := Vector2(150, 88)
@@ -308,6 +310,8 @@ extends Resource
 @export var held_line_tall := 26.0
 @export var held_name_font := 24
 @export var held_how := "Win this block"
+@export var held_envelope := "Envelope"
+@export var envelope_paper := Color("c79a63")
 ## The red tape: its height with and without words, how far it sticks out, what is printed on it.
 @export var held_tape := 24.0
 @export var held_tape_small := 17.0
@@ -333,6 +337,8 @@ extends Resource
 ## many of it stay with you.
 @export var waits_words := "%s waits"
 @export var waits_stay := ", %d of %d stay"
+## And on that of a second block, when both can be won at once.
+@export var both_words := "As well as the %s"
 ## The Fixer sent to a block that was free before City Hall got a house of it back.
 @export var would_be_ours := "It would be ours, not theirs"
 
@@ -462,6 +468,9 @@ extends Resource
 @export var strip_watched := "waiting: inspector watching"
 @export var strip_joined := "%d of %d joined"
 @export var strip_waiting := "%d of %d joined, {pull}%s"
+## With two blocks being won: what each has of the pull, and of the one that has none now.
+@export var strip_share := ", {pull}%s"
+@export var strip_turn := "%d of %d joined, waits its turn"
 ## The pull against what the next building of a block asks.
 @export var pull_short := "%d of %d"
 @export var pull_enough_next := "%d, next %d {tick}"
@@ -501,6 +510,7 @@ extends Resource
 ## Seconds it stays when the hand leaves the block, so it can be reached.
 @export var petition_stays := 1.6
 @export var petition_more := "{pull}%d: %d more home%s"
+@export var petition_turn := "waits its turn"
 ## The picket sign on a building with something missing (pixels): its card, how far that
 ## is tilted, and its stick.
 @export var picket_card := Vector2(82, 46)
@@ -532,6 +542,11 @@ extends Resource
 ## On the sign of a house with something missing, under the hand.
 @export var picket_look := "LOOK INSIDE"
 ## The one of a room with too few workers: its card, its words, and a place of the room's shape.
+## Where builders are at work: how large it is and what it says.
+@export var picket_built := Vector2(132, 54)
+@export var picket_rooms := "%d of %d"
+@export var picket_next := "next: $%d"
+@export var picket_next_paper := "next: %d{paper}"
 @export var picket_short := Vector2(104, 66)
 @export var picket_missing := "%d missing"
 @export var picket_shape := 13.0
