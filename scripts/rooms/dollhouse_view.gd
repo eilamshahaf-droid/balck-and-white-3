@@ -49,6 +49,7 @@ var plan: HousePlan:
 
 var _drafts: DraftPainter
 var _cellar: CellarPainter
+var _seal: SealPainter
 var _slid := 0.0       # how far the house is up, to show all of its cellar, 0 to 1
 var _is_up := false
 var _spot := Vector2.ZERO   # the hand, in places from the house's bottom left corner
@@ -86,6 +87,13 @@ func _ready() -> void:
 	_cellar.rooms = rooms
 	_cellar.head = _head
 	_cellar.number = _number
+	_seal = SealPainter.new(self, _slot, _rect)
+	_seal.rooms = rooms
+	_seal.pictures = pictures
+	_seal.head = _head
+	_seal.body = _body
+	_seal.number = _number
+	rooms.seals.opened.connect(_seal.come_off)
 	_drafts.settings = settings
 	_drafts.pencil = pencil
 	_drafts.drawings = PencilPictures.new(settings, pictures)
@@ -141,6 +149,30 @@ func is_on_eraser() -> bool:
 ## Take the drawing of the first room before anybody asks (WarmUp).
 func warm_up(kind: RoomKind) -> void:
 	_drafts.drawings.picture(kind)
+
+
+## What of City Hall's paper is under the hand.
+func seal_under() -> SealPainter.On:
+	return _seal.hot
+
+
+## The hand takes hold of the paper at `at`.
+func take_paper(at: Vector2) -> void:
+	_seal.take(at)
+
+
+func is_pulling() -> bool:
+	return _seal.is_held()
+
+
+## It pulls the paper to `at`; true once that tears it.
+func pull_paper(at: Vector2) -> bool:
+	return _seal.pull_to(index, at)
+
+
+## It let go of the paper before it tore.
+func let_go_of_paper() -> void:
+	_seal.let_go()
 
 
 ## Would a click pencil the room in the hand in, for want of money.
@@ -272,6 +304,7 @@ func point_to(at: Vector2) -> bool:
 	elif _fresh and ghost:
 		queue_redraw()
 	var is_new := _drafts.point_to(null if _fresh or hover.x < 0 else rooms.layout_of(index).drawing_at(hover), at)
+	is_new = _seal.point_to(index, at) or is_new
 	if hover == before and aim == aimed and not is_new:
 		return false
 	queue_redraw()
@@ -500,6 +533,7 @@ func _draw() -> void:
 	_draw_tapes(layout)
 	_draw_strips(layout)
 	_drafts.draw_tickets(layout)
+	_seal.draw(index, plan != null)
 	if plan:
 		_draw_blocked()
 	elif _fresh and ghost:
@@ -507,6 +541,9 @@ func _draw() -> void:
 		_draw_next()
 	elif draft_under():
 		_draw_draft_hover(draft_under())
+	elif _seal.hot != SealPainter.On.NOTHING:
+		if ghost:
+			_draw_open()
 	elif _fresh == null and ghost:
 		_draw_ghost(layout)
 	elif _fresh == null and hover.x >= 0:

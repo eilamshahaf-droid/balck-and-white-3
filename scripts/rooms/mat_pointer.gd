@@ -3,7 +3,7 @@ extends Control
 ## What stands in for the mouse pointer over the room editor: the game hides the system's, for
 ## the hand stands in for it, and here the hand is behind the mat. An arrow; a pencil while
 ## there isn't enough money for the room in the hand, which a click would pencil in; and for a
-## moment the glove that wags its finger: no.
+## moment the glove that wags its finger: no. While the hand has hold of City Hall's paper it is the glove.
 
 const U: UiSettings = preload("res://data/ui.tres")
 const ARROW: Array[Vector2] = [Vector2(0, 0), Vector2(0, 24), Vector2(6, 18), Vector2(11, 28),
@@ -22,6 +22,12 @@ var is_pencil := false:
 			is_pencil = on
 			queue_redraw()
 
+## The hand has hold of something.
+var is_glove := false:
+	set(on):
+		is_glove = on
+		queue_redraw()
+
 var _wagging := 0.0   # runs down while the glove says no
 
 
@@ -38,8 +44,10 @@ func wag() -> void:
 
 
 func _draw() -> void:
-	if _wagging > 0.0:
-		var glove := U.teach_size
+	var glove := U.teach_size
+	if is_glove:
+		draw_texture_rect(U.glove_texture, Rect2(-glove * settings.glove_hold, glove), false)
+	elif _wagging > 0.0:
 		draw_set_transform(Vector2(0.0, glove.y), sin(_wagging * TAU * settings.wag_swings) * settings.wag_angle)
 		draw_texture_rect(U.glove_texture, Rect2(Vector2(-glove.x * 0.45, -glove.y), glove), false)
 	elif is_pencil:

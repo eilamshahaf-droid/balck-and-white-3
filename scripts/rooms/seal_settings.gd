@@ -36,3 +36,56 @@ extends Resource
 @export var wax := Color("701c1d")
 @export var wax_dark := Color("571517")
 @export var wax_light := Color("a9393b")
+
+@export_group("In the planner")
+## The paper is torn off once it was pulled so much of the floor's width; let go before that it
+## falls back.
+@export_range(0.0, 1.0) var tear_at := 0.4
+@export var fall_back_seconds := 0.25
+## How long the paper takes to go: torn off, and with papers, when the wax cracks first for so much
+## of it.
+@export var tear_seconds := 0.7
+@export var open_seconds := 0.8
+@export_range(0.0, 1.0) var crack_share := 0.35
+## What it says under the hand, and on the slips.
+@export var reason := "Sealed. Reason: see seal."
+@export var open_words := "Open it"
+@export var tear_words := "Tear it"
+@export var slip := Vector2(192.0, 43.0)
+## The hole and the wax were drawn for a floor so high, in pixels.
+@export var drawn_for := 84.0
+## In a higher floor they grow no more than so.
+@export var largest := 1.15
+@export var wax_scale := 0.86
+## In pixels: the label over the paper, the room's name over its lower edge, the number beside the glove.
+@export var label_up := 25.0
+@export var words_up := 9.0
+@export var beside_glove := Vector2(34.0, 6.0)
+## The wax: how far its halves part, how deep they fall, and how far it flies when the paper is torn.
+@export var crack_wide := 7.0
+@export var wax_falls := 170.0
+@export var wax_flies := 260.0
+@export var curl := 20.0
+@export var puffs := 14
+@export var sheet := 112.0
+@export var old_tape := Vector2(46.0, 15.0)
+@export var paper := Color("9a7245")
+@export var paper_dark := Color("8a643a")
+@export var fold_light := Color(0.725, 0.561, 0.361, 0.7)
+@export var fold_dark := Color(0.478, 0.341, 0.188, 0.7)
+@export var seam := Color(0.431, 0.298, 0.157, 0.6)
+@export var edge := Color("5a3a20")
+@export var torn_edge := Color("d8b98a")
+@export var old_tape_color := Color(0.851, 0.773, 0.549, 0.85)
+## The room behind it, under its dust.
+@export var dusty := Color(0.8, 0.69, 0.53)
+@export var dust := Color(0.93, 0.88, 0.76, 0.75)
+@export var dashes := Color(0.941, 0.863, 0.722, 0.75)
+@export var slip_paper := Color("efe0bd")
+@export var slip_grey := Color("c9c2b6")
+@export var slip_grey_edge := Color("8a8276")
+@export var slip_grey_ink := Color("6b645b")
+@export var wax_planner := Color("7d1a1c")
+@export var wax_planner_dark := Color("6a1416")
+@export var wax_planner_ring := Color("a23a3b")
+@export var wax_planner_light := Color("c9595a")

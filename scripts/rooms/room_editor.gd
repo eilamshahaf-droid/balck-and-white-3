@@ -220,6 +220,9 @@ func close() -> void:
 	_show(false)
 	rooms.end_undo()
 	_photos.clear()
+	if _view.is_pulling():
+		_view.let_go_of_paper()
+		_pointer.is_glove = false
 	_index = -1
 	_view.index = -1
 
@@ -327,15 +330,56 @@ func _on_rooms_changed(index: int) -> void:
 
 
 func _on_gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
+	if _view.is_pulling():
+		_pull_paper(event)
+	elif event is InputEventMouseMotion:
 		if _view.point_to((event as InputEventMouseMotion).position - _view.position):
 			_timer = 0.0
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_view.point_to(event.position - _view.position)   # a finger comes down with no way there
-			_click(_view.cell_at(event.position - _view.position))
+			if _view.seal_under() != SealPainter.On.NOTHING:
+				_click_seal(event.position - _view.position)
+			else:
+				_click(_view.cell_at(event.position - _view.position))
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			_hold(null)
+
+
+## City Hall's paper was clicked: one of its slips, or the paper itself, which can be pulled at.
+func _click_seal(at: Vector2) -> void:
+	var on := _view.seal_under()
+	if on == SealPainter.On.PAPERS_SLIP:
+		if rooms.seals.open(_index):
+			Sfx.ui(get_tree(), &"seal_broken")
+			return
+	elif rooms.seals.why_not_tear(_index) == "":
+		if on == SealPainter.On.PAPER:
+			_view.take_paper(at)
+			_pointer.is_glove = true
+		else:
+			_tear()
+		return
+	_pointer.wag()
+	Sfx.ui(get_tree(), &"error")
+
+
+## The hand has hold of the paper.
+func _pull_paper(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		if not _view.pull_paper((event as InputEventMouseMotion).position - _view.position):
+			return
+		_tear()
+	elif event is InputEventMouseButton and not event.pressed:
+		_view.let_go_of_paper()
+	else:
+		return
+	_pointer.is_glove = false
+
+
+func _tear() -> void:
+	Sfx.ui(get_tree(), &"seal_torn")
+	rooms.seals.tear(_index)
 
 
 func _click(cell: Vector2i) -> void:

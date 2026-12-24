@@ -19,6 +19,8 @@ extends Resource
 ## How far over the foot of the screen the strip with the hint begins.
 @export var hint_up := 60.0
 @export var gutter := 92.0
+## Where in the glove what it has hold of is.
+@export var glove_hold := Vector2(0.45, 0.35)
 ## Seconds between updates of the numbers.
 @export var refresh := 0.25
 
