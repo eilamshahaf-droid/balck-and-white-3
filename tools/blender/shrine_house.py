@@ -150,18 +150,17 @@ def shrine_night():
                 w = min(1.0, t * 1.15); ex = (-.62 if t < 1 else -.45) ; E = [(ex, .18)] + ([(ex + .80, .18)] if t > .7 else [])
                 for x, z in E: tube([(R0 * (x + .15 * w * math.cos(a)), y, R0 * (z + .09 + .12 * math.sin(a))) for a in [PI + PI * j / 6 for j in range(7)]], .030, ink(), 5)
                 mx = ex + (.40 if t > .7 else .10); tube([(R0 * (mx + .09 * math.cos(a)), y, R0 * (-.30 + .10 * math.sin(a))) for a in [2 * PI * j / 10 for j in range(11)]], .028, ink(), 5)
-        z = R0 * (1 if t >= 1 else 1); lathe([(.05, 0), (.05, .03)], (0 if t >= 1 else -.05, .065, z - .06), BRASS(), (PI / 2, 0, 0), n=8) if 0 else None
     node('star', (20, 0, 3)); S = [(r * math.cos(PI / 2 + PI * i / 5), r * math.sin(PI / 2 + PI * i / 5)) for i, r in enumerate((.42, .185) * 5)]; prism(S, .07, (0, 0, 0), edge(), bevel=0)
     for y in (-.012, .07): prism([(x * .97, z * .97) for x, z in S], .012, (0, y, 0), plain('gold', '#f2bd35', .16, 20, .3, '#8a5a10', .5), bevel=0)
 
 
-FILES = dict(shrine_house=(shrine_house, 1024), shrine_post=(shrine_post, 512), shrine_night=(shrine_night, 512), shrine_sign=(shrine_sign, 512))
-if __name__ == '__main__':
-    n, out = sys.argv[1:3]; res = int(sys.argv[3]) if len(sys.argv) > 3 else FILES[n][1]; reset(11); FILES[n][0](); close(); K.PARTS[:] = [o for o in K.PARTS]; o = join(1.0, True); bpy.context.view_layer.objects.active = o
+def build(n, make, out, res, front=-1, apart=False):
+    """Make the nodes of a file, paint them on one picture, and write them; apart: a file for each, front 1: they look to +Z."""
+    reset(11); make(); close(); K.PARTS[:] = [o for o in K.PARTS]; o = join(1.0, True); bpy.context.view_layer.objects.active = o
     K.bake(o, n, res, 16)
     im = bpy.data.images[n + '_col']; px = np.array(im.pixels[:], np.float32).reshape(-1, 4); g = px[:, :3].mean(1, keepdims=True); px[:, :3] = np.clip((g + (px[:, :3] - g) * SAT) * TONE, 0, 1); im.pixels[:] = px.ravel(); im.update(); im.pack()
     m = o.data.materials[0]; nt = m.node_tree; b = nt.nodes['Principled BSDF']; [nt.links.remove(l) for l in b.inputs['Normal'].links]
-    turn = Euler((0, 0, PI)).to_matrix().to_4x4() @ Matrix.Scale(4, 4); made = {}; ids = np.empty(len(o.data.polygons), int); o.data.attributes['node'].data.foreach_get('value', ids); total = 0
+    turn = Euler((0, 0, PI if front < 0 else 0)).to_matrix().to_4x4() @ Matrix.Scale(4, 4); made = {}; ids = np.empty(len(o.data.polygons), int); o.data.attributes['node'].data.foreach_get('value', ids); total = 0
     for name, (i, off, _) in NODES.items():
         q = o.copy(); q.data = o.data.copy(); bpy.context.collection.objects.link(q); bm = bmesh.new(); bm.from_mesh(q.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if ids[f.index] != i], context='FACES'); bm.to_mesh(q.data); bm.free()
         q.data.attributes.remove(q.data.attributes['node']); q.data.transform(turn @ Matrix.Translation(-off)); q.name = q.data.name = name; made[name] = q; t = sum(len(p.vertices) - 2 for p in q.data.polygons); total += t
@@ -171,7 +170,14 @@ if __name__ == '__main__':
         mt.use_nodes = True; mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = rgb(colour); mt.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .4; p.data.materials.clear(); p.data.materials.append(mt); p.parent = made[on]; total += sum(len(f.vertices) - 2 for f in p.data.polygons); made[name] = p
         for a in ('wpos', 'tint'):
             if a in p.data.attributes: p.data.attributes.remove(p.data.attributes[a])
-    bpy.ops.object.select_all(action='DESELECT')
-    for q in made.values(): q.select_set(True)
-    os.makedirs(out, exist_ok=True); bpy.ops.export_scene.gltf(filepath=f'{out}/{n}.glb', use_selection=True, export_format='GLB', export_image_format='WEBP', export_image_quality=88, export_yup=True)
-    print('BUILT', n, total, 'tris', os.path.getsize(f'{out}/{n}.glb') // 1024, 'KB')
+    os.makedirs(out, exist_ok=True)
+    for f, group in ([(k, [k] + [q[2] for q in OWN if q[1] == k]) for k in NODES] if apart else [(n, list(made))]):
+        bpy.ops.object.select_all(action='DESELECT')
+        for k in group: made[k].select_set(True)
+        bpy.ops.export_scene.gltf(filepath=f'{out}/{f}.glb', use_selection=True, export_format='GLB', export_image_format='WEBP', export_image_quality=88, export_yup=True); print('BUILT', f, os.path.getsize(f'{out}/{f}.glb') // 1024, 'KB')
+    print('IN ALL', total, 'tris')
+
+
+FILES = dict(shrine_house=(shrine_house, 1024), shrine_post=(shrine_post, 512), shrine_night=(shrine_night, 512), shrine_sign=(shrine_sign, 512))
+if __name__ == '__main__':
+    n = sys.argv[1]; build(n, FILES[n][0], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else FILES[n][1])

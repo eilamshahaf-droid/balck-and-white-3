@@ -521,6 +521,19 @@ Models, pictures and the numbers for the game are in the project files, `art/shr
 - **How:** `tools/blender/shrine_pieces.py` (the room, sculpted) and `shrine_house.py` (house, letters, moon and sign, in
   the manner of the special plot's pieces, files of several nodes with one picture).
 
+### What hangs under the windows (2026-12-24, in the trial build only, waiting for Eilam's eye)
+
+Eilam's idea: flower boxes, air conditioners and cameras, hung by the player with one sweep of the hand. Models and
+numbers are in the project files, `art/sills/`; `tools/blender/window_things.py` builds them.
+
+- **By the hundred:** 220 to 420 triangles each and one picture of 256 px for all of them. Every part has as few sides as
+  it can, and nothing is rounded.
+- **One bold sign each:** a row of paper flowers, a round fan, a white eye. A plain dark lens vanished on the wall; the
+  doll's eye is read from across the street and is funnier.
+- **Beware of stripes:** a yellow label on the black film tin made a front full of bees.
+- **Two sorts of flower box** in turns, or a full front looks printed.
+- **Open sheets** (petals, leaves) must show their face to the street: Blender draws both sides, the game only one.
+
 ### Proportions, wallpapers and floors (2026-12-23, in the trial build only, waiting for Eilam's eye)
 
 Eilam: the room builder looked badly out of proportion, and they want wallpapers and floors to choose from.
