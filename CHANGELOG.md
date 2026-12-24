@@ -3,6 +3,13 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.24.0 (2026-12-24): the second district
+- **A second district, the Workers.** Its own map (54 buildings, eight blocks, two lawns), low long factories among the houses, City Hall sends two inspectors at a time and one of them always goes to an office of yours. The laundry and two larger homes are open from the start. Money, paperwork, Reps, Fixers and exposure start again.
+- **One floor of every house there is sealed**, since before you came: brown paper round it, a lump of wax on the front, and the tag under the hand says what is behind it. In the planner a hole in the paper shows the room as it was left. Nothing can be built on that floor, and the house gets no new one on top. Two ways in: papers (60, then 120, then 180), or **tear the paper off** for 30% exposure: click the slip, or pull at the paper with the hand. From 70% exposure they are watching. The room behind it is yours for nothing more.
+- **"Next district" on the certificate**, before Keep playing and New game. For those who want to look at once, a small line under New Game on the title: "Start in the second district".
+- The cards of a lawn say "$200, then $300", and a mall with no shop yet what the first shop would bring.
+- How to try it: https://eilamshahaf-droid.github.io/balck-and-white-3/trial/ , "Start in the second district", then PLAN US, and the first house that signs over.
+
 ## Trial 0.23.0 (2026-12-24): a lawn worth its money
 - **A lawn's first piece costs $200, the next 300, 400 and 500**, and pulls less: a park's 60 instead of 100, a mall's 4 for each shop instead of 8. Four parks used to win the last blocks by themselves.
 - **Every block you free makes the next one's houses ask 25 pull more**, not 15. The bot now frees the district in 36 to 38 minutes; with 15, and all else the same, it took 30. Taking is as before, 28 to 32 (three games each).
