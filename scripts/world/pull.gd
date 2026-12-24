@@ -162,7 +162,7 @@ func why_not(block: int) -> String:
 	if districts.is_partly_yours(block):
 		return "only its office is missing: send the Fixer"
 	if not districts.borders_open(block):
-		return "too far: win a block beside it first"
+		return "win a block beside it first"
 	return ""
 
 
@@ -199,25 +199,26 @@ func order_of(block: int) -> Array[int]:
 	return out
 
 
-## Points one building more asks in any block now.
-func price() -> float:
-	return S.price + S.price_step * districts.freed_count()
+## Points one building more of `block` asks now.
+func price(block := target) -> float:
+	var whole := S.price + S.price_step * districts.freed_count()
+	return whole * S.plot_share if block >= 0 and districts.has_plot(block) else whole
 
 
 ## Points the last building of `block` asks: what the whole block takes.
 func whole_price(block := target) -> float:
-	return price() * districts.block_members(block).size()
+	return price(block) * districts.block_members(block).size()
 
 
 ## The nearest price in `block` its pull hasn't reached, 0 when it is enough for all.
 func next_price(block := target) -> float:
-	var next := price() * maxi(floori(share_of(block) / price()) + 1, districts.joined_in(block) + 1)
+	var next := price(block) * maxi(floori(share_of(block) / price(block)) + 1, districts.joined_in(block) + 1)
 	return next if next <= whole_price(block) else 0.0
 
 
 ## Points the next building of `block` asks.
 func needed_for(block: int) -> float:
-	return price() * (districts.joined_in(block) + 1)
+	return price(block) * (districts.joined_in(block) + 1)
 
 
 ## How much of `block` has come over, 0..1.

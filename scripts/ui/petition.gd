@@ -172,6 +172,8 @@ func _draw() -> void:
 	var count := _signers()
 	_write(_head, Vector2(left, 32.0), S.petition_header % count, LINE_SIZE)
 	_write(_title, Vector2(left, 62.0), S.petition_title, 24)
+	if districts.has_plot(_block):
+		_write(_body, Vector2(_left_of_lines(), S.petition_reason_at), S.lawn_reason, LINE_SIZE)
 	_draw_column(count)
 	var order := pull.order_of(_block)
 	var joined := districts.joined_in(_block)
@@ -209,12 +211,12 @@ func _draw_column(count: int) -> void:
 	for k in range(1, count + 1):
 		var y := _under(k - 1)
 		draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), S.ink, 1.5)
-		_write_back(_number, Vector2(r.position.x - 6.0, y + 5.0), str(roundi(pull.price() * k)), LINE_SIZE)
+		_write_back(_number, Vector2(r.position.x - 6.0, y + 5.0), str(roundi(pull.price(_block) * k)), LINE_SIZE)
 
 
 ## How far down the column `points` reach.
 func _depth(points: float) -> float:
-	var lines := clampf(points / pull.price(), 0.0, _signers())
+	var lines := clampf(points / pull.price(_block), 0.0, _signers())
 	var whole := floori(lines)
 	var from := _under(whole - 1) if whole > 0 else S.petition_words
 	return from if whole == _signers() else lerpf(from, _under(whole), lines - whole)
@@ -243,8 +245,8 @@ func _draw_line(k: int, index: int, joined: int) -> void:
 	elif pull.is_waiting(_block):
 		if k == joined:
 			_write_back(_body, Vector2(to, y - 8.0), S.petition_turn, LINE_SIZE)
-	elif pull.price() * (k + 1) > _pull_here() and (k == joined or pull.price() * k <= _pull_here()):
-		var more := pull.price() * (k + 1) - _pull_here()
+	elif pull.price(_block) * (k + 1) > _pull_here() and (k == joined or pull.price(_block) * k <= _pull_here()):
+		var more := pull.price(_block) * (k + 1) - _pull_here()
 		var homes := ceili(more / rooms.settings.home_points())
 		_write_back(_body, Vector2(to, y - 8.0), S.petition_more % [ceili(more), homes,
 				"" if homes == 1 else "s"], LINE_SIZE)

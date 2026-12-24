@@ -435,7 +435,7 @@ func _test_pull() -> void:
 func _test_two_blocks() -> void:
 	print("Two blocks at once")
 	var a := _districts.block_of(_districts.keys[2])
-	var b := _districts.block_of(_districts.keys[3])
+	var b := _districts.block_of(_districts.keys[3])   # this one has a plot: its houses ask less
 	var third := _districts.block_of(_districts.keys[6])
 	_free(0)
 	_pull.aim(a)
@@ -450,14 +450,15 @@ func _test_two_blocks() -> void:
 	_check(_districts.joined_in(a) == 1 and _districts.joined_in(b) == 1, "and one house of each joins")
 	_check(_pull.share_of(a) + _pull.share_of(b) == each * 2.0 and not (_pull.is_pulling(a) and _pull.is_pulling(b)),
 			"then all of it goes to one of them")
-	_districts.join(_pull.next_building(b))
+	for n in 2:
+		_districts.join(_pull.next_building(b))
 	_check(_pull.target == a and _pull.is_waiting(b), "the one whose next house it can reach")
 	_economy.points = each * 3.0
 	_check(_pull.target == b and _pull.is_pulling(b) and _pull.is_waiting(a), "and if it can reach both, the one nearer its end")
 	_faith.belief_pool = 200.0
 	_check(not _pull.fill_form(a) and _pull.fill_form(b) and _pull.is_signing(b) and not _pull.is_signing(a), "the form is for that one")
 	_run(_pull, 1.0)
-	_check(_districts.joined_in(b) == 3, "and its next house joins")
+	_check(_districts.joined_in(b) == 4, "and its next house joins")
 	var saved := _pull.to_save()
 	_pull.from_save(saved)
 	_check(_pull.targets.size() == 2, "a city filed with both has both")
@@ -466,7 +467,7 @@ func _test_two_blocks() -> void:
 	inspector.arrived = true
 	_economy.points = 2000.0
 	_run(_pull, 60.0)
-	_check(_districts.joined_in(b) == 3 and _districts.joined_in(third) == 0, "an inspector who looks around stops both")
+	_check(_districts.joined_in(b) == 4 and _districts.joined_in(third) == 0, "an inspector who looks around stops both")
 	_pull.from_save({"target": b, "done": {}, "form": false})
 	_check(_pull.targets == [b], "and one from before there could be two comes back")
 
@@ -1013,6 +1014,10 @@ func _test_plots() -> void:
 	var held: HeldCards = _main.get_node("HUD/Desk/Held")
 	_check(held.title_at(_districts.office_of(plots.all[0].block)) == HeldCards.S.held_lawn,
 			"its office shows the empty lawn")
+	var price := Pull.S.price + Pull.S.price_step * _districts.freed_count()
+	_check(is_equal_approx(_pull.price(plots.all[0].block), price * Pull.S.plot_share)
+			and is_equal_approx(_pull.price(_districts.block_of(_districts.keys[0])), price),
+			"a house there asks less, for the lawn")
 	_free(plots.all[0].block - 1)
 	_check(plots.asks(0) and _asking(plots.all[0].block).is_empty(), "won, the lawn asks what goes there, and no house does")
 	var idle := 0

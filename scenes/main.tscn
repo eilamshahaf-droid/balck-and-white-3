@@ -305,8 +305,9 @@ districts = NodePath("../Districts")
 economy = NodePath("../Economy")
 population = NodePath("../Population")
 
-[node name="EventLog" type="Node" parent="." node_paths=PackedStringArray("pencil", "appeals", "districts", "rooms", "campaigns", "inspectors")]
+[node name="EventLog" type="Node" parent="." node_paths=PackedStringArray("plots", "pencil", "appeals", "districts", "rooms", "campaigns", "inspectors")]
 script = ExtResource("97_events")
+plots = NodePath("../Plots")
 pencil = NodePath("../Pencil")
 districts = NodePath("../Districts")
 rooms = NodePath("../Rooms")

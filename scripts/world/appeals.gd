@@ -78,7 +78,7 @@ func is_free() -> bool:
 
 ## What that whole block would ask of the homes today.
 func points_needed() -> float:
-	return pull.price() * districts.block_members(districts.block_of(districts.appealed)).size()
+	return pull.whole_price(districts.block_of(districts.appealed))
 
 
 ## Your homes pull enough: he turns round at the door by himself.

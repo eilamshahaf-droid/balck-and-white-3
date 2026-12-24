@@ -123,6 +123,12 @@ extends Resource
 @export var mission_second_hint := "Click the office. Give it a Secret Office."
 @export var mission_second_from := 800.0
 @export var mission_second_seconds := 120.0
+## Two blocks won, and one with an empty plot within reach (the name of its office); it goes
+## when that one is being won, or after a while (seconds).
+@export var mission_plot := "There's an empty lawn at the %s"
+@export var mission_plot_hint := "Win it and build there."
+@export var mission_plot_from := 2
+@export var mission_plot_seconds := 120.0
 ## The homes win one block and could win two; it goes when they do, or after a while (seconds).
 @export var mission_two := "Win two blocks at once"
 @export var mission_two_hint := "Your homes can pull at a second block now."

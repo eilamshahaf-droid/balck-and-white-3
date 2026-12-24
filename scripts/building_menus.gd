@@ -107,11 +107,16 @@ func _closed_items(building: Node3D, i: int) -> Array[Dictionary]:
 	return out
 
 
-## What becomes of the blocks the homes pull at now when they turn to `block` too.
+## What becomes of the blocks the homes pull at now when they turn to `block` too; when none
+## has to wait, why one with an empty plot asks for less.
 func _beside(block: int) -> String:
-	if pull.targets.is_empty() or pull.why_not(block) != "":
+	if pull.why_not(block) != "":
 		return ""
+	if pull.targets.is_empty():
+		return UI.lawn_tag if districts.has_plot(block) else ""
 	var leaves := pull.leaves_for(block)
+	if leaves < 0 and districts.has_plot(block):
+		return UI.lawn_tag
 	return _who_waits(leaves) if leaves >= 0 else UI.both_words % districts.block_name(pull.target)
 
 

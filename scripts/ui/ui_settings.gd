@@ -492,6 +492,10 @@ extends Resource
 @export var petition_margin := 16.0
 @export var petition_inset := 20.0
 @export var petition_words := 98.0
+## Why a block with an empty plot asks for less, here and on its tag.
+@export var lawn_reason := "They'd like something on that lawn."
+@export_multiline var lawn_tag := "They'd like something\non that lawn."
+@export var petition_reason_at := 86.0
 @export var petition_line := 38.0
 @export var petition_foot := 42.0
 @export var petition_prices := 40.0

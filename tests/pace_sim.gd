@@ -14,6 +14,7 @@ extends Node
 ## inspectors took, and the forms and files it spent some on. It never keeps its hand over a building.
 
 const MAIN := preload("res://scenes/main.tscn")
+const DISTRICTS: DistrictSettings = preload("res://data/districts.tres")
 const SPEED := 8.0
 const REPORT_EVERY := 120.0   # game seconds
 const ENOUGH := 3.0           # money a second before it turns to winning blocks
@@ -26,6 +27,7 @@ const PAPER := 2.0            # paperwork a second before it sends them
 const PAPER_MORE := 1.0       # and so much more for each block won
 const BURY_AT := 0.55         # exposure at which it buries the file
 const ORDERS := 60.0          # dollars it keeps for what the Fixer does
+const LAWN_FIRST := 100        # goes before any size of block
 const HQ_REP := Vector2i(0, 3)
 const HQ_SECRET := Vector2i(0, 1)
 
@@ -147,7 +149,7 @@ func _act() -> void:
 	_saving = false
 	_paper_step()
 	_plot_step()
-	while (_free_step() if _way == "free" else _take_step()) and not _saving:
+	while not _saving and (_free_step() if _way == "free" else _take_step()):
 		pass
 
 
@@ -174,8 +176,8 @@ func _free_step() -> bool:
 		var smallest := -1
 		for key in _districts.keys:
 			var block := _districts.block_of(key)
-			if _pull.why_not(block) == "" and not _pull.targets.has(block) and (smallest < 0
-					or _districts.block_members(block).size() < _districts.block_members(smallest).size()):
+			if _pull.why_not(block) == "" and not _pull.targets.has(block) \
+					and (smallest < 0 or _wish(block) < _wish(smallest)):
 				smallest = block
 		if smallest >= 0:
 			_pull.aim(smallest)
@@ -188,6 +190,12 @@ func _free_step() -> bool:
 	if _pull.target >= 0 and _economy.points_to_be < _whole_price():
 		return _home_step()
 	return _earn_step()
+
+
+## How soon it goes for `block`: the smallest first, but one with a lawn when the slip says so.
+func _wish(block: int) -> int:
+	var lawn := _districts.has_plot(block) and _districts.settled_count() >= DISTRICTS.mission_plot_from
+	return _districts.block_members(block).size() - (LAWN_FIRST if lawn else 0)
 
 
 func _take_step() -> bool:
@@ -360,7 +368,8 @@ func _count_in(i: int, id: StringName) -> int:
 
 
 ## A piece more on a plot of its own that enough people would visit, as soon as there is money:
-## a park and a school for the builder, a health centre and a school for the conqueror.
+## a park and a school for the builder, a health centre and a school for the conqueror. For the
+## first piece on a new plot it saves.
 func _plot_step() -> void:
 	var first := &"park" if _way == "free" else &"health"
 	for k in _plots.all.size():
@@ -370,6 +379,7 @@ func _plot_step() -> void:
 				kind = _plots.settings.kind(id)
 		if kind and _plots.gain_to_be(k, kind) >= _plots.step_of(kind) * 0.5:
 			_plots.build(k, _plots.free_place(k), kind)
+			_saving = _saving or _plots.asks(k)
 
 
 ## The hand's stand-in: so many of the inspectors are carried off once, when half way.

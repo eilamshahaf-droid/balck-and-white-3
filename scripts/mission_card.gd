@@ -14,6 +14,7 @@ const SECOND := 7   # room for a second Fixer: said once
 const BLOCKS := 8   # the way to the end: it shows the row of blocks
 const TWO := 9      # the homes can win two blocks at once: said once, on the way
 const LOST := 10    # the offices hold no room any more: said once
+const PLOT := 11    # an empty lawn within reach: said for a while
 const S: DistrictSettings = preload("res://data/districts.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
 
@@ -59,6 +60,7 @@ var _furnished := false   # a room in a house of a block that was won
 var _second := S.mission_second_seconds   # seconds the hint about a second Fixer still has
 var _two := S.mission_two_seconds         # and the one about two blocks at once
 var _two_done := false
+var _plot := S.mission_plot_seconds       # and the one about the empty lawn
 var _lost := 0.0          # and the one that City Hall has lost the list
 var _second_done := false # it was trained, not put off
 var _began := false       # a home or a Secret Office since a block was chosen
@@ -179,6 +181,9 @@ func _process(delta: float) -> void:
 	elif _is_room_for_second():
 		_second -= UI.refresh
 		_show(SECOND, S.mission_second, S.mission_second_hint, 0.0)
+	elif _near_plot(won) >= 0:
+		_plot -= UI.refresh
+		_show(PLOT, S.mission_plot % districts.block_name(_near_plot(won)), S.mission_plot_hint, 0.0)
 	elif _is_time_for_two():
 		_two -= UI.refresh
 		_show(TWO, S.mission_two, S.mission_two_hint, 0.0)
@@ -193,7 +198,7 @@ func _process(delta: float) -> void:
 	_row.visible = _item == BLOCKS
 	_ways.visible = _item == WIN
 	custom_minimum_size.x = UI.ways_width if _item == WIN else S.mission_width
-	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, LOST]
+	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, LOST, PLOT]
 
 
 ## The Secretary was touched: what is on the slip, and once that is said, news.
@@ -245,6 +250,22 @@ func _is_time_for_two() -> bool:
 	return _two > 0.0 and pull.most() > 1 and pull.targets.size() == 1 \
 			and range(districts.block_count()).any(func(b: int) -> bool:
 				return not pull.targets.has(b) and pull.why_not(b) == "")
+
+
+## The block with an empty plot that could be won now, while none was and none is being; or -1.
+func _near_plot(won: int) -> int:
+	if _plot <= 0.0 or won < S.mission_plot_from:
+		return -1
+	var near := -1
+	for block in districts.block_count():
+		if not districts.has_plot(block):
+			continue
+		if pull.targets.has(block) or districts.state_of(block) != Districts.State.CLOSED \
+				or breaches.has_fixer(districts.buildings[districts.office_of(block)]):
+			return -1
+		if near < 0 and pull.why_not(block) == "":
+			near = block
+	return near
 
 
 func _has_secret(index: int) -> bool:
@@ -352,7 +373,7 @@ func _forced(soon := false) -> float:
 func _show(item: int, title: String, hint: String, value: float, done: Array = []) -> void:
 	if _task != title:
 		if item == 0 or _item == 0 and not _threw or _item == SECOND and not _second_done \
-				or _item == TWO and not _two_done or _item in [BLOCKS, LOST]:   # put off, not done
+				or _item == TWO and not _two_done or _item in [BLOCKS, LOST, PLOT]:   # put off, not done
 			_done.text = ""
 		elif _task != "":
 			_done.text = _task.replace("[", "").replace("]", "")
@@ -420,7 +441,7 @@ func to_save() -> Dictionary:
 			"signed": _signed,
 			"shop": _shop, "shops": _shops, "chose": _chose, "threw": _threw, "began": _began,
 			"appeal": _was_appeal, "appealed": _appealed, "furnished": _furnished, "second": _second,
-			"news": _news, "two": _two, "lost": _lost}
+			"news": _news, "two": _two, "lost": _lost, "plot": _plot}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -441,3 +462,4 @@ func from_save(saved: Dictionary) -> void:
 	_news = saved.get("news", 0)
 	_two = saved.get("two", _two)
 	_lost = saved.get("lost", 0.0)
+	_plot = saved.get("plot", _plot)

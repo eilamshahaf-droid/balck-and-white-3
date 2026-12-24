@@ -17,6 +17,7 @@ signal logged
 @export var inspectors: Inspectors
 @export var appeals: Appeals
 @export var pencil: Pencil
+@export var plots: Plots
 
 var lines := PackedStringArray()
 var seconds := 0.0
@@ -34,6 +35,7 @@ func _ready() -> void:
 			_first("first room in pencil"))
 	rooms.room_closed.connect(func(_i: int, piece: BuildingLayout.Piece, lack: StringName) -> void:
 		_log("%s closed: no %s" % [piece.kind.title, lack]))
+	plots.built.connect(func(k: int, _place: int) -> void: _first("first piece of a %s" % plots.all[k].kind.title))
 	campaigns.taken.connect(func(_b: Node3D) -> void: _first("first building signed over"))
 	districts.building_joined.connect(func(_i: int) -> void: _first("first building came over"))
 	districts.block_changed.connect(func(block: int, state: Districts.State) -> void:

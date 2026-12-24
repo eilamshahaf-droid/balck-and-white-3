@@ -10,6 +10,8 @@ extends Resource
 ## on; every block freed before raises it by price_step.
 @export var price := 40.0
 @export var price_step := 15.0
+## In a block with an empty plot (Plots) each asks only this share of it: they'd like something there.
+@export var plot_share := 0.65
 ## With so many blocks settled the homes can pull at two at once.
 @export var two_from := 2
 
