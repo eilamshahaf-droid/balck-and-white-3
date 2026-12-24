@@ -15,6 +15,9 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var hand: GodHand
 @export var way: WayAhead
 
+## The house a paper on the desk is about while the hand is on it.
+var shown: Node3D
+
 var _refused: Node3D
 var _under: Node3D           # the house of yours under the hand, or where who is in it would go
 var _seen := Transform3D()   # the camera when this was last drawn
@@ -43,6 +46,8 @@ func _process(_delta: float) -> void:
 	under = null
 	if held == null or held.resident == null:
 		under = hand.pointed_part if hand.pointed_part and districts.plans(districts.index_of(hand.pointed_part)) else null
+	if shown:
+		under = shown
 	if way.to:
 		under = way.to
 	if under != _under:

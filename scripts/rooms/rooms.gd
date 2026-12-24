@@ -82,6 +82,9 @@ func _ready() -> void:
 	districts.gift_came.connect(func(index: int) -> void:
 		_let_tenants_stay(index)
 		_count(index))
+	districts.layout_ready.connect(func() -> void:
+		if districts.carried >= 0:
+			_count(districts.carried))
 	seals.fell.connect(func(index: int, _turn: int) -> void:
 		if _layouts.has(index):
 			_layouts[index].seal = null)
@@ -112,6 +115,8 @@ func layout_of(index: int) -> BuildingLayout:
 		layout.stairs = plan.stairs.duplicate()
 		layout.seal = seals.of(index)
 		_layouts[index] = layout
+		if districts.is_carried(index):
+			layout.from_save(Carried.now().house.layout, settings)
 	_layouts[index].cellar = settings.cellar_rows if index == districts.headquarters else 0
 	return _layouts[index]
 
@@ -132,8 +137,13 @@ func offers(index: int, kind: RoomKind) -> bool:
 func is_locked(kind: RoomKind) -> bool:
 	if holder_of(kind) >= 0:
 		return true
-	return not kind.id in StageProfile.now().open_rooms and (kind.after_blocks > reached
+	return not _is_known(kind) and (kind.after_blocks > reached
 			or _houses() < kind.after_houses or kind.after_room != &"" and not _built.has(kind.after_room))
+
+
+## Is `kind` open from the first minute: this district has it so, or it was open in the one before.
+func _is_known(kind: RoomKind) -> bool:
+	return kind.id in StageProfile.now().open_rooms or Carried.now() != null and kind.id in Carried.now().rooms
 
 
 ## The office of City Hall's that holds `kind`, or -1; what was let go of once stays yours.
@@ -513,7 +523,7 @@ func _on_block_changed(block: int, state: Districts.State) -> void:
 
 ## The kinds `fresh` can be had from now on: news, unless this district had them from the start.
 func _announce(kinds: Array[RoomKind]) -> void:
-	var fresh := kinds.filter(func(k: RoomKind) -> bool: return not k.id in StageProfile.now().open_rooms)
+	var fresh := kinds.filter(func(k: RoomKind) -> bool: return not _is_known(k))
 	if not fresh.is_empty():
 		unseen.append_array(fresh)
 		kinds_opened.emit()
@@ -537,6 +547,10 @@ func _tenants_of(index: int) -> Array[HouseTenant]:
 	if districts.is_gift(index):
 		return profile.gift_house.tenants
 	var out: Array[HouseTenant] = []
+	if districts.is_carried(index):
+		if Carried.now().tenant():
+			out.append(Carried.now().tenant())
+		return out
 	if profile.tenants.has(index):
 		out.append(profile.tenants[index])
 	return out
@@ -611,6 +625,6 @@ func from_save(saved: Dictionary) -> void:
 		layout_of(index).seal = seals.of(index)
 		_layouts[index].from_save(saved.layouts[index], settings)
 		for piece in _layouts[index].pieces:   # a city filed before this was kept
-			if not piece.tenant:
+			if not piece.tenant and not piece.came:
 				_built[piece.kind.id] = true
 		_count(index)

@@ -30,6 +30,8 @@ func _init(before: Array[Stamps.Stamp], fresh: Array[Stamps.Stamp]) -> void:
 
 
 func play() -> void:
+	if _fresh.is_empty():
+		return
 	var tween := create_tween()
 	for stamp in _fresh:
 		tween.tween_interval(F.stamp_every - F.stamp_falls)

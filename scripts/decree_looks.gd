@@ -8,7 +8,7 @@ const BuildingVisual := preload("res://scripts/building_visual.gd")
 
 const FLOOR_HEIGHT := BuildingVisual.BAY * BuildingVisual.MODULE_HEIGHT
 const DECOR := &"decree_decor"   # on the roof, so FloorGrowth lifts it with the roof
-const SEED := &"visual_seed"
+
 const GROWTH := &"FloorGrowth"
 const GOLD := Color(1.0, 0.8, 0.3)
 const LABEL_PIXEL := 0.02   # metres per label pixel
@@ -24,7 +24,7 @@ static func grow(building: Node3D, floors: int) -> FloorGrowth:
 	var size := BuildingBox.size_of(building)
 	var growth := FloorGrowth.new()
 	growth.name = GROWTH
-	growth.setup(size, old.y, building.get_meta(SEED), _is_glass(building), _visual(building))
+	growth.setup(size, old.y, building.get_meta(BuildingVisual.SEED), _is_glass(building), _visual(building))
 	building.add_child(growth)
 	return growth
 
@@ -40,8 +40,8 @@ static func _raise(building: Node3D, floors: int) -> Vector3:
 	if running:
 		running.finish()
 		running.free()   # not queued: the next one takes its name
-	if not building.has_meta(SEED):
-		building.set_meta(SEED, hash(building.position))  # the city's own seed, before the move
+	if not building.has_meta(BuildingVisual.SEED):
+		building.set_meta(BuildingVisual.SEED, hash(building.position))  # the city's own seed, before the move
 	var old := BuildingBox.size_of(building)
 	var size := old + Vector3.UP * floors * FLOOR_HEIGHT
 	_shape(building).size = size
@@ -81,7 +81,7 @@ static func _rebuild_visual(building: Node3D, size: Vector3) -> void:
 	var old := _visual(building)
 	if old:
 		old.free()
-	building.add_child(BuildingVisual.build(size, building.get_meta(SEED), _is_glass(building)))
+	building.add_child(BuildingVisual.build(size, building.get_meta(BuildingVisual.SEED), _is_glass(building)))
 
 
 ## The building's own mesh (not a decree's sign).

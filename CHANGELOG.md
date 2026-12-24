@@ -3,6 +3,25 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.35.0 (2026-12-24): one house comes along
+- **"Next district" no longer leaves everything behind.** The certificate slides off and the city asks: "One house comes along. Which?" Every house you planned can come; a photograph hangs over the one you worked on longest. Under the hand its people run out and pick it up. "We travel light" is there too.
+- **They carry it.** After Freedom neighbours of every colour, out of step, with the sofa and the lamp; after Control your Reps, in step. The loading card is the road between the two districts, and how far they are is how much is loaded. A click skips the walk.
+- **They set it down in the Workers**, crooked, lean on it until it is straight, and go in. "They insisted." It stands as it was: rooms, people, name, address. It is house number 2, has no sealed floor and costs nothing.
+- **City Hall doesn't know it:** "Licence not valid in this district." Shops shut and nothing pulled until you win a block; then the shutters go up, and the note becomes the doormat.
+- **The plans come too:** "Like one of these?" shows the houses of the first district. Rooms that were open stay open.
+- **A gift for how it ended:** after Control one Fixer, "Until you find your own.", until your first block is won; after Freedom a neighbour who has heard about you, and asks you to plan the house from the first minute.
+- **"Start in the second district"** on the title: a house comes along as well. "Nobody knows whose it is. It followed you."
+- The won first district is kept as it stood, for the last one. Nothing shows that yet.
+- **A house that comes over is seen from far out:** its line springs open round it, its windows light up from the ground, and the flag comes out last. Before, only a small flag appeared.
+- **You hear him land.** An inspector you throw comes down with a thud; one you set down gently no longer sounds like a throw.
+- **The money row says what is built next**: "next: Row Apartment, No. 1, $180", from the first drawing on. The hand on it draws a line round that house, a click opens it.
+- **A yawn says what it does** before you take it: "Inspectors sleep for a minute, then go home."
+- **A lawn says what more visitors would bring**: "+2 now", "+60 with 78 more visitors".
+- **Several inspectors at one door stand side by side**, so the hand takes the one you point at.
+- "Like one of these?" no longer offers a house with hardly a room in it. "They want a word" fits its card.
+- Fixed: a room just placed couldn't be taken out until the mouse moved; after the win a lawn's sign lay over its own four cards; whoever had already left could still shout; the help line and "Back" lay on each other at a lawn; narrow houses showed their blank back to the street.
+- How to try it: "Start in the second district" on the title shows the arrival at once.
+
 ## Trial 0.34.0 (2026-12-24): nothing happens behind your back
 - **The last house of a block sends a photograph** while you plan another: a live picture of it with its ring, ten seconds before, "Last house, 0:09, go and look". A click takes you there; stay, and you see it happen in the picture. The sixth says "The last one!"
 - **A house that waits outside the picture** for fifteen seconds puts its sign at the edge: "7 PLAN US" with an arrow. City Hall's appeal and the Fixer come first; there is only ever one such sign.

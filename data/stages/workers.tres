@@ -1,8 +1,33 @@
-[gd_resource type="Resource" script_class="StageProfile" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="StageProfile" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/stage_profile.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/gift_house.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/rooms/house_tenant.gd" id="3"]
+
+[ext_resource type="Script" path="res://scripts/world/stray_house.gd" id="4"]
+[ext_resource type="Texture2D" path="res://assets/ui/signs/postman.webp" id="postman"]
+
+[sub_resource type="Resource" id="stray_postman"]
+script = ExtResource("3")
+kind = &"mail"
+at = Vector2i(1, 0)
+words = "He reads them first."
+ink = Color(0.141, 0.125, 0.110, 1)
+sign_near = ExtResource("postman")
+shirts = Array[Color]([Color(0.310, 0.498, 0.710, 1)])
+
+[sub_resource type="Resource" id="stray"]
+script = ExtResource("4")
+title = "49 Rivington St."
+tenant = SubResource("stray_postman")
+rooms = Dictionary[Vector2i, StringName]({
+Vector2i(0, 0): &"corner",
+Vector2i(3, 0): &"barber",
+Vector2i(0, 1): &"small_apartment",
+Vector2i(3, 1): &"small_apartment",
+Vector2i(0, 2): &"small_apartment",
+Vector2i(3, 2): &"small_apartment"
+})
 
 [sub_resource type="Resource" id="shrine"]
 script = ExtResource("3")
@@ -34,6 +59,7 @@ tenants = Array[ExtResource("3")]([SubResource("shrine"), SubResource("shrine_ma
 script = ExtResource("1")
 id = &"workers"
 title = "The Workers"
+board = "THE\nWORKERS"
 map_path = "res://data/maps/workers/map.json"
 key_names = PackedStringArray("Whistle Bureau", "Lunch Board", "Overtime Desk", "Smoke Permits", "Hard Hat Registry", "Night Shift Office", "Lost Glove Office")
 holds = PackedStringArray("", "", "", "", "", "", "envelope")
@@ -49,3 +75,7 @@ demand_per_building = 2.0
 sealed = true
 open_rooms = Array[StringName]([&"row_apartment", &"normal_apartment", &"laundry"])
 gift_house = SubResource("chest")
+lot_middle = Vector2(101, 35.9)
+lot_angle_degrees = 183.0
+lot_size = Vector2(16, 10.5)
+stray = SubResource("stray")

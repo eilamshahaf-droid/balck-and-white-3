@@ -36,6 +36,7 @@ func _ready() -> void:
 	districts.building_changed.connect(_on_building_changed)
 	city_props.rig.seen_through.connect(_on_seen_through)
 	city_props.covered.connect(refresh)
+	districts.house_moved.connect(func(index: int) -> void: refresh(districts.buildings[index]))
 	if decrees:
 		decrees.roof_moved.connect(_on_roof_moved)
 	var touched := {}
@@ -74,7 +75,7 @@ func _on_roof_moved(building: Node3D, drop: float) -> void:
 	if is_zero_approx(drop):
 		refresh(building)
 		return
-	if not districts.owns(building):
+	if not districts.wears_yours(districts.index_of(building)):
 		return
 	var touched := {}
 	for kind: PropKind in [_s.flag, _s.banner]:
@@ -110,7 +111,7 @@ func _dress(building: Node3D, touched: Dictionary) -> void:
 	else:
 		_on_windows(building, size, _s.flower_box, _s.flower_chance * wealth, rng, _s.sill_height,
 				touched)
-	if districts.owns(building):
+	if districts.wears_yours(districts.index_of(building)):
 		_banner(building, size, touched)
 		_flag(building, size, touched)
 

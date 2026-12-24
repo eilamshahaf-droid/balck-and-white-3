@@ -42,6 +42,8 @@ func _ready() -> void:
 	plan = CityPlan.load_file(StageProfile.now().map_path)
 	if StageProfile.now().gift_house:
 		StageProfile.now().gift_house.add_to(plan)
+	if Carried.now():
+		Carried.now().add_to(plan)
 	half_size = plan.size / 2.0
 	add_child(MeshBatches.new())
 	_build_environment()
@@ -61,6 +63,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## The address of building `index`: a house number along the street its front is on.
 func address_of(index: int) -> String:
+	if plan.buildings[index].address != "":
+		return plan.buildings[index].address
 	if not _addresses.has(index):
 		var building := building_nodes[index]
 		var front := building.global_transform * Vector3(0.0, 0.0,

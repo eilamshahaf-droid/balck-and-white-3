@@ -33,6 +33,7 @@ const TITLE := 22
 var pictures: PlotPictures
 
 var _choosing := NONE     # the plot the four cards are for
+var _hides_help := false
 var _bought_on: PlotLawn   # what stands there now is seen first: no next one until the hand has left
 var _over: PlotLawn       # the lawn under the hand
 var _place := NONE        # and the place on it
@@ -199,7 +200,6 @@ func _choose_for(k: int) -> void:
 		lawns.lawns[_choosing].try_on(null)
 	_choosing = k
 	_hot_card = NONE
-	help.modulate.a = 0.0 if k >= 0 else 1.0
 	if k >= 0:
 		_look_at(lawns.lawns[k])
 		opened.emit()
@@ -223,6 +223,10 @@ func _look_after_back() -> void:
 	elif _seen_at.distance_to(hand.rig.target_pivot) > s.back_until:
 		_from = Vector3.INF
 	_back.visible = _from.is_finite()
+	var hides := _back.visible or _choosing >= 0   # they lie in the same corner
+	if hides != _hides_help:
+		_hides_help = hides
+		help.modulate.a = 0.0 if hides else 1.0
 
 
 ## The camera comes near and round to where nothing hides `lawn`, which comes to lie over the cards.
@@ -341,7 +345,7 @@ func _draw() -> void:
 			_draw_sign(lawn, s.asks_wanted if wishes.wants_lawn() else s.asks)
 		elif plots.undo_left(lawn.k) > 0.0:
 			_draw_photo(lawn)
-		elif districts.is_won() and plots.is_open(lawn.k) and lawn != _over and plots.all[lawn.k].pieces.has(null):   # what is left to do
+		elif districts.is_won() and lawn.k != _choosing and plots.is_open(lawn.k) and lawn != _over and plots.all[lawn.k].pieces.has(null):   # what is left to do
 			_draw_sign(lawn, plots.all[lawn.k].kind.title)
 	if _choosing >= 0:
 		for n in s.kinds.size():
@@ -478,16 +482,25 @@ func _draw_offer(lawn: PlotLawn, place: int) -> void:
 	var title := kind.piece(place)
 	var why := plots.why_not(lawn.k, place, kind)
 	var price := plots.price_of(lawn.k, place, kind)
-	var words := "$%d   %s" % [roundi(price), plots.words(kind, plots.gain_to_be(lawn.k, kind))]
+	var more := _more(kind, s.visitors - plots.left_for(lawn.k))
+	var gain := plots.words(kind, plots.gain_to_be(lawn.k, kind))
+	var words := "$%d   %s" % [roundi(price), gain if more == "" else s.brings_now % gain]
 	if why == s.too_dear:
 		words += "   " + _wait(price)
-	var wide := maxf(_head.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE).x,
-			IconText.width(words, _number, TEXT + 1))
-	var r := _kraft(_bounds(lawn.corners(place)), Vector2(wide + s.tag_inset + 20.0, 72.0))
+	var wide := maxf(maxf(_head.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE).x,
+			IconText.width(words, _number, TEXT + 1)), IconText.width(more, _body, TEXT))
+	var r := _kraft(_bounds(lawn.corners(place)), Vector2(wide + s.tag_inset + 20.0, 72.0 if more == "" else 72.0 + s.tag_line))
 	var at := r.position + Vector2(s.tag_inset, 30.0)
 	draw_string(_head, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE, U.ink)
 	IconText.draw(self, at + Vector2(_early.shift(), s.tag_line + 2.0), words, _number, TEXT + 1,
 			U.ink if why == "" else U.muted.darkened(0.3))
+	if more != "":
+		IconText.draw(self, at + Vector2(0.0, s.tag_line * 2.0 + 2.0), more, _body, TEXT, U.ink)
+
+
+## What a piece of `kind` would give with its `missing` visitors too; "" when it has them all.
+func _more(kind: PlotKind, missing: int) -> String:
+	return s.with_more % [plots.words(kind, plots.step_of(kind)), missing] if missing > 0 and plots.step_of(kind) > 0.0 else ""
 
 
 ## The square of piece `place` on the open tag.
@@ -515,6 +528,8 @@ func _draw_tag(lawn: PlotLawn) -> void:
 		return
 	var lines := _lines_of(lawn.k)
 	var row := Plots.PLACES * (s.square + s.square_gap) - s.square_gap
+	for line in lines:
+		row = maxf(row, IconText.width(line, _body, TEXT))
 	var sheet := Vector2(s.tag_inset + row + 20.0, 44.0 + s.square + 30.0 + lines.size() * 21.0 + 8.0)
 	if _piece >= 0 and plots.is_open(lawn.k):
 		sheet.y += s.button + 10.0
@@ -526,8 +541,7 @@ func _draw_tag(lawn: PlotLawn) -> void:
 	for place in Plots.PLACES:
 		_draw_square(lawn.k, place)
 	for n in lines.size():
-		draw_string(_body, Vector2(at.x, _square(0).end.y + 42.0 + n * 21.0), lines[n], HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-				TEXT, U.ink)
+		IconText.draw(self, Vector2(at.x, _square(0).end.y + 42.0 + n * 21.0), lines[n], _body, TEXT, U.ink)
 	var button := _button()
 	if button.has_area():
 		PayButton.draw(self, button, s.take_out % roundi(plots.refund_of(lawn.k, _piece)), true,
@@ -548,6 +562,9 @@ func _lines_of(k: int) -> PackedStringArray:
 			filling = piece
 	if filling:
 		lines.append(s.people_line % [filling.visitors, s.visitors])
+		var more := _more(plot.kind, s.visitors - filling.visitors)
+		if more != "":
+			lines.append(more)
 	var free := districts.freed_count()
 	lines.append(s.from_free % [free, "" if free == 1 else "s"] if districts.state_of(plot.block) == Districts.State.FREE
 			else s.from_taken)

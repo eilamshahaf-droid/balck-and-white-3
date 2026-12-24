@@ -33,6 +33,11 @@ func build(layer_world: int, layer_props: int) -> void:
 	_plant_trees(layer_props)
 
 
+## The seed the walls of `building` were made with.
+static func look_of(building: Node3D) -> int:
+	return building.get_meta(BuildingVisual.SEED, hash(building.position))
+
+
 func material(color: Color) -> StandardMaterial3D:
 	if not _materials.has(color):
 		var m := StandardMaterial3D.new()
@@ -166,13 +171,15 @@ func _building(p: CityPlan.Building, layer: int) -> StaticBody3D:
 	body.collision_layer = layer
 	body.position = Vector3(p.centre.x, height / 2.0, p.centre.y)
 	body.rotation.y = -p.angle
+	if p.look != 0:
+		body.set_meta(BuildingVisual.SEED, p.look)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
 	shape.shape = box
 	body.add_child(shape)
 	var glass := _s.glass_kinds.has(String(p.kind))
-	body.add_child(BuildingVisual.build(size, hash(body.position), glass))
+	body.add_child(BuildingVisual.build(size, p.look if p.look != 0 else hash(body.position), glass))
 	body.set_meta("surface", &"glass" if glass else &"concrete")
 	body.set_meta(&"kind", p.kind)
 	body.set_meta(&"facade", p.facade)

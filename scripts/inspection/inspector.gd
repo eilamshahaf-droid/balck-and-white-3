@@ -8,6 +8,8 @@ extends RigidBody3D
 
 ## The hand let go of him (thrown or set down).
 signal thrown
+## He comes down after that, at so many metres a second.
+signal landed(speed: float)
 ## He set out along a new way (InspectorTrails draws it).
 signal set_out
 ## He lay there once too often: he goes back to his office.
@@ -38,6 +40,9 @@ const LOST_BELOW := -30.0
 
 ## The building he is after: one of yours, or a key building with the Fixer at its door.
 var building: Node3D
+## Which of the places at that door is his, the middle is 0, and how far from it that is.
+var place := 0
+var aside := Vector3.ZERO
 var arrived := false
 ## Seconds since he left his office.
 var age := 0.0
@@ -49,6 +54,8 @@ var took := 0.0
 var inspecting_left := I.inspect_seconds
 ## Fell off the world.
 var lost := false
+## The hand let go of him in a swing the last time, rather than setting him down.
+var flung := false
 ## The god yawned at him (Yawns): his clocks stand still until he wakes.
 var is_asleep := false
 ## What he learned to wear.
@@ -58,6 +65,7 @@ var _state := State.WALKING
 var _lifted_from := Vector3.ZERO
 var _lifted_as := State.WALKING
 var _throws := 0
+var _falls := 0.0   # how fast, since the hand let go
 var _goes_home := false
 var _down := 0.0
 var _city: City
@@ -191,7 +199,7 @@ func head_for(city: City, goal: Vector3, by := Vector3.INF) -> void:
 		from = city.nearest_node(by)
 	for n in city.route(from, city.nearest_node(goal)):
 		_route.append(city.node_position(n))
-	_route.append(Vector3(goal.x, 0.0, goal.z))
+	_route.append(Vector3(goal.x, 0.0, goal.z) + aside)
 	arrived = false
 	_state = State.WALKING
 	set_out.emit()
@@ -202,6 +210,7 @@ func go_home(city: City, door: Vector3, sits: float) -> void:
 	_goes_home = true
 	_city = city
 	_goal = door
+	aside = Vector3.ZERO
 	if sits <= 0.0:
 		if _state == State.WALKING:   # else he goes once he is on his feet
 			head_for(city, door)
@@ -299,6 +308,7 @@ func on_released(throw_velocity: Vector3) -> void:
 		_throw_hat(throw_velocity * I.hat_share + Vector3.UP * I.hat_up)
 	lie_down(I.dent_seconds if saved else I.stun_seconds * pow(1.0 - I.stun_shortens, _throws))
 	_throws += 1
+	flung = throw_velocity != Vector3.ZERO
 	thrown.emit()
 
 
@@ -321,6 +331,7 @@ func lie_down(seconds: float) -> void:
 	freeze = false
 	arrived = false
 	_rest = 0.0
+	_falls = 0.0
 	_down = seconds
 
 
@@ -378,6 +389,10 @@ func _fly(delta: float) -> void:
 	if global_position.y < LOST_BELOW:
 		lost = true
 		return
+	if _falls > I.lands_from and linear_velocity.y > -_falls / 2.0:
+		landed.emit(_falls)
+		_falls = -INF   # once
+	_falls = maxf(_falls, -linear_velocity.y) if _falls >= 0.0 else _falls
 	if linear_velocity.length() > REST_SPEED:
 		_rest = 0.0
 		return

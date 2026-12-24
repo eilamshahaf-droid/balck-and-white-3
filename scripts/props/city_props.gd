@@ -37,6 +37,7 @@ var _rng := RandomNumberGenerator.new()
 var _placements: Array[Placement] = []
 var _roofs := {}        # building (Node3D) -> Array[Placement] on its roof
 var _on_building := {}  # building (Node3D) -> Array[Placement] on its facades and roof
+var _stood := {}       # building (Node3D) -> Transform3D, the world as it was seen from there when it was dressed
 var _papered := {}     # building (Node3D) -> Vector2, from and to what height paper covers it
 var _ac_slots := {}     # building (Node3D) -> PackedInt32Array of slot_key()s with a unit
 var _blockers := {}     # Vector2i cell -> PackedVector4Array (x, y, z, clearance)
@@ -65,6 +66,7 @@ func _ready() -> void:
 	await city.ready
 	_dress()
 	rig.seen_through.connect(_on_seen_through)
+	districts.house_moved.connect(_on_house_moved)
 
 
 func _dress() -> void:
@@ -137,6 +139,7 @@ func ac_slots(building: Node3D) -> PackedInt32Array:
 func _dress_facades(building: Node3D, size: Vector3) -> void:
 	if size.y > _s.facade_max_height or _s.facade_kinds.is_empty():
 		return
+	_stood[building] = building.global_transform.affine_inverse()
 	var grid := facade_grid(size)
 	var taken := PackedInt32Array()
 	for side: float in [-1.0, 1.0]:
@@ -209,6 +212,15 @@ func _on_roof_moved(building: Node3D, drop: float) -> void:
 ## A building the camera looks through is bare meanwhile.
 func _on_seen_through(building: Node3D, on: bool) -> void:
 	_hang(building, on)
+
+
+## What hangs on a house goes with it while it is carried.
+func _on_house_moved(index: int) -> void:
+	var building := districts.buildings[index]
+	for p: Placement in _on_building.get(building, []):
+		if p.on_facade:
+			p.multimesh.set_instance_transform(p.index, building.global_transform * _stood[building] * p.transform)
+	_on_roof_moved(building, 0.0)
 
 
 ## Put everything on `building` where it belongs, or with `bare` nowhere.

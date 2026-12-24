@@ -251,15 +251,20 @@ func gain_of(k: int) -> float:
 	return sum
 
 
-## What one piece more of `kind` on plot `k` would give with who is left for it.
-func gain_to_be(k: int, kind: PlotKind) -> float:
+## The visitors left for one piece more on plot `k`.
+func left_for(k: int) -> int:
 	var free := districts.state_of(all[k].block) == Districts.State.FREE
 	var people := _idle_in_free() if free else _people_in(all[k].block)
 	for other in all:
 		if other == all[k] or free and districts.state_of(other.block) == Districts.State.FREE:
 			for piece in other.pieces:
 				people -= piece.visitors if piece else 0
-	return step_of(kind) * clampf(float(people) / settings.visitors, 0.0, 1.0)
+	return clampi(people, 0, settings.visitors)
+
+
+## What one piece more of `kind` on plot `k` would give with who is left for it.
+func gain_to_be(k: int, kind: PlotKind) -> float:
+	return step_of(kind) * left_for(k) / settings.visitors
 
 
 ## `gain` of `kind` in words.

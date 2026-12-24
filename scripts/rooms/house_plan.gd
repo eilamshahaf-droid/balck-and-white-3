@@ -8,7 +8,7 @@ extends RefCounted
 ## What it is the best of your houses at.
 enum Why { EARNS, PULLS, LAST }
 
-## The house whose plan it is.
+## The house whose plan it is; -1 for one of the district before (Carried).
 var source := -1
 var why := Why.EARNS
 ## The other house with those rooms pencilled in, in the order they would go up: what the homes
@@ -37,10 +37,14 @@ static func all_for(index: int, rooms: Rooms, economy: Economy) -> Array[HousePl
 	var found: Array[HousePlan] = []
 	for building in rooms.districts.planned_buildings():
 		var from := rooms.districts.index_of(building)
-		if is_like(from, index, rooms):
-			var plan := _repeat(from, index, rooms, economy)
-			if not plan.to_build().is_empty():
-				found.append(plan)
+		if from != index and not rooms.districts.is_gift(from) and _is_like(rooms.layout_of(from), rooms.districts.is_office(from), index, rooms):
+			found.append(_repeat(rooms.layout_of(from), from, index, rooms, economy))
+	for before: Dictionary in Carried.now().plans if Carried.now() else ([] as Array[Dictionary]):
+		var there := BuildingLayout.new()
+		there.from_save(before, rooms.settings)
+		if _is_like(there, before.office, index, rooms):
+			found.append(_repeat(there, -1, index, rooms, economy))
+	found = found.filter(func(plan: HousePlan) -> bool: return not plan.to_build().is_empty())
 	var out: Array[HousePlan] = []
 	for best_at: Why in Why.values():
 		var best: HousePlan = null   # no plan is the best earner here when none earns
@@ -92,17 +96,16 @@ func crossed() -> Array[Vector2i]:
 	return out
 
 
-## Has building `from` rooms of yours, and would they go into building `index`, which may have more
-## places and floors: those stay empty.
-static func is_like(from: int, index: int, rooms: Rooms) -> bool:
-	var a := rooms.layout_of(from)
+## Has the house `a` rooms of yours, and would they go into building `index`, which may have more
+## places and floors: those stay empty. A house with hardly anything in it is no plan.
+static func _is_like(a: BuildingLayout, is_office: bool, index: int, rooms: Rooms) -> bool:
 	var b := rooms.layout_of(index)
-	return from != index and not rooms.districts.is_gift(from) and not rooms.districts.is_gift(index) \
-			and a.columns <= b.columns and a.rows <= b.rows and not a.is_untouched() \
-			and rooms.districts.is_office(from) == rooms.districts.is_office(index)
+	return not rooms.districts.is_gift(index) and a.columns <= b.columns and a.rows <= b.rows and not a.is_untouched() \
+			and is_office == rooms.districts.is_office(index) and a.filled() >= rooms.settings.plan_least
 
 
-static func _repeat(from: int, index: int, rooms: Rooms, economy: Economy) -> HousePlan:
+## The rooms of `like`, the house `from`, in building `index`.
+static func _repeat(like: BuildingLayout, from: int, index: int, rooms: Rooms, economy: Economy) -> HousePlan:
 	var plan := HousePlan.new()
 	plan.source = from
 	var there := rooms.layout_of(index)
@@ -112,7 +115,6 @@ static func _repeat(from: int, index: int, rooms: Rooms, economy: Economy) -> Ho
 	plan.layout.stairs = there.stairs
 	plan.layout.seal = there.seal
 	plan.layout.pieces = there.pieces.duplicate()
-	var like := rooms.layout_of(from)
 	var wanted := (like.pieces + like.drawings).filter(func(p: BuildingLayout.Piece) -> bool: return not p.tenant and p.origin.y >= 0)   # only one house has a cellar
 	wanted.sort_custom(_goes_up_before)
 	for piece: BuildingLayout.Piece in wanted:

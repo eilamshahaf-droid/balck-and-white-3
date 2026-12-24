@@ -1,0 +1,101 @@
+class_name LicenceNote
+extends Node3D
+## City Hall's pink note on the door of the house that came along: "Licence not valid in this district", and
+## shutters over its shops. They have their lights on: somebody lives there. When the first block is won the
+## shutters go up and the note is laid down as a doormat, where it stays.
+
+const S: AlongSettings = preload("res://data/along.tres")
+const OFF := 0.35       # metres from the wall, clear of awnings and sills
+const SLATS := 9
+const THIN := 0.06
+
+@export var districts: Districts
+@export var rooms: Rooms
+
+var _index := -1
+var _shutters: Array[Node3D] = []
+var _note := Node3D.new()
+var _slats := StandardMaterial3D.new()
+var _dark := StandardMaterial3D.new()
+
+
+func _ready() -> void:
+	add_child(_note)
+	_slats.albedo_color = S.shutter_color
+	_dark.albedo_color = S.shutter_color.darkened(0.25)
+	districts.layout_ready.connect(_hang)
+	districts.house_moved.connect(func(index: int) -> void:
+		if index == _index:
+			global_transform = districts.buildings[index].global_transform)
+	districts.block_changed.connect(func(_block: int, state: Districts.State) -> void:
+		if _index >= 0 and state in [Districts.State.TAKEN, Districts.State.FREE]:
+			_open(0.0 if FloatingNote.quiet else 1.0))
+
+
+func _hang() -> void:
+	_index = districts.carried
+	if _index < 0:
+		return
+	var house := districts.buildings[_index]
+	global_transform = house.global_transform
+	var half := BuildingBox.size_of(house) / 2.0
+	var layout := rooms.layout_of(_index)
+	var bay := half.x * 2.0 / layout.columns
+	var high := half.y * 2.0 / layout.rows
+	for piece in layout.pieces:
+		if piece.kind.seats() == 0:
+			continue
+		for cell in piece.cells():
+			if cell.y == 0:   # its front looks along -z: the first column is at our left, which is +x
+				_shutters.append(_shutter(Vector3(half.x - (cell.x + 0.5) * bay, high * 0.92 - half.y, -half.z - OFF), Vector2(bay * 0.96, high * 0.84)))
+	var door := Vector3(half.x - (layout.stairs[0] + 0.5) * bay, high * 0.55 - half.y, -half.z - OFF - 0.2)
+	_note.position = door
+	_note.rotation_degrees.z = 4.0
+	var paper := MeshInstance3D.new()
+	paper.mesh = SharedMeshes.box(Vector3(S.note_size.x, S.note_size.y, THIN))
+	var pink := StandardMaterial3D.new()
+	pink.albedo_color = S.note_color
+	pink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paper.add_to_group(&"no_toon")
+	paper.material_override = pink
+	_note.add_child(paper)
+	var words := Label3D.new()
+	words.text = S.note
+	words.font = preload("res://data/ui_theme.tres").get_font(&"font", &"Label")
+	words.font_size = 64
+	words.pixel_size = S.note_size.x / 560.0
+	words.modulate = Ink.S.ink
+	words.line_spacing = -12.0
+	words.outline_size = 0
+	words.position.z = -THIN
+	words.rotation.y = PI
+	_note.add_child(words)
+
+
+## A shutter that hangs down from `top`, `wide` and high.
+func _shutter(top: Vector3, wide: Vector2) -> Node3D:
+	var out := Node3D.new()
+	out.position = top
+	add_child(out)
+	for k in SLATS:
+		var slat := MeshInstance3D.new()
+		slat.mesh = SharedMeshes.box(Vector3(wide.x, wide.y / SLATS, THIN))
+		slat.material_override = _slats if k % 2 == 0 else _dark
+		slat.position = Vector3(0.0, -(k + 0.5) * wide.y / SLATS, 0.0)
+		out.add_child(slat)
+	return out
+
+
+## The licence is good: the shutters go up, the note goes down before the door.
+func _open(pace: float) -> void:
+	if _shutters.is_empty() and _note.rotation.x != 0.0:
+		return
+	var half := BuildingBox.size_of(districts.buildings[_index]) / 2.0
+	var opens := create_tween().set_parallel()
+	for shutter in _shutters:
+		opens.tween_property(shutter, ^"scale:y", 0.02, S.shutters_rise * pace).set_trans(Tween.TRANS_CUBIC)
+		opens.tween_callback(shutter.queue_free).set_delay(S.shutters_rise * pace)
+	_shutters.clear()
+	opens.tween_property(_note, ^"position", Vector3(_note.position.x, THIN - half.y, -half.z - S.note_size.y * 0.7), S.note_falls * pace) \
+			.set_delay(S.shutters_rise * pace)
+	opens.tween_property(_note, ^"rotation", Vector3(PI / 2.0, 0.0, 0.0), S.note_falls * pace).set_delay(S.shutters_rise * pace)

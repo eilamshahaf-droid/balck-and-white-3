@@ -158,6 +158,12 @@ func is_at_work(who: Resident) -> bool:
 	return building != null and is_at(building)
 
 
+## Is `who` in the middle of something at an office.
+func is_busy(who: Resident) -> bool:
+	var at := _post_of(who)
+	return at != null and doing_at(at) != null
+
+
 ## The Fixer's actions at key building `building`; the envelope is the last, once it is yours.
 func actions_at(building: Node3D) -> Array[FixerAction]:
 	var out := settings.actions_for(districts.key_name(districts.index_of(building))).duplicate()

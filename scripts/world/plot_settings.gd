@@ -97,6 +97,9 @@ extends Resource
 @export var full_color := Color("6fae6a")
 @export var empty_color := Color("e8e2c8")
 @export var people_line := "%d of %d people"
+## What a piece brings today, and with those who are still missing.
+@export var brings_now := "%s now"
+@export var with_more := "%s with{missing}%d more visitors"
 @export var from_free := "From %d free block%s"
 @export var from_taken := "From this block"
 @export var stands_still := "Win this block back first"

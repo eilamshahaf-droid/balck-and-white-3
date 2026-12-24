@@ -19,6 +19,7 @@ signal answered(building: Node3D, how: How)
 signal lost(building: Node3D, office: bool)
 ## The hand threw him, or set him down.
 signal thrown(clerk: Clerk)
+signal landed(clerk: Clerk, speed: float)
 ## City Hall itself gave up while he was out.
 signal gave_up(clerk: Clerk)
 
@@ -217,6 +218,8 @@ func _let_out(from: int, after: int) -> void:
 	clerk.walk_for = S.walk_seconds
 	add_child(clerk)
 	clerk.thrown.connect(_on_thrown.bind(clerk))
+	var who := clerk
+	who.landed.connect(func(speed: float) -> void: landed.emit(who, speed))
 	clerk.global_position = BuildingBox.door_of(districts.buildings[from])
 	clerk.head_for(city, BuildingBox.door_of(clerk.building))
 

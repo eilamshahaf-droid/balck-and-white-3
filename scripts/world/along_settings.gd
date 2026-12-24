@@ -1,0 +1,119 @@
+class_name AlongSettings
+extends Resource
+## The house that comes along to the next district (Carried): how it is chosen, who carries it and how, what is said, the
+## card between the two cities and what else comes. Open data/along.tres in Godot and change values there.
+
+@export_group("Choosing it")
+@export var question := "One house comes along.\nWhich?"
+@export var question_size := Vector2(480, 112)
+@export var question_top := 94.0
+@export var question_font := 38
+@export var stays := "Somebody has to stay."
+## What its tag says: what it brings, the catch, and the button.
+@export var brings := "%d{person}   {coin}$%.1f/s   {pull}%d"
+@export var closed := "closed until you win a block there"
+@export var take := "Take this one"
+@export var light := "We travel light"
+@export var tag_size := Vector2(330, 152)
+@export var tag_gap := 26.0
+@export var stays_size := Vector2(270, 44)
+@export var light_size := Vector2(188, 42)
+## From the lower right corner of the screen.
+@export var light_at := Vector2(24, 24)
+## The photograph over the one the player spent the most time on.
+@export var photo_size := Vector2(150, 152)
+@export var photo_words := PackedStringArray()
+@export var photo_up := 96.0
+@export var photo_tilt := 2.0
+## The camera's height over the city, and how it looks down.
+@export var away := 88.0
+## Metres past the loved house it looks, so that the photograph has room under the question.
+@export var looks_beyond := 16.0
+@export var pitch := 42.0
+
+## The hand can be off a house that long before it is put down.
+@export var waits_for_hand := 0.35
+## A room counts as so many seconds spent on its house.
+@export var room_is_worth := 4.0
+
+@export_group("Who carries")
+## How tall they are, metres: a house has to rest on their hands.
+@export var tall := 3.4
+@export var before := 5
+@export var behind := 3
+@export var colors: Array[Color] = []
+@export var rep_color := Color("4f9fd0")
+@export var secretary_color := Color("7a4fae")
+## Seconds until it is up, over the hand and to go.
+@export var lifts := 0.3
+@export var lets_down := 0.25
+## Metres a second as they come, and for how long they are seen as they go.
+@export var speed := 9.0
+@export var walks := 4.4
+## Metres along the street they get in that time.
+@export var walks_to := 62.0
+## Steps a second and how high; how far the house rocks (degrees) when nobody keeps time.
+@export var steps := 2.6
+@export var hop := 0.35
+@export var rocks := 5.0
+@export var rocks_every := 1.5
+## Metres behind it: whoever brings the sofa and the lamp; before it: the Secretary.
+@export var trail := 4.5
+@export var ahead := 6.0
+@export var shouts_free := "Left. Left! Your other left!"
+@export var shouts_control := "Left. Left. Left."
+## Degrees from the front of the house the camera may stand, how it looks down, and metres away.
+@export var asides := PackedFloat32Array()
+@export var pitches := PackedFloat32Array()
+@export var watch_away := 64.0
+## How much of its way the camera goes along.
+@export_range(0.0, 1.0) var goes_along := 0.5
+## The same for watching it come: over the roofs across the street.
+@export var pitches_coming := PackedFloat32Array()
+@export var coming_away := 78.0
+
+@export_group("Setting it down")
+@export var comes_from := 34.0
+## How crooked it stands first (turned, and leaning; degrees), and seconds until two of them have it straight.
+@export var crooked := 7.0
+@export var leans := 4.0
+@export var waits := 0.5
+@export var straightens := 1.0
+@export var goes_in := 1.1
+@export var insisted := "They insisted."
+@export var no_house := "Nobody knows whose it is. It followed you."
+## Seconds after the loading card is gone.
+@export var starts_after := 0.4
+
+@export_group("Its licence")
+@export var note := "LICENCE\nNOT VALID IN\nTHIS DISTRICT"
+@export var note_color := Color("f0a3af")
+@export var note_size := Vector2(3.4, 2.5)
+@export var shutter_color := Color("9aa0a6")
+## Seconds the shutters take to go up, and the note to lie down.
+@export var shutters_rise := 0.9
+@export var note_falls := 0.5
+
+@export_group("What else comes")
+## Whoever travels light has the Secretary's plant on the free lot: its model, and how many times as large.
+@export_file("*.glb") var plant := "res://assets/models/kenney_furniture/pottedPlant.glb"
+@export var plant_size := 9.0
+## Control's Fixer, on the day he comes and when the first block is won; so many seconds later he is gone.
+@export var fixer_words := "Until you find your own."
+@export var fixer_leaves := "You'll manage."
+@export var fixer_stays := 12.0
+## Freedom's neighbours, on their sign.
+@export var heard_words := "We heard about\nyou. Would you\ndo ours?"
+
+@export_group("The road between")
+@export var road_card := Vector2(1300, 290)
+@export var road_tilt := -0.6
+@export var road_seconds := 3.0
+@export var road_color := Color("3a3f4f")
+@export var road_line := Color("fffdf6")
+@export var road_from := Color("2f9e94")
+@export var road_to := Color("8f1d21")
+@export var road_house := Color("fce6b8")
+@export var road_roof := Color("f3c668")
+@export var road_pane := Color("fbd24a")
+@export var road_awning := Color("23a06c")

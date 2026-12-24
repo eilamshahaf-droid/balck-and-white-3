@@ -81,7 +81,12 @@ extends Resource
 @export var glove_turned := -0.42
 @export var tag_at := Vector2(88.0, 66.0)
 @export var sleep_title := "%d will sleep"
-@export var sleep_lines := "for a minute.\nTheir clocks stop."
+@export var sleep_lines := "for a minute,\nthen go home."
+@export var sleep_line := "for a minute,\nthen goes home."
+## The clerk with an appeal goes on when he wakes.
+@export var sleep_clerk := "for a minute.\nTheir clocks stop."
+## Beside the hand on the desk, before one is taken.
+@export var yawn_words := "Inspectors sleep\nfor a minute,\nthen go home."
 ## Seconds the tag shakes when the hand lets go over nobody.
 @export var tag_shakes := 0.5
 @export var sleep_nobody := "Nobody here\nto put to sleep."

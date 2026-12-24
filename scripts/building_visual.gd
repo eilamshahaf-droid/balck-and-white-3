@@ -14,6 +14,7 @@ const UPPER := ["building-window", "building-windows", "building-window-sill", "
 const GLASS := ["building-window-large-middle"]
 const TOP := ["building-windows-high-top-square", "building-windows-high-top-round"]
 const ROOF := "roof-flat-center"
+const SEED := &"visual_seed"   # meta of a building whose walls no longer follow from where it stands: their seed
 const SKINS := ["Textures/colormap.png", "Textures/variation-a.png", "Textures/variation-b.png"]
 
 const GLASS_U := 0.72         # where the kit's colour map keeps the window glass
@@ -120,9 +121,9 @@ static func _long_walls(size: Vector3, f: int) -> Array[Transform3D]:
 	var spots: Array[Transform3D] = []
 	for c in cols:
 		var x := (c + 0.5) * cell.x - size.x / 2.0
-		spots.append(_module_at(Vector3(x, y, size.z / 2.0 - 0.5 * cell.z), 0.0, cell))
+		spots.append(_module_at(Vector3(x, y, 0.5 * cell.z - size.z / 2.0), PI, cell))   # the street is at -z
 		if rows > 1:
-			spots.append(_module_at(Vector3(x, y, 0.5 * cell.z - size.z / 2.0), PI, cell))
+			spots.append(_module_at(Vector3(x, y, size.z / 2.0 - 0.5 * cell.z), 0.0, cell))
 	return spots
 
 

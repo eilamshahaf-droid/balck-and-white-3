@@ -24,7 +24,8 @@ func _ready() -> void:
 func _on_changed() -> void:
 	var on_hand := favour.state == Favour.State.CARRIED
 	var let_go := hand.carried == self and favour.state == Favour.State.WORKING
-	hand.carried = self if on_hand else null
+	if on_hand or hand.carried == self:   # what else hangs there is no business of his
+		hand.carried = self if on_hand else null
 	hand.carried_foot = Vector2(0.0, S.man_least) if on_hand else Vector2.ZERO   # one aims with his feet
 	hand.keeps_map = on_hand
 	hand.visible = not on_hand

@@ -214,6 +214,25 @@ func best_view(spots: Array[Vector3], middle: Vector3, away: float, yaws: Array[
 	return best
 
 
+## Fly to where the front of `building` can be seen whole from `away` metres: so many degrees `asides` of
+## straight before it at most, looking down so steeply (`pitches`), the first that will do.
+func face(building: Node3D, away: float, asides: PackedFloat32Array, pitches: PackedFloat32Array) -> void:
+	var size := BuildingBox.size_of(building)
+	var front := -building.global_basis.z
+	var spots: Array[Vector3] = []   # on the front, just off the wall
+	for y: float in [-0.42, 0.0, 0.42]:
+		for x: float in [-0.42, 0.0, 0.42]:
+			spots.append(building.to_global(Vector3(size.x * x, size.y * y, -size.z / 2.0 - 0.3)))
+	var yaws: Array[float] = []
+	for aside in asides:
+		yaws.append(atan2(front.x, front.z) + deg_to_rad(aside))
+	var steep: Array[float] = []
+	for pitch_down in pitches:
+		steep.append(deg_to_rad(pitch_down))
+	turn_to(best_view(spots, building.global_position, away, yaws, steep))
+	fly_to(building.global_position, false, away)
+
+
 ## Turn to look the way `view` says (yaw, pitch), the short way round.
 func turn_to(view: Vector2) -> void:
 	target_yaw += angle_difference(target_yaw, view.x)

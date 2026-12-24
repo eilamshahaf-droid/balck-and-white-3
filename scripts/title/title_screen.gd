@@ -162,6 +162,7 @@ func _open_settings() -> void:
 func _continue() -> void:
 	Saving.wanted = true
 	StageProfile.choose(_saved.stage)
+	Carried.choose(Carried.from_save(_saved.get("carried", {})))
 	LoadingScreen.go(get_tree(), GAME)
 
 
@@ -174,7 +175,9 @@ func _ask_new_game(stage: StringName) -> void:
 func _new_game(stage: StringName) -> void:
 	Saving.set_aside()
 	StageProfile.choose(stage)
-	LoadingScreen.go(get_tree(), GAME)
+	var stray := StageProfile.now().stray
+	Carried.choose(stray.carried() if stray else null)
+	LoadingScreen.go(get_tree(), GAME, 0.0, RoadCard.new(Carried.now(), StageProfile.now()) if stray else null)
 
 
 ## The memo is pinned up beside the form, which stays as it is.

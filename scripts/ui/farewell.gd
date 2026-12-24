@@ -33,6 +33,9 @@ enum Part { NONE, WAITS, SHOW, CERTIFICATE }
 @export var appeals: Appeals
 @export var editor: RoomEditor
 @export var frame: DeskFrame
+@export var hand: GodHand
+@export var rooms: Rooms
+@export var favour: Favour
 
 var _part := Part.NONE
 var _read := false        # the certificate was on the desk, and put away
@@ -49,6 +52,7 @@ var _papers: Control      # the certificate and what goes with it
 var _dark: MeshInstance3D
 var _door: MeshInstance3D
 var _clerk: Clerk
+var _along: Carried       # what goes to the next district
 var _before := Vector3.INF   # where the player looked before: how it was turned, and how far away
 var _before_at := Vector3.ZERO   # and at what
 
@@ -57,6 +61,7 @@ func _ready() -> void:
 	_root.theme = THEME
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.visible = false
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.draw.connect(_draw_strings)
 	add_child(_root)
 	districts.block_changed.connect(_on_block_changed)
@@ -125,7 +130,6 @@ func begin() -> void:
 	_clock = 0.0
 	desk.visible = false
 	_root.visible = true
-	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lay_strip()
 	get_tree().create_timer(BackgroundSound.until_beat(), false).timeout.connect(
 			Sfx.ui.bind(get_tree(), &"last_block"))
@@ -158,20 +162,7 @@ func begin() -> void:
 ## To where the front of `office` can be seen whole.
 func _fly_before(office: Node3D) -> void:
 	var size := BuildingBox.size_of(office)
-	var away := maxf(maxf(size.x, size.y) * F.distance_share, F.least_distance)
-	var front := -office.global_basis.z
-	var spots: Array[Vector3] = []   # on the front, just off the wall
-	for y: float in [-0.42, 0.0, 0.42]:
-		for x: float in [-0.42, 0.0, 0.42]:
-			spots.append(office.to_global(Vector3(size.x * x, size.y * y, -size.z / 2.0 - 0.3)))
-	var yaws: Array[float] = []
-	for aside in F.asides:
-		yaws.append(atan2(front.x, front.z) + deg_to_rad(aside))
-	var pitches: Array[float] = []
-	for pitch in F.pitches:
-		pitches.append(deg_to_rad(pitch))
-	rig.turn_to(rig.best_view(spots, office.global_position, away, yaws, pitches))
-	rig.fly_to(office.global_position, false, away)
+	rig.face(office, maxf(maxf(size.x, size.y) * F.distance_share, F.least_distance), F.asides, F.pitches)
 
 
 ## Nothing stands before `office`; null: the city is whole again.
@@ -462,20 +453,32 @@ func keep_playing() -> void:
 	saving.save()
 
 
-## To the next district: the papers slide off as its card slides in.
+## To the next district: the papers slide off, and one house is chosen to come along.
 func _go_on() -> void:
+	saving.write(Saving.kept(StageProfile.now().id))   # as it stands now, for a later day
 	create_tween().tween_property(_papers, ^"position:x", -_root.size.x, F.slide_seconds)\
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	_leave_for(StageProfile.now().next, F.slide_seconds)
+	Pointer.ask(self, false)
+	var choice := HouseChoice.new(districts, rooms, economy, rig, hand)
+	choice.how = Packing.how_it_ended(districts)
+	choice.chosen.connect(_take_along)
+	choice.gone.connect(func() -> void: _leave_for(StageProfile.now().next, F.slide_seconds))
+	_root.add_child(choice)
 
 
-## A new city, in that district; its card takes `slide` seconds to come in from the right.
+## House `index` comes along; -1: none.
+func _take_along(index: int) -> void:
+	_along = Packing.carry(index, districts, rooms, favour.had_fixer())
+
+
+## A new city, in that district, with what comes along; its card takes `slide` seconds to come in from the right.
 func _leave_for(stage: StringName, slide := 0.0) -> void:
 	saving.close()
 	Saving.set_aside()
+	Carried.choose(_along)
 	StageProfile.choose(stage)
 	Pointer.ask(self, false)
-	LoadingScreen.go(get_tree(), GAME, slide)
+	LoadingScreen.go(get_tree(), GAME, slide, RoadCard.new(_along, StageProfile.now()) if _along else null)
 
 
 # --- Saving ---

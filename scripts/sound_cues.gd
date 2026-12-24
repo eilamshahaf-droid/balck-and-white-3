@@ -58,12 +58,14 @@ func _ready() -> void:
 	inspectors.papers_shown.connect(func(b: Node3D, _c: float) -> void:
 		get_tree().create_timer(_s.stamp_after, false).timeout.connect(_near.bind(b, &"stamp")))
 	inspectors.short_taken.connect(func(b: Node3D, _t: float) -> void: _near(b, &"short"))
-	inspectors.thrown.connect(func(i: Inspector) -> void: _near(i, &"thrown"))
+	inspectors.thrown.connect(_on_thrown)
+	inspectors.landed.connect(_on_landed)
 	inspectors.gave_up.connect(func(at: Vector3) -> void: Sfx.play(get_tree(), at, &"gave_up"))
 	inspectors.fixer_caught.connect(func(b: Node3D) -> void: _near(b, &"caught"))
 	appeals.started.connect(_on_appeal)
 	appeals.knocked.connect(func(b: Node3D) -> void: _near(b, &"appeal_door"))
-	appeals.thrown.connect(func(clerk: Clerk) -> void: _near(clerk, &"thrown"))
+	appeals.thrown.connect(_on_thrown)
+	appeals.landed.connect(_on_landed)
 	appeals.answered.connect(func(b: Node3D, how: Appeals.How) -> void:
 		if how == Appeals.How.HOMES:
 			await get_tree().create_timer(Appeals.S.breath_seconds, false).timeout
@@ -130,6 +132,19 @@ func _on_sign_raised(building: Node3D, lack: Economy.Lack) -> void:
 	if _need_wait <= 0.0 and lack in [Economy.Lack.NEEDS, Economy.Lack.WORKERS]:
 		_need_wait = _s.need_every
 		_near(building, &"need_unmet")
+
+
+## Only a swing swishes. Whoever is set down is heard when his feet touch the ground.
+func _on_thrown(who: Inspector) -> void:
+	if who.flung:
+		_near(who, &"thrown")
+
+
+func _on_landed(who: Inspector, speed: float) -> void:
+	if who.flung:
+		Sfx.play(get_tree(), who.global_position, &"soft", speed / _s.thud_speed)
+	else:
+		_near(who, &"set_down")
 
 
 func _near(node: Node3D, event: StringName) -> void:

@@ -55,6 +55,9 @@ extends Resource
 @export var yawn_seconds := 3.7
 @export var song_rest := Vector2(60.0, 90.0)
 
+## Whoever comes down this fast is heard at full loudness (metres a second).
+@export var thud_speed := 25.0
+
 @export_group("The trial's events")
 ## Seconds: the stamp after an inspector starts looking around, a free block after its last
 ## building, City Hall's call after the first block, and between two calls for something

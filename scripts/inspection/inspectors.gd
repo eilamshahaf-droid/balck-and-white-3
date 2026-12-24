@@ -26,6 +26,8 @@ signal left_house(inspector: Inspector)
 signal fixer_caught(building: Node3D)
 ## The hand threw an inspector (or set him down somewhere).
 signal thrown(inspector: Inspector)
+## He comes down after that, at so many metres a second.
+signal landed(inspector: Inspector, speed: float)
 ## Thrown once too often he goes back to his office.
 signal sent_home(inspector: Inspector)
 ## He woke from the god's yawn, and that is enough for today.
@@ -188,10 +190,12 @@ func send_to(building: Node3D, look := _learned) -> Inspector:
 	inspector.dress(look)
 	inspector.building = building
 	inspector.thrown.connect(func() -> void: thrown.emit(inspector))
+	inspector.landed.connect(func(speed: float) -> void: landed.emit(inspector, speed))
 	inspector.sat_on_roof.connect(func() -> void: sat_on_roof.emit(inspector))
 	inspector.had_enough.connect(_send_home.bind(inspector))
 	add_child(inspector)
 	inspector.global_position = BuildingBox.door_of(from)
+	_give_place(inspector)
 	inspector.head_for(city, BuildingBox.door_of(building))
 	out.append(inspector)
 	sent.emit(inspector, from)
@@ -313,6 +317,16 @@ func _is_target(building: Node3D) -> bool:
 		if inspector.building == building:
 			return true
 	return false
+
+
+## `who` stands at his door beside those who are after the same house, now on one side and now on
+## the other, so that the hand can tell them apart.
+func _give_place(who: Inspector) -> void:
+	who.place = 0
+	while out.any(func(i: Inspector) -> bool: return i.building == who.building and i.place == who.place):
+		who.place += 1
+	var steps := ceili(who.place / 2.0) * (1.0 if who.place % 2 == 1 else -1.0)
+	who.aside = who.building.global_basis.x.normalized() * steps * I.stands_beside
 
 
 ## The office of a closed block nearest to `to`, and not `to` itself (the Fixer is at a key

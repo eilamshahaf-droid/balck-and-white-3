@@ -58,7 +58,8 @@ func _ready() -> void:
 	hand.shields.append(func(at: Vector2) -> bool:
 		return _papers.any(func(r: Rect2) -> bool: return r.has_point(at)))
 	districts.building_joined.connect(func(index: int) -> void:
-		_news[districts.block_of(index)] = S.strip_news_seconds)
+		_news[districts.block_of(index)] = S.strip_news_seconds
+		_timer = 0.0)
 
 
 func _process(delta: float) -> void:

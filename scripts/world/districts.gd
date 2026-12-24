@@ -22,6 +22,8 @@ signal house_asked(index: int)
 signal house_numbered(index: int)
 ## The house somebody left you (GiftHouse) stands there now.
 signal gift_came(index: int)
+## House `index` is being carried, or was set down again (Carriers): whatever hangs on it goes along.
+signal house_moved(index: int)
 ## Block `block` has another state now.
 signal block_changed(block: int, state: State)
 
@@ -45,6 +47,10 @@ var hosts := PackedInt32Array()
 var appealed := -1
 ## The house that isn't on the map (GiftHouse), there or not yet; -1 in a district without one.
 var gift := -1
+## The house that came along from the district before (Carried), or -1.
+var carried := -1
+## The house next door that heard about you and asked you in before its block was won, or -1.
+var heard := -1
 
 var _gift_here := false
 var _index := {}                   # building -> index
@@ -64,6 +70,9 @@ func _ready() -> void:
 	_collect()
 	layout_ready.emit()
 	take(headquarters)
+	if carried >= 0:
+		_count_in(carried)
+		house_numbered.emit(carried)
 
 
 # --- The place ---
@@ -137,19 +146,64 @@ func owns(building: Node3D) -> bool:
 	return i >= 0 and _yours[i] == 1
 
 
-## Is building `index` with a free block, and its people asked you to plan it.
+## Did the people of building `index` ask you to plan it: their block is free, or they heard of you (`hear`).
 func asks(index: int) -> bool:
-	return _asks[index] == 1 and _joined[index] == 1
+	return _asks[index] == 1 and (_joined[index] == 1 or index == heard and _yours[index] == 0)
+
+
+## The ordinary house nearest to yours in a closed block next door has heard about you, and asks you in from the
+## start. Its block counts it only once it signs, the last of all.
+func hear() -> void:
+	var from := buildings[headquarters].global_position
+	var best := INF
+	for i in buildings.size():
+		var block := block_of(i)
+		var away := buildings[i].global_position.distance_squared_to(from)
+		if away < best and state_of(block) == State.CLOSED and borders_open(block) and not has_plot(block) \
+				and not is_office(i) and not is_guest(i):
+			best = away
+			heard = i
+	if heard >= 0:
+		_asks[heard] = 1
+		house_asked.emit(heard)
+
+
+## Does building `index` wear your colours: gold leaf on the roof, banner and flag.
+func wears_yours(index: int) -> bool:
+	return index >= 0 and (_yours[index] == 1 or index == carried)
 
 
 ## Can you plan the rooms of building `index`: it is yours, it asked you, or somebody left it to you.
 func plans(index: int) -> bool:
-	return index >= 0 and (_yours[index] == 1 or asks(index) or index == gift and _gift_here)
+	return index >= 0 and (_yours[index] == 1 or asks(index) or index == gift and _gift_here or index == carried)
 
 
 ## Is building `index` the house that isn't on the map. City Hall doesn't know that you have it.
 func is_gift(index: int) -> bool:
 	return index >= 0 and index == gift
+
+
+## Is building `index` the house that came along.
+func is_carried(index: int) -> bool:
+	return index >= 0 and index == carried
+
+
+## Is building `index` one of the two that aren't on the map: it belongs to no block, City Hall never comes there,
+## and it gets no more floors.
+func is_guest(index: int) -> bool:
+	return is_gift(index) or is_carried(index)
+
+
+## Building `index` came along, and its licence isn't valid here before the first block is won: nothing is sold or
+## pulls there. Once it was won it stays so.
+func is_unlicensed(index: int) -> bool:
+	return is_carried(index) and not Array(_was_won).has(1)
+
+
+## House `index` stands at `to` now, with all that hangs on it (Carriers).
+func move_house(index: int, to: Transform3D) -> void:
+	buildings[index].global_transform = to
+	house_moved.emit(index)
 
 
 ## That house stands in its yard from now on, for the hand and the camera too.
@@ -455,6 +509,8 @@ func _collect() -> void:
 		sizes.append(BuildingBox.size_of(b))
 		if city.plan.buildings[i].gift:
 			gift = i
+		if city.plan.buildings[i].carried:
+			carried = i
 	_yours.resize(n)
 	_number.resize(n)
 	_joined.resize(n)
@@ -472,7 +528,7 @@ func _collect() -> void:
 ## What a saved city keeps of this (Saving): who holds every building and block.
 func to_save() -> Dictionary:
 	return {"yours": _yours, "joined": _joined, "key_open": _key_open, "state": _state,
-			"number": _number, "asks": _asks, "was_won": _was_won, "gift": _gift_here}
+			"number": _number, "asks": _asks, "was_won": _was_won, "heard": heard, "gift": _gift_here}
 
 
 ## Back to a saved city, from a new one: everything is set first, then told.
@@ -484,6 +540,7 @@ func from_save(saved: Dictionary) -> void:
 	_state.assign(saved.state)
 	_number = saved.get("number", _number)   # a city filed before they had any counts them now
 	_asks = saved.get("asks", _asks)
+	heard = saved.get("heard", -1)
 	for block in _state.size():
 		_was_won[block] = int(_state[block] != State.CLOSED and _state[block] != State.OPEN)
 	_was_won = saved.get("was_won", _was_won)

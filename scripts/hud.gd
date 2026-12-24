@@ -33,6 +33,8 @@ enum Item { PAPERWORK, MONEY, PULL, CANDLES, REPS, BLOCKS }
 @export var pencil: Pencil
 @export var rig: GodCamera
 @export var shrine: Shrine
+@export var marks: WorldMarks
+@export var menus: BuildingMenus
 
 var _timer := 0.0
 var _numbers: Array[Label] = []
@@ -144,7 +146,8 @@ func _ready() -> void:
 	add_child(_grant)
 	_saving.top_level = true
 	_saving.pencil = pencil
-	_saving.asked.connect(func(index: int) -> void: rig.show_place(districts.buildings[index].global_position, false, districts.buildings[index]))
+	_saving.asked.connect(func(index: int) -> void: menus.choose(&"rooms", districts.buildings[index]))
+	_saving.pointed.connect(func(index: int) -> void: marks.shown = districts.buildings[index] if index >= 0 else null)
 	add_child(_saving)
 	faith.spent.connect(func(amount: float, _use: StringName) -> void:
 		_show_spent(amount, Item.PAPERWORK))

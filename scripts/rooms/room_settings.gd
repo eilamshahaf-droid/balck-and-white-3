@@ -47,6 +47,8 @@ extends Resource
 @export var pencil_paper := "%d of %d{paper}"
 ## From so many settled blocks on an empty house can have another's plan (HousePlan).
 @export var plans_from := 1
+## A house of yours lies in an empty one as a plan (HousePlan) only with this share of its places in use.
+@export_range(0.0, 1.0) var plan_least := 0.5
 ## A drawing of this room isn't built by itself any more with so few blocks to go: its ticket asks.
 @export var pencil_late := &"secret"
 @export var pencil_late_blocks := 1

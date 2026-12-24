@@ -66,45 +66,10 @@ func _climb(index: int) -> void:
 	for k in shirts.size():
 		# The first in the middle holds the sign, the others stand to the left and right.
 		var beside := 0.0 if k == 0 else S.asker_apart * (1.0 if k % 2 == 1 else -1.0)
-		_stand(who, beside, S.asker_height * (1.0 if k == 0 else S.asker_smaller), shirts[k], k == 0,
+		var neighbour := Neighbour.new(S.asker_height * (1.0 if k == 0 else S.asker_smaller), shirts[k],
 				tenant != null and tenant.hats)
+		neighbour.position.x = beside
+		if k == 0:
+			_arms.append_array(neighbour.raise_arms())
+		who.add_child(neighbour)
 	set_process(true)
-
-
-## Somebody `high` metres tall on the roof, `arms_up` with the sign.
-func _stand(on: Node3D, beside: float, high: float, shirt_color: Color, arms_up: bool, hat: bool) -> void:
-	var who := Node3D.new()
-	who.position.x = beside
-	on.add_child(who)
-	var shirt := _paint(shirt_color)
-	var skin := _paint(S.asker_skin)
-	_part(who, SharedMeshes.cylinder(high * 0.13, high * 0.19, high * 0.7), shirt, Vector3.UP * high * 0.35)
-	_part(who, SharedMeshes.unit_sphere(), skin, Vector3.UP * high * 0.85).scale = Vector3.ONE * high * 0.16
-	if hat:
-		var felt := _paint(S.asker_hat)
-		_part(who, SharedMeshes.cylinder(high * 0.23, high * 0.23, high * 0.03), felt, Vector3.UP * high * 0.96)
-		_part(who, SharedMeshes.cylinder(high * 0.15, high * 0.14, high * 0.2), felt, Vector3.UP * high * 1.06)
-	if not arms_up:
-		return
-	for side: float in [1.0, -1.0]:
-		var shoulder := Node3D.new()
-		shoulder.position = Vector3(side * high * 0.12, high * 0.62, 0.0)
-		who.add_child(shoulder)
-		_part(shoulder, SharedMeshes.cylinder(high * 0.045, high * 0.045, high * 0.36), shirt, Vector3.UP * high * 0.18)
-		_part(shoulder, SharedMeshes.unit_sphere(), skin, Vector3.UP * high * 0.38).scale = Vector3.ONE * high * 0.06
-		_arms.append(shoulder)
-
-
-func _paint(color: Color) -> StandardMaterial3D:
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = color
-	return paint
-
-
-func _part(to: Node3D, mesh: Mesh, paint: Material, at: Vector3) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	part.mesh = mesh
-	part.material_override = paint
-	part.position = at
-	to.add_child(part)
-	return part

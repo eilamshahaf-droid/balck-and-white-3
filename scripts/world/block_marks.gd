@@ -5,6 +5,7 @@ extends Node3D
 ## for you, your own, taken or free. The tape and the gold leaf are DistrictView's.
 
 const S: DistrictSettings = preload("res://data/districts.tres")
+const Sfx := preload("res://scripts/sfx.gd")
 const POLE_WIDTH := 0.22
 
 @export var districts: Districts
@@ -42,7 +43,7 @@ func _build() -> void:
 	gold.emission = S.halo_color
 	gold.emission_energy_multiplier = S.halo_glow
 	(get_child(-1) as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	districts.building_joined.connect(_raise_pennant)
+	districts.building_joined.connect(_on_building_joined)
 	districts.building_lost.connect(_take_pennant)
 	districts.block_changed.connect(_on_block_changed)
 	decrees.roof_moved.connect(_on_roof_moved)
@@ -57,16 +58,28 @@ func _on_block_changed(block: int, state: Districts.State) -> void:
 			_take_pennant(index)
 
 
+## The windows light up, and then the flag comes out. On the way back into a saved city it hangs there.
+func _on_building_joined(index: int) -> void:
+	if Sfx.muted:
+		_raise_pennant(index)
+		return
+	var tween := create_tween()
+	tween.tween_interval(JoinLights.over(districts.buildings[index]))
+	tween.tween_method(func(share: float) -> void:
+		if districts.is_joined(index):
+			_raise_pennant(index, 0.0, share), 0.0, 1.0, S.pennant_grows).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 func _take_pennant(index: int) -> void:
 	_poles.set_instance_transform(index, _hidden)
 	_flags.set_instance_transform(index, _hidden)
 
 
-## The pennant of building `index`, `drop` metres under where its roof will be.
-func _raise_pennant(index: int, drop := 0.0) -> void:
+## The pennant of building `index`, `drop` metres under where its roof will be, `share` of it out already.
+func _raise_pennant(index: int, drop := 0.0, share := 1.0) -> void:
 	var foot := Transform3D(Basis.IDENTITY, _roof_of(index) + Vector3.DOWN * drop)
-	_poles.set_instance_transform(index, foot.translated(Vector3.UP * S.pennant_pole / 2.0))
-	_flags.set_instance_transform(index, foot.translated(Vector3.UP * S.pennant_pole))
+	_poles.set_instance_transform(index, foot.translated(Vector3.UP * S.pennant_pole * (share - 0.5)))
+	_flags.set_instance_transform(index, foot.translated(Vector3.UP * S.pennant_pole * share).scaled_local(Vector3.ONE * maxf(share, 0.01)))
 	_flags.set_instance_color(index, S.free_color(index))
 
 

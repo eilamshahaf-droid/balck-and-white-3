@@ -106,14 +106,14 @@ func _draw() -> void:
 			var at := (Vector2(place.x, place.y) - S.desk_part.position) * whole
 			draw_texture_rect(S.picture_at(_clock - k * S.yawns_for), Rect2(at - Vector2.ONE * wide / 2.0, Vector2.ONE * wide), false)
 	_draw_plate(have)
-	if have == 0 and _is_hot:
-		_draw_few()
+	if _is_hot:
+		_draw_note(S.yawn_words if have > 0 else S.few_words % ceili(S.yawn_cost - shrine.candles))
 
 
-## How many are missing yet and who lights them.
-func _draw_few() -> void:
+## What a yawn is good for, or how many candles are missing yet and who lights them.
+func _draw_note(words: String) -> void:
 	var font := get_theme_font(&"font", &"Label")
-	var lines := (S.few_words % ceili(S.yawn_cost - shrine.candles)).split("\n")
+	var lines := words.split("\n")
 	var wide := 0.0
 	for line in lines:
 		wide = maxf(wide, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17).x)

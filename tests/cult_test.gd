@@ -537,6 +537,8 @@ func _test_plans() -> void:
 	var to: int = alike.filter(func(i: int) -> bool: return _rooms.layout_of(i).stairs != _rooms.layout_of(from).stairs)[0]
 	_check(HousePlan.all_for(to, _rooms, _economy).is_empty(), "no house is planned yet")
 	_rich()
+	_rooms.place(from, _kind(&"mail"), Vector2i(0, 3))
+	_check(HousePlan.all_for(to, _rooms, _economy).is_empty(), "one with hardly a room in it is no plan")
 	for id: StringName in [&"corner", &"mail"]:
 		for x in 4:
 			_rooms.place(from, _kind(id), Vector2i(x, 0 if id == &"corner" else 3))
@@ -751,6 +753,18 @@ func _test_inspectors() -> void:
 	_run(_pull, 5.0)
 	var before := _pull.progress_of(_pull.next_building())
 	_check(before > 0.0, "people sign while he walks")
+	var second := _inspectors.send_to(_districts.buildings[plain])
+	var third := _inspectors.send_to(_districts.buildings[plain])
+	_check([inspector, second, third].map(func(i: Inspector) -> int: return i.place) == [0, 1, 2]
+			and second.aside.distance_to(third.aside) > 3.0, "at one door they stand side by side")
+	_inspectors.lose(second)
+	second.queue_free()
+	second = _inspectors.send_to(_districts.buildings[plain])
+	_check(second.place == 1, "and the next takes the place that is free")
+	_inspectors.lose(second)
+	_inspectors.lose(third)
+	second.queue_free()
+	third.queue_free()
 	inspector.arrived = true
 	inspector.set_physics_process(false)
 	_run(_inspectors, 1.0)
@@ -787,6 +801,16 @@ func _test_inspectors() -> void:
 	inspector.global_position = BuildingBox.door_of(roof)
 	_check(inspector._house == null and inspector._legs.rotation.x == 0.0, "the hand can take him from there")
 	inspector.put_back()
+	inspector = _inspectors.send_to(_districts.buildings[plain])
+	var thuds: Array[float] = []
+	inspector.landed.connect(func(speed: float) -> void: thuds.append(speed))
+	inspector.on_grabbed()
+	inspector.on_released(Vector3.ZERO)
+	_check(not inspector.flung, "set down is not thrown")
+	for speed: float in [6.0, 12.0, 0.0, 0.0]:
+		inspector.linear_velocity = Vector3.DOWN * speed
+		inspector._physics_process(0.01)
+	_check(thuds == [12.0], "he is heard once as he comes down (%s)" % [thuds])
 	inspector = _inspectors.send_to(_districts.buildings[plain])
 	for n in 3:
 		inspector.on_grabbed()

@@ -28,6 +28,10 @@ extends Resource
 ## of the same inspector makes it this much shorter (the hand's work is Sisyphean).
 @export var stun_seconds := 4.0
 @export_range(0.0, 1.0) var stun_shortens := 0.25
+## Metres between two who stand at one door.
+@export var stands_beside := 1.8
+## Metres a second he must fall to be heard when he comes down.
+@export var lands_from := 2.0
 ## Seconds after leaving his office that he gives up and goes home.
 @export var patience_seconds := 150.0
 ## He has arrived this close to the door he is after.

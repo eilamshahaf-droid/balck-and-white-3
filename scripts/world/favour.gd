@@ -131,13 +131,18 @@ func was_in(block: int) -> bool:
 	return office != null and state in [State.LEAVING, State.GONE] and districts.block_of(districts.index_of(office)) == block
 
 
+## Did the player ever have somebody who does a Fixer's work: nobody waits in the cellar of the next district then.
+func had_fixer() -> bool:
+	return _has_fixer() or state in [State.LEAVING, State.GONE]
+
+
 func _is_wanted() -> bool:
 	return districts.settled_count() >= S.from_blocks and not _has_fixer() and not offices().is_empty()
 
 
 ## Is there a Fixer, or a room where one is made.
 func _has_fixer() -> bool:
-	return population.agent_count > 0 or districts.planned_buildings().any(func(b: Node3D) -> bool:
+	return Carried.now() != null and Carried.now().had_fixer or population.agent_count > 0 or districts.planned_buildings().any(func(b: Node3D) -> bool:
 		return economy.has_kinds(districts.index_of(b), [&"secret"])[0])
 
 

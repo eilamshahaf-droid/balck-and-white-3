@@ -138,6 +138,8 @@ func living_in(index: int) -> int:
 func open_shops() -> int:
 	var n := 0
 	for index in _sums:
+		if districts.is_unlicensed(index):
+			continue
 		for piece in rooms.layout_of(index).pieces:
 			n += int(piece.runs() and piece.kind.sort == RoomKind.Sort.SHOP)
 	return n
@@ -207,6 +209,8 @@ func gain_line(index: int, kind: RoomKind) -> String:
 ## What `piece` of building `index` earns with those who work in it now, its upkeep taken off (IconText):
 ## "$2.2/s"; with nobody there "$0, needs 7". "" for a room where nothing is earned.
 func earns_line(index: int, piece: BuildingLayout.Piece) -> String:
+	if districts.is_unlicensed(index) and piece.kind.seats() > 0:
+		return S.shut_words
 	if piece.working == 0 and piece.kind.seats() > 0:
 		return S.needs_words % piece.kind.seats() if earns_with(index, piece, 1) == "" else S.nobody_words % piece.kind.seats()
 	return earns_with(index, piece, piece.working)
@@ -214,6 +218,8 @@ func earns_line(index: int, piece: BuildingLayout.Piece) -> String:
 
 ## What the missing ones would make of it: "3 more: $3.8/s"; "" when nobody is missing.
 func more_line(index: int, piece: BuildingLayout.Piece) -> String:
+	if districts.is_unlicensed(index):
+		return ""
 	var missing := piece.kind.seats() - piece.working
 	var then := earns_with(index, piece, piece.kind.seats())
 	if missing <= 0:
@@ -241,7 +247,13 @@ func plan(index: int, adding: RoomKind = null, leaving: Array[BuildingLayout.Pie
 			costs = costs or not piece.tenant
 	if adding:
 		kinds.append(adding)
-	return sum_with(index, kinds, costs)
+	var sum := sum_with(index, kinds, costs)
+	if costs:
+		for piece in rooms.layout_of(index).pieces:
+			if piece.came and piece.open and not leaving.has(piece):
+				sum.upkeep -= upkeep_of(index, piece.kind)
+				sum.upkeep_paperwork -= piece.kind.upkeep_paperwork
+	return sum
 
 
 ## What rooms of `kinds` in building `index` come to together once everybody has moved in;
@@ -361,6 +373,8 @@ func next_to_plan() -> int:
 ## when all is well. City Hall's tape has a scrap of its own (TapeScraps).
 func missing_in(index: int) -> PackedStringArray:
 	var out := PackedStringArray()
+	if districts.is_unlicensed(index):
+		out.append(S.unlicensed_words)
 	var layout := rooms.layout_of(index)
 	var short := 0
 	var short_skilled := 0
@@ -452,9 +466,9 @@ func _by_need(kinds: Array) -> Array[RoomKind]:
 	return out
 
 
-## The points home `piece` gives once it is full: half when its needs are not met.
+## The points home `piece` gives once it is full: half when its needs are not met, and less when it came along.
 func points_of(piece: BuildingLayout.Piece) -> float:
-	return piece.kind.points * (S.lacking_share if piece.lacking else 1.0)
+	return piece.kind.points * (S.lacking_share if piece.lacking else 1.0) * (S.came_pull if piece.came else 1.0)
 
 
 ## How many a home holds now: half when its needs are not met.
@@ -509,6 +523,7 @@ func recount() -> void:
 func _count(index: int) -> Sum:
 	var sum := Sum.new()
 	var layout := rooms.layout_of(index)
+	var shut := districts.is_unlicensed(index)   # they live there, and that is all
 	sum.plain = layout.free_cells() * S.plain_per_place
 	var jobs: Array[BuildingLayout.Piece] = []
 	var free := Hands.new()
@@ -522,13 +537,13 @@ func _count(index: int) -> Sum:
 		if piece.kind.residents > 0:
 			piece.living = floori(_room_in(piece) * piece.moved_in)
 			_house(free, piece.kind, piece.living, piece.lacking)
-			var whole := points_of(piece)
+			var whole := 0.0 if shut else points_of(piece)
 			sum.points += whole * piece.living / _room_in(piece)
 			sum.points_to_be += whole
 		if piece.kind.seats() > 0:
 			jobs.append(piece)
 		sum.upkeep += bill_of(index, piece)
-		sum.upkeep_paperwork += piece.kind.upkeep_paperwork
+		sum.upkeep_paperwork += paper_bill_of(piece)
 	jobs.sort_custom(func(a: BuildingLayout.Piece, b: BuildingLayout.Piece) -> bool:
 		return _first(a.kind) > _first(b.kind))
 	sum.residents = free.all()
@@ -538,7 +553,7 @@ func _count(index: int) -> Sum:
 		piece.working = staff.all()
 		piece.skilled = staff.skilled
 		sum.working += piece.working
-		var share := float(piece.working) / piece.kind.seats()
+		var share := 0.0 if shut else float(piece.working) / piece.kind.seats()
 		sum.money += piece.kind.makes_money * share
 		sum.paperwork += piece.kind.makes_paperwork * share
 	return sum
@@ -556,9 +571,14 @@ func upkeep_of(index: int, kind: RoomKind) -> float:
 
 
 ## Money a second `piece` of building `index` costs: the rooms that were there before you cost
-## nothing until your first room stands beside them.
+## nothing until your first room stands beside them, and those that came along never do.
 func bill_of(index: int, piece: BuildingLayout.Piece) -> float:
-	return 0.0 if rooms.layout_of(index).is_untouched() else upkeep_of(index, piece.kind)
+	return 0.0 if piece.came or rooms.layout_of(index).is_untouched() else upkeep_of(index, piece.kind)
+
+
+## Paperwork a second `piece` costs.
+func paper_bill_of(piece: BuildingLayout.Piece) -> float:
+	return 0.0 if piece.came else piece.kind.upkeep_paperwork
 
 
 ## What the rooms from before you in building `index` begin to cost with your first room there.
@@ -591,7 +611,7 @@ func _close_one(what: StringName) -> void:
 		if not districts.plans(index):
 			continue
 		for piece in rooms.layout_of(index).pieces:
-			var cost := bill_of(index, piece) if what == MONEY else piece.kind.upkeep_paperwork
+			var cost := bill_of(index, piece) if what == MONEY else paper_bill_of(piece)
 			if not piece.runs() or cost <= 0.0:
 				continue
 			if worst == null or _closes_before(piece.kind, worst.kind, what):

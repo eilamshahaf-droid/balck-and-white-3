@@ -18,6 +18,7 @@ signal heard_a_word(index: int, part: int)
 ## The last house of the district is ready to join, but the player is in a house: it waits till they come out.
 signal last_waits
 
+const OFFICE_LAST := 1e30   # "how far" the office is
 const S: PullSettings = preload("res://data/pull.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
 
@@ -174,7 +175,7 @@ func lacks_paper(block := target) -> bool:
 
 func _why_not_sign(block: int) -> String:
 	if wishes.holds_back(block):
-		return "they want %s first" % wishes.says(block).wanted
+		return "they want %s" % wishes.says(block).wanted
 	if not is_pulling(block):
 		return "not enough pull yet"
 	if inspectors.is_watching():
@@ -236,7 +237,9 @@ func order_of(block: int) -> Array[int]:
 	var from := districts.start_building().global_position
 	var office := districts.office_of(block)
 	var far := func(i: int) -> float:
-		return INF if i == office else districts.buildings[i].global_position.distance_squared_to(from)
+		if i == districts.heard:   # it has what it wanted already
+			return INF
+		return OFFICE_LAST if i == office else districts.buildings[i].global_position.distance_squared_to(from)
 	var out: Array[int] = []
 	out.assign(districts.block_members(block))
 	out.sort_custom(func(a: int, b: int) -> bool: return far.call(a) < far.call(b))

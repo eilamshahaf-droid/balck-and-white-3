@@ -1,11 +1,13 @@
 class_name SavingBar
 extends Control
-## The room the player saves up for (Pencil.save_for), in words: on a scrap under the money in
-## the city, where the number itself has the bar (Hud), and with the bar and the sum on the
-## index card in the room editor. A click shows its house.
+## The drawing that is built next, in words: on a scrap under the money in the city, which one, where and for how
+## much. On the index card in the room editor the one the player saves up for (Pencil.saving_for), with the bar and
+## the sum. A click shows its house.
 
 ## Show the house of building `index`.
 signal asked(index: int)
+## The hand is on it, or off it again (-1).
+signal pointed(index: int)
 
 const U: UiSettings = preload("res://data/ui.tres")
 const FONT_SIZE := 16
@@ -33,15 +35,24 @@ func _ready() -> void:
 ## Look again at what is saved for and what there is.
 func refresh() -> void:
 	_plan = pencil.saving_for
+	if _plan == null and on_tape and not pencil.line.is_empty() and not pencil.is_asking(pencil.next()):
+		_plan = pencil.next()
 	visible = _plan != null
 	if not visible:
 		return
-	_words = U.saving_words(_plan.drawing.kind.title)
+	var title := _plan.drawing.kind.title
+	_words = U.saving_next % [title, _where(), roundi(pencil.price(_plan).x)] if on_tape else U.saving_words(title)
 	var wide := _font.get_string_size(_words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, U.money_row_font if on_tape else FONT_SIZE).x
 	if not on_tape:
 		wide = maxf(wide, U.saving_bar.x + 10.0 + IconText.width(pencil.sum_so_far(_plan), _number, FONT_SIZE))
 	size.x = PAD * 2.0 + wide
 	queue_redraw()
+
+
+## Its house: the number on the roof, or the address of one that has none yet.
+func _where() -> String:
+	var number := pencil.districts.number_of(_plan.index)
+	return U.saving_number % number if number > 0 else pencil.districts.city.address_of(_plan.index)
 
 
 ## "$430 of $800".
@@ -51,6 +62,7 @@ static func sum_of(have: float, cost: float, sign_: String) -> String:
 
 func _warm(on: bool) -> void:
 	_hot = on
+	pointed.emit(_plan.index if on and _plan else -1)
 	queue_redraw()
 
 

@@ -16,6 +16,8 @@ const Sfx := preload("res://scripts/sfx.gd")
 ## Not the Alpha's file: in the browser both games keep theirs in one place.
 const PATH := "user://trial.save"
 const BACKUP := "user://trial.old.save"
+## A won district as it was when the player left it, by its id: they all come back for the last one.
+const KEPT := "user://trial.%s.save"
 const FORMAT := 1
 
 ## The title screen's Continue: the next city opened is the saved one.
@@ -51,6 +53,8 @@ static var wanted := false
 @export var surprise: Surprise
 @export var shrine: Shrine
 @export var yawns: Yawns
+@export var along: Along
+@export var arrival: HouseArrival
 
 ## The last save worked (or none was tried yet).
 var works := true
@@ -87,7 +91,7 @@ func _notification(what: int) -> void:
 ## Write the city to the file. False when it could not be written (and `works` says so).
 func save() -> bool:
 	_next = S.every_seconds
-	if not _ready_to_save or screens.is_open():
+	if not _ready_to_save or screens.is_open() or arrival.is_on():
 		return works
 	_since = 0.0
 	works = write(PATH)
@@ -123,7 +127,7 @@ func state() -> Dictionary:
 		"pull": pull.to_save(), "events": events.to_save(), "treasury": treasury.to_save(), "faith": faith.to_save(),
 		"population": population.to_save(), "campaigns": campaigns.to_save(),
 		"breaches": breaches.to_save(), "inspectors": inspectors.to_save(), "appeals": appeals.to_save(),
-		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "farewell": farewell.to_save(), "stamps": stamps.to_save(), "plots": plots.to_save(), "tapes": tapes.to_save(), "seals": seals.to_save(), "wishes": wishes.to_save(), "grants": grants.to_save(), "favour": favour.to_save(), "surprise": surprise.to_save(), "shrine": shrine.to_save(), "yawns": yawns.to_save(),
+		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "farewell": farewell.to_save(), "stamps": stamps.to_save(), "plots": plots.to_save(), "tapes": tapes.to_save(), "seals": seals.to_save(), "wishes": wishes.to_save(), "grants": grants.to_save(), "favour": favour.to_save(), "surprise": surprise.to_save(), "shrine": shrine.to_save(), "yawns": yawns.to_save(), "along": along.to_save(),
 		"played": played,
 	}
 
@@ -162,6 +166,7 @@ func restore(saved: Dictionary) -> void:
 	favour.from_save(saved.get("favour", {}))
 	surprise.from_save(saved.get("surprise", {}))
 	yawns.from_save(saved.get("yawns", {}))
+	along.from_save(saved.get("along", {}))
 	stamps.from_save(saved.get("stamps", {}))
 	farewell.from_save(saved.get("farewell", false))
 	played = saved.played
@@ -195,6 +200,11 @@ static func read(path := PATH) -> Dictionary:
 	return saved if saved is Dictionary else {}
 
 
+## Where the won district `stage` is kept.
+static func kept(stage: StringName) -> String:
+	return KEPT % stage
+
+
 ## New Game over a saved city: that one is kept aside for the first minutes of the new one.
 static func set_aside() -> void:
 	if FileAccess.file_exists(PATH):
@@ -211,7 +221,7 @@ func _header() -> Dictionary:
 	return {"format": FORMAT, "stage": StageProfile.now().id, "map": _map_mark(StageProfile.now()),
 			"version": ProjectSettings.get_setting("application/config/version"),
 			"free": districts.freed_count(), "taken": districts.settled_count() - districts.freed_count(),
-			"minutes": floori(played / 60.0)}
+			"minutes": floori(played / 60.0), "carried": Carried.now().to_save() if Carried.now() else {}}
 
 
 ## Which map a city stands on: buildings are kept by their number on it.
@@ -224,5 +234,7 @@ func _on_cult_founded(_office: Node3D) -> void:
 	wanted = false
 	if not saved.is_empty():
 		restore(saved)
+	elif Carried.now():
+		arrival.begin()
 	# The checks and the balance bot run headless and must not touch the player's city.
 	_ready_to_save = DisplayServer.get_name() != "headless"

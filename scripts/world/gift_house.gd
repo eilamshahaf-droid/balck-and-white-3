@@ -38,10 +38,4 @@ func add_to(plan: CityPlan) -> void:
 	building.stairs = stairs
 	building.gift = true
 	plan.buildings.append(building)
-	var half := building.size / 2.0 + Vector2.ONE * yard
-	var kept := PackedVector3Array()
-	for tree in plan.trees:
-		var there := (Vector2(tree.x, tree.y) - middle).rotated(-building.angle).abs()
-		if there.x > half.x or there.y > half.y:
-			kept.append(tree)
-	plan.trees = kept
+	plan.clear_trees(building, yard)

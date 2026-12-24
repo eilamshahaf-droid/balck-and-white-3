@@ -5,6 +5,7 @@ extends RefCounted
 ## (PlotPapers).
 
 const S: UiSettings = preload("res://data/ui.tres")
+const LINE := 0.86   # from one line to the next, of the size of the letters
 const D: DistrictSettings = preload("res://data/districts.tres")
 
 
@@ -15,7 +16,7 @@ static func draw(on: Control, card: Rect2, paper: Color, words: String, px: int,
 	var lines := words.split("\n")
 	for k in lines.size():
 		var wide := pen.get_string_size(lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
-		on.draw_string(pen, Vector2(card.get_center().x - wide / 2.0, card.position.y + px * (0.95 + 0.86 * k) + 2.0),
+		on.draw_string(pen, Vector2(card.get_center().x - wide / 2.0, card.position.y + px * (0.95 + LINE * k) + 2.0),
 				lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, S.ask_ink)
 	for side in 2:
 		var at := Vector2(card.position.x + 6.0 if side == 0 else card.end.x - 6.0, card.position.y + 5.0)

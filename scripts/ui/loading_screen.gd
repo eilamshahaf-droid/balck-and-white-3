@@ -21,13 +21,15 @@ var _ticks := 0
 var _desk := Control.new()
 var _row := Control.new()
 var _time: Label
+var _road: RoadCard   # between two districts, in place of the card
 var _files: Array[Resource] = []   # held until the scene holds them
 
 
-## Go to the scene at `path`, with the card up until it has been drawn; it comes in from the right in
+## Go to the scene at `path`, on the `road` there when something comes along to it, with the card up until it has been drawn; it comes in from the right in
 ## `slide` seconds.
-static func go(tree: SceneTree, path: String, slide := 0.0) -> void:
+static func go(tree: SceneTree, path: String, slide := 0.0, road: RoadCard = null) -> void:
 	var screen := LoadingScreen.new()
+	screen._road = road
 	screen._path = path
 	screen._slide = slide
 	tree.root.add_child.call_deferred(screen)
@@ -84,6 +86,8 @@ func _run() -> void:
 		warm_up.queue_free()
 	_tick(BOXES)
 	await _drawn(1)
+	while _road and not _road.is_there():
+		await _drawn(1)
 	var fade := create_tween()
 	fade.tween_property(_desk, ^"modulate:a", 0.0, _s.loading_fade)
 	fade.tween_callback(queue_free)
@@ -107,6 +111,8 @@ func _drawn(frames: int) -> void:
 func _tick(count: int) -> void:
 	if count != _ticks:
 		_ticks = count
+		if _road:
+			_road.share = float(count) / BOXES
 		_row.queue_redraw()
 
 
@@ -120,7 +126,11 @@ func _build() -> void:
 	behind.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	behind.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_desk.add_child(behind)
+	if _road:
+		_desk.add_child(_road)
+		_road.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
 	var card := Control.new()
+	card.visible = _road == null
 	card.set_anchors_preset(Control.PRESET_CENTER)
 	card.offset_left = -_s.loading_card.x / 2.0
 	card.offset_top = -_s.loading_card.y / 2.0 - _s.loading_lift

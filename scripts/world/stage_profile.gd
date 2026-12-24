@@ -13,6 +13,8 @@ static var _now: StageProfile
 
 @export var id := FIRST
 @export var title := "The Slums"
+## On the board at the end of the road to it (RoadCard).
+@export var board := "CARBON COPY\nFLATS"
 ## The id of the district after it ("Next district" on the certificate); empty for none yet.
 @export var next := &""
 ## Its map, written by tools/maplab/export_map.js.
@@ -59,6 +61,17 @@ static var _now: StageProfile
 @export var tenants: Dictionary[int, HouseTenant] = {}
 ## The house somebody leaves you once the first block is won (Shrine), or none.
 @export var gift_house: GiftHouse
+
+@export_group("The house that comes along")
+## The free lot on your own block where the house from the district before is set down (Carried): its middle on the
+## ground, where a house there looks (as in the map), and the most it can be along the street and back from it. No size: none comes.
+@export var lot_middle := Vector2.ZERO
+@export var lot_angle_degrees := 0.0
+@export var lot_size := Vector2.ZERO
+## No tree stands that near to it.
+@export var lot_clear := 3.0
+## The one that follows a player who starts in this district.
+@export var stray: StrayHouse
 
 @export_group("The end")
 ## Blocks that must be won before the last one gives up, and how many free or taken ones make

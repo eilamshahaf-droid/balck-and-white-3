@@ -310,6 +310,8 @@ extends Resource
 
 @export_group("Like another house (PlanPhotos)")
 @export var plan_title := "Like one of these?"
+## Of a house in the district before.
+@export var plan_before := "as in %s"
 @export var plan_as := "as house %d"
 ## Why each lies there (HousePlan.Why).
 @export var plan_why := PackedStringArray(["earns the most", "pulls the most", "the last one"])

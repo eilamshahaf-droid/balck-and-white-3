@@ -28,6 +28,10 @@ func _ready() -> void:
 	for change: Signal in [districts.house_numbered, districts.building_joined, districts.building_lost]:
 		change.connect(_look_at)
 	decrees.roof_moved.connect(_on_roof_moved)
+	districts.house_moved.connect(func(index: int) -> void:
+		if _labels.has(index):
+			_lay(index)
+			_face(index, false))
 
 
 func _process(_delta: float) -> void:
@@ -67,7 +71,7 @@ func light(index: int) -> void:
 
 
 func _color(index: int) -> void:
-	var yours := districts.is_yours(index)
+	var yours := districts.wears_yours(index)
 	_labels[index].modulate = S.number_lit if index == _lit else S.number_color if yours else S.number_free
 	_labels[index].outline_modulate = S.number_lit_edge if index == _lit \
 			else S.number_edge_color if yours else S.number_free_edge

@@ -633,7 +633,7 @@ func _best_fitted() -> Array:
 		var have := {}
 		for piece in rooms.layout_of(index).pieces:
 			have[piece.kind.sort] = have.get(piece.kind.sort, 0) + 1
-		if not districts.is_office(index) and not districts.is_gift(index):
+		if not districts.is_office(index) and not districts.is_guest(index):
 			var homes: int = have.get(RoomKind.Sort.HOME, 0)
 			var shops: int = have.get(RoomKind.Sort.SHOP, 0)
 			var done := [have.has(RoomKind.Sort.UTILITY), homes > 0, shops > 0, homes > 1, shops > 1]

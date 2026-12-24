@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AlongSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/along_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+photo_words = PackedStringArray("you worked", "longest on it")
+colors = Array[Color]([Color(0.85, 0.44, 0.173, 1), Color(0.184, 0.62, 0.58, 1), Color(0.553, 0.361, 0.769, 1), Color(0.847, 0.651, 0.165, 1), Color(0.31, 0.663, 0.847, 1), Color(0.788, 0.29, 0.388, 1), Color(0.353, 0.604, 0.29, 1), Color(0.878, 0.561, 0.69, 1)])
+asides = PackedFloat32Array(0.0, 20.0, -20.0, 38.0, -38.0)
+pitches = PackedFloat32Array(34.0, 44.0, 54.0)
+pitches_coming = PackedFloat32Array(44.0, 52.0, 58.0)

@@ -187,7 +187,8 @@ func _places_of_slips(index: int, seal: FloorSeal, sheet: Sheet) -> Array[Rect2]
 	var both := Rect2(last.end.x + S.slip_beside, sheet.paper.get_center().y - slip.y - S.slip_gap / 2.0,
 			slip.x, slip.y * 2.0 + S.slip_gap)
 	var step := Vector2(0.0, slip.y + S.slip_gap)
-	if both.end.x > _on.size.x - PAD and not (beside.call() as Rect2).encloses(both):
+	var room := beside.call() as Rect2   # its size is below zero where there is none
+	if both.end.x > _on.size.x - PAD and (room.size.x < both.size.x or room.size.y < both.size.y or not room.encloses(both)):
 		step = Vector2(slip.x + S.slip_gap, 0.0)
 		both.position = Vector2(clampf(sheet.wax.x - slip.x - S.slip_gap / 2.0, PAD, _on.size.x - slip.x * 2.0 - S.slip_gap - PAD),
 				sheet.paper.end.y + S.slip_gap)

@@ -112,6 +112,7 @@ func _ready() -> void:
 ## The numbers move while the game goes on behind the editor.
 func _process(delta: float) -> void:
 	_side.position.y = maxf(S.title_room - 14.0, _forms.foot())   # under City Hall's cards
+	rooms.layout_of(_index).looked_at += delta
 	_timer -= delta
 	if _timer <= 0.0:
 		_timer = S.refresh
@@ -381,6 +382,7 @@ func _on_picked(kind: RoomKind) -> void:
 func _on_take_out(on: bool) -> void:
 	_hold(null)
 	_view.taking_out = on
+	_view.stir()   # the room just placed can be taken out too
 	_set_hint(_hint_out() if on else "")
 	_take_out.set_pressed_no_signal(on)
 

@@ -1070,8 +1070,8 @@ func _draw_hover(layout: BuildingLayout) -> void:
 		var cost := economy.bill_of(index, piece)
 		if cost > 0.0 and piece.kind.makes_money <= 0.0:   # what a shop earns is without it
 			parts.append(PayScrap.money_a_second(-cost))
-		if piece.kind.upkeep_paperwork > 0.0:
-			parts.append(PayScrap.paperwork_a_second(-piece.kind.upkeep_paperwork))
+		if economy.paper_bill_of(piece) > 0.0:
+			parts.append(PayScrap.paperwork_a_second(-economy.paper_bill_of(piece)))
 	_draw_hot_strip(piece.kind, piece.origin, _name_of(piece), "  ".join(parts))
 
 

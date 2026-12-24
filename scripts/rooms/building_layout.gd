@@ -35,6 +35,8 @@ class Piece:
 	var greeted := false   # a tenant who asked you in, and said so
 	## It stood behind City Hall's seal (Seals): nobody paid for it.
 	var found := false
+	## It came along in its house from the district before (Carried): it costs nothing here.
+	var came := false
 
 	func cells() -> Array[Vector2i]:
 		return kind.cells_at(origin)
@@ -57,6 +59,8 @@ var stairs := PackedInt32Array()
 var pieces: Array[Piece] = []
 ## Rooms that are only pencilled in (Pencil): they take their places and do nothing yet.
 var drawings: Array[Piece] = []
+## Seconds the player has had this house open.
+var looked_at := 0.0
 ## City Hall's seal on one floor, where nothing can be built, or null.
 var seal: FloorSeal
 
@@ -194,6 +198,19 @@ func has_all(ids: Array[StringName]) -> bool:
 	return ids.all(has_open)
 
 
+## The share of its places over the ground with a room in them, or the drawing of one.
+func filled() -> float:
+	var used := 0
+	var places := 0
+	for y in rows:
+		for x in columns:
+			var cell := Vector2i(x, y)
+			if is_place(cell):
+				places += 1
+				used += int(not is_free(cell))
+	return used / maxf(places, 1.0)
+
+
 ## Cells over the ground with no room in them, but for a sealed floor: who lives there doesn't count.
 func free_cells() -> int:
 	var used := 0
@@ -208,8 +225,8 @@ func to_save() -> Dictionary:
 	for p in pieces:
 		rooms.append({"kind": p.kind.id, "origin": p.origin, "open": p.open, "closed_for": p.closed_for,
 				"paid": p.paid, "paid_paperwork": p.paid_paperwork, "age": p.age,
-				"moved_in": p.moved_in, "course_left": p.course_left, "tenant": p.tenant, "greeted": p.greeted, "found": p.found, "taped": p.taped, "shut_off": p.shut_off})
-	return {"columns": columns, "stairs": stairs, "rooms": rooms}
+				"moved_in": p.moved_in, "course_left": p.course_left, "tenant": p.tenant, "greeted": p.greeted, "found": p.found, "came": p.came, "taped": p.taped, "shut_off": p.shut_off})
+	return {"columns": columns, "stairs": stairs, "rooms": rooms, "looked_at": looked_at}
 
 
 ## Back to a saved building. A kind the game no longer has, or a room that no longer fits,
@@ -218,6 +235,7 @@ func from_save(saved: Dictionary, settings: RoomSettings) -> void:
 	columns = saved.columns
 	stairs = saved.stairs
 	rows = stairs.size()
+	looked_at = saved.get("looked_at", 0.0)
 	pieces.clear()
 	for room: Dictionary in saved.rooms:
 		var kind := settings.kind(room.kind)
@@ -234,5 +252,6 @@ func from_save(saved: Dictionary, settings: RoomSettings) -> void:
 		piece.tenant = room.get("tenant", false)
 		piece.greeted = room.get("greeted", false)
 		piece.found = room.get("found", false)
+		piece.came = room.get("came", false)
 		piece.taped = room.get("taped", 0.0)
 		piece.shut_off = room.get("shut_off", 0.0)

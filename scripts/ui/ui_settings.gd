@@ -267,6 +267,9 @@ extends Resource
 @export var saving_height := 32.0
 @export var saving_line := 26.0
 @export var saving_for := "saving for a%s %s"
+## The scrap: which room, in which house, for how much.
+@export var saving_next := "next: %s, %s, $%d"
+@export var saving_number := "No. %d"
 @export var saving_bar := Vector2(92, 15)
 ## Between it and City Hall's mistake beside it.
 @export var saving_gap := 14.0
@@ -530,6 +533,9 @@ extends Resource
 ## White edges stay along the colour that fills it.
 @export var join_edge := 1.5
 @export var join_near := 90.0
+## Its line springs open so far when it comes over, in so many seconds.
+@export var join_spring_px := 46.0
+@export var join_springs := 0.7
 @export var join_font := 20
 @export var join_row := 26.0
 @export var join_too_wide := 0.6

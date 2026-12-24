@@ -42,6 +42,7 @@ func _ready() -> void:
 	pull.targets_changed.connect(func() -> void:
 		for block in districts.block_count():
 			_tape_block(block))
+	districts.house_moved.connect(_place_plate)
 	(get_node("../Decrees") as Decrees).roof_moved.connect(_on_roof_moved)
 
 
@@ -76,6 +77,8 @@ func _build() -> void:
 		_roofs.set_instance_color(k, S.roof_color if k % (EDGES + 1) > 0
 				else Color(S.roof_color, S.roof_sheet_alpha))
 	_add_instance(_roofs)
+	if districts.carried >= 0:
+		_place_plate(districts.carried)
 
 	var strip := BoxMesh.new()
 	strip.size = Vector3(1.0, 0.05, 1.0)
@@ -109,7 +112,7 @@ func _on_building_changed(index: int, _yours: bool) -> void:
 
 ## The gold leaf on building `index`, `drop` metres under the roof it will have.
 func _place_plate(index: int, drop := 0.0) -> void:
-	if not districts.is_yours(index):
+	if not districts.wears_yours(index):
 		for k in EDGES + 1:
 			_roofs.set_instance_transform(index * (EDGES + 1) + k, _hidden)
 		return
@@ -134,7 +137,7 @@ func _place_plate(index: int, drop := 0.0) -> void:
 ## The plate lies on the roof while new floors push it up.
 func _on_roof_moved(building: Node3D, drop: float) -> void:
 	var i := districts.index_of(building)
-	if i >= 0 and districts.is_yours(i):
+	if districts.wears_yours(i):
 		_place_plate(i, drop)
 
 

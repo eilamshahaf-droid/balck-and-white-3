@@ -201,7 +201,7 @@ func work_of(r: Resident) -> Array[Node3D]:
 func _has_work(r: Resident, index: int) -> bool:
 	if index == districts.appealed:
 		return r.preaches()
-	if districts.is_yours(index) or districts.is_gift(index):
+	if districts.is_yours(index) or districts.is_guest(index):
 		return false
 	var block := districts.block_of(index)
 	if r.preaches() and districts.is_open(block):

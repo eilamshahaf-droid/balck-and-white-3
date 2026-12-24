@@ -38,6 +38,11 @@ class Building:
 	var stairs := PackedInt32Array()
 	## Not on the map: somebody left it in a yard (GiftHouse).
 	var gift := false
+	## Not on the map either: it came along from the district before (Carried), with the seed of its walls (0: they follow
+	## from where a building stands) and its old address.
+	var carried := false
+	var look := 0
+	var address := ""
 
 
 class Unit:
@@ -143,6 +148,39 @@ func on_road(p: Vector2) -> Spot:
 				spot.left = (points[k + 1] - points[k]).cross(p - points[k]) > 0.0
 			along += points[k].distance_to(points[k + 1])
 	return spot
+
+
+## Metres road `road` is long.
+func length_of(road: int) -> float:
+	var whole := 0.0
+	var points := roads[road].points
+	for k in points.size() - 1:
+		whole += points[k].distance_to(points[k + 1])
+	return whole
+
+
+## The middle of road `road`, `along` metres from its beginning, as a frame whose y is the way it runs there. It
+## goes straight on past both ends.
+func on_way(road: int, along: float) -> Transform2D:
+	var points := roads[road].points
+	var k := 0
+	var left := along
+	while k < points.size() - 2 and left > points[k].distance_to(points[k + 1]):
+		left -= points[k].distance_to(points[k + 1])
+		k += 1
+	var way := points[k].direction_to(points[k + 1])
+	return Transform2D(-way.orthogonal(), way, points[k] + way * left)
+
+
+## No tree stands within `near` metres of `building`.
+func clear_trees(building: Building, near: float) -> void:
+	var half := building.size / 2.0 + Vector2.ONE * near
+	var kept := PackedVector3Array()
+	for tree in trees:
+		var there := (Vector2(tree.x, tree.y) - building.centre).rotated(-building.angle).abs()
+		if there.x > half.x or there.y > half.y:
+			kept.append(tree)
+	trees = kept
 
 
 func _read(data: Dictionary) -> void:

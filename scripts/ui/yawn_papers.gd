@@ -101,8 +101,12 @@ func _draw() -> void:
 func _draw_held(at: Vector2) -> void:
 	FavourPapers.draw_glove(self, at, S.glove_turned, S.glove_high)
 	draw_texture_rect(S.picture_at(_clock), Rect2(at + S.held_at - Vector2.ONE * S.held_wide / 2.0, Vector2.ONE * S.held_wide), false)
-	var count := yawns.reached().size()
-	var lines := (S.sleep_lines if count > 0 else S.sleep_nobody).split("\n")
+	var men := yawns.reached()
+	var count := men.size()
+	var words := S.sleep_nobody if count == 0 else S.sleep_line if count == 1 else S.sleep_lines
+	if men.any(func(man: Inspector) -> bool: return man is Clerk):
+		words = S.sleep_clerk
+	var lines := words.split("\n")
 	var title := S.sleep_title % count if count > 0 else ""
 	var wide := _head.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.tag_title).x
 	for line in lines:

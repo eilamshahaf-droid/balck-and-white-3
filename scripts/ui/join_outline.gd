@@ -5,8 +5,10 @@ extends Control
 ## white edges with green-blue, from the top left on. One paper stands beside the house and says how
 ## long it takes (what signing for it costs is on the petition). No other paper lies on that house
 ## (`clear`), and those near it fold to pins (`is_near`).
+## When a house comes over its line closes and springs open round it, which is seen from anywhere.
 
 const S: UiSettings = preload("res://data/ui.tres")
+const Sfx := preload("res://scripts/sfx.gd")
 
 @export var bars: TakeoverBars
 @export var marks: WorldMarks
@@ -21,12 +23,16 @@ var _paper := Rect2()   # that says how long,
 var _is_left := false   # and on which side
 var _seen := Transform3D()
 var _timer := 0.0
+var _over: Node3D         # the house that just came over,
+var _open := 0.0          # and how far its line has sprung open
+var _springs: Tween
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hand.shields.append(func(at: Vector2) -> bool: return clear.has_area() and _paper.has_point(at) and not frame.is_taken())
+	bars.districts.building_joined.connect(_on_building_joined)
 
 
 func _process(delta: float) -> void:
@@ -37,6 +43,20 @@ func _process(delta: float) -> void:
 	_seen = camera.global_transform
 	_find()
 	queue_redraw()
+
+
+func _on_building_joined(index: int) -> void:
+	if Sfx.muted:   # the way back into a saved city
+		return
+	_timer = minf(_timer, 0.05)   # once the bars know the next house
+	_over = bars.districts.buildings[index]
+	if _springs:
+		_springs.kill()
+	_springs = create_tween()
+	_springs.tween_method(func(share: float) -> void:
+		_open = share
+		queue_redraw(), 0.0, 1.0, S.join_springs).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_springs.tween_callback(func() -> void: _over = null)
 
 
 ## Is label `r` on the house or close to it: then it folds to a pin.
@@ -116,6 +136,8 @@ func _words(strip: TakeoverBars.Strip) -> PackedStringArray:
 
 
 func _draw() -> void:
+	if _over:
+		_draw_spring()
 	var strip := bars.needed
 	if not clear.has_area() or strip == null:
 		return
@@ -133,6 +155,22 @@ func _draw() -> void:
 	var words := _words(strip)
 	for k in words.size():
 		IconText.draw(self, _paper.position + Vector2(12.0, 6.0 + S.join_row * (k + 0.75)), words[k], _font(), S.join_font, S.ink)
+
+
+## The line of the house that came over, whole, opening away from it and getting thin.
+func _draw_spring() -> void:
+	var line := marks.outline_of(_over)
+	if line.is_empty():
+		return
+	var box := Rect2(line[0], Vector2.ZERO)
+	for p in line:
+		box = box.expand(p)
+	var middle := box.get_center()
+	var grown := 1.0 + _open * S.join_spring_px * 2.0 / maxf(box.size.length() / sqrt(2.0), 1.0)
+	for k in line.size():
+		line[k] = middle + (line[k] - middle) * grown
+	draw_polyline(line, Color(S.note_paper, 1.0 - _open), (S.join_line + 6.0) * (1.0 - _open * 0.6), true)
+	draw_polyline(line, Color(S.freedom, 1.0 - _open), S.join_line * (1.0 - _open * 0.6), true)
 
 
 ## The first `share` of the closed line `line`, from its top left corner on, clockwise.

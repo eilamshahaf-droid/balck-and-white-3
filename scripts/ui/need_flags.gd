@@ -109,6 +109,10 @@ func _is_asking(building: Node3D) -> bool:
 	return _lacks[building] == Economy.Lack.ROOMS and districts.asks(districts.index_of(building))
 
 
+func _asks_with(building: Node3D) -> String:
+	return Along.S.heard_words if districts.index_of(building) == districts.heard else S.ask_words
+
+
 ## Who asks at `building`, when they have a sign of their own, or null.
 func _host_of(building: Node3D) -> HouseTenant:
 	var who := rooms.tenant_of(districts.index_of(building))
@@ -117,7 +121,10 @@ func _host_of(building: Node3D) -> HouseTenant:
 
 ## How large the sign of a house that asks is, unfolded.
 func _sign_size(building: Node3D) -> Vector2:
-	return S.sign_near if _host_of(building) else S.ask_card
+	if _host_of(building):
+		return S.sign_near
+	var lines := _asks_with(building).split("\n").size() - S.ask_words.split("\n").size()
+	return S.ask_card + Vector2(S.ask_font * lines, S.ask_font * HandSign.LINE * lines)
 
 
 ## Is it folded: while another paper is open; an invitation, and what homes lack, until it is looked at.
@@ -143,7 +150,7 @@ func _card_of(building: Node3D, foot: Vector2) -> Rect2:
 		if not get_rect().has_point(foot):
 			return Rect2()
 		if _is_asking(building):
-			var line := frame.open.pin(foot, HandSign.line_size(self, S.ask_words))
+			var line := frame.open.pin(foot, HandSign.line_size(self, _asks_with(building)))
 			return Rect2(line.position - foot, line.size)
 		var folded := frame.fold(_fold_words(building), foot)
 		return Rect2(folded.position - foot, folded.size)
@@ -230,7 +237,7 @@ func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
 		r.position += foot
 		if _is_asking(building):
 			DeskFrame.tie(self, r, foot)
-			HandSign.draw_line_on(self, r, S.ask_words, building == frame.open.building)
+			HandSign.draw_line_on(self, r, _asks_with(building), building == frame.open.building)
 		else:
 			DeskFrame.draw_fold(self, r, _fold_words(building), foot)
 		return
@@ -269,7 +276,7 @@ func _draw_asking(card: Rect2, paper: Color, building: Node3D) -> void:
 	if host:
 		draw_texture_rect(host.sign_near, card, false)
 		return
-	HandSign.draw(self, card, paper, S.ask_words, S.ask_font, districts.index_of(building))
+	HandSign.draw(self, card, paper, _asks_with(building), S.ask_font, districts.index_of(building))
 
 
 ## The card of the sign under the hand, which stands at `foot`; beside a man's sign, on the nearer side of it.
