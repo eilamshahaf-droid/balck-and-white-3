@@ -3,11 +3,7 @@ extends Node3D
 ## Shows who holds every building, with Meshy props on top of the building
 ## (never in place of it), changed live as the building changes hands:
 ## - yours: the cult's purple banner down the front and its flag on the roof;
-## - abandoned: boarded-up windows and rubble on the sidewalk;
-## - luxury (the decree): flower boxes under most windows and topiary planters
-##   by the entrance canopy;
-## - inhabited: a few flower boxes, more in rich districts; laundry lines in
-##   poor ones.
+## - everybody's: a few flower boxes, more in rich districts; laundry lines in poor ones.
 ## Each kind is a MultiMesh per chunk of town that is rewritten when one of
 ## its buildings changes, which happens a few times a minute at most.
 
@@ -18,7 +14,7 @@ const SETTINGS_PATH := "res://data/city_props.tres"
 @export var city_props: CityProps
 ## Who holds each building; its signals redress a building.
 @export var districts: Districts
-## Floors and luxury change a building's look.
+## New floors change a building's look.
 @export var decrees: Decrees
 
 var _s: CityPropsSettings

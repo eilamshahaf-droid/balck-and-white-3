@@ -5,8 +5,7 @@ extends Node3D
 ## cooling units on roofs (both drawn as MultiMeshes, a chunk of town each),
 ## and trash cans, bags, hydrants and benches on the sidewalks that the hand
 ## can pick up; the poor districts get dumpsters and heaps of bags instead. Roof
-## props follow a building that grows new floors, a luxury building drops its
-## units for central air, and all go with a building that is torn down.
+## props follow a building that grows new floors.
 ## StateProps (state_props.gd) adds the props that show who holds a building.
 
 ## Every prop is placed (StateProps waits for the window units).

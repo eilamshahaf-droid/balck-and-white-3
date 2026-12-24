@@ -93,6 +93,7 @@ extends Resource
 @export var ticket_choose_short := "next?"
 @export var ticket_next := "{coin}next"
 @export var ticket_next_sum := "{coin}next: %s"
+@export var ticket_next_short := "{coin}%s"
 @export var ticket_paid := "paid"
 ## There is enough for it, but nothing is built while a room is in the hand.
 @export var ticket_hand := "waits for your hand"
@@ -101,6 +102,7 @@ extends Resource
 ## large at least the place a click finds it, and the word on the wood.
 @export var eraser: Texture2D
 @export var eraser_wide := 40.0
+@export var eraser_small := 26.0
 @export var eraser_share := 0.25   # of the place at most
 @export var eraser_inset := Vector2(4, 6)
 @export var eraser_reach := 44.0
@@ -178,6 +180,10 @@ extends Resource
 ## When it comes the house gives way and springs back: how much of its height, how long.
 @export var next_floor_squash := 0.08
 @export var next_floor_seconds := 0.45
+
+@export_group("Buttons")
+## Between those in the lower right corner, and from them to what lies over them.
+@export var button_gap := 14.0
 
 @export_group("Labels")
 ## The edge of every floor, with the names of the rooms over it. Floors lower than the last

@@ -78,9 +78,7 @@ func _ready() -> void:
 	_note_box.shadow_size = 3
 	_note_box.shadow_offset = Vector2(2, 3)
 	pictures.taken.connect(func(_id: StringName) -> void: queue_redraw())
-	resized.connect(func() -> void:
-		_fit_in()
-		queue_redraw())
+	resized.connect(queue_redraw)
 	_drafts = DraftPainter.new(self, _rect, _slot, _number)
 	_cellar = CellarPainter.new(self, _rect)
 	_cellar.settings = settings
@@ -154,6 +152,13 @@ func is_on_eraser() -> bool:
 ## Take the drawing of the first room before anybody asks (WarmUp).
 func warm_up(kind: RoomKind) -> void:
 	_drafts.drawings.picture(kind)
+
+
+## What tearing the paper off would make City Hall do from then on.
+func warn_of_tearing(words: String) -> void:
+	if _seal.warn != words:
+		_seal.warn = words
+		queue_redraw()
 
 
 ## What of City Hall's paper is under the hand.
@@ -282,15 +287,14 @@ func _is_peeking() -> bool:
 	return rooms.layout_of(index).cellar > 0 and _storey(rooms.layout_of(index).cellar) < settings.cellar_floor_least
 
 
-func _fit_in() -> void:
-	clip_contents = index >= 0 and _is_peeking()
-
-
-## What `clip_contents` leaves: the pale floor stands over the edge at the top, and with the house
-## up the strip under a room may hang over the one at the bottom.
+## Of a house that slides nothing is drawn past the view, but for the pale floor over its edge at
+## the top, and with the house up the strip under a room at the bottom. (`clip_contents` would keep the
+## hand off that floor too.)
 func _open_edges() -> void:
+	var clips := _is_peeking()
 	var over := settings.next_floor * (1.0 - _slid)
-	RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), clip_contents,
+	RenderingServer.canvas_item_set_clip(get_canvas_item(), clips)
+	RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), clips,
 			Rect2(-size.x, -over, size.x * 3.0, size.y + over + settings.strip_height * _slid))
 
 
@@ -346,7 +350,6 @@ func stir() -> void:
 
 ## Look again for the places the room in the hand could go.
 func find_open() -> void:
-	_fit_in()
 	_open.clear()
 	_swaps.clear()
 	_origins.clear()
@@ -966,7 +969,7 @@ func _draw_blocked() -> void:
 func _draw_draft_hover(draft: BuildingLayout.Piece) -> void:
 	_trace(draft.cells(), U.yellow)
 	_draw_hot_strip(draft.kind, draft.origin, draft.kind.title,
-			settings.eraser_hint if _drafts.on_eraser else economy.makes_line(index, draft.kind))
+			settings.eraser_hint if _drafts.on_eraser or taking_out else economy.makes_line(index, draft.kind))
 
 
 ## What the hand is on: the room's name and work, or what taking it out gives back.

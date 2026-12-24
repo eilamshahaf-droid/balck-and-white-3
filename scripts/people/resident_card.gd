@@ -1,13 +1,12 @@
 extends CanvasLayer
 ## Debug view (B): hover over a person to see who they are, and lines to
-## their family (gold), friends (blue), home (green) and work (grey).
+## their family (gold), home (green) and work (grey).
 ## The player never sees this; in the game people are read by how they act.
 
 # Loaded at run time: a parse-time preload would load the element scripts before
 # their class_name is registered and break the typed arrays.
 var _people: PeopleSettings = load("res://data/people.tres")
 const FAMILY_COLOR := Color(1.0, 0.8, 0.2)
-const FRIEND_COLOR := Color(0.4, 0.75, 1.0)
 const HOME_COLOR := Color(0.4, 0.95, 0.45)
 const WORK_COLOR := Color(0.75, 0.75, 0.75)
 const CHEST := Vector3(0, 1.2, 0)
@@ -75,8 +74,6 @@ func _process(delta: float) -> void:
 	_lines.surface_begin(Mesh.PRIMITIVE_LINES)
 	for id in _shown.family:
 		_line_to(from, population.residents[id], FAMILY_COLOR)
-	for id in _shown.friends:
-		_line_to(from, population.residents[id], FRIEND_COLOR)
 	_line(from, _shown.home.global_position, HOME_COLOR)
 	if _shown.work:
 		_line(from, _shown.work.global_position, WORK_COLOR)
@@ -100,31 +97,19 @@ func _line(a: Vector3, b: Vector3, color: Color) -> void:
 func _describe(r: Resident) -> String:
 	var work := "works near %s" % _corner(r.work) if r.work else "doesn't work"
 	var kind := r.archetype.title.to_lower() if r.archetype else "passer-by"
-	var text := "%s, %s, %s\nLives near %s, %s\nFamily: %s\nFriends: %s" % [
+	return "%s, %s, %s\nLives near %s, %s\nFamily: %s" % [
 		r.full_name(), kind, U.title(r.rank).to_lower(), _corner(r.home), work,
-		_names(r.family, true), _names(r.friends, false)]
-	text += "\nAnxiety %d  Sociability %d  Curiosity %d  Skepticism %d" % [
-		_pct(r.anxiety), _pct(r.sociability), _pct(r.curiosity), _pct(r.skepticism)]
-	text += "\nWealth %d  Connections %d  Faith %d" % [
-		_pct(r.wealth), _pct(r.connections), _pct(r.faith)]
-	if r.occupying:
-		text += "\nSitting in near %s" % _corner(r.occupying)
-	return text
-
-
-func _pct(v: float) -> int:
-	return roundi(v * 100.0)
+		_names(r.family)]
 
 
 func _corner(building: Node3D) -> String:
 	return "corner %d" % (city.nearest_node(building.global_position) + 1)
 
 
-func _names(ids: Array[int], first_only: bool) -> String:
+func _names(ids: Array[int]) -> String:
 	if ids.is_empty():
 		return "none"
 	var out := PackedStringArray()
 	for id in ids:
-		var o: Resident = population.residents[id]
-		out.append(o.first_name if first_only else o.full_name())
+		out.append(population.residents[id].first_name)
 	return ", ".join(out)

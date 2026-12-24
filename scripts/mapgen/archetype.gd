@@ -12,7 +12,5 @@ extends Resource
 @export var ring_weights := Vector3.ONE
 ## Skyline factor range, 0 (walk-ups) to 1 (the tallest towers), for the blocks in it.
 @export var skyline := Vector2(0.0, 0.3)
-## Share of its buildings that stand empty from the start.
-@export_range(0.0, 1.0) var abandoned := 0.04
 ## Colour on the map preview.
 @export var tint := Color.WHITE

@@ -133,10 +133,6 @@ func end_ground_drag() -> void:
 	_ground_drag = false
 
 
-func is_ground_dragging() -> bool:
-	return _ground_drag
-
-
 func fly_to(point: Vector3, close: bool, to_distance := -1.0) -> void:
 	_flying = true
 	_fly_t = 0.0

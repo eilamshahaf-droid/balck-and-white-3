@@ -18,13 +18,6 @@ extends Resource
 @export var swap_interval := 0.5
 @export var family_size_min := 1
 @export var family_size_max := 3
-## Close friends per person: the ties belief will travel along.
-@export var friends_min := 2
-@export var friends_max := 5
-## Friends are mostly neighbours or colleagues: a home within this many metres counts as a neighbour.
-@export var neighbour_radius := 120.0
-## Share of friends picked from anywhere in the city instead.
-@export_range(0.0, 1.0) var distant_friend_chance := 0.2
 ## Buildings taller than this are glass office towers: people work there but don't live
 ## there. None in the Slums (its towers are housing), so every building has residents to
 ## win over; a later stage's profile brings office towers back.
@@ -39,39 +32,23 @@ extends Resource
 @export var lane_spread := 3.0
 @export var notice_pause_min := 1.0
 @export var notice_pause_max := 2.0
-## Seconds between the lines a believer repeats while answering a sign.
+## Seconds between the lines somebody at work repeats.
 @export var errand_line_min := 4.0
 @export var errand_line_max := 7.0
 ## Chance to actually speak each time; with several followers at one building most stay quiet.
 @export_range(0.0, 1.0) var errand_line_chance := 0.35
 @export var errand_line_time := 2.5
 
-@export_group("Occupying")
-## A believer the hand sets down on a building, or this close to its walls, sits in there to claim it.
-@export var occupy_reach := 3.0
+@export_group("Set down by the hand")
+## Somebody set down on a building, or this close to its walls, is taken to mean it.
+@export var set_down_reach := 3.0
 ## An office that waits for a Rep, or for the Fixer, takes him from farther off: he may be set
 ## down in the street before it, or by the house beside it.
 @export var office_reach := 9.0
-## Seconds an occupant stays before going home; 0 = until the hand picks them up.
-@export var occupy_time := 0.0
-## Seconds between refreshes of each building's cached believing presence.
-@export var presence_refresh := 0.5
 
-@export_group("Preachers")
-## Priests and the high priest are drawn this many times larger, so the crowd can pick them out.
+@export_group("The Secretary")
+## Drawn this many times larger, so the crowd can pick them out.
 @export var priest_scale := 1.5
-
-@export_group("Dancing")
-## People sent on an errand to dance (a block party) bob this high, this fast, and turn.
-@export var dance_bob_height := 0.35
-@export var dance_bob_rate := 7.0
-@export var dance_spin := 2.5
-
-@export_group("Fleeing")
-## How far they run before calming down, in metres, and for how long they hurry.
-@export var flee_distance := 50.0
-@export var flee_time := 6.0
-@export var flee_speed_factor := 2.2
 
 @export_group("Falling")
 @export var gravity := 20.0
@@ -88,5 +65,5 @@ extends Resource
 @export_group("Debug card")
 ## With B on, the card shows whoever stands within this many metres of the cursor.
 @export var card_pick_radius := 4.0
-## Seconds between redraws of the lines to family, friends, home and work.
+## Seconds between redraws of the lines to family, home and work.
 @export var card_refresh := 0.1

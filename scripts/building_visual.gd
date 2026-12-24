@@ -6,7 +6,6 @@ extends RefCounted
 ## The models are used exactly as they come from the kit for now.
 
 const KIT := "res://assets/models/kenney_modular/"
-const MODULE_WIDTH := 1.0     # every wall module is a 1 x 0.62 x 1 cube in the kit
 const MODULE_HEIGHT := 0.62
 const BAY := 5.0              # target metres per module across a facade (floor ≈ 3.1 m)
 

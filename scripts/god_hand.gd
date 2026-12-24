@@ -6,21 +6,15 @@ extends Node3D
 ## Left button on a person or taxi: pick it up (drag, or hold past a tap).
 ## Release while still = put down; release while moving = throw.
 ## Short click without moving = tap. Double-click = fly the camera there.
-## Left button held still = ask for a wheel (hand_tools.gd decides which:
-## signs on a building, miracles anywhere else). While a wheel is open the
-## hand stays at its centre and points where the mouse goes.
-## Right button dragged: draw a gesture (a circle = water).
+## Left button held still on a building = ask for its tags (hand_tools.gd). While they are
+## open the hand stays beside them and points where the mouse goes.
 ##
 ## Held things hang from the hand on a damped spring, so heavy things lag and
 ## swing. Throw speed is the hand's motion averaged over the last moments.
-##
-## Lifting and throwing are play, not miracles: anything can be lifted, and
-## nobody's belief changes from seeing it. Belief comes only from miracles.
 
 const S: HandSettings = preload("res://data/hand_settings.tres")
 const Sfx = preload("res://scripts/sfx.gd")
 const HandVisual = preload("res://scripts/hand_visual.gd")
-const Gesture = preload("res://scripts/gesture.gd")
 
 ## The hand picked `body` up.
 signal lifted(body: Node3D)
@@ -28,14 +22,6 @@ signal lifted(body: Node3D)
 signal released(body: Node3D, speed: float)
 ## The left button was held still on `hit` (a raycast result: position, collider).
 signal long_pressed(hit: Dictionary, screen_pos: Vector2)
-## A short click on `hit` while the hand carries a tool.
-signal tool_clicked(hit: Dictionary)
-## A circle was drawn with the right button (`screen_radius` in pixels).
-signal circle_drawn(screen_pos: Vector2, screen_radius: float)
-## Something was drawn with the right button that isn't a known gesture.
-signal gesture_unrecognised
-## A right click without drawing anything.
-signal right_clicked
 ## A double click on a building of yours (it opens its rooms; elsewhere the camera flies).
 signal own_building_clicked(building: Node3D)
 ## A short click on the paper that stands for `what` (`papers`).
@@ -73,9 +59,6 @@ var hovered: Node3D = null
 var hand_velocity := Vector3.ZERO
 ## The one building under the cursor, not its whole unit (kept solid by the camera).
 var pointed_part: Node3D = null
-## The hand carries a tool (a miracle): it can't pick anything up, and a short
-## click uses the tool instead of tapping. Dragging still moves the city.
-var carrying_tool := false
 ## Whose sign is at a place on the screen (Vector2 -> Node3D or null): grabbing the sign grabs
 ## whoever is under it. Set by whoever draws the signs (InspectorSigns).
 var handles: Array[Callable] = []
@@ -102,7 +85,6 @@ var _press_paper: Node3D = null   # the building whose paper was pressed
 var _pressed_end: Node3D = null   # what the hand pulls at; null once that is off
 var _by_sign := false   # what the hand holds it took by his sign
 var _press_yours: Node3D = null   # the building of yours that was pressed: a click opens it
-var _only_drags := false          # the press may drag the city, but its click does nothing
 var _surface := Vector3.ZERO
 # Recent hand samples, oldest first, for throw velocity.
 var _history_time := PackedFloat64Array()
@@ -112,12 +94,9 @@ var _windy := {}           # wind_reactive nodes the wind reached last tick (use
 var _pick_query := PhysicsShapeQueryParameters3D.new()
 var _wind_query := PhysicsShapeQueryParameters3D.new()
 var _tap_timer := 0.0
-var _drawing := false
-var _gesture := PackedVector2Array()
 var _point_anchor := Vector3.INF   # while a wheel is open: where the hand stays
 var _point_from := Vector2.ZERO     # the wheel's centre on screen
 var _point_zoom := 1.0              # how much bigger the hand is drawn while pointing
-var _trail: Line2D
 
 
 func _ready() -> void:
@@ -148,17 +127,6 @@ func _ready() -> void:
 	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shadow.top_level = true
 	add_child(_shadow)
-
-	# The gesture being drawn, on screen.
-	var layer := CanvasLayer.new()
-	add_child(layer)
-	_trail = Line2D.new()
-	_trail.width = 6.0
-	_trail.default_color = Color(0.7, 0.85, 1.0, 0.8)
-	_trail.joint_mode = Line2D.LINE_JOINT_ROUND
-	_trail.begin_cap_mode = Line2D.LINE_CAP_ROUND
-	_trail.end_cap_mode = Line2D.LINE_CAP_ROUND
-	layer.add_child(_trail)
 
 	_arc_mat.albedo_color = Color(1, 1, 1, 0.6)
 	_arc_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -199,7 +167,7 @@ func _physics_process(delta: float) -> void:
 		_surface = surface_hit.position
 	_update_press()
 	var target: Node3D = null
-	if not held and not on_paper and not carrying_tool and _press != Press.DRAG_GROUND and _point_anchor == Vector3.INF:
+	if not held and not on_paper and _press != Press.DRAG_GROUND and _point_anchor == Vector3.INF:
 		target = _pick_target(hit)
 
 	# Sit on the mouse ray, a little in front of the surface, so the fingertip
@@ -250,22 +218,9 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			_drawing = false
-			_trail.clear_points()
 			_on_press(event)
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
-		if event.pressed and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not held:
-			_drawing = true
-			_gesture = PackedVector2Array([event.position])
-		elif not event.pressed and _drawing:
-			_drawing = false
-			_finish_gesture()
 	elif event is InputEventScreenTouch and event.pressed and event.index == 1:
 		_let_go()   # the second finger: the two of them zoom (GodCamera)
-	elif event is InputEventMouseMotion and _drawing:
-		if _gesture[-1].distance_to(event.position) > 4.0:
-			_gesture.append(event.position)
-		_trail.points = _gesture
 
 
 ## No: wag the finger (RefusalNote says why).
@@ -315,21 +270,6 @@ func _point_angle() -> float:
 	return atan2(d.x, -d.y) if d.length() > S.wheel_dead_zone_px else 0.0
 
 
-# --- Right button: gestures ---
-
-func _finish_gesture() -> void:
-	var points := _gesture
-	var tween := create_tween()
-	tween.tween_property(_trail, "modulate:a", 0.0, 0.4)
-	tween.tween_callback(func(): _trail.clear_points(); _trail.modulate.a = 1.0)
-	if Gesture.is_circle(points):
-		circle_drawn.emit(Gesture.centroid(points), Gesture.radius(points))
-	elif points.size() > 8:
-		gesture_unrecognised.emit()
-	elif points.size() <= 2:
-		right_clicked.emit()
-
-
 # --- Press handling: drag the city, pick up, tap, or fly ---
 
 ## Whose handle is at `at` on the screen, or null.
@@ -343,7 +283,7 @@ func _by_handle(at: Vector2) -> Node3D:
 
 ## The hand has whoever's sign is under the press, whatever is behind it. False without one.
 func _take_by_sign(at: Vector2) -> bool:
-	if carrying_tool or get_tree().paused:
+	if get_tree().paused:
 		return false
 	var who := _by_handle(at)
 	if who == null:
@@ -359,7 +299,7 @@ func _take_by_sign(at: Vector2) -> bool:
 
 ## The hand closes on a loose end under the press. False without one.
 func _take_end(at: Vector2) -> bool:
-	if carrying_tool or get_tree().paused:
+	if get_tree().paused:
 		return false
 	for find in ends:
 		_pressed_end = find.call(at)
@@ -374,11 +314,6 @@ func _come_off() -> void:
 	if is_instance_valid(_pressed_end):
 		end_pulled.emit(_pressed_end)
 	_pressed_end = null
-
-
-## The press that comes now put something away: it may drag the city but clicks on nothing.
-func only_drag() -> void:
-	_only_drags = true
 
 
 func _on_press(event: InputEventMouseButton) -> void:
@@ -404,7 +339,7 @@ func _on_press(event: InputEventMouseButton) -> void:
 	_press_hit = hit
 	_press_paper = paper
 	# While the player has the game paused nothing can be lifted: the city stands still.
-	_press_target = null if carrying_tool or get_tree().paused or paper else _pick_target(hit)
+	_press_target = null if get_tree().paused or paper else _pick_target(hit)
 	if _press_target == null and not get_tree().paused and not paper:
 		_press_target = near_inspector(S.near_miss_px)   # a near miss never drags the city
 	# Over empty sky the city can still be grabbed: the grip goes on the street plane.
@@ -434,9 +369,7 @@ func _on_release() -> void:
 		Press.PENDING_GROUND:
 			# However slow: a press that is still waiting has opened no tags.
 			if not _press_hit.is_empty():
-				if carrying_tool:
-					tool_clicked.emit(_press_hit)
-				elif is_instance_valid(_press_paper):
+				if is_instance_valid(_press_paper):
 					paper_clicked.emit(_press_paper)
 				else:
 					_knock(_press_hit.position, Sfx.surface_of(_press_hit.collider))
@@ -452,7 +385,6 @@ func _on_release() -> void:
 			else:
 				_release()
 	_press = Press.NONE
-	_only_drags = false
 
 
 ## Is the press so far no more than a click.
@@ -462,8 +394,6 @@ func _is_tap() -> bool:
 
 
 func _click_building() -> void:
-	if _only_drags:
-		return
 	if is_instance_valid(_press_yours):
 		own_building_clicked.emit(_press_yours)
 	elif BuildingBox.building_of(_press_hit.collider):
@@ -481,8 +411,6 @@ func _let_go() -> void:
 		Press.PULLING:
 			end_let_go.emit()
 	_press = Press.NONE
-	_drawing = false
-	_trail.clear_points()
 
 
 func _update_press() -> void:

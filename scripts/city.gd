@@ -95,19 +95,6 @@ func random_neighbor(n: int, back := -1) -> int:
 	return pick
 
 
-## The nodes of a walk of up to `steps` steps along the streets from `n`, `n` first.
-func walk_from(n: int, steps: int) -> PackedInt32Array:
-	var path := PackedInt32Array([n])
-	var back := -1
-	for k in steps:
-		var next := random_neighbor(path[path.size() - 1], back)
-		if next in path:
-			break
-		back = path[path.size() - 1]
-		path.append(next)
-	return path
-
-
 ## The nodes of the shortest walk along the streets from node `from` to node `to`, both
 ## included (fewest corners); just the two when the streets don't join them.
 func route(from: int, to: int) -> PackedInt32Array:

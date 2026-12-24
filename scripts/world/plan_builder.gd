@@ -9,10 +9,6 @@ extends RefCounted
 const DoorScript := preload("res://scripts/door.gd")
 const TreeScript := preload("res://scripts/swaying_tree.gd")
 const BuildingVisual := preload("res://scripts/building_visual.gd")
-const PALETTE: Array[Color] = [
-	Color(0.62, 0.6, 0.57), Color(0.5, 0.42, 0.36), Color(0.7, 0.68, 0.62),
-	Color(0.36, 0.45, 0.55), Color(0.45, 0.47, 0.5), Color(0.58, 0.5, 0.42),
-]
 
 ## Every building's node, by CityPlan building index.
 var building_nodes: Array[StaticBody3D] = []

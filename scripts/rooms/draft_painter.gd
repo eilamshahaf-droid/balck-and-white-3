@@ -50,8 +50,7 @@ func draw_tickets(layout: BuildingLayout) -> void:
 			continue
 		var is_hot := drawing == hot and not on_eraser and pencil.line[place] != pencil.next()
 		_draw_ticket(drawing, _words(pencil.line[place], is_hot), is_hot, 0.0, pencil.line[place] != pencil.next())
-		if drawing == hot:
-			_draw_eraser()
+		_draw_eraser(drawing)
 	if not _coin.is_empty():
 		var at := (_coin.from as Vector2).lerp(_coin.to, _coin.far) - Vector2(0.0, sin(_coin.far * PI) * settings.coin_arc)
 		UiIcon.draw_on(_on, UiIcon.Kind.MONEY, Rect2(at - Vector2.ONE * settings.coin_place, Vector2.ONE * settings.coin_place * 2.0))
@@ -101,23 +100,23 @@ func point_to(drawing: BuildingLayout.Piece, at: Vector2) -> bool:
 	hot = drawing
 	on_eraser = false
 	if hot:
-		var r := _eraser_rect()
+		var r := _eraser_rect(hot)
 		var least := (Vector2.ONE * settings.eraser_reach - r.size).max(Vector2.ZERO) / 2.0
 		on_eraser = r.grow_individual(least.x, least.y, least.x, least.y).has_point(at)
 	return hot != before or on_eraser != rubbing
 
 
-## The eraser lies in the upper right corner of the drawing under the hand.
-func _eraser_rect() -> Rect2:
-	var corner: Rect2 = _place.call(hot.origin + _top_places(hot.kind)[1])
-	var wide := minf(settings.eraser_wide, corner.size.x * settings.eraser_share)
+## The eraser lies in the upper right corner of every drawing, larger in the one under the hand.
+func _eraser_rect(drawing: BuildingLayout.Piece) -> Rect2:
+	var corner: Rect2 = _place.call(drawing.origin + _top_places(drawing.kind)[1])
+	var wide := minf(settings.eraser_wide if drawing == hot else settings.eraser_small, corner.size.x * settings.eraser_share)
 	return Rect2(Vector2(corner.end.x - settings.eraser_inset.x - wide, corner.position.y + settings.eraser_inset.y),
 			Vector2(wide, wide * settings.eraser.get_height() / settings.eraser.get_width()))
 
 
-func _draw_eraser() -> void:
-	var r := _eraser_rect()
-	if on_eraser:
+func _draw_eraser(drawing: BuildingLayout.Piece) -> void:
+	var r := _eraser_rect(drawing)
+	if on_eraser and drawing == hot:
 		_on.draw_rect(r.grow(5.0), U.yellow)
 		_on.draw_rect(r.grow(5.0), U.ink, false, 1.5)
 	_on.draw_texture_rect(settings.eraser, r, false)
@@ -126,7 +125,7 @@ func _draw_eraser() -> void:
 func ticket_rect(drawing: BuildingLayout.Piece) -> Rect2:
 	var corner: Rect2 = _place.call(drawing.origin + _top_places(drawing.kind)[0])
 	var left := minf(settings.ticket_at.x, corner.size.x * 0.25)
-	if drawing == hot and _top_places(drawing.kind)[0] == _top_places(drawing.kind)[1]:
+	if _top_places(drawing.kind)[0] == _top_places(drawing.kind)[1]:
 		left = 2.0   # beside the eraser in a room of one place
 	return Rect2(corner.position + Vector2(left, settings.ticket_at.y),
 			settings.ticket_size)
@@ -135,11 +134,14 @@ func ticket_rect(drawing: BuildingLayout.Piece) -> Rect2:
 ## What the ticket says: its price, on the next one how much of it is there, or with the hand
 ## on it what a click does.
 func _words(plan: Pencil.Plan, is_hot: bool) -> String:
-	var eraser := _eraser_rect().size.x + settings.eraser_inset.x * 2.0 if plan.drawing == hot else 0.0
+	var eraser := _eraser_rect(plan.drawing).size.x + settings.eraser_inset.x * 2.0
 	if plan == pencil.next():
 		if pencil.waits_for_hand():
 			return settings.ticket_hand if _has_room(plan.drawing, settings.ticket_hand, eraser) else settings.ticket_hand_short
 		var so_far := settings.ticket_next_sum % pencil.sum_on_ticket(plan)
+		if _has_room(plan.drawing, so_far, eraser):
+			return so_far
+		so_far = settings.ticket_next_short % pencil.sum_on_ticket(plan)
 		return so_far if _has_room(plan.drawing, so_far, eraser) else settings.ticket_next
 	if not is_hot:
 		return _sum(plan)

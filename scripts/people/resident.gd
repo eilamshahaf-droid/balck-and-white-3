@@ -1,12 +1,9 @@
 class_name Resident
 extends RefCounted
 ## Who a resident is, apart from the body walking the street: name, archetype,
-## home, work, family, friends, rank and the hidden values. The body (citizen.gd)
+## home, work, family and rank. The body (citizen.gd)
 ## reads and writes these, so the person survives when the body changes, and
 ## most residents are indoors with no body at all.
-##
-## A resident is won over in one step (Population.attempt): they become a
-## believer, who can then be trained into a missionary and a priest.
 
 ## Ordered: everything from BELIEVER up counts as a believer.
 enum Rank { RESIDENT, BELIEVER, MISSIONARY, PRIEST, AGENT, HIGH_PRIEST }
@@ -20,24 +17,9 @@ var rank := Rank.RESIDENT
 ## Buildings from the city's "buildings" group. work is null for those who don't work.
 var home: Node3D
 var work: Node3D
-## The building this person is sitting in on to claim it, or null.
-var occupying: Node3D
 ## Ids (indexes into Population.residents) rather than references, so the
 ## ties don't form reference cycles that would never be freed.
 var family: Array[int] = []
-var friends: Array[int] = []
-var has_phone := false
-
-## Traits and assets, 0..1, from the archetype's levels.
-var anxiety := 0.5
-var sociability := 0.5
-var curiosity := 0.5
-var skepticism := 0.5
-var wealth := 0.5
-var connections := 0.5
-var faith := 0.5
-## Scales converting; set by rank.
-var charisma := 0.0
 
 var color := Color.WHITE
 ## The building this person works in (null for most); their body stays around it.
@@ -59,6 +41,6 @@ func preaches() -> bool:
 	return rank == Rank.MISSIONARY
 
 
-## Priests and the high priest serve in a sermon house, drawn larger.
+## The Secretary (and a clerk) is drawn larger.
 func is_priest() -> bool:
 	return rank == Rank.PRIEST or rank == Rank.HIGH_PRIEST

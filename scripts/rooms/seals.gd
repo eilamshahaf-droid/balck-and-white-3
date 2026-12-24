@@ -5,12 +5,14 @@ extends Node
 ## another one from house to house. Nothing can be built on a sealed floor and the house gets no
 ## new one above it (Decrees); the stairs go through. In a house you plan it can be opened once and for
 ## good, with papers that cost more each time, or by tearing the paper off, which everybody
-## sees. The room behind it is yours then (Rooms).
+## sees. The room behind it is yours then (Rooms). When City Hall gives up they all fall.
 
 ## The seal of house `index` is off; with `torn` the hand did it, else it cost papers.
 signal opened(index: int, seal: FloorSeal, torn: bool)
 ## All seals there are were put on.
 signal sealed
+## City Hall gave up, and the seal of house `index` fell, as number `turn` (0 the first).
+signal fell(index: int, turn: int)
 
 const S: SealSettings = preload("res://data/seals.tres")
 ## A house that has one carries this (Decrees).
@@ -24,12 +26,50 @@ var on: Dictionary[int, FloorSeal] = {}
 ## How many were opened with papers so far.
 var filed := 0
 
+var _falling: Array[int] = []   # the houses whose seal is still to fall, the next one last
+var _fallen := 0
+var _next_falls := 0.0
+
 var _kinds: RoomSettings = load("res://data/rooms.tres")
 
 
 func _ready() -> void:
+	set_process(false)
 	if StageProfile.now().sealed:
 		districts.layout_ready.connect(_seal_all)
+		districts.block_changed.connect(func(_block: int, _state: Districts.State) -> void:
+			if districts.is_won():
+				_let_fall())
+
+
+func _process(delta: float) -> void:
+	_next_falls -= delta
+	if _next_falls > 0.0:
+		return
+	if _falling.is_empty():
+		set_process(false)
+		return
+	var index: int = _falling.pop_back()
+	if on.has(index):
+		fell.emit(index, _fallen)   # first, so that the paper falls instead of being gone
+		if districts.plans(index):
+			_take_off(index, false)
+		else:
+			on.erase(index)
+			districts.buildings[index].remove_meta(MARK)
+		_fallen += 1
+	var far := float(_fallen) / (_fallen + _falling.size())
+	_next_falls = lerpf(S.falls_apart, S.falls_apart_last, far)
+
+
+## City Hall is gone: what it sealed opens, down the street from its last office on.
+func _let_fall() -> void:
+	_falling.assign(on.keys())
+	var from := districts.buildings[districts.left_office()].global_position
+	_falling.sort_custom(func(a: int, b: int) -> bool:
+		return districts.buildings[a].global_position.distance_squared_to(from) \
+				> districts.buildings[b].global_position.distance_squared_to(from))
+	set_process(true)
 
 
 ## The seal on house `index`, or null.
@@ -39,7 +79,7 @@ func of(index: int) -> FloorSeal:
 
 ## Paperwork the next one costs.
 func price() -> float:
-	return S.paper_first + S.paper_more * filed
+	return minf(S.paper_first + S.paper_more * filed, S.paper_most)
 
 
 ## Why house `index` can't be opened with papers now; "" when it can.
@@ -53,7 +93,7 @@ func why_not_open(index: int) -> String:
 func why_not_tear(index: int) -> String:
 	if not on.has(index) or not districts.plans(index):
 		return "not your building"
-	return "they are watching" if faith.exposure >= S.tear_gate else ""
+	return S.watched if faith.exposure >= S.tear_gate else ""
 
 
 ## Open the floor of house `index` as it should be done. False when it can't be.
@@ -145,3 +185,5 @@ func from_save(saved: Dictionary) -> void:
 		var origin: Vector2i = left[index][1]
 		_put(index, FloorSeal.new(origin.y, _kinds.kind(left[index][0]), origin))
 	sealed.emit()
+	if districts.is_won():   # saved while they were falling
+		_let_fall()

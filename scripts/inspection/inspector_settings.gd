@@ -16,6 +16,10 @@ extends Resource
 ## When they come and how many is the district's (StageProfile); exposure sends more at once,
 ## floor(exposure x per_exposure).
 @export var per_exposure := 3.0
+## Never more than so many on the streets: the next waits in his office until one is home. Where the
+## exposure calls for more, they come every so many seconds.
+@export var most_out := 3
+@export var hurried_visit := 90.0
 
 @export_group("The inspector")
 @export var speed := 2.4
@@ -146,12 +150,10 @@ extends Resource
 @export var closed_card := "case closed"
 @export var closed_seconds := 1.6
 ## City Hall's slips. The first line: before the number of the house or the name of the office.
-@export var form_to := "Inspector to"
-@export var form_in := "Inspector at"
+@export var form_to := "to"
+@export var form_in := "at"
 ## The second: before the clock.
-@export var form_arrives := "there in"
-@export var form_gives_up := "gives up in"
-@export var form_watching := "leaves in"
+@export var form_gives_up := "He gives up on the way."
 @export var form_delayed := "delayed by you"
 @export var form_wants := "{paper} takes %d of your %d"
 @export var form_costs := "Nobody joins now."
@@ -165,5 +167,3 @@ extends Resource
 @export var neighbour_takes := "{paper} takes %d"
 @export var neighbours_take := "{paper} take %d each"
 @export var neighbours_link := "Follow the paper"
-@export var good_color := Color(0.75, 0.9, 1.0)
-@export var bad_color := Color(1.0, 0.4, 0.35)

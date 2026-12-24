@@ -87,18 +87,13 @@ func _on_set_down(c: Citizen) -> void:
 	var p := c.global_position
 	var building := work_near(r, p)
 	if building == null:   # nothing there for him: say so about the house he stands at
-		building = _nearest(p, districts.buildings, _people.occupy_reach)
+		building = _nearest(p, districts.buildings, _people.set_down_reach)
 	if building == null or districts.owns(building) and districts.index_of(building) != districts.appealed:
 		return
 	if r.rank == Resident.Rank.AGENT:
 		fixer_set_down.emit(r, building)
 	else:
 		canvasser_set_down.emit(r, building)
-
-
-## How many people live in `building`.
-func residents_in(building: Node3D) -> int:
-	return (_by_home.get(building, []) as Array).size()
 
 
 ## Who speaks for the people in `building`; null when nobody lives there.
@@ -118,7 +113,6 @@ func convert_to(r: Resident, rank: Resident.Rank) -> void:
 	if old == rank:
 		return
 	r.rank = rank
-	r.charisma = U.charisma(rank)
 	_count_ranks()
 	rank_changed.emit(r, old, rank)
 
@@ -169,14 +163,6 @@ func found_cult() -> void:
 	cult_founded.emit(start)
 
 
-func street_bodies() -> Array[Citizen]:
-	return _street.bodies
-
-
-func has_body(r: Resident) -> bool:
-	return _has_body(r)
-
-
 ## `r` comes out onto the street (if indoors) and heads for their post or home.
 func bring_out(r: Resident) -> void:
 	if r.body == null:
@@ -195,7 +181,7 @@ func _has_body(r: Resident) -> bool:
 ## nearest office still to be opened for the Fixer. Null when there is none near, or when he
 ## is put back into a house of yours.
 func work_near(r: Resident, p: Vector3) -> Node3D:
-	var here := _nearest(p, districts.buildings, _people.occupy_reach)
+	var here := _nearest(p, districts.buildings, _people.set_down_reach)
 	if here and districts.owns(here) and _nearest(p, [here], 0.1):
 		return null
 	var among: Array[Node3D] = []
@@ -274,7 +260,6 @@ func from_save(saved: Array) -> void:
 		r.first_name = one.first
 		r.last_name = one.last
 		r.rank = one.rank
-		r.charisma = U.charisma(r.rank)
 		bring_out(r)
 		if one.has("at") and _has_body(r):
 			r.body.global_position = Vector3(one.at.x, 0.0, one.at.y)

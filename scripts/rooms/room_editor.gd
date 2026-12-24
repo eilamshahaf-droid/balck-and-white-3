@@ -102,6 +102,7 @@ func _process(delta: float) -> void:
 		_pointer.is_pencil = _view.would_draw()
 		_palette.refresh()
 		_view.next_floor.refresh(_index)
+		_view.warn_of_tearing(ExposureDial.warning(inspectors, Seals.S.tear_exposure))
 		if _had_undo != rooms.undo_rooms(_index).is_empty():
 			_had_undo = not _had_undo
 			_look_at_plans()
@@ -361,7 +362,10 @@ func _on_gui_input(event: InputEvent) -> void:
 			else:
 				_click(_view.cell_at(event.position - _view.position))
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			_hold(null)
+			if _view.draft_under() and _view.ghost == null:
+				_rub_out()
+			else:
+				_hold(null)
 
 
 ## City Hall's paper was clicked: one of its slips, or the paper itself, which can be pulled at.
@@ -402,13 +406,18 @@ func _tear() -> void:
 	_totals.show_exposure(before, faith.exposure)
 
 
+## The drawing under the hand goes.
+func _rub_out() -> void:
+	pencil.rub_out(_view.draft_under())
+	Sfx.ui(get_tree(), &"pencil_rub")
+
+
 func _click(cell: Vector2i) -> void:
 	if _view.is_resting() or cell.x < 0 or _view.slide(cell.y < 0):
 		return
 	if _view.draft_under():
-		if _view.is_on_eraser():
-			pencil.rub_out(_view.draft_under())
-			Sfx.ui(get_tree(), &"pencil_rub")
+		if _view.is_on_eraser() or _view.taking_out:
+			_rub_out()
 		else:
 			var before := pencil.next().drawing
 			if pencil.put_next(_view.draft_under()):
@@ -471,7 +480,10 @@ func _look_at_plans() -> void:
 		return
 	_view.plan = null
 	_likes.look(_index)
-	_take_out.visible = rooms.layout_of(_index).pieces.any(func(p: BuildingLayout.Piece) -> bool: return not p.tenant)
+	var layout := rooms.layout_of(_index)
+	_take_out.visible = not layout.drawings.is_empty() \
+			or layout.pieces.any(func(p: BuildingLayout.Piece) -> bool: return not p.tenant)
+	_lay_out()
 
 
 func _on_plan_pointed(plan: HousePlan) -> void:
@@ -587,9 +599,8 @@ func _build_side() -> void:
 	_back.pressed.connect(close)
 	for button: Button in [_take_out, _back]:
 		button.focus_mode = Control.FOCUS_NONE
-	_take_out.size_flags_horizontal = Control.SIZE_SHRINK_END
-	_side.add_child(_take_out)
-	# Always in the same corner, whatever the papers above it say.
+	# Always in the same corner, whatever the papers above them say.
+	_board.add_child(_take_out)
 	_board.add_child(_back)
 	_board.add_child(_likes)
 	_forms.planner = true
@@ -624,8 +635,11 @@ func _lay_out() -> void:
 	_side.size = Vector2(S.card_width, 0.0)
 	_back.reset_size()
 	_back.position = screen - Vector2.ONE * S.margin - _back.size
-	_likes.position = Vector2(_side.position.x, _back.position.y - 18.0 - _likes.size.y)
+	_take_out.reset_size()
+	_take_out.position = _back.position + Vector2(_back.size.x - _take_out.size.x, -S.button_gap - _take_out.size.y)
+	var buttons := _take_out.position.y if _take_out.visible else _back.position.y
+	_likes.position = Vector2(_side.position.x, buttons - S.button_gap - _likes.size.y)
 	var foot := _side.position.y + _side.get_combined_minimum_size().y + S.margin
-	_photos.table = Rect2(_side.position.x, foot, S.card_width, _back.position.y - foot - 18.0)
+	_photos.table = Rect2(_side.position.x, foot, S.card_width, buttons - foot - S.button_gap)
 	_set_hint(_hint.text)
 	_board.queue_redraw()

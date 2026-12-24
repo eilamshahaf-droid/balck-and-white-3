@@ -22,7 +22,6 @@ const Roads = preload("res://scripts/planning/road_network.gd")
 const P: PlanningSettings = preload("res://data/planning.tres")
 
 const METRICS := ["belief", "commerce", "quality", "fear", "influence"]
-const ZONES := ["residential", "commercial", "industrial"]
 const CELL := 6.0                 # metres per field cell
 const NEIGHBOUR_RADIUS := 110.0   # blocks this close count as neighbours (mixed use)
 
@@ -608,10 +607,6 @@ func lot_at(pos: Vector3) -> int:
 		if Geometry2D.is_point_in_polygon(p, lots[lot_id].corners):
 			return lot_id
 	return -1
-
-
-func field_grid(metric: String) -> PackedFloat32Array:
-	return _field[metric]
 
 
 func mixed_use(b: int) -> bool:

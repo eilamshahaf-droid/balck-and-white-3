@@ -10,8 +10,6 @@ extends Node
 signal set_down(c: Citizen)
 ## The hand tapped a body.
 signal tapped(c: Citizen)
-## A body stopped sitting in on a building.
-signal stopped_occupying(c: Citizen)
 
 
 var bodies: Array[Citizen] = []
@@ -94,7 +92,6 @@ func _spawn(r: Resident) -> void:
 	_city.add_child(c)
 	c.set_down.connect(func() -> void: set_down.emit(c))
 	c.tapped.connect(tapped.emit.bind(c))
-	c.stopped_occupying.connect(func() -> void: stopped_occupying.emit(c))
 	c.tree_exiting.connect(func() -> void: bodies.erase(c), CONNECT_ONE_SHOT)
 
 

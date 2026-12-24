@@ -12,6 +12,7 @@ const CHEST := 1.2
 @export var camera: Camera3D
 @export var breaches: Breaches
 @export var hand: GodHand
+@export var quiet: QuietWatch
 
 var _marked: Array[Resident] = []
 var _names: Dictionary[Resident, Rect2] = {}   # where they lie on the screen
@@ -67,7 +68,7 @@ func _draw() -> void:
 	_names.clear()
 	for r in _marked:
 		if is_instance_valid(r.body) and r.rank != Resident.Rank.MISSIONARY and _on_screen(r.body.global_position):
-			scraps.append(_draw_scrap(camera.unproject_position(r.body.global_position), U.title(r.rank), scraps))
+			scraps.append(_draw_scrap(camera.unproject_position(r.body.global_position), _title_of(r), scraps))
 			_names[r] = scraps[-1]
 	var pin := S.pin_texture.get_size() * (S.head_pin / S.pin_texture.get_width())
 	for r in _marked:
@@ -79,6 +80,10 @@ func _draw() -> void:
 				spot.position.x = scrap.end.x if spot.get_center().x > scrap.get_center().x \
 						else scrap.position.x - pin.x
 		draw_texture_rect(S.pin_texture, spot, false)
+
+
+func _title_of(r: Resident) -> String:
+	return S.quiet_words % U.title(r.rank) if r == population.priest and quiet.is_asking() else U.title(r.rank)
 
 
 func _on_screen(p: Vector3) -> bool:

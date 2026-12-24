@@ -37,6 +37,7 @@ signal show_asked(building: Node3D)
 @export var appeals: Appeals
 @export var news: NewsCard
 @export var frame: DeskFrame
+@export var quiet: QuietWatch
 @export var marks: WorldMarks
 @export var party: BlockParty
 @export var camera: Camera3D
@@ -262,9 +263,14 @@ func _process(delta: float) -> void:
 func _on_secretary_asked() -> void:
 	if is_instance_valid(_scrap):
 		_scrap.queue_free()
+	var line := _task.replace("[", "").replace("]", "")
+	if _task != "" and quiet.is_asking():   # in full: the player asked
+		_said = _task
+		news.tell(population.priest.body, "%s %s" % [line if line.ends_with(".") else line + ".", _hint.text])
+		return
 	if _said != _task and _task != "":
 		_said = _task
-		_scrap = SpeechScrap.say(population.priest.body, _task.replace("[", "").replace("]", ""), S.mission_spoken)
+		_scrap = SpeechScrap.say(population.priest.body, line, S.mission_spoken)
 		return
 	news.tell(population.priest.body, S.news(_news))
 	_news += 1

@@ -25,6 +25,7 @@ var _dash_turn := PackedFloat32Array()    # each dash's angle round the vertical
 var _dash_room := PackedFloat32Array()    # and the length it fills with its gap
 var _pointed: Node3D                      # the building under the hand
 var _under := -1                          # and its block
+var _opens: Array[int] = []               # the blocks that must be won before that one can be
 
 @onready var districts: Districts = get_node("../Districts")
 @onready var pull: Pull = get_node("../Pull")
@@ -52,11 +53,34 @@ func _process(_delta: float) -> void:
 	var block := districts.block_of(index) if index >= 0 else -1
 	if block == _under:
 		return
-	var before := _under
+	var before: Array[int] = [_under]
+	before.append_array(_opens)
 	_under = block
-	for changed: int in [before, block]:
+	_opens = _blocks_before(block)
+	for changed: int in before + [block] + _opens:
 		if changed >= 0:
 			_tape_block(changed)
+
+
+## The closed blocks that can be won now and lie on the shortest way to closed `block`, which can't.
+func _blocks_before(block: int) -> Array[int]:
+	var found: Array[int] = []
+	if block < 0 or districts.state_of(block) != Districts.State.CLOSED or districts.borders_open(block):
+		return found
+	var seen: Array[int] = [block]
+	var ring: Array[int] = [block]
+	while found.is_empty() and not ring.is_empty():
+		var next_ring: Array[int] = []
+		for from in ring:
+			for other: int in districts.city.plan.units[from].next:
+				if seen.has(other) or districts.state_of(other) != Districts.State.CLOSED:
+					continue
+				seen.append(other)
+				next_ring.append(other)
+				if districts.borders_open(other):
+					found.append(other)
+		ring = next_ring
+	return found
 
 
 func _build() -> void:
@@ -214,6 +238,10 @@ func _tape_block(block: int) -> void:
 	while k < coloured:
 		k += _lay_free(first + k, n, k + 1 < coloured)
 		n += 1
+	if _opens.has(block):
+		for all in count:
+			_put(first + all, _dash_middle[first + all], _dash_room[first + all], S.free_width, 0.0, S.opens_tape, false)
+		return
 	for rest in range(coloured, count):
 		_lay_blank(first + rest, coming or block == _under or pull.targets.has(block))
 

@@ -4,12 +4,28 @@ extends Resource
 ## it, and how paper and wax look in the planner and on the street.
 
 @export_group("Opening one")
-## Paperwork for the first floor opened with papers, and so much more for each one after it.
+## Paperwork for the first floor opened with papers, so much more for each one after it, and no
+## more than the last number: more can't be kept than EconomySettings.paperwork_cap.
 @export var paper_first := 60.0
-@export var paper_more := 60.0
+@export var paper_more := 30.0
+@export var paper_most := 180.0
 ## What tearing the paper off adds to the exposure, and from where on they are watching.
 @export_range(0.0, 1.0) var tear_exposure := 0.3
 @export_range(0.0, 1.0) var tear_gate := 0.7
+
+@export_group("When City Hall gives up")
+## They all fall, one after the other down the street from the last office on: the first of them
+## so many seconds apart, the last so many.
+@export var falls_apart := 0.43
+@export var falls_apart_last := 0.12
+## So many of the first have a sound of their own, each higher; and so many more are heard.
+@export var falls_climb := 6
+@export var falls_heard := 12
+## How long one takes to the pavement, how much wider it gets on the way, and how far the halves of
+## the wax fly (metres).
+@export var fall_seconds := 0.6
+@export var fall_wide := 1.18
+@export var fall_wax_flies := 3.0
 
 @export_group("What is sealed")
 ## So many houses, the first to sign over, have it above the ground floor.
@@ -51,6 +67,8 @@ extends Resource
 @export var reason := "Sealed. Reason: see seal."
 @export var open_words := "Open it"
 @export var tear_words := "Tear it"
+@export var watched := "They are watching."
+@export var watched_until := "Under %d%% again."
 @export var slip := Vector2(192.0, 43.0)
 ## The hole and the wax were drawn for a floor so high, in pixels.
 @export var drawn_for := 84.0

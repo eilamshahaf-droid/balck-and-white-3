@@ -2,11 +2,8 @@ class_name Census
 extends RefCounted
 ## Builds the city's residents once, when the city is ready: families with
 ## unique names in every home (at least min_residents_per_home each), an
-## archetype by the kind of district they live in, jobs, and close friends.
+## archetype by the kind of district they live in, and jobs.
 ## Population takes the result and runs the city with it.
-
-const B: Balance = preload("res://data/balance.tres")
-const U: UnitSettings = preload("res://data/units.tres")
 
 var residents: Array[Resident] = []
 var by_home: Dictionary = {}   # building -> Array[Resident]
@@ -41,7 +38,6 @@ func take(buildings: Array[Node]) -> void:
 			_add_family(home, _people.family_size_max)
 	while residents.size() < _people.resident_count:
 		_add_family(homes[_rng.randi() % homes.size()], _people.resident_count - residents.size())
-	_add_friends()
 
 
 func _set_home(r: Resident, building: Node3D) -> void:
@@ -70,7 +66,6 @@ func _add_family(home: Node3D, max_size: int) -> void:
 		_give_archetype(r, kind)
 		r.work = pick_work(r.archetype)
 		r.color = Color.from_hsv(_rng.randf(), 0.45, 0.85)
-		r.has_phone = _rng.randf() < B.phone_chance
 		residents.append(r)
 		_set_home(r, home)
 		ids.append(r.id)
@@ -90,56 +85,11 @@ func _unused_first_name(last: String) -> String:
 	return first
 
 
-## Close friends, mostly neighbours and colleagues. A friendship goes both ways.
-## Candidates come from the homes nearby and the same workplace, not from the
-## whole city, so this stays fast with thousands of residents.
-func _add_friends() -> void:
-	var neighbours := {}   # home -> Array of residents living within neighbour_radius
-	for home: Node3D in by_home:
-		var around: Array[Resident] = []
-		for other: Node3D in by_home:
-			if home.global_position.distance_to(other.global_position) < _people.neighbour_radius:
-				around.append_array(by_home[other])
-		neighbours[home] = around
-	var colleagues := {}   # workplace -> Array of residents working there
-	for r in residents:
-		if r.work:
-			if not colleagues.has(r.work):
-				colleagues[r.work] = []
-			(colleagues[r.work] as Array).append(r)
-	for r in residents:
-		var wanted := _rng.randi_range(_people.friends_min, _people.friends_max)
-		var nearby: Array = (neighbours[r.home] as Array).duplicate()
-		if r.work:
-			nearby.append_array(colleagues[r.work])
-		nearby.shuffle()
-		for _attempt in wanted * 4:
-			if r.friends.size() >= wanted:
-				break
-			var f: Resident
-			if nearby.is_empty() or _rng.randf() < _people.distant_friend_chance:
-				f = residents[_rng.randi() % residents.size()]
-			else:
-				f = nearby.pop_back()
-			if f == r or r.family.has(f.id) or r.friends.has(f.id):
-				continue
-			r.friends.append(f.id)
-			f.friends.append(r.id)
-
-
 func _give_archetype(r: Resident, kind: String) -> void:
 	var t := _archetypes.pick(kind, _rng)
 	if t == null:
 		t = _archetypes.archetypes[_rng.randi() % _archetypes.archetypes.size()]
 	r.archetype = t
-	r.anxiety = _archetypes.value(t.anxiety)
-	r.sociability = _archetypes.value(t.sociability)
-	r.curiosity = _archetypes.value(t.curiosity)
-	r.skepticism = _archetypes.value(t.skepticism)
-	r.wealth = _archetypes.value(t.wealth)
-	r.connections = _archetypes.value(t.connections)
-	r.faith = _archetypes.value(t.faith)
-	r.charisma = U.charisma(Resident.Rank.RESIDENT)
 
 
 ## Where someone of archetype `t` works: an office tower (the least staffed one,

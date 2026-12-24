@@ -1,7 +1,8 @@
 class_name KeyMarkers
 extends Node3D
 ## Marks each key building (where inspectors come from) with a signboard on its roof
-## carrying its name. Placeholder look until the Artist gives key buildings their own.
+## carrying its name, in City Hall's red until the block is won. Placeholder look until the Artist
+## gives key buildings their own.
 
 const S: DistrictSettings = preload("res://data/districts.tres")
 
@@ -9,11 +10,16 @@ const S: DistrictSettings = preload("res://data/districts.tres")
 @export var decrees: Decrees
 
 var _board := StandardMaterial3D.new()
+var _board_yours := StandardMaterial3D.new()
+var _board_free := StandardMaterial3D.new()
 var _boards := {}   # key building (Node3D) -> its board
 
 
 func _ready() -> void:
 	_board.albedo_color = S.key_board_color
+	_board_yours.albedo_color = S.key_board_yours
+	_board_free.albedo_color = S.key_board_free
+	districts.block_changed.connect(func(block: int, _state: Districts.State) -> void: _paint(block))
 	districts.layout_ready.connect(_on_layout_ready)
 	decrees.roof_moved.connect(_on_roof_moved)
 
@@ -44,6 +50,17 @@ func _on_layout_ready() -> void:
 			label.scale = Vector3.ONE / board.scale
 			label.position = Vector3(0.0, 0.0, side * 0.55)
 			label.rotation.y = 0.0 if side > 0.0 else PI
+
+
+func _paint(block: int) -> void:
+	var board: MeshInstance3D = _boards.get(districts.buildings[districts.office_of(block)])
+	if board == null:
+		return
+	match districts.state_of(block):
+		Districts.State.TAKEN: board.material_override = _board_yours
+		Districts.State.FREE: board.material_override = _board_free
+		_: board.material_override = _board
+	ArtStyle.restyle(board)
 
 
 ## Only the board of `building` for now; null: all of them again (the end of the district).

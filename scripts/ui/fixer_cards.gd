@@ -28,6 +28,7 @@ var _actions: Array[FixerAction] = []
 var _rects: Array[Rect2] = []
 var _timer := 0.0
 var _low := false   # too many eyes on him
+var _warn := ""      # what a loud one would bring (ExposureDial.warning)
 var _bury := BuryButton.new()
 
 
@@ -111,7 +112,7 @@ func _process(delta: float) -> void:
 	_timer -= delta
 	if _timer <= 0.0:   # prices, exposure and his way there change meanwhile
 		_timer = S.refresh
-		if _low != (breaches.lying_low() != ""):
+		if _low != (breaches.lying_low() != "") or _warn != _warning():
 			_lay_out()
 		_foresee()
 		queue_redraw()
@@ -136,6 +137,7 @@ func _lay_out() -> void:
 	var box := marks.bounds_of(_building)
 	var card := cases.card_of(_building)
 	_low = breaches.lying_low() != ""
+	_warn = _warning()
 	_bury.visible = _low
 	var tall := S.bury_size.y if _low else -S.fixer_gap
 	for action in _actions:
@@ -154,7 +156,17 @@ func _lay_out() -> void:
 
 
 func _height(action: FixerAction) -> float:
-	return S.fixer_low if _low else S.fixer_height + (S.fixer_loud if action.loud else 0.0)
+	if _low:
+		return S.fixer_low
+	return S.fixer_height + (S.fixer_loud + (S.fixer_warn if _warn != "" else 0.0) if action.loud else 0.0)
+
+
+## What any of the loud ones would bring: they all add as much exposure.
+func _warning() -> String:
+	for action in _actions:
+		if action.loud:
+			return ExposureDial.warning(inspectors, breaches.settings.exposure(action))
+	return ""
 
 
 func _draw() -> void:
@@ -193,6 +205,7 @@ func _draw() -> void:
 					var head := Rect2(Vector2(end + 6.0, y - S.fixer_head.y * 0.72), S.fixer_head)
 					draw_texture_rect(S.head_of(inspectors.next_wear()), head, false)
 					_write(Vector2(head.end.x + 6.0, y), f.card_inspector, &"Label", 17, ink)
+					_write(Vector2(x, y + S.fixer_warn), _warn, &"Label", 17, ink)
 			else:
 				IconText.draw(self, Vector2(x, y), f.card_clean, get_theme_font(&"font", &"Number"), 19, ink)
 			if paper > 0.0:

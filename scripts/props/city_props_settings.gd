@@ -44,41 +44,14 @@ extends Resource
 @export var laundry_height := 0.4
 
 @export_group("Building states")
-## Flower boxes: under this share of an ordinary building's windows, times its
-## district's wealth; under most windows of a luxury building.
+## Flower boxes: under this share of a building's windows, times its district's wealth.
 @export var flower_box: PropKind
 @export_range(0.0, 1.0) var flower_chance := 0.08
-@export_range(0.0, 1.0) var luxury_flower_chance := 0.7
-## Topiary planters flank a luxury building's entrance canopy.
-@export var planter: PropKind
-## An abandoned building: this share of its windows boarded up, and rubble out front.
-@export var boarded_window: PropKind
-@export_range(0.0, 1.0) var boarded_share := 0.5
-## Metres from the bottom of a floor to the middle of a boarded window.
-@export var window_middle := 1.6
-@export var rubble: PropKind
 ## A building of yours: the cult's banner down its front and its flag on the roof.
 @export var banner: PropKind
 @export var flag: PropKind
 ## Metres from the roof down to the banner's top.
 @export var banner_drop := 0.8
-
-@export_group("Building uses")
-## What a building's Change Use shows (TypeMarkers).
-@export var use_markers: Array[UseMarker] = []
-
-@export_group("Core buildings")
-## Each district's core building (CoreMarkers): a portico in front and a
-## signboard on the roof with the district's name.
-@export var core_portico: PropKind
-@export var core_sign: PropKind
-@export var core_label_font_size := 96
-@export var core_label_pixel_size := 0.012
-@export var core_label_color := Color(1.0, 0.92, 0.55)
-## Where the name sits on the board (share of its height).
-@export_range(0.0, 1.0) var core_label_height := 0.5
-## They are big; seen from farther than the other props.
-@export var core_visible_distance := 600.0
 
 @export_group("Squashy props (trash bags)")
 ## How much each thing lying on top presses a bag flat (1 = fully flat).

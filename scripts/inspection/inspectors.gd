@@ -36,6 +36,11 @@ signal files_counted(n: int)
 signal gave_up(at: Vector3)
 
 const I: InspectorSettings = preload("res://data/inspectors.tres")
+## What `brings` says when no more of them come, but sooner.
+const SOONER := -1
+## Whom one who waits in his office is after, besides the Fixer: any house of yours, or an office.
+const ANY := -1
+const OFFICE := -2
 
 @export var districts: Districts
 @export var faith: Faith
@@ -49,6 +54,10 @@ var next_in := StageProfile.now().first_visit
 ## Files buried so far (Graves).
 var buried := 0
 
+## Those who wait in their office until one of the others is home, and whom each is after: the
+## building where the Fixer stands (its index), ANY, or an OFFICE.
+var _waiting: Array[int] = []
+
 var _timer := 0.0
 var _learned := Inspector.Look.HAT
 
@@ -57,7 +66,9 @@ var _learned := Inspector.Look.HAT
 
 func _ready() -> void:
 	districts.building_changed.connect(_on_building_changed)
-	breaches.loud.connect(func(b: Node3D) -> void: send_to(b))
+	breaches.loud.connect(func(b: Node3D) -> void:
+		_waiting.push_front(districts.index_of(b))
+		_let_out())
 	districts.block_changed.connect(func(_b: int, state: Districts.State) -> void:
 		_learn()
 		if state == Districts.State.LEFT:
@@ -72,26 +83,61 @@ func _physics_process(delta: float) -> void:
 	if districts.has_closed():
 		next_in -= I.tick
 	if next_in <= 0.0:
-		next_in = StageProfile.now().next_visit
+		next_in = I.hurried_visit if is_hurried() else StageProfile.now().next_visit
 		for n in at_once():
-			var targets := _targets()
-			if targets.is_empty():
-				break
-			if n == 0 and StageProfile.now().one_to_office:
-				var offices := targets.filter(func(b: Node3D) -> bool: return districts.is_office(districts.index_of(b)))
-				targets.assign(offices if not offices.is_empty() else targets)
-			send_to(targets[randi() % targets.size()])
+			_waiting.append(OFFICE if n == 0 and StageProfile.now().one_to_office else ANY)
 	for inspector in out.duplicate():
 		if inspector.arrived:
 			_at_door(inspector)
 		elif inspector.lost or inspector.age > I.patience_seconds:
 			gave_up.emit(inspector.global_position)
 			_remove(inspector)
+	_let_out()
 
 
-## How many inspectors walk out together at the exposure there is now.
-func at_once() -> int:
-	return StageProfile.now().at_once + floori(faith.exposure * I.per_exposure)
+## As many of those who wait walk out as there may be on the streets.
+func _let_out() -> void:
+	while out.size() < I.most_out and not _waiting.is_empty():
+		var after: int = _waiting.pop_front()
+		if after >= 0:
+			if breaches.has_fixer(districts.buildings[after]):
+				send_to(districts.buildings[after])
+			continue
+		var targets := _targets()
+		if targets.is_empty():
+			_waiting.clear()
+			return
+		if after == OFFICE:
+			var offices := targets.filter(func(b: Node3D) -> bool: return districts.is_office(districts.index_of(b)))
+			targets.assign(offices if not offices.is_empty() else targets)
+		send_to(targets[randi() % targets.size()])
+	if _waiting.size() > I.most_out:
+		_waiting.resize(I.most_out)
+
+
+## How many inspectors walk out together at `exposure`.
+func at_once(exposure := faith.exposure) -> int:
+	return mini(_called(exposure), I.most_out)
+
+
+## `exposure` calls for so many; for more than there may be on the streets they come sooner.
+func _called(exposure := faith.exposure) -> int:
+	return StageProfile.now().at_once + floori(exposure * I.per_exposure)
+
+
+## Do they come sooner than elsewhere, as no more of them can.
+func is_hurried() -> bool:
+	return _called() > I.most_out
+
+
+## What `more` exposure would bring from then on: so many at a time, or SOONER than now; 0 when
+## nothing changes.
+func brings(more: float) -> int:
+	var now := _called()
+	var then := _called(minf(faith.exposure + more, 1.0))
+	if then == now or now > I.most_out:
+		return 0
+	return mini(then, I.most_out) if now < I.most_out else SOONER
 
 
 ## Paperwork an inspector asks for: more for every building you hold.
@@ -165,10 +211,13 @@ func _learn() -> void:
 ## Buildings of yours an inspector may walk to: not one another is after, and the
 ## headquarters only while it is all you have.
 func _targets() -> Array[Node3D]:
-	var found := districts.converted_buildings().filter(func(b: Node3D) -> bool:
-		return not districts.is_base(b) and not _is_target(b))
-	return found if not found.is_empty() or _is_target(districts.start_building()) \
-			else [districts.start_building()] as Array[Node3D]
+	var found: Array[Node3D] = []
+	for building in districts.converted_buildings():
+		if not districts.is_base(building) and not _is_target(building):
+			found.append(building)
+	if found.is_empty() and not _is_target(districts.start_building()):
+		found.append(districts.start_building())
+	return found
 
 
 ## He asks for his paperwork once, and at a building of yours he then looks around for a
@@ -214,6 +263,7 @@ func _send_home(inspector: Inspector) -> void:
 
 ## Everybody out turns round and goes to the office that gave up, to hear why.
 func _call_off() -> void:
+	_waiting.clear()
 	for inspector in out.duplicate():
 		if inspector.arrived and districts.owns(inspector.building):
 			look_ended.emit(inspector.building)
@@ -262,7 +312,7 @@ func _nearest_key(to: Node3D) -> Node3D:
 ## What a saved city keeps of this (Saving): the timer, the file, and every inspector out
 ## with the building he is after.
 func to_save() -> Dictionary:
-	return {"next_in": next_in, "buried": buried, "learned": _learned,
+	return {"next_in": next_in, "buried": buried, "learned": _learned, "waiting": _waiting,
 			"out": out.map(func(inspector: Inspector) -> Dictionary:
 				return {"building": districts.index_of(inspector.building),
 						"walk": inspector.to_save()})}
@@ -274,6 +324,7 @@ func from_save(saved: Dictionary) -> void:
 	_learned = saved.get("learned", _learned)
 	buried = saved.get("buried", 0)
 	files_counted.emit(buried)
+	_waiting.assign(saved.get("waiting", []))
 	for one: Dictionary in saved.out:
 		var inspector := send_to(districts.buildings[one.building], one.walk.get("look", _learned))
 		if inspector:

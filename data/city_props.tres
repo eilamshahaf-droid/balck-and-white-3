@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CityPropsSettings" load_steps=55 format=3]
+[gd_resource type="Resource" script_class="CityPropsSettings" load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/props/city_props_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/props/prop_kind.gd" id="2_kind"]
-[ext_resource type="Script" path="res://scripts/props/use_marker.gd" id="40_marker"]
 
 [sub_resource type="Resource" id="Kind_ac_window"]
 script = ExtResource("2_kind")
@@ -110,17 +109,6 @@ weight = 1.0
 mass = 4.0
 surface = &"metal"
 
-[sub_resource type="Resource" id="Kind_boarded_window"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/boarded_window.glb"
-surface = &"wood"
-
-[sub_resource type="Resource" id="Kind_rubble"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/rubble.glb"
-scale = Vector3(1.4, 1.4, 1.4)
-surface = &"concrete"
-
 [sub_resource type="Resource" id="Kind_dumpster"]
 script = ExtResource("2_kind")
 model_path = "res://assets/models/meshy/dumpster.glb"
@@ -140,11 +128,6 @@ model_path = "res://assets/models/meshy/flower_box.glb"
 scale = Vector3(1.5, 1.5, 1.5)
 surface = &"wood"
 
-[sub_resource type="Resource" id="Kind_planter"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/topiary_planter.glb"
-scale = Vector3(1.6, 1.6, 1.6)
-
 [sub_resource type="Resource" id="Kind_banner"]
 script = ExtResource("2_kind")
 model_path = "res://assets/models/meshy/cult_banner.glb"
@@ -154,156 +137,6 @@ surface = &"cloth"
 script = ExtResource("2_kind")
 model_path = "res://assets/models/meshy/roof_flag.glb"
 
-[sub_resource type="Resource" id="Kind_hand_statue"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/hand_statue.glb"
-surface = &"metal"
-
-[sub_resource type="Resource" id="Kind_prayer_entrance"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/prayer_entrance.glb"
-surface = &"concrete"
-
-[sub_resource type="Resource" id="Kind_shop_awning"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/shop_awning.glb"
-surface = &"wood"
-
-[sub_resource type="Resource" id="Kind_laundromat_front"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/laundromat_front.glb"
-surface = &"wood"
-
-[sub_resource type="Resource" id="Kind_course_easel"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/course_easel.glb"
-surface = &"wood"
-
-[sub_resource type="Resource" id="Kind_test_booth"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/test_booth.glb"
-surface = &"wood"
-
-[sub_resource type="Resource" id="Kind_boxing_ring"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/boxing_ring.glb"
-surface = &"wood"
-
-[sub_resource type="Resource" id="Kind_bell_tower"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/bell_tower.glb"
-surface = &"concrete"
-
-[sub_resource type="Resource" id="Kind_fire_escape"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/fire_escape.glb"
-surface = &"wood"
-
-[sub_resource type="Resource" id="Kind_roof_garden"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/roof_garden.glb"
-surface = &"wood"
-
-[sub_resource type="Resource" id="Kind_antenna_cluster"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/antenna_cluster.glb"
-surface = &"wood"
-
-[sub_resource type="Resource" id="Kind_revolving_door"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/revolving_door.glb"
-surface = &"wood"
-
-[sub_resource type="Resource" id="Kind_loading_dock"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/loading_dock.glb"
-surface = &"wood"
-
-[sub_resource type="Resource" id="Kind_cafe_tables"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/cafe_tables.glb"
-surface = &"wood"
-
-[sub_resource type="Resource" id="Kind_portico"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/portico.glb"
-surface = &"concrete"
-
-[sub_resource type="Resource" id="Kind_bank_entrance"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/bank_entrance.glb"
-surface = &"wood"
-
-[sub_resource type="Resource" id="Mark_0"]
-script = ExtResource("40_marker")
-use_name = "Branch"
-kind = SubResource("Kind_hand_statue")
-on_roof = true
-
-[sub_resource type="Resource" id="Mark_1"]
-script = ExtResource("40_marker")
-use_name = "Branch"
-kind = SubResource("Kind_prayer_entrance")
-on_roof = false
-
-[sub_resource type="Resource" id="Mark_2"]
-script = ExtResource("40_marker")
-use_name = "Course Center"
-kind = SubResource("Kind_course_easel")
-on_roof = false
-
-[sub_resource type="Resource" id="Mark_3"]
-script = ExtResource("40_marker")
-use_name = "Free Personality Test"
-kind = SubResource("Kind_test_booth")
-on_roof = false
-
-[sub_resource type="Resource" id="Mark_4"]
-script = ExtResource("40_marker")
-use_name = "Combat Training"
-kind = SubResource("Kind_boxing_ring")
-on_roof = true
-
-[sub_resource type="Resource" id="Kind_core_sign"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/core_sign.glb"
-surface = &"metal"
-
-[sub_resource type="Resource" id="Kind_elevator_shaft"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/elevator_shaft.glb"
-surface = &"metal"
-
-[sub_resource type="Resource" id="Kind_security_cameras"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/security_cameras.glb"
-surface = &"metal"
-
-[sub_resource type="Resource" id="Kind_security_gate"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/security_gate.glb"
-surface = &"metal"
-
-[sub_resource type="Resource" id="Kind_loudspeaker_horns"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/loudspeaker_horns.glb"
-surface = &"metal"
-
-[sub_resource type="Resource" id="Kind_lecture_podium"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/lecture_podium.glb"
-surface = &"metal"
-
-[sub_resource type="Resource" id="Kind_real_estate_sign"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/real_estate_sign.glb"
-surface = &"metal"
-
-[sub_resource type="Resource" id="Kind_gym_weights"]
-script = ExtResource("2_kind")
-model_path = "res://assets/models/meshy/gym_weights.glb"
-surface = &"metal"
-
 [resource]
 script = ExtResource("1_settings")
 facade_kinds = Array[ExtResource("2_kind")]([SubResource("Kind_ac_window"), SubResource("Kind_ac_vintage"), SubResource("Kind_ac_modern"), SubResource("Kind_ac_split")])
@@ -312,12 +145,6 @@ street_kinds = Array[ExtResource("2_kind")]([SubResource("Kind_trash_can"), SubR
 poor_street_kinds = Array[ExtResource("2_kind")]([SubResource("Kind_trash_bag"), SubResource("Kind_dumpster"), SubResource("Kind_trash_can"), SubResource("Kind_hydrant")])
 laundry = SubResource("Kind_laundry_line")
 flower_box = SubResource("Kind_flower_box")
-planter = SubResource("Kind_planter")
-boarded_window = SubResource("Kind_boarded_window")
-rubble = SubResource("Kind_rubble")
 banner = SubResource("Kind_banner")
 flag = SubResource("Kind_flag")
-use_markers = Array[ExtResource("40_marker")]([SubResource("Mark_0"), SubResource("Mark_1"), SubResource("Mark_2"), SubResource("Mark_3"), SubResource("Mark_4")])
-core_portico = SubResource("Kind_portico")
-core_sign = SubResource("Kind_core_sign")
 taxi = SubResource("Kind_taxi")

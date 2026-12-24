@@ -75,6 +75,11 @@ func _watch_press() -> void:
 		_pressed = 0.0
 
 
+## Is nothing signing over, being taken or about to join.
+func is_empty() -> bool:
+	return not _strips.any(func(strip: Strip) -> bool: return strip.share > 0.0)
+
+
 ## Is there a strip over `building`.
 func is_over(building: Node3D) -> bool:
 	return _strips.any(func(strip: Strip) -> bool: return strip.building == building)

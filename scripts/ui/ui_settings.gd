@@ -182,26 +182,41 @@ extends Resource
 @export var ways_titles: Array[String] = ["Win them over", "Send the Fixer"]
 @export var ways_lines: Array[String] = ["more homes", "then Reps take it"]
 
-@export_group("Holiday pay")
-## The scrap hanging under the money: while it runs, when City Hall notices, the clock
+@export_group("What the pull asks")
 @export var pull_next := "next {house} at %d"
 ## A freed block makes the next houses dearer: for so many seconds it says from what to what.
 @export var pull_dearer := "next {house} at %d, was %d"
 @export var dearer_seconds := 5.0
-@export var pay_runs := "$%.1f/s by City Hall's mistake"
-@export var pay_header := "CITY HALL · PINK SLIP"
-@export var pay_notice := "Somebody has noticed our mistake. Soon the headquarters pays its own bills."
+
+@export_group("Holiday pay")
+## The scrap hanging under the money (PayScrap): what it says, how long the bar is, and in one line.
+@export var pay_says := "City Hall overpays you"
+@export var pay_until := "until they notice"
+@export var pay_short := "overpaid"
+@export var pay_bar := Vector2(268, 18)
+## The seconds it is open at first and once a block is missed, and the last ones, in red.
+@export var pay_open_seconds := 3.0
 @export var pay_notice_seconds := 6.0
-## After it, until it is over: how much of what comes in goes then (the mistake and the bills of
-## the headquarters together), and in how long, red for the last seconds.
-@export var pay_lent := "$%.1f/s of it by mistake,"
-@export var pay_lent_for := "for"
-@export var pay_lent_red := 20.0
-@export var pay_slip_width := 400.0
+@export var pay_red := 20.0
 @export var pay_string := 10.0
 ## Pixels right of the money, so it hangs clear of the minutes slip.
 @export var pay_shift := 36.0
 @export var pay_left := 404.0
+
+@export_group("The Secretary asks")
+## After so many seconds with nothing done and nothing coming the Secretary raises a hand for so
+## long; the next time so many seconds later at the earliest (QuietWatch).
+@export var quiet_seconds := 40.0
+@export var quiet_asks := 20.0
+@export var quiet_again := 180.0
+@export var quiet_words := "%s: ask me"
+## The arm: where its shoulder is on them and how long it is (metres), how it leans and waves.
+@export var quiet_shoulder := Vector3(0.45, 1.9, 0.0)
+@export var quiet_arm_long := 1.5
+@export var quiet_arm := -22.0
+@export var quiet_wave := 16.0
+@export var quiet_waves := 0.9
+@export var quiet_skin := Color("cf9f68")
 
 @export_group("What the money is saved up for")
 ## The room the player saves for (SavingBar, Hud): the scrap that says which, and a line more on
@@ -373,16 +388,16 @@ extends Resource
 
 @export_group("Papers")
 @export var card := Color("f1dfb6")
-@export var manila := Color("e3c27e")
 @export var pink := Color("f4c9c4")
 @export var gold := Color("e0ad3c")
-@export var ticket_paper := Color("f3e7c4")
 
 @export_group("Fixer's cards")
 @export var fixer_width := 320.0
 @export var fixer_height := 106.0
 ## So much higher is the card of a loud action, for the head of whom it brings, and that.
 @export var fixer_loud := 12.0
+## A line more when it brings more of them (ExposureDial.warning).
+@export var fixer_warn := 24.0
 @export var fixer_head := Vector2(38, 35)
 ## The same with too many eyes on him, and what it says then.
 @export var fixer_low := 78.0
@@ -734,7 +749,6 @@ extends Resource
 ## How strong the line under the dashes is.
 @export_range(0.0, 1.0) var mark_under := 0.5
 @export var target_texture: Texture2D
-@export var target_note := "inspected next"
 @export var target_size := Vector2(30, 44)
 ## The sign over an inspector (InspectorSigns) wears what he does, by Inspector.Wear: out in the
 ## street and at a door; and the one over the clerk who appeals.
@@ -800,6 +814,7 @@ extends Resource
 @export var form_width := 316.0
 ## The head at the left.
 @export var form_face := Vector2(52, 48)
+@export var form_folded := 0.62   # of that, when the card is one line
 ## After a click on one the camera is where it took it while it is this near (metres).
 @export var form_shown_near := 6.0
 ## Pixels between forms, and how fast they slide.
@@ -820,12 +835,11 @@ extends Resource
 @export var dial_face := Color("f6f0e2")
 ## The exposure is a red ring this wide round the words.
 @export var dial_ring := 17.0
-## So many hats come at a time now, under the eye, and from each mark on: how wide a hat is, how
-## high the paper at a mark. What the scrap with the
-## clock says (while there is nothing to hide, while there is, and with one out).
+## So many hats come at a time now, under the eye: how wide a hat is; and how far the line across
+## the ring reaches in where one more comes. What the scrap with the clock says (while there is
+## nothing to hide, while there is, and with one out).
 @export var dial_hat := 17.0
 @export var dial_mark := 26.0
-@export var dial_mark_out := 6.0
 @export var dial_at_a_time := "at a time"
 @export var dial_word := "NOTICED"
 @export var dial_clock := "inspector %s"
@@ -835,6 +849,13 @@ extends Resource
 @export var dial_tag_one := "One inspector at a time now."
 @export var dial_tag_more := "%s inspectors at a time now."
 @export var dial_tag_next := " From the next mark on, %s."
+@export var dial_tag_sooner := " From the next mark on, every %d seconds."
+## What an action that crosses a mark brings, on its own slip.
+@export var dial_from_then := "%s at a time from then on"
+@export var dial_sooner := "Every %d seconds from then on"
+## A new hat drops into the middle from so high, in so many seconds.
+@export var dial_hat_drop := 40.0
+@export var dial_hat_seconds := 0.4
 @export var dial_tag_lower := "To lower it: bury the file."
 @export var dial_tag_width := 330.0
 ## The part of the ring that would go is striped, and turns solid and back so many times a

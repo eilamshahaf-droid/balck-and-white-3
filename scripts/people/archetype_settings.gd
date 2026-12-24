@@ -1,16 +1,10 @@
 class_name ArchetypeSettings
 extends Resource
-## The eight resident archetypes and what their levels mean. Open
+## The eight resident archetypes. Open
 ## data/archetypes.tres in Godot and change values in the Inspector. Load it with
 ## load(), not preload(): its array holds a custom class.
 
-## The number each ResidentArchetype.Level stands for: none, low, medium, high.
-@export var level_values := PackedFloat32Array([0.0, 0.2, 0.5, 0.8])
 @export var archetypes: Array[ResidentArchetype] = []
-
-
-func value(level: ResidentArchetype.Level) -> float:
-	return level_values[level]
 
 
 ## The archetypes living in district kind `kind`, picked by share with `rng`; null if none live there.

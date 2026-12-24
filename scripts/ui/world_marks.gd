@@ -14,7 +14,6 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var camera: Camera3D
 @export var hand: GodHand
 @export var population: Population
-@export var frame: DeskFrame
 
 var _refused: Node3D
 var _under: Node3D           # the house of yours under the hand, or where who is in it would go
@@ -130,11 +129,3 @@ func _draw_tack(building: Node3D) -> void:
 		return
 	draw_texture_rect(S.target_texture,
 			Rect2(at - Vector2(S.target_size.x / 2.0, S.target_size.y), S.target_size), false)
-	if frame.has_label(building):
-		return
-	var body := get_theme_font(&"font", &"Label")
-	var wide := body.get_string_size(S.target_note, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 16.0
-	var scrap := frame.inside(Rect2(at + Vector2(S.target_size.x / 2.0, -S.target_size.y),
-			Vector2(wide, S.scrap_height)), at)
-	draw_rect(scrap, S.tape_color)
-	draw_string(body, scrap.position + Vector2(8.0, 17.0), S.target_note, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)

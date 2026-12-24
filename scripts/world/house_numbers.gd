@@ -19,6 +19,7 @@ const KEEPS := 0.12         # so far past the corner, in radians, it stays as it
 
 var _labels: Dictionary[int, Label3D] = {}   # building index -> its number
 var _side: Dictionary[int, int] = {}         # and on which side of the roof it is read, 0..3
+var _lit := -1                               # the house whose number stands out
 var _yaw := INF                              # the camera's, when they were turned last
 
 
@@ -48,10 +49,28 @@ func _look_at(index: int) -> void:
 		_labels.erase(index)
 		_side.erase(index)
 	if has:
-		var yours := districts.is_yours(index)
-		_labels[index].modulate = S.number_color if yours else S.number_free
-		_labels[index].outline_modulate = S.number_edge_color if yours else S.number_free_edge
+		_color(index)
 		_lay(index)
+
+
+## The number of house `index` stands out for as long as an inspector on his way there is under the
+## hand; -1: none.
+func light(index: int) -> void:
+	if index == _lit:
+		return
+	var before := _lit
+	_lit = index
+	for changed: int in [before, index]:
+		if _labels.has(changed):
+			_color(changed)
+			_lay(changed)
+
+
+func _color(index: int) -> void:
+	var yours := districts.is_yours(index)
+	_labels[index].modulate = S.number_lit if index == _lit else S.number_color if yours else S.number_free
+	_labels[index].outline_modulate = S.number_lit_edge if index == _lit \
+			else S.number_edge_color if yours else S.number_free_edge
 
 
 ## Leave the number of house `index` out while something else lies on its roof.
@@ -89,7 +108,8 @@ func _lay(index: int, drop := 0.0) -> void:
 			+ Vector3.UP * (size.y / 2.0 + DistrictView.ROOF_LIFT + LIFT - drop)
 	var wide := FONT.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, PIXELS).x
 	var room := minf(size.x, size.z) - S.roof_edge * 2.0
-	label.pixel_size = minf(room * S.number_share / (PIXELS * CAPITAL), room * 0.9 / wide)
+	label.pixel_size = minf(room * S.number_share / (PIXELS * CAPITAL), room * 0.9 / wide) \
+			* (S.number_lit_size if index == _lit else 1.0)
 
 
 ## Turn the number of house `index` to the side of its roof that the camera is on.

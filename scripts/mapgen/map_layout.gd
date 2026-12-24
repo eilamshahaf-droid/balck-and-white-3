@@ -46,8 +46,3 @@ func wealth() -> PackedFloat32Array:
 	for a in district_archetype:
 		out.append(a.wealth)
 	return out
-
-
-## The middle of block (i, j) on the ground, as (x, z).
-func block_center(i: int, j: int) -> Vector2:
-	return Vector2((avenue_x[i] + avenue_x[i + 1]) / 2.0, (street_z[j] + street_z[j + 1]) / 2.0)

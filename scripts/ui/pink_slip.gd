@@ -1,8 +1,8 @@
 class_name PinkSlip
 extends PanelContainer
 ## One of City Hall's pink cards under the exposure dial: a head at the left, who and where
-## typed over it, then whole sentences, and at its foot what a click on the card does. Folded,
-## it is the first two lines. AuditForm (one inspector) and NeighbourSlip fill it in.
+## and how soon typed over it, then whole sentences, and at its foot what a click on the card does.
+## Folded, it is the first line. AuditForm (one inspector) and NeighbourSlip fill it in.
 
 ## A click on it.
 signal pressed
@@ -53,6 +53,8 @@ func _ready() -> void:
 	_title.theme_type_variation = &"FormHeader"
 	_line.theme_type_variation = &"SlipText"
 	_clock_label.theme_type_variation = &"Number"
+	_clock_label.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	_clock_label.size_flags_stretch_ratio = 0.01   # a long name takes what it needs
 	_wants.theme_type_variation = &"SlipText"
 	_cost.theme_type_variation = &"SlipText"
 	_advice.theme_type_variation = &"SlipText"
@@ -61,7 +63,7 @@ func _ready() -> void:
 	_link.theme_type_variation = &"SlipText"
 	_link.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_link.draw.connect(_draw_link)
-	for line: Control in [_side_by_side(_title, _plate), _side_by_side(_line, _clock_label), _wants, _cost, _advice, _link]:
+	for line: Control in [_side_by_side([_title, _plate, _clock_label]), _line, _wants, _cost, _advice, _link]:
 		box.add_child(line)
 	for part: Control in [row, _face, box, _title, _line, _clock_label, _wants, _cost, _advice, _link]:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -70,11 +72,11 @@ func _ready() -> void:
 	tree_exiting.connect(_on_pointed.bind(false))
 
 
-func _side_by_side(first: Control, second: Control) -> HBoxContainer:
+func _side_by_side(parts: Array[Control]) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for part: Control in [first, second]:
+	for part in parts:
 		part.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(part)
 	return row
@@ -105,7 +107,7 @@ func _draw_link() -> void:
 	_link.draw_line(Vector2(0.0, _link.size.y - 1.0), Vector2(_link.size.x, _link.size.y - 1.0), S.ink, 1.5)
 
 
-## Only its first two lines, or all of it.
+## Only its first line, or all of it.
 func fold(on: bool) -> void:
 	_is_folded = on
 	_fit()
@@ -114,9 +116,9 @@ func fold(on: bool) -> void:
 ## Lines with nothing to say take no room.
 func _fit() -> void:
 	_say(_link, I.form_back if is_shown else _link_words)
-	for label: Label in [_line, _clock_label]:
-		label.visible = label.text != ""
-	for label: Control in [_wants, _cost, _advice]:
+	_clock_label.visible = _clock_label.text != ""
+	_face.custom_minimum_size = S.form_face * (S.form_folded if _is_folded else 1.0)
+	for label: Control in [_line, _wants, _cost, _advice]:
 		label.visible = label.get(&"text") != "" and not _is_folded
 	_link.visible = not _is_folded and not leaving and _link.text != ""
 	reset_size()

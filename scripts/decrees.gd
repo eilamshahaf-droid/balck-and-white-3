@@ -93,7 +93,6 @@ func show_shop(building: Node3D, on: bool) -> void:
 		building.remove_meta(&"decree_use")
 		building.remove_from_group(SHOPS)
 	DecreeLooks.redecorate(building)
-	decree_issued.emit(&"use", building)
 
 
 ## What a saved city keeps of this (Saving): how often each building was raised.

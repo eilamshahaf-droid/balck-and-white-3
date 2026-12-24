@@ -1,25 +1,17 @@
 class_name Citizen
 extends CharacterBody3D
-## The body of a city resident: walks between intersections near home,
-## falls, gets up, stares at miracles. Who the person is (name, home, family,
-## rank) lives on the Resident record, so it outlasts this body. Miracles
-## don't convert: a witness stares, maybe films, and is scared if it hurt them.
+## The body of a city resident: walks between intersections near home, falls, gets up,
+## goes where he is sent. Who the person is (name, home, family, rank) lives on the
+## Resident record, so it outlasts this body.
 
 ## Back on our feet after the hand dropped or threw us.
 signal set_down
 ## The hand tapped him.
 signal tapped
-## Picked up or done sitting in: no longer holds the place we were occupying.
-signal stopped_occupying
 
 enum State { WALKING, HELD, FALLING, DOWN, GETTING_UP }
 
 const UPRIGHT := Quaternion.IDENTITY
-const OCCUPY_LINES: Array[String] = [
-	"We're not leaving.", "This floor is holy now.", "Form 7-C, signed.", "Sit-in for the Hand!",
-]
-const FLEE_LINES: Array[String] = ["ROACHES!", "Not my kitchen!", "I'm never going back in there!", "It touched me!"]
-const B: Balance = preload("res://data/balance.tres")
 const U: UnitSettings = preload("res://data/units.tres")
 # Loaded at run time: a parse-time preload would load the element scripts before
 # their class_name is registered and break the typed arrays.
@@ -38,28 +30,20 @@ var lane_offset := Vector3.ZERO
 ## Population hands every resident's body its record before adding it. A body
 ## spawned without one (a passer-by, an inspector) keeps this anonymous record.
 var resident := Resident.new()
-var has_phone: bool:
-	get:
-		return resident.has_phone
-	set(value):
-		resident.has_phone = value
 ## The street node nearest home: people wander around it.
 var home := 0
-## Stand still (watching a fire, waiting on a roof) instead of walking the streets.
+## Stand still instead of walking the streets.
 var idle := false
-## Answering a divine sign: walking to a building, or standing at it.
+## Sent to work: walking to a building, or standing at it.
 var on_errand := false
 ## On an errand and already standing at the spot.
 var errand_arrived := false
-## Sitting in on a building (a roof, a lobby) to claim it for the cult.
-var occupying := false
 
 ## The body's pose (tumbling, lying down). The crowd (crowd.gd) draws every
 ## body; this mesh stays hidden and gives the hand its size, and shows only
 ## while the hand outlines this person, since the outline is drawn on it.
 var _came_from := -1   # the node walked from, so people don't turn back at every step
 var _body: MeshInstance3D
-static var _phone_screen: StandardMaterial3D
 
 var _own_mat: StandardMaterial3D
 var _fall_speed := 0.0
@@ -67,19 +51,11 @@ var _pause := 0.0
 var _spin := Vector3.ZERO      # tumble while flying, radians per second around this axis
 var _down_timer := 0.0
 var _lying := Quaternion.IDENTITY
-var _events_seen := {}     # ids of miracle events already reacted to
-var _phone: MeshInstance3D
-var _phone_timer := 0.0
-var _look_at_target := Vector3.INF   # where a witness stares while stopped
 var _errand_route: Array[Vector3] = []
 var _errand_time := 0.0
 var _errand_line := ""
 var _errand_face := Vector3.ZERO
 var _errand_say := 0.0
-var _occupy_time := 0.0
-var _flee_time := 0.0
-var _dancing := false
-var _dance_time := 0.0
 var _from_hand := false       # the fall in progress started in the hand
 
 
@@ -101,12 +77,9 @@ func _ready() -> void:
 	_body.visible = false
 	add_child(_body)
 	Crowd.join(self)
-	# The phone is made the first time it is needed: most of the crowd never films.
-	set_process(false)
 
 	speed = randf_range(_people.walk_speed_min, _people.walk_speed_max)
 	if resident.id < 0:
-		has_phone = randf() < B.phone_chance
 		resident.color = Color.from_hsv(randf(), 0.45, 0.85)
 	if resident.home:
 		grid = city.nearest_node(resident.home.global_position)
@@ -153,38 +126,19 @@ func _physics_process(delta: float) -> void:
 				_stand_up()
 		State.WALKING:
 			if idle:
-				if _look_at_target != Vector3.INF:
-					_turn_to(_look_at_target)
-				if occupying:
-					_sit_in(delta)
 				return
 			if _pause > 0.0:
 				_pause -= delta
-				if _look_at_target != Vector3.INF:
-					_turn_to(_look_at_target)
 				return
 			if on_errand:
 				_walk_errand(delta)
 				return
 			var to_target := target - global_position
 			to_target.y = 0
-			var pace := speed
-			if _flee_time > 0.0:
-				_flee_time -= delta
-				pace *= _people.flee_speed_factor
 			if to_target.length() < 0.6:
 				_pick_next_target()
 			else:
-				_step_toward(target, pace, delta)
-
-
-## Runs only while this person is filming.
-func _process(delta: float) -> void:
-	_phone_timer -= delta
-	if _phone:
-		_phone.visible = _phone_timer > 0.0 and state == State.WALKING
-	if _phone_timer <= 0.0:
-		set_process(false)
+				_step_toward(target, speed, delta)
 
 
 func _exit_tree() -> void:
@@ -213,39 +167,14 @@ func body_color() -> Color:
 	return resident.color
 
 
-func has_seen_event(id: int) -> bool:
-	return _events_seen.has(id)
-
-
-## Saw miracle event `e` (see faith.gd) happen at `at`: stops to stare and
-## maybe films it. A miracle doesn't change belief by itself.
-## Returns true if this person filmed it.
-func witness(e: Dictionary, at: Vector3) -> bool:
-	if _events_seen.size() > 30:
-		_events_seen.clear()
-	_events_seen[e.id] = true
-	# Big miracles hold people longer.
-	var hold: float = B.look_time * (1.0 + e.intensity * 3.0)
-	if state != State.WALKING:
-		return false
-	_pause = maxf(_pause, hold * randf_range(0.7, 1.3))
-	_look_at_target = at
-	_turn_to(at)
-	if has_phone:
-		_film(_pause)
-	return has_phone
-
-
 func _turn_to(p: Vector3) -> void:
 	var d := p - global_position
 	rotation.y = atan2(d.x, d.z)
 
 
-## Answer a divine sign: walk to `spot` (along the streets), then stand
-## there facing `face` for `stay` seconds, now and then saying `line`.
-func send_on_errand(spot: Vector3, face: Vector3, stay: float, line: String,
-		dance := false) -> void:
-	_dancing = dance
+## Go to work: walk to `spot` (along the streets), then stand there facing `face` for
+## `stay` seconds, now and then saying `line`.
+func send_on_errand(spot: Vector3, face: Vector3, stay: float, line: String) -> void:
 	on_errand = true
 	errand_arrived = false
 	var corner: Vector3 = city.node_position(city.nearest_node(spot))
@@ -257,7 +186,7 @@ func send_on_errand(spot: Vector3, face: Vector3, stay: float, line: String,
 	_errand_say = randf_range(0.0, _people.errand_line_max)
 
 
-## Free to answer a sign: walking the streets, not busy with anything else.
+## Free to be sent: walking the streets, not busy with anything else.
 func can_answer() -> bool:
 	return state == State.WALKING and not on_errand and not idle
 
@@ -265,9 +194,6 @@ func can_answer() -> bool:
 func end_errand() -> void:
 	if not on_errand:
 		return
-	if _dancing:
-		_dancing = false
-		_body.position.y = 0.9
 	on_errand = false
 	errand_arrived = false
 	resume_walking()
@@ -283,10 +209,7 @@ func _walk_errand(delta: float) -> void:
 		_step_toward(_errand_route[0], speed, delta)
 		return
 	errand_arrived = true
-	if _dancing:
-		_dance(delta)
-	else:
-		_turn_to(_errand_face)
+	_turn_to(_errand_face)
 	_errand_say -= delta
 	if _errand_say <= 0.0:
 		_errand_say = randf_range(_people.errand_line_min, _people.errand_line_max)
@@ -296,69 +219,6 @@ func _walk_errand(delta: float) -> void:
 	_errand_time -= delta
 	if _errand_time <= 0.0:
 		end_errand()
-
-
-## Bob up and down and turn on the spot (a block party).
-func _dance(delta: float) -> void:
-	_dance_time += delta
-	_body.position.y = 0.9 + absf(sin(_dance_time * _people.dance_bob_rate)) * _people.dance_bob_height
-	rotation.y += _people.dance_spin * delta
-
-
-## Stay at this spot, facing `face`, claiming the place for the cult. Stays
-## until picked up, or for the people settings' occupy_time when that is set.
-func occupy(face: Vector3) -> void:
-	occupying = true
-	idle = true
-	_look_at_target = face
-	_occupy_time = _people.occupy_time
-	_errand_say = randf_range(0.0, _people.errand_line_max)
-
-
-func _sit_in(delta: float) -> void:
-	_errand_say -= delta
-	if _errand_say <= 0.0:
-		_errand_say = randf_range(_people.errand_line_min, _people.errand_line_max)
-		if randf() < _people.errand_line_chance:
-			SpeechScrap.say(self, OCCUPY_LINES[randi() % OCCUPY_LINES.size()], _people.errand_line_time)
-	if _people.occupy_time <= 0.0:
-		return
-	_occupy_time -= delta
-	if _occupy_time <= 0.0:
-		leave_occupied()
-
-
-## Stop sitting in and go back to walking the streets.
-func leave_occupied() -> void:
-	_stop_occupying()
-	# Down the stairs from a roof, back to the street.
-	if global_position.y > 1.0:
-		global_position = city.node_position(city.nearest_node(global_position)) + lane_offset + Vector3.UP * 0.1
-	resume_walking()
-
-
-func _stop_occupying() -> void:
-	if not occupying:
-		return
-	occupying = false
-	idle = false
-	stopped_occupying.emit()
-
-
-func _film(seconds: float) -> void:
-	if _phone == null:
-		_phone = MeshInstance3D.new()
-		_phone.mesh = SharedMeshes.box(Vector3(0.12, 0.22, 0.03))
-		if _phone_screen == null:
-			_phone_screen = StandardMaterial3D.new()
-			_phone_screen.albedo_color = Color(0.85, 0.95, 1.0)
-			_phone_screen.emission_enabled = true
-			_phone_screen.emission = Color(0.7, 0.9, 1.0)
-		_phone.material_override = _phone_screen
-		_phone.position = Vector3(0, 1.55, 0.35)
-		add_child(_phone)
-	_phone_timer = seconds
-	set_process(true)
 
 
 ## The hand outlines what it hovers by drawing over its meshes, so a hovered
@@ -391,7 +251,6 @@ func _step_toward(point: Vector3, pace: float, delta: float) -> void:
 
 
 func on_grabbed() -> void:
-	_stop_occupying()
 	_from_hand = true
 	on_errand = false
 	errand_arrived = false
@@ -400,7 +259,6 @@ func on_grabbed() -> void:
 	_spin = Vector3.ZERO
 	_body.quaternion = UPRIGHT
 	_body.position.y = 0.9
-	_phone_timer = 0.0
 
 
 ## Tapped by the hand.
@@ -414,7 +272,6 @@ func notice(from: Vector3) -> void:
 	if state != State.WALKING:
 		return
 	_pause = randf_range(_people.notice_pause_min, _people.notice_pause_max)
-	_look_at_target = Vector3.INF
 	_turn_to(from)
 
 
@@ -435,15 +292,6 @@ func on_released(throw_velocity: Vector3) -> void:
 		_spin = axis.normalized() * clampf(throw_speed * 0.5, 2.0, 14.0)
 	else:
 		_spin = Vector3.ZERO
-
-
-## Blown off our feet (by lightning). Returns false if the hand is holding us.
-func knock_over(push: Vector3) -> bool:
-	if state == State.HELD:
-		return false
-	_from_hand = false
-	on_released(push)
-	return true
 
 
 func _land() -> void:
@@ -489,7 +337,6 @@ func _respawn() -> void:
 ## Back to walking the streets from wherever this person is now.
 func resume_walking() -> void:
 	idle = false
-	_look_at_target = Vector3.INF
 	grid = city.nearest_node(global_position)
 	target = city.node_position(grid) + lane_offset
 
@@ -511,28 +358,7 @@ func become(r: Resident) -> void:
 	end_errand()
 	idle = false
 	_pause = 0.0
-	_flee_time = 0.0
-	_look_at_target = Vector3.INF
-	_events_seen.clear()
 	settle_at_home()
-
-
-## Run from `danger` (a roach attack) to a corner down the street, shouting.
-func flee(danger: Vector3) -> void:
-	if state != State.WALKING:
-		return
-	_stop_occupying()
-	end_errand()
-	idle = false
-	_pause = 0.0
-	var away := global_position - danger
-	away.y = 0.0
-	if away.length() < 0.1:
-		away = Vector3.RIGHT
-	grid = city.nearest_node(global_position + away.normalized() * _people.flee_distance)
-	target = city.node_position(grid) + lane_offset
-	_flee_time = _people.flee_time
-	SpeechScrap.say(self, FLEE_LINES[randi() % FLEE_LINES.size()], _people.errand_line_time)
 
 
 ## The home (or post) changed while this person is out: from now on they wander

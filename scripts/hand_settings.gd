@@ -70,7 +70,6 @@ extends Resource
 
 @export_group("Tool wheels")
 @export var wheel_hold_time := 0.5           # left button held still this long opens a wheel (signs on a building, miracles elsewhere)
-@export var wheel_radius_px := 150.0
 @export var wheel_dead_zone_px := 50.0       # the hand sits in this hole; releasing inside it chooses nothing
 
 @export_group("Wind")

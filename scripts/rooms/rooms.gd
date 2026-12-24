@@ -79,6 +79,9 @@ func _ready() -> void:
 	districts.block_changed.connect(_on_block_changed)
 	decrees.decree_issued.connect(_on_decree_issued)
 	seals.opened.connect(_on_seal_opened)
+	seals.fell.connect(func(index: int, _turn: int) -> void:
+		if _layouts.has(index):
+			_layouts[index].seal = null)
 	changed.connect(func(_i: int) -> void: _homes_asked = true)
 	kinds_opened.connect(func() -> void: _homes_asked = true)
 
@@ -554,9 +557,7 @@ func _count(index: int) -> void:
 
 
 ## More floors: more rows on top.
-func _on_decree_issued(kind: StringName, building: Node3D) -> void:
-	if kind != &"floors":
-		return
+func _on_decree_issued(_kind: StringName, building: Node3D) -> void:
 	var index := districts.index_of(building)
 	layout_of(index).add_floor()
 	changed.emit(index)

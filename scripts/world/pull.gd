@@ -191,7 +191,7 @@ func why_not(block: int) -> String:
 	if districts.is_partly_yours(block):
 		return "only its office is missing: send the Fixer"
 	if not districts.borders_open(block):
-		return "win a block beside it first"
+		return S.not_yet
 	return ""
 
 

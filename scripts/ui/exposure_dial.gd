@@ -2,7 +2,8 @@ class_name ExposureDial
 extends Control
 ## Top right (the UI brief, "Exposure counts inspectors"): a round paper dial with a red rim
 ## that fills with the exposure. No numbers: so many hats as come at a time stand under the eye,
-## and outside the ring where one more comes, black once that is passed. A scrap under it says
+## and a line across the ring is where one more comes: its hat drops in then. What raises the eye
+## says on its own slip what that brings (`warning`). A scrap under it says
 ## when the next one sets out. Until the exposure has risen once there is only the scrap. Under
 ## the hand a tag says it in words, and a click hangs the way to lower it under the scrap
 ## (BuryButton); a click elsewhere takes it away.
@@ -10,7 +11,7 @@ extends Control
 const S: UiSettings = preload("res://data/ui.tres")
 const I: InspectorSettings = preload("res://data/inspectors.tres")
 const SEGMENTS := 48
-const TAG_GAP := 34.0   # from the tag to the ring, clear of a hat
+const TAG_GAP := 20.0   # from the tag to the ring
 
 @export var faith: Faith
 @export var inspectors: Inspectors
@@ -21,6 +22,8 @@ var _share := 0.0
 var _line := ""
 var _clock_only := true
 var _foreseen := -1.0   # what the exposure would become; below 0: nothing to foresee
+var _hats := 0         # so many stand there now,
+var _drop := 0.0       # and the last is still so far up (1 to 0)
 var _farewell := 0.0    # seconds it still says that nobody is left to send
 var _tag := Label.new()
 var _bury := BuryButton.new()
@@ -33,9 +36,8 @@ func _ready() -> void:
 			_farewell = S.dial_nobody_seconds)
 	custom_minimum_size = Vector2.ONE * S.dial_size
 	set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	var margin := _overhang() + S.dial_margin
-	offset_left = -S.dial_size - margin
-	offset_right = -margin
+	offset_left = -S.dial_size - S.dial_margin
+	offset_right = -S.dial_margin
 	offset_top = S.dial_margin
 	offset_bottom = S.dial_margin + S.dial_size
 	_tag.theme_type_variation = &"TagLabel"
@@ -100,6 +102,9 @@ func _process(delta: float) -> void:
 	var now := clampf(faith.exposure, 0.0, 1.0)
 	if _bury.visible and now <= 0.01:
 		_offer(false)
+	if _drop > 0.0:
+		_drop = maxf(_drop - delta / S.dial_hat_seconds, 0.0)
+		queue_redraw()
 	if _foreseen >= 0.0 and _foreseen < _share:
 		queue_redraw()   # the stripes blink
 	var turning := absf(now - _share) > S.dial_turn * delta and absf(now - _share) > 0.005
@@ -121,6 +126,9 @@ func _process(delta: float) -> void:
 		_clock_only = not faith.ever_exposed
 		_share = share
 		_line = line
+		if inspectors.at_once() > _hats and _hats > 0 and not FloatingNote.quiet:
+			_drop = 1.0
+		_hats = inspectors.at_once()
 		queue_redraw()
 	_say(inspectors.districts.has_closed() and _is_on_ring(get_global_mouse_position()))
 
@@ -132,8 +140,10 @@ func _say(on: bool) -> void:
 		return
 	var now := inspectors.at_once()
 	var words := S.dial_tag + "\n" + (S.dial_tag_one if now == 1 else S.dial_tag_more % S.number_word(now))
-	if now < StageProfile.now().at_once - 1 + _most():
+	if now < I.most_out:
 		words += S.dial_tag_next % S.number_word(now + 1).to_lower()
+	elif not inspectors.is_hurried():
+		words += S.dial_tag_sooner % roundi(I.hurried_visit)
 	words += "\n" + S.dial_tag_lower
 	if _tag.text != words:
 		_tag.text = words
@@ -141,28 +151,12 @@ func _say(on: bool) -> void:
 	_tag.position = Vector2(-_tag.size.x - TAG_GAP, S.dial_size / 2.0 - _tag.size.y / 2.0 + 20.0)
 
 
-## How far the papers with the hats stick out to the right of the dial.
-func _overhang() -> float:
-	var out := 0.0
-	for n in range(2, _most() + 1):
-		out = maxf(out, _mark_at(n).x + _mark_size(n).x / 2.0 - S.dial_size)
-	return out
-
-
-## The middle of the paper for `n` at a time: its inner end lies on the ring, the hats outside.
-func _mark_at(n: int) -> Vector2:
-	var out := Vector2.from_angle(-PI / 2.0 + TAU * (n - 1) / I.per_exposure)
-	return Vector2.ONE * S.dial_size / 2.0 + out * (S.dial_size / 2.0 + S.dial_mark_out) \
-			+ Vector2(signf(out.x) * (_mark_size(n).x - S.dial_mark) / 2.0, 0.0)
-
-
-func _mark_size(n: int) -> Vector2:
-	return Vector2((StageProfile.now().at_once - 1 + n) * S.dial_hat + 12.0, S.dial_mark)
-
-
-## The most inspectors that have a hat on the ring.
-func _most() -> int:
-	return ceili(I.per_exposure)
+## What `more` exposure would bring from then on, in words; "" for nothing new.
+static func warning(of: Inspectors, more: float) -> String:
+	var then := of.brings(more)
+	if then == 0 or not of.districts.has_closed():
+		return ""
+	return S.dial_sooner % roundi(I.hurried_visit) if then == Inspectors.SOONER else S.dial_from_then % S.number_word(then)
 
 
 func _draw() -> void:
@@ -188,13 +182,12 @@ func _draw() -> void:
 		_draw_stripes(mid, ring)
 	_centred(S.dial_word, half, half - 26.0, S.ink)
 	_draw_eye(mid - Vector2(0.0, 7.0))
-	_draw_hats(mid + Vector2(0.0, 24.0), inspectors.at_once(), S.ink)
+	_draw_hats(mid + Vector2(0.0, 24.0))
 	var words := get_theme_font(&"font", &"Label")
 	draw_string(words, Vector2(0.0, half + 42.0), S.dial_at_a_time, HORIZONTAL_ALIGNMENT_CENTER, S.dial_size, 16, S.ink)
-	for n in range(2, _most() + 1):
-		var at := (n - 1) / I.per_exposure
-		_draw_hat(_mark_at(n), StageProfile.now().at_once - 1 + n, _share >= at,
-				_foreseen >= 0.0 and _foreseen < at and _share >= at)
+	for n in range(1, ceili(I.per_exposure)):
+		var way := Vector2.from_angle(-PI / 2.0 + TAU * n / I.per_exposure)
+		draw_line(mid + way * (half - S.dial_mark), mid + way * (half + 4.0), S.ink, 3.0, true)
 
 
 ## The part that would go is striped now, or solid like the rest.
@@ -228,27 +221,14 @@ func _draw_eye(at: Vector2) -> void:
 	draw_circle(at, 4.5, S.ink)
 
 
-## A paper on the ring with `n` hats: so many come at a time from here on. One that would
-## `leave` is crossed out.
-func _draw_hat(at: Vector2, n: int, passed: bool, leave: bool) -> void:
-	var half := Vector2(n * S.dial_hat + 12.0, S.dial_mark) / 2.0
-	for step: float in [0.0, 1.5]:   # its edge, and the paper in it
-		var paper := S.ink if step == 0.0 or passed else S.dial_face
-		var r := half.y - step
-		draw_rect(Rect2(at - Vector2(half.x - half.y, r), Vector2((half.x - half.y) * 2.0, r * 2.0)), paper)
-		for side: float in [-1.0, 1.0]:
-			draw_circle(at + Vector2(side * (half.x - half.y), 0.0), r, paper, true, -1.0, true)
-	_draw_hats(at + Vector2(0.0, 5.0), n, S.dial_face if passed else S.ink)
-	if leave:
-		var across := Vector2(half.y, -half.y) * 1.2
-		draw_line(at - across, at + across, S.ink, 9.0, true)
-		draw_line(at - across, at + across, S.yellow, 4.0, true)
-
-
-## `n` hats side by side on a line, its middle at `at`.
-func _draw_hats(at: Vector2, n: int, ink: Color) -> void:
-	for k in n:
-		var brim := at + Vector2((k - (n - 1) / 2.0) * S.dial_hat, 0.0)
+## The hats side by side on a line, its middle at `at`; the newest may still be on its way down.
+func _draw_hats(at: Vector2) -> void:
+	for k in _hats:
+		var brim := at + Vector2((k - (_hats - 1) / 2.0) * S.dial_hat, 0.0)
+		var ink := S.ink
+		if k == _hats - 1 and _drop > 0.0:
+			brim.y -= S.dial_hat_drop * _drop * _drop
+			ink = S.red
 		draw_line(brim - Vector2(6.0, 0.0), brim + Vector2(6.0, 0.0), ink, 2.5, true)
 		draw_rect(Rect2(brim + Vector2(-4.0, -9.0), Vector2(8.0, 9.0)), ink)
 

@@ -45,6 +45,8 @@ var number: Font
 
 ## What the hand is on.
 var hot := On.NOTHING
+## What tearing it would make City Hall do from then on; "" for nothing new (ExposureDial.warning).
+var warn := ""
 
 var _on: Control
 var _slot: Callable     # a place -> its picture with the edge of the floor
@@ -186,7 +188,8 @@ func _sheet(index: int, seal: FloorSeal) -> Sheet:
 func _slip_wide(index: int) -> float:
 	var open := IconText.width(_price_line(index), number, TEXT + 1) \
 			+ body.get_string_size(S.open_words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT).x + 6.0
-	var tear := IconText.width("{eye} " + rooms.seals.why_not_tear(index), body, TEXT)
+	var tear := maxf(IconText.width("{eye} " + rooms.seals.why_not_tear(index), body, TEXT),
+			body.get_string_size(warn, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT).x)
 	return maxf(S.slip.x, maxf(open, tear) + PAD * 2.0)
 
 
@@ -431,8 +434,13 @@ func _draw_slips(index: int, sheet: Sheet) -> void:
 	y = sheet.slips[1].get_center().y + TEXT * 0.36
 	x = sheet.slips[1].position.x + PAD
 	if watched:
-		IconText.draw(_on, Vector2(x, y), "{eye} " + seals.why_not_tear(index), body, TEXT, ink)
+		IconText.draw(_on, Vector2(x, y - 9.0), "{eye} " + seals.why_not_tear(index), body, TEXT, ink)
+		_on.draw_string(number, Vector2(x, y + 10.0), S.watched_until % roundi(S.tear_gate * 100.0),
+				HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, ink)
 		return
+	if warn != "":
+		y -= 9.0
+		_on.draw_string(body, Vector2(x, y + 19.0), warn, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, ink)
 	x = IconText.draw(_on, Vector2(x, y), "{hand} %s {eye}" % S.tear_words, body, TEXT, ink)
 	_on.draw_string(number, Vector2(x + 2.0, y), "+%d%%" % roundi(S.tear_exposure * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT + 1, U.red)
 

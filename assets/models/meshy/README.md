@@ -10,5 +10,8 @@ real size in metres with its base at y = 0. The prompts, task ids and helper scr
 are in the project's shared folder (models/meshy-props, models/meshy-states,
 models/meshy-tests).
 
+The models no system uses at the moment are in `../meshy_later/`, which the builds leave out
+(about 5 MB of every download): move one back here to use it.
+
 `trash_bag.glb` has two blend shapes made in Blender: `squash` (pressed from above)
 and `dent_x` (pushed from one side).

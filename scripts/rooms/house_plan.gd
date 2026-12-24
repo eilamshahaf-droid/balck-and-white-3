@@ -1,6 +1,6 @@
 class_name HousePlan
 extends RefCounted
-## A house you planned, as it would be in an empty one of the same columns and floors
+## A house you planned, as it would be in an empty one that is as large or larger
 ## (PlanPhotos): the rooms that fit there, those the staircase or a tenant is in the way of, what it all
 ## costs and what it would come to with everybody moved in. Nothing is built by it: Pencil does
 ## that.
@@ -92,11 +92,12 @@ func crossed() -> Array[Vector2i]:
 	return out
 
 
-## Has building `from` rooms of yours and the shape of building `index`.
+## Has building `from` rooms of yours, and would they go into building `index`, which may have more
+## places and floors: those stay empty.
 static func is_like(from: int, index: int, rooms: Rooms) -> bool:
 	var a := rooms.layout_of(from)
 	var b := rooms.layout_of(index)
-	return from != index and a.columns == b.columns and a.rows == b.rows and not a.is_untouched() \
+	return from != index and a.columns <= b.columns and a.rows <= b.rows and not a.is_untouched() \
 			and rooms.districts.is_office(from) == rooms.districts.is_office(index)
 
 

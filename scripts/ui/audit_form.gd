@@ -48,12 +48,12 @@ func update(cost: float, have: float, stops: bool) -> void:
 	var words := I.form_delayed
 	var left := -1.0
 	if inspector.arrived:
-		words = I.form_watching
+		words = ""
 		left = inspector.inspecting_left
 	elif inspector.is_walking():
 		var away := inspector.seconds_away()
 		var patience := inspector.patience_left()
-		words = I.form_arrives if away < patience else I.form_gives_up
+		words = "" if away < patience else I.form_gives_up
 		left = minf(away, patience)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL if _target != "" else Control.SIZE_FILL
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if _target != "" else TextServer.AUTOWRAP_OFF

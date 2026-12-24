@@ -21,6 +21,9 @@ extends Resource
 @export var offices_send := "One of %d offices that\nsend inspectors"
 @export var offices_last := "The last office that\nsends inspectors"
 @export var key_board_color := Color(0.45, 0.12, 0.12)
+## The same once its block is taken, and once it is free.
+@export var key_board_yours := Color("6b4210")
+@export var key_board_free := Color("1c6f69")
 @export var key_board_width := 14.0
 @export var key_board_height := 2.6
 @export var key_label_font_size := 64
@@ -158,6 +161,10 @@ extends Resource
 @export var number_free := Color("f7f0dc")
 @export var number_free_edge := Color("1c6f69")
 @export var number_turn := 0.25
+## The number of the house an inspector under the hand goes to, and how much larger it is.
+@export var number_lit := Color.WHITE
+@export var number_lit_edge := Color("c2281f")
+@export var number_lit_size := 1.35
 @export var headquarters_name := "Headquarters, %s"
 ## The tape on the ground round a block you hold.
 @export var controlled_border_color := Color("e0ad3c")
@@ -168,6 +175,8 @@ extends Resource
 		Color("e8833a"), Color("58a9dc"), Color("6aa84f")])
 @export var free_tilt := 5.0
 @export var blank_tape := Color("f7f0dc")
+## Round the blocks that would open the one under the hand.
+@export var opens_tape := Color("ffe45c")
 ## The pennant on a roof that came over (metres): its pole, and its flag, long and high.
 @export var pennant_pole := 7.0
 @export var pennant_flag := Vector2(5.5, 3.2)

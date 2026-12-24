@@ -1,7 +1,7 @@
 class_name PlanPhotos
 extends Control
 ## "Like one of these?": beside an empty house in the room editor lie photographs of up to three
-## of yours with the same columns and floors (HousePlan), each with what it is the best at. The one
+## of yours that would go into it (HousePlan), each with what it is the best at. The one
 ## under the hand lies large and yellow over the rest, as it would stand in this house, and its rooms
 ## stand there in pencil; a click sends the builders, who put them up one by one (Pencil). From then
 ## on a button to stop them lies in the same place. The photographs go when a room of the player's
@@ -36,7 +36,7 @@ var _large := Control.new()   # over the papers above
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_exited.connect(_point.bind(-1))
-	size = Vector2(settings.card_width, TITLE + settings.plan_small.y + 12.0)
+	size = Vector2(settings.card_width, _tall())
 	_title.theme_type_variation = &"MatTitle"
 	_title.add_theme_font_size_override(&"font_size", 26)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -69,9 +69,15 @@ func look(index: int) -> void:
 	_stop.position = Vector2((size.x - _stop.get_combined_minimum_size().x) / 2.0, TITLE + 8.0)
 	_title.text = settings.plan_built % [_built.x, _built.y] if _stop.visible else settings.plan_title
 	visible = _stop.visible or not _plans.is_empty()
+	size.y = _tall()
 	_hot = -1
 	_large.visible = false
 	queue_redraw()
+
+
+## The photographs, or only the button.
+func _tall() -> float:
+	return TITLE + (settings.plan_small.y + 12.0 if _built.y == 0 else _stop.get_combined_minimum_size().y + 8.0)
 
 
 func _gui_input(event: InputEvent) -> void:

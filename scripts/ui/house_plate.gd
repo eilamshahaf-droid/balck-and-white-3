@@ -21,9 +21,15 @@ func _init(p_number := 0) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), D.roof_color)
-	draw_rect(Rect2(Vector2.ZERO, size), D.number_edge_color, false, 2.0)
-	var font := get_theme_font(&"font", &"Number")
-	var wide := font.get_string_size(str(number), HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.plate_font).x
-	draw_string(font, Vector2((size.x - wide) / 2.0, size.y / 2.0 + S.plate_font * 0.3), str(number),
-			HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.plate_font, S.ink)
+	draw_on(self, Rect2(Vector2.ZERO, size), str(number))
+
+
+## The plate over `r` on any Control: gold with a house's number, or with a `name` on kraft.
+static func draw_on(on: Control, r: Rect2, words: String, is_name := false) -> void:
+	on.draw_rect(r, S.help_kraft if is_name else D.roof_color)
+	on.draw_rect(r, D.number_edge_color, false, 2.0)
+	var font := on.get_theme_font(&"font", &"Number")
+	var letters := 16 if is_name else S.plate_font
+	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters).x
+	on.draw_string(font, Vector2(r.get_center().x - wide / 2.0, r.get_center().y + letters * 0.3), words,
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters, S.ink)
