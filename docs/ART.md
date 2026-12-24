@@ -501,6 +501,26 @@ and the hookup are in the project files, `art/plot-pieces/`.
   brightness (`TONE`). Judge them in the game, not in Blender.
 - **Water is blue and nothing else is** beside it; the fountain's tiers are white china for that reason.
 
+### The Shrine, its house and the yawn (2026-12-24, in the trial build only, waiting for Eilam's eye)
+
+The god's room in the second district: a home-made shrine by neighbours who don't quite know what a god looks like.
+Models, pictures and the numbers for the game are in the project files, `art/shrine/`.
+
+- **The statue** is a hand of tins, painted gold but for the little finger, on an upturned washtub, with an umbrella for
+  a halo. A fist without faith; it opens in four steps, and the candles and the bulbs light with it.
+- **What tells the story** is the failed gods upstairs (a mop, a teapot, a boot, each with a tag NO) and the child's
+  drawing "LIKE THIS" over the workbench. An outsider read the whole joke from one picture.
+- **Lavender is the god's colour**: the umbrella, this one wallpaper, the stripes of the candles, the stamps, the yawn.
+  Nothing else in the city or the rooms uses it.
+- **States as pictures:** a room that changes is several room files in which only the changing pieces differ. What lights
+  up is a small model of plain colour over the dull one, so nothing is built or loaded twice.
+- **The house** is an old chest of drawers with four drawers for four floors; they slide out when the Shrine is at work.
+  Lit windows are amber without glow, because glowing yellow burns to white in the city's sun; only bulbs glow.
+- **To be read from far out** a thing needs one bold shape on a plain disc. The statue itself on the roof was a purple
+  blur; the same hand cut out of cardboard is read at once.
+- **How:** `tools/blender/shrine_pieces.py` (the room, sculpted) and `shrine_house.py` (house, letters, moon and sign, in
+  the manner of the special plot's pieces, files of several nodes with one picture).
+
 ### Proportions, wallpapers and floors (2026-12-23, in the trial build only, waiting for Eilam's eye)
 
 Eilam: the room builder looked badly out of proportion, and they want wallpapers and floors to choose from.
