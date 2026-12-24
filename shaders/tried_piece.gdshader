@@ -3,21 +3,18 @@ shader_type spatial;
 // the shade of a house changes them, only which way a side faces, so its shape can be read.
 render_mode unshaded, depth_prepass_alpha, shadows_disabled;
 
+uniform sampler2D picture : source_color, filter_linear_mipmap;
 uniform float solid = 0.55;
 uniform float shade = 0.35;   // how much darker a side is that faces down
 
-varying vec3 color;
-
-vec3 linear(vec3 c) {
-	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
-}
+varying float light;
 
 void vertex() {
 	vec3 up = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	color = linear(COLOR.rgb) * (1.0 - shade * (0.5 - 0.35 * up.y - 0.15 * up.x));
+	light = 1.0 - shade * (0.5 - 0.35 * up.y - 0.15 * up.x);
 }
 
 void fragment() {
-	ALBEDO = color;
+	ALBEDO = texture(picture, UV).rgb * light;
 	ALPHA = solid;
 }

@@ -12,6 +12,7 @@ Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-
 - **A block with a lawn is easier to win**: its houses ask three quarters of the pull, because "they'd like something on that lawn", and as soon as you could win one the slip points to it.
 - **Full is full**: a red FULL instead of the rate, and paper or buttons fall off the strip until you spend some.
 - A clerk's appeal says which house: "City Hall wants 128 Orchard St. back. Click that house."
+- **The plot has its real pieces**: sixteen household things as large as houses, by the Artist. A pie dish with a rubber duck for a pond, three gift boxes for a department store, teacups for hot tubs, an open exercise book over a classroom.
 - What is tried out on the lawn shows its own colours. The far half of it used to vanish in the blur.
 - The row of blocks ends in a dashed key: the last office gives up. H says "Any building" and "Your house".
 - From the UI designer's list: cards of what City Hall holds hang beside each other, the appeal's label stops under the slip, the Mall is less bright.

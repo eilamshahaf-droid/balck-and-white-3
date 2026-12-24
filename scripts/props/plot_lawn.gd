@@ -5,10 +5,6 @@ extends Node3D
 ## piece or a whole kind that is only tried out, and the edge of the parts that are free. In its
 ## own frame the street is at -z; place 0 is at the back on the left, as seen from there.
 
-const TRIED: Shader = preload("res://shaders/tried_piece.gdshader")
-
-static var _solid: Material
-static var _ghost: Material
 static var _cream: StandardMaterial3D
 static var _hot_paint: StandardMaterial3D
 
@@ -128,8 +124,9 @@ func refresh() -> void:
 		var tried := not stands and _tried != null and _tried_at in [-1, place]
 		_pieces[place].visible = stands or tried
 		if stands or tried:
-			_pieces[place].mesh = PlotModels.mesh((plot.kind if stands else _tried).id, place)
-			_pieces[place].material_override = _solid if stands else _ghost
+			var id := (plot.kind if stands else _tried).id
+			_pieces[place].mesh = PlotModels.mesh(id, place)
+			_pieces[place].material_override = PlotModels.paint(id, place, 1.0 if stands else s.tried)
 			_pieces[place].scale = Vector3.ONE
 			_pieces[place].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stands \
 					else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -151,13 +148,8 @@ func _pop(place: int) -> void:
 # --- Building it ---
 
 func _paint() -> void:
-	if _solid:
+	if _cream:
 		return
-	var paint := StandardMaterial3D.new()
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = true
-	_solid = paint
-	_ghost = ghost_paint(s.tried)
 	_cream = StandardMaterial3D.new()
 	_cream.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_cream.albedo_color = s.edge_color
@@ -165,16 +157,6 @@ func _paint() -> void:
 	_hot_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_hot_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_hot_paint.albedo_color = s.hot_color
-
-
-## What a piece is painted with that is only tried out: seen through, but not its own inside.
-static func ghost_paint(solid: float) -> ShaderMaterial:
-	var paint := ShaderMaterial.new()
-	paint.shader = TRIED
-	paint.set_shader_parameter(&"solid", solid)
-	# After the art style's blur, which knows nothing of what is seen through and covers it.
-	paint.render_priority = RenderingServer.MATERIAL_RENDER_PRIORITY_MAX
-	return paint
 
 
 ## The path round a lawn of `all` metres and across it.

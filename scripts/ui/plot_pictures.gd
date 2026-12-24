@@ -83,26 +83,28 @@ func _build(kind: PlotKind, place: int) -> Node3D:
 	var middle := Vector3.ZERO
 	var far := settings.picture_from
 	if place == ALL:
-		_put(stage, PlotLawn.path_mesh(size, settings), settings.path_color, middle)
+		_put(stage, PlotLawn.path_mesh(size, settings), _flat(settings.path_color), middle)
 	else:
 		far *= 0.5
 		size = part * 1.6
-	_put(stage, SharedMeshes.box(Vector3(size.x, 0.02, size.y)), settings.grass, middle)
+	_put(stage, SharedMeshes.box(Vector3(size.x, 0.02, size.y)), _flat(settings.grass), middle)
 	for n in Plots.PLACES:
 		if kind and place in [ALL, n]:
 			var off := (part + Vector2.ONE * settings.path_width) / 2.0
 			var at := PlotLawn.place_offset(n, off) if place == ALL else Vector3.ZERO
-			_put(stage, PlotModels.mesh(kind.id, n), Color.WHITE, at, true)
+			_put(stage, PlotModels.mesh(kind.id, n), PlotModels.paint(kind.id, n), at)
 	_camera.position = Vector3(-0.45, 1.0, -1.0).normalized() * far
 	_camera.look_at_from_position(_camera.position, Vector3(0.0, 0.6, 0.0))
 	return stage
 
 
-func _put(stage: Node3D, mesh: Mesh, color: Color, at: Vector3, tinted := false) -> void:
+func _flat(color: Color) -> StandardMaterial3D:
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = color
-	paint.vertex_color_use_as_albedo = tinted
-	paint.vertex_color_is_srgb = tinted
+	return paint
+
+
+func _put(stage: Node3D, mesh: Mesh, paint: Material, at: Vector3) -> void:
 	var part := MeshInstance3D.new()
 	part.mesh = mesh
 	part.material_override = paint

@@ -135,7 +135,7 @@ func _dash_key(mid: Vector2) -> void:
 	for k in 7:
 		draw_arc(bow, r, TAU * (k + 0.2) / 7.0, TAU * (k + 0.85) / 7.0, 4, S.ink, 2.0, true)
 	var tip := bow + Vector2(tall * 2.0, 0.0)
-	draw_dashed_line(bow + Vector2(r + 1.0, 0.0), tip, S.ink, 2.0, 4.0)
+	draw_line(bow + Vector2(r, 0.0), tip, S.ink, 2.0)
 	for back: float in [0.0, 0.5]:
 		var top := tip - Vector2(tall * back + 1.0, 0.0)
 		draw_line(top, top + Vector2(0.0, tall * 0.5), S.ink, 2.0)

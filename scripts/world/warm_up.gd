@@ -32,9 +32,10 @@ func begin() -> void:
 	glass.material_override = ghost
 	glass.position = rig.pivot
 	add_child(glass)
+	PlotModels.load_all()
 	var piece := MeshInstance3D.new()   # one of a special plot, not built yet
 	piece.mesh = PlotModels.mesh(&"park", 0)
-	piece.material_override = PlotLawn.ghost_paint(0.5)
+	piece.material_override = PlotModels.paint(&"park", 0, 0.5)
 	piece.position = rig.pivot
 	add_child(piece)
 	editor.warm_up()

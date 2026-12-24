@@ -32,7 +32,7 @@ extends Resource
 @export var edge_inset := 0.35
 @export var hot_color := Color(1.0, 0.89, 0.36, 0.62)
 ## How solid a piece is that is only tried out.
-@export var tried := 0.55
+@export var tried := 0.65
 @export var pop_seconds := 0.45
 
 @export_group("The visitors")
@@ -48,10 +48,10 @@ extends Resource
 @export_group("Photographs")
 @export var picture := Vector2i(400, 236)
 @export var picture_plot := Vector2(13, 11)
-@export var picture_from := 20.0
+@export var picture_from := 22.5
 @export var picture_street := Color("7f8c8a")
-@export var picture_ambient := 0.55
-@export var picture_sun := 1.0
+@export var picture_ambient := 0.9
+@export var picture_sun := 1.25
 
 @export_group("Papers")
 @export var asks := "What goes\nhere?"
