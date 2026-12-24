@@ -116,6 +116,12 @@ extends Resource
 @export var next_floor := 46.0
 @export var next_floor_room := 28.0
 
+@export_group("City Hall's tape")
+## A strip is so much of a floor high; what the room's edge says, and under the hand.
+@export var tape_wide := 0.24
+@export var tape_words := "shut, %s"
+@export var tape_hint := "Click to tear off his tape"
+
 @export_group("Cellar")
 ## A row of it is so much lower than a floor; its frame, and the pavement over it, in pixels.
 @export_range(0.0, 1.0) var cellar_high := 0.72

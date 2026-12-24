@@ -20,6 +20,7 @@ const JOIN_STEPS := 6   # joined_1 to joined_6
 @export var appeals: Appeals
 @export var flags: NeedFlags
 @export var lawns: PlotLawns
+@export var tapes: Tapes
 
 var _money := 0.0
 var _need_wait := 0.0   # seconds until another building may call for something missing
@@ -35,6 +36,10 @@ func _ready() -> void:
 		_at(i, &"room_closed"))
 	rooms.room_reopened.connect(func(i: int, _p: BuildingLayout.Piece) -> void:
 		_at(i, &"room_reopened"))
+	tapes.taped.connect(func(i: int, _p: BuildingLayout.Piece) -> void: _at(i, &"tape_on"))
+	tapes.pulled.connect(func(i: int, _p: BuildingLayout.Piece) -> void:
+		_at(i, &"tape_off")
+		_ui(&"coins"))
 	treasury.money_changed.connect(_on_money_changed)
 	economy.pay_noticed.connect(func(_seconds: float) -> void: _later(_s.notice_after, &"pay_notice"))
 	economy.pay_ended.connect(func() -> void: _on_beat(&"pay_ended"))

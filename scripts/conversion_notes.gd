@@ -18,6 +18,7 @@ const PER_SECOND := 6.0   # notes over people
 @export var campaigns: Campaigns
 @export var appeals: Appeals
 @export var pencil: Pencil
+@export var tapes: Tapes
 
 var _budget := 0.0
 
@@ -34,6 +35,7 @@ func _ready() -> void:
 		_over(districts.buildings[i], "%s open again" % piece.kind.title))
 	pencil.built.connect(func(i: int, piece: BuildingLayout.Piece, _drawing: BuildingLayout.Piece) -> void:
 		_over(districts.buildings[i], "+ %s" % piece.kind.title, FloatingNote.Look.GAIN))
+	tapes.complained.connect(func(b: Node3D) -> void: _over(b, I.tape_complaint))
 	campaigns.taken.connect(func(b: Node3D) -> void: _over(b, "Joined you!", FloatingNote.Look.GAIN))
 	districts.building_joined.connect(func(i: int) -> void:
 		_over(districts.buildings[i], "They came over!", FloatingNote.Look.GAIN))

@@ -26,6 +26,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var frame: DeskFrame
 @export var party: BlockParty
 @export var pencil: Pencil
+@export var tapes: Tapes
 
 var _lacks := {}   # building -> Economy.Lack, or BUILDERS
 var _hot: Node3D   # its sign is under the hand
@@ -161,6 +162,8 @@ func _look() -> void:
 	var to_plan := economy.next_to_plan()
 	for building in districts.planned_buildings():
 		var index := districts.index_of(building)
+		if tapes.on.has(index):
+			continue   # the scrap on City Hall's tape comes first
 		if pencil.has_builders(index) and not frame.is_quiet(building):
 			_lacks[building] = BUILDERS
 			continue

@@ -122,6 +122,8 @@ func _play() -> void:
 	districts.lose(_lost)
 	(_main.get_node("Appeals") as Appeals)._let_out(districts.keys[3], _taken)
 	(_main.get_node("Stamps") as Stamps).thrown = 7
+	var tapes: Tapes = _main.get_node("Tapes")
+	tapes.put(_taken, tapes.choose(_taken))
 	(_main.get_node("Treasury") as Treasury).money = 432.0
 	(_main.get_node("Faith") as Faith).belief_pool = 87.0
 	for id: StringName in [&"secret", &"mail"]:   # the first is too dear, so both wait
@@ -167,6 +169,9 @@ func _go_on(before: Dictionary) -> void:
 	var plots: Plots = _main.get_node("Plots")
 	_check(plots.all[1].kind.id == &"park" and plots.all[1].count() == 2 and plots.gain_of(1) == 200.0,
 			"the park is there, and visited")
+	var tapes: Tapes = _main.get_node("Tapes")
+	_check(tapes.on.has(_taken) and not tapes.on[_taken].piece.runs() and tapes.on[_taken].piece.taped > 60.0,
+			"the red tape is still on")
 	_check((_main.get_node("Graves") as Graves).newest() != Vector3.ZERO, "the buried file has its stone")
 	_check((_main.get_node("Pull") as Pull).target == _won, "the homes still pull at the block")
 	_give()

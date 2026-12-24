@@ -14,3 +14,5 @@ Check the plan's commercial terms before any paid release.
 Which set plays is one line in `data/sounds.tres`: `use_desk_set`.
 
 `pencil_*`, `pencil_rub_*` and `ticket` (2026-12-24) are the room planner's: a room drawn in the line, its drawing erased, its ticket moved to the front. They have no note on purpose; `room_placed` plays when the room is paid for and real.
+
+`tape_on` and `tape_off` (2026-12-24) are stand-ins the Programmer cut from the Sound Designer's own tape recordings (`sound/office/kit/tape_1` to `3`), until the Sound Designer makes them.

@@ -118,7 +118,7 @@ func _fit() -> void:
 		label.visible = label.text != ""
 	for label: Control in [_wants, _cost, _advice]:
 		label.visible = label.get(&"text") != "" and not _is_folded
-	_link.visible = not _is_folded and not leaving
+	_link.visible = not _is_folded and not leaving and _link.text != ""
 	reset_size()
 
 

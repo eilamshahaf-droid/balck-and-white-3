@@ -58,14 +58,13 @@ extends Resource
 @export var case_show := "Show me"
 ## On the card of an office Reps are taking, when it isn't in sight.
 @export var case_reps := "%s · REP AT WORK"
-@export var loud_flag := "LOUD"
 @export var card_opens := "Opens %d%%"
 @export var card_paperwork := "-%d paperwork"
 ## What the action does to the exposure: an open eye, or a closed one for nothing.
 @export var card_exposure := "{eye} +%d%%"
 @export var card_clean := "{shut_eye}"
 @export var card_money := "-$%d"
-@export var card_inspector := "Brings an inspector here"
+@export var card_inspector := "one comes"
 
 @export_group("Each key building's actions")
 @export var sets: Array[FixerActionSet] = []

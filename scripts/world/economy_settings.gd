@@ -38,6 +38,8 @@ extends Resource
 
 ## What a room for work would make now, and with everybody it wants.
 @export var makes_words := "%s now, %s with %s"
+## A room under City Hall's tape (Tapes).
+@export var taped_words := "%s: shut by City Hall"
 
 @export_group("Stores")
 @export var money_cap := 1000.0

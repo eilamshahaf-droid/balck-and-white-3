@@ -79,6 +79,8 @@
 [ext_resource type="Script" path="res://scripts/ui/appeal_label.gd" id="100_label"]
 [ext_resource type="Script" path="res://scripts/ui/appeal_answers.gd" id="100_answers"]
 [ext_resource type="Script" path="res://scripts/ui/way_home.gd" id="100_home"]
+[ext_resource type="Script" path="res://scripts/inspection/tapes.gd" id="103_tapes"]
+[ext_resource type="Script" path="res://scripts/ui/tape_scraps.gd" id="104_tape_scraps"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_city")
@@ -95,7 +97,7 @@ script = ExtResource("93_menu")
 pause = NodePath("../Pause")
 saving = NodePath("../Saving")
 screens = NodePath("../StageScreens")
-labels = [NodePath("../HUD/Desk/Held"), NodePath("../HUD/Desk/Flags"), NodePath("../HUD/Desk/People"), NodePath("../HUD/Desk/Bars"), NodePath("../HUD/Desk/Ticket"), NodePath("../HUD/Desk/Notes"), NodePath("../HUD/Desk/Marks"), NodePath("../HUD/Desk/Signs"), NodePath("../HUD/Desk/Cases"), NodePath("../HUD/Desk/Tooltip"), NodePath("../HUD/Desk/Petition"), NodePath("../HUD/Desk/AppealLabel"), NodePath("../HUD/Desk/AppealAnswers")]
+labels = [NodePath("../HUD/Desk/Held"), NodePath("../HUD/Desk/Flags"), NodePath("../HUD/Desk/People"), NodePath("../HUD/Desk/Bars"), NodePath("../HUD/Desk/Ticket"), NodePath("../HUD/Desk/Notes"), NodePath("../HUD/Desk/Marks"), NodePath("../HUD/Desk/Signs"), NodePath("../HUD/Desk/Tape"), NodePath("../HUD/Desk/Cases"), NodePath("../HUD/Desk/Tooltip"), NodePath("../HUD/Desk/Petition"), NodePath("../HUD/Desk/AppealLabel"), NodePath("../HUD/Desk/AppealAnswers")]
 
 [node name="CityProps" type="Node3D" parent="." node_paths=PackedStringArray("rig", "city", "decrees", "districts")]
 script = ExtResource("18_city_props")
@@ -149,8 +151,9 @@ breaches = NodePath("../Breaches")
 script = ExtResource("41_priest")
 population = NodePath("../Population")
 
-[node name="ConversionNotes" type="Node" parent="." node_paths=PackedStringArray("pencil", "appeals", "population", "inspectors", "rooms", "breaches", "districts", "campaigns")]
+[node name="ConversionNotes" type="Node" parent="." node_paths=PackedStringArray("tapes", "pencil", "appeals", "population", "inspectors", "rooms", "breaches", "districts", "campaigns")]
 script = ExtResource("40_notes")
+tapes = NodePath("../Tapes")
 pencil = NodePath("../Pencil")
 population = NodePath("../Population")
 inspectors = NodePath("../Inspectors")
@@ -218,6 +221,13 @@ decrees = NodePath("../Decrees")
 script = ExtResource("99_graves")
 inspectors = NodePath("../Inspectors")
 districts = NodePath("../Districts")
+
+[node name="Tapes" type="Node3D" parent="." node_paths=PackedStringArray("inspectors", "districts", "rooms", "economy")]
+script = ExtResource("103_tapes")
+inspectors = NodePath("../Inspectors")
+districts = NodePath("../Districts")
+rooms = NodePath("../Rooms")
+economy = NodePath("../Economy")
 
 [node name="Leavings" type="Node3D" parent="." node_paths=PackedStringArray("inspectors")]
 script = ExtResource("99_leavings")
@@ -345,8 +355,9 @@ mouse_filter = 2
 theme = ExtResource("90_ui_theme")
 script = ExtResource("90_desk")
 
-[node name="Frame" type="Node" parent="HUD/Desk" node_paths=PackedStringArray("help", "plots", "answers", "mission", "held", "forms", "petition", "tools", "appeals", "breaches", "bars", "flags", "appeal_label")]
+[node name="Frame" type="Node" parent="HUD/Desk" node_paths=PackedStringArray("tapes", "help", "plots", "answers", "mission", "held", "forms", "petition", "tools", "appeals", "breaches", "bars", "flags", "appeal_label")]
 script = ExtResource("98_frame")
+tapes = NodePath("../../../Tapes")
 help = NodePath("../Help")
 plots = NodePath("../Plots")
 answers = NodePath("../AppealAnswers")
@@ -387,8 +398,9 @@ script = ExtResource("98_tape")
 breaches = NodePath("../../../Breaches")
 held = NodePath("../Held")
 
-[node name="Flags" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("pencil", "districts", "economy", "camera", "hand", "rooms", "frame", "party")]
+[node name="Flags" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("tapes", "pencil", "districts", "economy", "camera", "hand", "rooms", "frame", "party")]
 script = ExtResource("97_flags")
+tapes = NodePath("../../../Tapes")
 pencil = NodePath("../../../Pencil")
 party = NodePath("../../../BlockParty")
 frame = NodePath("../Frame")
@@ -436,6 +448,13 @@ districts = NodePath("../../../Districts")
 camera = NodePath("../../../CameraRig/Camera3D")
 population = NodePath("../../../Population")
 
+[node name="Tape" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("tapes", "camera", "hand", "frame")]
+script = ExtResource("104_tape_scraps")
+tapes = NodePath("../../../Tapes")
+camera = NodePath("../../../CameraRig/Camera3D")
+hand = NodePath("../../../GodHand")
+frame = NodePath("../Frame")
+
 [node name="Signs" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("mission", "appeals", "inspectors", "camera", "hand")]
 script = ExtResource("91_signs")
 mission = NodePath("../Mission")
@@ -473,10 +492,11 @@ marks = NodePath("../Marks")
 forms = NodePath("../AuditForms")
 inspectors = NodePath("../../../Inspectors")
 
-[node name="Stats" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("pencil", "rig", "faith", "economy", "pull", "treasury", "districts", "population", "breaches", "training", "inspectors")]
+[node name="Stats" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("tapes", "pencil", "rig", "faith", "economy", "pull", "treasury", "districts", "population", "breaches", "training", "inspectors")]
 offset_left = 14.0
 offset_top = 8.0
 script = ExtResource("5_hud")
+tapes = NodePath("../../../Tapes")
 pencil = NodePath("../../../Pencil")
 rig = NodePath("../../../CameraRig")
 inspectors = NodePath("../../../Inspectors")
@@ -608,8 +628,9 @@ hand = NodePath("../../../GodHand")
 marks = NodePath("../Marks")
 forms = NodePath("../AuditForms")
 
-[node name="AuditForms" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("pull", "leavings", "dial", "inspectors", "districts", "faith", "rig")]
+[node name="AuditForms" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("tapes", "pull", "leavings", "dial", "inspectors", "districts", "faith", "rig")]
 script = ExtResource("91_forms")
+tapes = NodePath("../../../Tapes")
 pull = NodePath("../../../Pull")
 leavings = NodePath("../../../Leavings")
 inspectors = NodePath("../../../Inspectors")
@@ -637,8 +658,9 @@ faith = NodePath("../Faith")
 hand = NodePath("../GodHand")
 treasury = NodePath("../Treasury")
 
-[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("pencil", "rooms", "menus", "districts", "economy", "treasury", "faith", "pull", "inspectors", "leavings", "mission", "rig")]
+[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("tapes", "pencil", "rooms", "menus", "districts", "economy", "treasury", "faith", "pull", "inspectors", "leavings", "mission", "rig")]
 script = ExtResource("74_editor")
+tapes = NodePath("../Tapes")
 leavings = NodePath("../Leavings")
 pencil = NodePath("../Pencil")
 mission = NodePath("../HUD/Desk/Mission")
@@ -689,8 +711,9 @@ rooms = NodePath("../Rooms")
 hand = NodePath("../GodHand")
 events = NodePath("../EventLog")
 
-[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("plots", "stamps", "pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
+[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("tapes", "plots", "stamps", "pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
 script = ExtResource("95_saving")
+tapes = NodePath("../Tapes")
 plots = NodePath("../Plots")
 stamps = NodePath("../Stamps")
 pencil = NodePath("../Pencil")
@@ -714,8 +737,9 @@ camera = NodePath("../CameraRig")
 screens = NodePath("../StageScreens")
 appeals = NodePath("../Appeals")
 
-[node name="SoundCues" type="Node" parent="." node_paths=PackedStringArray("lawns", "appeals", "districts", "rooms", "treasury", "faith", "campaigns", "inspectors", "population", "breaches", "economy", "flags")]
+[node name="SoundCues" type="Node" parent="." node_paths=PackedStringArray("tapes", "lawns", "appeals", "districts", "rooms", "treasury", "faith", "campaigns", "inspectors", "population", "breaches", "economy", "flags")]
 script = ExtResource("83_sound_cues")
+tapes = NodePath("../Tapes")
 lawns = NodePath("../PlotLawns")
 flags = NodePath("../HUD/Desk/Flags")
 districts = NodePath("../Districts")

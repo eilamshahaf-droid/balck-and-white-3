@@ -113,7 +113,7 @@ func _physics_process(delta: float) -> void:
 		if not districts.plans(index):
 			continue   # City Hall has it back: everything stands still
 		for piece in rooms.layout_of(index).pieces:
-			if piece.kind.residents > 0 and piece.open and piece.moved_in < 1.0:
+			if piece.kind.residents > 0 and piece.runs() and piece.moved_in < 1.0:
 				piece.moved_in = minf(piece.moved_in + S.tick / S.fill_seconds, 1.0)
 	recount()
 	_settle(MONEY)
@@ -139,7 +139,7 @@ func open_shops() -> int:
 	var n := 0
 	for index in _sums:
 		for piece in rooms.layout_of(index).pieces:
-			n += int(piece.open and piece.kind.sort == RoomKind.Sort.SHOP)
+			n += int(piece.runs() and piece.kind.sort == RoomKind.Sort.SHOP)
 	return n
 
 
@@ -342,6 +342,8 @@ func missing_in(index: int) -> PackedStringArray:
 	for piece in layout.pieces:
 		if not piece.open:
 			out.append("%s closed: open it again" % piece.kind.title)
+		elif piece.taped > 0.0:
+			out.append(S.taped_words % piece.kind.title)
 		var missing := _short_of(index, piece)
 		short += missing
 		short_skilled += mini(missing, piece.kind.skilled_workers - piece.skilled)
@@ -383,7 +385,7 @@ func short_count(index: int) -> int:
 
 ## Workers an open room lacks that nobody moving in now will bring.
 func _short_of(index: int, piece: BuildingLayout.Piece) -> int:
-	if not piece.open or piece.working >= piece.kind.seats():
+	if not piece.runs() or piece.working >= piece.kind.seats():
 		return 0
 	var to_be := _hands_to_be(index)
 	var sum := sum_of(index)
@@ -482,7 +484,7 @@ func _count(index: int) -> Sum:
 		piece.working = 0
 		piece.skilled = 0
 		piece.living = 0
-		if not piece.open:
+		if not piece.runs():
 			continue
 		piece.lacking = not layout.has_all(piece.kind.needs)
 		if piece.kind.residents > 0:
@@ -558,7 +560,7 @@ func _close_one(what: StringName) -> void:
 			continue
 		for piece in rooms.layout_of(index).pieces:
 			var cost := bill_of(index, piece) if what == MONEY else piece.kind.upkeep_paperwork
-			if not piece.open or cost <= 0.0:
+			if not piece.runs() or cost <= 0.0:
 				continue
 			if worst == null or _closes_before(piece.kind, worst.kind, what):
 				worst = piece

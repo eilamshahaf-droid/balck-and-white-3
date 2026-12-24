@@ -19,12 +19,14 @@ const I: InspectorSettings = preload("res://data/inspectors.tres")
 @export var rig: GodCamera
 @export var dial: ExposureDial
 @export var leavings: Leavings
+@export var tapes: Tapes
 
 ## These are the room editor's.
 var planner := false
 
 var _forms: Array[PinkSlip] = []
 var _neighbours: NeighbourSlip   # the one about them, or null
+var _taped: TapeSlip             # the one about the tape they left, or null
 var _closed := {}   # a form that says its case is closed -> seconds it still does
 var _timer := 0.0
 var _sent := 0   # forms so far: only the first says what to do
@@ -39,6 +41,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	inspectors.sent.connect(_on_sent)
 	inspectors.sent_home.connect(_on_sent_home)
+	tapes.taped.connect(func(_index: int, _piece: BuildingLayout.Piece) -> void: _tell_tape())
 	set_process(false)
 
 
@@ -59,6 +62,27 @@ func _take_in(form: PinkSlip) -> void:
 	form.position = Vector2(0.0, _top())
 	_timer = 0.0
 	set_process(true)
+
+
+## There is tape on a room: one card for all of it.
+func _tell_tape() -> void:
+	if _taped or tapes.on.is_empty():
+		return
+	_taped = TapeSlip.new(not planner)
+	_taped.pressed.connect(func() -> void:
+		var tape := _newest_tape()
+		if tape and _is_far(tape):
+			_show(_taped, tape.building.global_position))
+	_take_in(_taped)
+
+
+func _newest_tape() -> RoomTape:
+	return null if tapes.on.is_empty() else tapes.on.values()[-1]
+
+
+## Can't the player see the house `tape` is on.
+func _is_far(tape: RoomTape) -> bool:
+	return planner or _shown == _taped or EdgeLabel.is_out(rig.get_viewport().get_camera_3d(), tape.building.global_position)
 
 
 ## `form` was clicked and is about something at `at`: go there, or back if the camera still is.
@@ -154,6 +178,15 @@ func _refresh() -> void:
 		else:
 			_neighbours.leaving = true
 			_neighbours = null
+	if _taped:
+		var tape := _newest_tape()
+		if tape:
+			var i := districts.index_of(tape.building)
+			_taped.update(tape, districts.number_of(i), districts.name_of(i), tapes.on.size(),
+					tapes.count <= Tapes.I.tape_advises, _is_far(tape))
+		else:
+			_taped.leaving = true
+			_taped = null
 	_forms.sort_custom(func(a: PinkSlip, b: PinkSlip) -> bool: return _order(a) < _order(b))
 	var first := true
 	for form in _forms:
@@ -165,7 +198,7 @@ func _refresh() -> void:
 static func _order(form: PinkSlip) -> float:
 	if form.leaving:
 		return -1.0
-	if form is NeighbourSlip:
+	if form is NeighbourSlip or form is TapeSlip:
 		return INF
 	var who := (form as AuditForm).inspector
 	return who.seconds_away() if is_instance_valid(who) else -1.0

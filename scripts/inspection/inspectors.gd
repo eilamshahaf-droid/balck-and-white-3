@@ -20,6 +20,8 @@ signal short_taken(building: Node3D, taken: float)
 ## An inspector began, and finished, looking around at building `building` of yours.
 signal look_started(building: Node3D)
 signal look_ended(building: Node3D)
+## He has seen enough of a house of yours and leaves (Tapes).
+signal left_house(inspector: Inspector)
 ## There was no paperwork: the Fixer was sent back from key building `building`.
 signal fixer_caught(building: Node3D)
 ## The hand threw an inspector (or set him down somewhere).
@@ -140,6 +142,14 @@ func send_to(building: Node3D, look := _learned) -> Inspector:
 	return inspector
 
 
+## What the next one has on his head.
+func next_wear() -> Inspector.Wear:
+	match _learned:
+		Inspector.Look.HELMET: return Inspector.Wear.HELMET
+		Inspector.Look.NEIGHBOUR: return Inspector.Wear.NEIGHBOUR
+	return Inspector.Wear.HAT
+
+
 ## What City Hall knows it doesn't forget, whatever block it gets back.
 func _learn() -> void:
 	var won := districts.settled_count()
@@ -171,6 +181,7 @@ func _at_door(inspector: Inspector) -> void:
 		if inspector.inspecting_left > 0.0:
 			return
 		look_ended.emit(b)
+		left_house.emit(inspector)
 	elif breaches.has_fixer(b):
 		_ask(inspector)
 	_remove(inspector)

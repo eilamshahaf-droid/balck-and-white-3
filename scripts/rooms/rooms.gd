@@ -458,6 +458,12 @@ func close(index: int, piece: BuildingLayout.Piece, lack: StringName) -> void:
 	room_closed.emit(index, piece, lack)
 
 
+## `piece` of building `index` stands still for so many `seconds` (City Hall's tape), or with 0 no longer.
+func hold(index: int, piece: BuildingLayout.Piece, seconds: float) -> void:
+	piece.taped = seconds
+	_count(index)
+
+
 ## Why the closed `piece` can't be opened now; "" when it can.
 func why_not_reopen(piece: BuildingLayout.Piece) -> String:
 	var money := piece.kind.upkeep * settings.reopen_seconds

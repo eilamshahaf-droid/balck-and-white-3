@@ -100,6 +100,34 @@ extends Resource
 @export var grave_words := "HERE LIES\nFORM\n%s"
 @export var grave_forms: Array[String] = ["27-B", "12-R", "9-C", "88", "4-A", "31-F", "60-D", "1-Z"]
 
+@export_group("Red tape")
+## What an inspector who got in leaves on a room (Tapes): the seconds it holds, and those before
+## the end in which its corners come loose. A home is worth so much a point beside what shops earn.
+@export var tape_seconds := 120.0
+@export var tape_loosens := 20.0
+@export var tape_home_share := 0.001
+## In metres: how wide a strip is, how far off the wall, how far over the room; the yellow line
+## round the room under the hand; how far a corner hangs when it falls. Seconds a strip takes.
+@export var tape_width := 1.1
+@export var tape_off := 0.75
+@export var tape_over := 0.3
+@export var tape_edge := 0.28
+@export var tape_droop := 0.5
+@export var tape_rip := 0.16
+@export var tape_print: Texture2D = preload("res://assets/ui/city_hall/tape.png")
+@export var tape_dark := Color(0.09, 0.08, 0.14, 0.66)
+@export var tape_hot := Color("ffe45c")
+## The light that goes on behind it when it is off.
+@export var tape_light := Color(1.0, 0.84, 0.35, 0.6)
+@export var tape_light_seconds := 0.8
+@export var tape_left := "Inspector left"
+@export var tape_shut_one := "He shut your %s."
+@export var tape_shut_many := "His tape shuts %d rooms."
+@export var tape_advice := "Pull off his tape."
+## So many times the slip says that.
+@export var tape_advises := 2
+@export var tape_complaint := "He tried. They filed a complaint."
+
 @export_group("Texts")
 @export var papers_note := "Papers in order: -%d paperwork"
 @export var short_note := "Short of papers: -%d paperwork"

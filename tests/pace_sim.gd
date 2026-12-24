@@ -9,6 +9,7 @@ extends Node
 ## --every=5 seconds between its looks at the city. --lift=0.8 the share of inspectors it
 ## carries off (each once), 0 for a player who ignores them. --seed for another run.
 ## --first=2 the key building (by number) whose block it wins first, else the smallest.
+## --tape=10 the seconds red tape stays on before it pulls that off, 0 to leave it.
 ## --answer=0 for one who lets City Hall's clerks have what they came for; else it pays them.
 ## It prints a line every two minutes, then the minute of each event (EventLog), the
 ## longest time with nothing bought, joined or started, and the share of the paperwork the
@@ -45,6 +46,7 @@ var _faith: Faith
 var _inspectors: Inspectors
 var _appeals: Appeals
 var _plots: Plots
+var _tapes: Tapes
 var _answers: Array[int] = [0, 0, 0, 0]   # by Appeals.How
 var _losses := 0
 var _population: Population
@@ -53,6 +55,7 @@ var _way := "free"
 var _minutes := 40.0
 var _every := 5.0
 var _lift := 0.8
+var _tape := 10.0
 var _answer := true
 var _clock := 0.0
 var _next_act := 2.0
@@ -76,6 +79,7 @@ func _ready() -> void:
 			"minutes": _minutes = float(parts[1])
 			"every": _every = float(parts[1])
 			"lift": _lift = float(parts[1])
+			"tape": _tape = float(parts[1])
 			"first": _first = int(parts[1])
 			"answer": _answer = parts[1] != "0"
 			"seed": seed(int(parts[1]))
@@ -93,6 +97,7 @@ func _ready() -> void:
 	_inspectors = _main.get_node("Inspectors")
 	_appeals = _main.get_node("Appeals")
 	_plots = _main.get_node("Plots")
+	_tapes = _main.get_node("Tapes")
 	_plots.built.connect(func(_k: int, _p: int) -> void: _moved())
 	_appeals.answered.connect(func(_b: Node3D, how: Appeals.How) -> void: _answers[how] += 1)
 	_appeals.lost.connect(func(_b: Node3D, _office: bool) -> void: _losses += 1)
@@ -117,6 +122,7 @@ func _physics_process(delta: float) -> void:
 		_next_act += _every
 		_act()
 	_carry_off()
+	_pull_tape()
 	if _clock < _next_report:
 		return
 	_next_report += REPORT_EVERY
@@ -127,9 +133,9 @@ func _physics_process(delta: float) -> void:
 			_population.missionary_count, _population.agent_count, roundi(_faith.exposure * 100.0)])
 	if _clock >= _minutes * 60.0 or _districts.is_won():
 		_moved()
-		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots" % [
+		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried; %d rooms taped; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots" % [
 				_districts.settled_count(), Districts.S.blocks_to_win, _clock / 60.0, roundi(_longest),
-				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0)), _forms, _inspectors.buried,
+				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0)), _forms, _inspectors.buried, _tapes.count,
 				_answers[Appeals.How.PAID], _answers[Appeals.How.HOMES], _losses,
 				_plots.all.reduce(func(n: int, plot: Plots.Plot) -> int: return n + plot.count(), 0)])
 		get_tree().quit()
@@ -384,6 +390,12 @@ func _plot_step() -> void:
 		if kind and _plots.gain_to_be(k, kind) >= _plots.step_of(kind) * 0.5:
 			_plots.build(k, _plots.free_place(k), kind)
 			_saving = _saving or _plots.asks(k)
+
+
+func _pull_tape() -> void:
+	for index: int in _tapes.on.keys():
+		if _tape > 0.0 and _tapes.on[index].piece.taped < Tapes.I.tape_seconds - _tape:
+			_tapes.pull(index)
 
 
 ## The hand's stand-in: so many of the inspectors are carried off once, when half way.

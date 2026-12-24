@@ -455,6 +455,7 @@ func _draw() -> void:
 	if ghost and (_fresh or draft_under() == null):
 		_dim_closed(layout)
 	_draw_people(layout)
+	_draw_tapes(layout)
 	_draw_strips(layout)
 	_drafts.draw_tickets(layout)
 	if plan:
@@ -545,7 +546,7 @@ func _draw_room(piece: BuildingLayout.Piece) -> void:
 	for cell in cells:
 		if picture == null:
 			draw_rect(_rect(cell), piece.kind.color)
-		if not piece.open:
+		if not piece.runs():
 			draw_rect(_rect(cell), settings.closed_shade)
 	for cell in cells:
 		_outline(cell, cells, settings.slab_width / 2.0 + settings.edge_width / 2.0, settings.edge_width,
@@ -575,11 +576,20 @@ func _outline(cell: Vector2i, cells: Array[Vector2i], inside := 0.0, width := se
 				color, width)
 
 
+## City Hall's tape over the room it shut.
+func _draw_tapes(layout: BuildingLayout) -> void:
+	for piece in layout.pieces:
+		if piece.taped > 0.0 and not away.has(piece):
+			var places := RoomTape.cells_of(piece.kind)
+			var r := _rect(piece.origin + places.position).merge(_rect(piece.origin + places.end - Vector2i.ONE))
+			TapePrint.cross(self, r, _bay().y * settings.tape_wide)
+
+
 ## Who lives in the homes and works in the rest, as clothes pegs, and dashed whoever is
 ## still missing.
 func _draw_people(layout: BuildingLayout) -> void:
 	for piece in layout.pieces:
-		if not away.has(piece) and not _drafts.is_rising(piece):
+		if not away.has(piece) and not _drafts.is_rising(piece) and piece.taped <= 0.0:
 			PegPeople.draw_room(self, piece, _place_of_people, settings, pictures.people_of(piece.kind), 1.0 - _waving)
 	_draw_first_people(layout)
 
@@ -628,9 +638,11 @@ func _draw_strips(layout: BuildingLayout) -> void:
 			draw_rect(r, settings.pencil_wood if draft else settings.strip_wood)
 			draw_line(Vector2(r.position.x, r.end.y - 1.0), r.end - Vector2(0.0, 1.0), settings.strip_edge, 2.0)
 			draw_line(Vector2(r.end.x, r.position.y), r.end, settings.strip_edge, 1.5)
-			if piece and _name_row(piece.kind).y == y - piece.origin.y:
-				_write_strip(r, _name_of(piece), _brief_of(piece, layout), not piece.open or piece.lacking,
-						U.good if _helps(piece) else U.ink)
+			if piece and piece.taped > 0.0 and bays == 1 and name_row(piece.kind).y == y - piece.origin.y:
+				_write_strip(r, "", Tapes.loss_of(piece), true, U.red)   # no room for more
+			elif piece and name_row(piece.kind).y == y - piece.origin.y:
+				_write_strip(r, _name_of(piece), _brief_of(piece, layout), not piece.runs() or piece.lacking,
+						U.red if piece.taped > 0.0 else U.good if _helps(piece) else U.ink)
 			elif draft:
 				_write_draft_strip(r, draft, y - draft.origin.y)
 			x += bays
@@ -641,13 +653,13 @@ func _draw_strips(layout: BuildingLayout) -> void:
 func _write_draft_strip(r: Rect2, draft: BuildingLayout.Piece, row: int) -> void:
 	var kind := draft.kind
 	var price := "$%d" % roundi(rooms.money_of(kind)) if pencil.place_of(draft) < 0 else ""
-	var name_row := _name_row(kind)
-	var room := _strip_rect(draft.origin + Vector2i(name_row.x, name_row.y), name_row.z).size.x - PAD * 3.0
-	var price_row := name_row.y
+	var its_row := name_row(kind)
+	var room := _strip_rect(draft.origin + Vector2i(its_row.x, its_row.y), its_row.z).size.x - PAD * 3.0
+	var price_row := its_row.y
 	if _wide(_head, kind.title) + IconText.width(price, _number, settings.strip_font) > room \
 			and RoomPictures.box_of(kind).y > 1:
-		price_row = RoomPictures.box_of(kind).y - 1 if name_row.y == 0 else 0
-	_write_strip(r, kind.title if row == name_row.y else "", price if row == price_row else "", true, U.ink,
+		price_row = RoomPictures.box_of(kind).y - 1 if its_row.y == 0 else 0
+	_write_strip(r, kind.title if row == its_row.y else "", price if row == price_row else "", true, U.ink,
 			settings.pencil_name)
 
 
@@ -659,7 +671,7 @@ func _strip_rect(cell: Vector2i, bays: int) -> Rect2:
 
 ## Where the name of a room of `kind` goes: from its corner, the first place of its widest
 ## floor (the lowest of them), and in z how many places that floor has.
-static func _name_row(kind: RoomKind) -> Vector3i:
+static func name_row(kind: RoomKind) -> Vector3i:
 	var best := Vector3i(0, 0, 0)
 	for c in kind.cells:
 		if kind.cells.has(c - Vector2i(1, 0)):
@@ -690,7 +702,7 @@ func _write_strip(r: Rect2, title: String, brief: String, matters: bool, ink := 
 
 ## The strip under the room at `origin`, yellow, as long as `title` and `more` need.
 func _draw_hot_strip(kind: RoomKind, origin: Vector2i, title: String, more: String) -> void:
-	var row := _name_row(kind)
+	var row := name_row(kind)
 	_hot_strip(_strip_rect(origin + Vector2i(row.x, row.y), row.z), title, more)
 
 
@@ -732,6 +744,8 @@ func _brief_of(piece: BuildingLayout.Piece, layout: BuildingLayout) -> String:
 func _trouble_of(piece: BuildingLayout.Piece) -> String:
 	if not piece.open:
 		return "Closed"
+	if piece.taped > 0.0:
+		return settings.tape_words % Tapes.loss_of(piece)
 	if piece.lacking:
 		if _helps(piece):
 			return "%d → %d{person}" % [Economy.housed_by(piece.kind, true), piece.kind.residents]
@@ -886,6 +900,8 @@ func _draw_hover(layout: BuildingLayout) -> void:
 	if not piece.open:
 		var why := rooms.why_not_reopen(piece)
 		parts.append("Click to open it again" if why == "" else "Closed: %s" % why)
+	elif piece.taped > 0.0:
+		parts.append(settings.tape_hint)
 	else:
 		var trouble := _trouble_of(piece)
 		parts.append(trouble if trouble != "" else _work_of(piece))

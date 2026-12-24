@@ -27,11 +27,18 @@ class Piece:
 	## A training room: seconds of its course still to go, and the units it keeps.
 	var course_left := 0.0
 	var units: Array[Resident] = []
+	## Seconds that City Hall's red tape still holds on it (Tapes), and what it doesn't bring meanwhile.
+	var taped := 0.0
+	var shut_off := 0.0
 	## Somebody who lived here before you came, and stays.
 	var tenant := false
 
 	func cells() -> Array[Vector2i]:
 		return kind.cells_at(origin)
+
+	## Does it work at all: open, and no tape on it.
+	func runs() -> bool:
+		return open and taped <= 0.0
 
 	## A home that everybody has moved into: only then does it count for the pull.
 	func is_full() -> bool:
@@ -191,7 +198,7 @@ func to_save() -> Dictionary:
 	for p in pieces:
 		rooms.append({"kind": p.kind.id, "origin": p.origin, "open": p.open, "closed_for": p.closed_for,
 				"paid": p.paid, "paid_paperwork": p.paid_paperwork, "age": p.age,
-				"moved_in": p.moved_in, "course_left": p.course_left, "tenant": p.tenant})
+				"moved_in": p.moved_in, "course_left": p.course_left, "tenant": p.tenant, "taped": p.taped, "shut_off": p.shut_off})
 	return {"columns": columns, "stairs": stairs, "rooms": rooms}
 
 
@@ -215,3 +222,5 @@ func from_save(saved: Dictionary, settings: RoomSettings) -> void:
 		piece.moved_in = room.moved_in
 		piece.course_left = room.course_left
 		piece.tenant = room.get("tenant", false)
+		piece.taped = room.get("taped", 0.0)
+		piece.shut_off = room.get("shut_off", 0.0)

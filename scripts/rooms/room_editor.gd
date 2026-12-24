@@ -25,6 +25,7 @@ const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK stop   ·   ESC bac
 @export var pull: Pull
 @export var inspectors: Inspectors
 @export var leavings: Leavings
+@export var tapes: Tapes
 @export var mission: MissionCard
 @export var pencil: Pencil
 @export var rig: GodCamera
@@ -377,7 +378,9 @@ func _click(cell: Vector2i) -> void:
 		_take_chalk(_view.chalk_under())
 	else:
 		var piece := rooms.layout_of(_index).piece_at(cell)
-		if piece and not piece.open and not rooms.reopen(_index, piece):
+		if piece and piece.taped > 0.0:
+			tapes.pull(_index)
+		elif piece and not piece.open and not rooms.reopen(_index, piece):
 			Sfx.ui(get_tree(), &"error")
 
 
@@ -527,6 +530,7 @@ func _build_side() -> void:
 	_forms.faith = faith
 	_forms.rig = rig
 	_forms.leavings = leavings
+	_forms.tapes = tapes
 	_forms.asked.connect(close)
 	_board.add_child(_forms)
 	_photos.settings = S

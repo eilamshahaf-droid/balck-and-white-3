@@ -44,6 +44,7 @@ static var wanted := false
 @export var farewell: Farewell
 @export var stamps: Stamps
 @export var plots: Plots
+@export var tapes: Tapes
 
 ## The last save worked (or none was tried yet).
 var works := true
@@ -116,7 +117,7 @@ func state() -> Dictionary:
 		"pull": pull.to_save(), "events": events.to_save(), "treasury": treasury.to_save(), "faith": faith.to_save(),
 		"population": population.to_save(), "campaigns": campaigns.to_save(),
 		"breaches": breaches.to_save(), "inspectors": inspectors.to_save(), "appeals": appeals.to_save(),
-		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "farewell": farewell.to_save(), "stamps": stamps.to_save(), "plots": plots.to_save(), "played": played,
+		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "farewell": farewell.to_save(), "stamps": stamps.to_save(), "plots": plots.to_save(), "tapes": tapes.to_save(), "played": played,
 	}
 
 
@@ -131,6 +132,7 @@ func restore(saved: Dictionary) -> void:
 	rooms.from_save(saved.rooms)
 	var pencilled: Variant = saved.get("pencil", {})
 	pencil.from_save(pencilled if pencilled is Dictionary else {"line": pencilled, "drawn": true})   # a list until 0.15
+	tapes.from_save(saved.get("tapes", {}))
 	economy.from_save(saved.economy)
 	population.from_save(saved.population)
 	training.from_save(saved.training)

@@ -372,8 +372,9 @@ extends Resource
 @export_group("Fixer's cards")
 @export var fixer_width := 320.0
 @export var fixer_height := 106.0
-## So much higher is the card of a loud action, for its flag and what that means.
-@export var fixer_loud := 30.0
+## So much higher is the card of a loud action, for the head of whom it brings, and that.
+@export var fixer_loud := 12.0
+@export var fixer_head := Vector2(38, 35)
 ## The same with too many eyes on him, and what it says then.
 @export var fixer_low := 78.0
 @export var fixer_eyes := "{eye} too many eyes"
@@ -673,6 +674,30 @@ extends Resource
 ## Beside the typed name of one who passes for a neighbour.
 @export var moustache: Texture2D
 @export var moustache_size := Vector2(40, 16)
+
+@export_group("City Hall's tape")
+@export var red_tape := Color("c2281f")
+## The scrap on its loose end: how high, how far over the edge of the roof and beside it, the
+## glove, the name, and what stands before the loss.
+@export var tape_tall := 62.0
+@export var tape_up := 58.0
+@export var tape_aside := 96.0
+@export var tape_hand := 34.0
+@export var tape_name_font := 19
+@export var tape_shut := "shut "
+## The loose end: at least and at most so wide, made of so many pieces, waving so far (widths) and
+## so fast. The hand is on it, or on the strips, this near.
+@export var tape_thin := 9.0
+@export var tape_thick := 24.0
+@export var tape_points := 14
+@export var tape_wave := 0.55
+@export var tape_wave_speed := 3.2
+@export var tape_near := 12.0
+## The strips in the hand, and how they flutter away.
+@export var tape_loose := Vector2(120, 62)
+@export var tape_loose_wide := 20.0
+@export var tape_drift := 70.0
+@export var tape_falls := 260.0
 
 @export_group("Audit forms")
 @export var form_width := 316.0

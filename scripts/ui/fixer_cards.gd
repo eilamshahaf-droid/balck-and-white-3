@@ -172,12 +172,6 @@ func _draw() -> void:
 		var x := r.position.x + 18.0
 		var y := r.position.y + 38.0
 		_write(Vector2(x, y), action.title, &"Heading", 25, ink)
-		if action.loud and not _low:
-			y += S.fixer_loud
-			var flag := Rect2(x, y - 19.0, 62.0, 25.0)
-			draw_rect(flag, S.red)
-			_write(flag.position + Vector2(8.0, 18.0), f.loud_flag, &"Label", 17, Color.WHITE)
-			_write(Vector2(flag.end.x + 10.0, y), f.card_inspector, &"Label", 17, ink)
 		y += 28.0
 		if _low:
 			IconText.draw(self, Vector2(x, y), S.fixer_eyes, get_theme_font(&"font", &"Label"), 17, ink)
@@ -191,8 +185,14 @@ func _draw() -> void:
 			_write(Vector2(x, y), why, &"Label", 17, S.ink)
 		else:
 			if f.exposure(action) > 0.0:
-				IconText.draw(self, Vector2(x, y), f.card_exposure % roundi(f.exposure(action) * 100.0),
+				if action.loud:
+					y += S.fixer_loud / 2.0   # his head is higher than a line
+				var end := IconText.draw(self, Vector2(x, y), f.card_exposure % roundi(f.exposure(action) * 100.0),
 						get_theme_font(&"font", &"Number"), 19, S.red)
+				if action.loud:
+					var head := Rect2(Vector2(end + 6.0, y - S.fixer_head.y * 0.72), S.fixer_head)
+					draw_texture_rect(S.head_of(inspectors.next_wear()), head, false)
+					_write(Vector2(head.end.x + 6.0, y), f.card_inspector, &"Label", 17, ink)
 			else:
 				IconText.draw(self, Vector2(x, y), f.card_clean, get_theme_font(&"font", &"Number"), 19, ink)
 			if paper > 0.0:

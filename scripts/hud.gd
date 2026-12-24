@@ -23,6 +23,7 @@ enum Item { PAPERWORK, MONEY, PULL, REPS, BLOCKS }
 @export var breaches: Breaches
 @export var training: Training
 @export var inspectors: Inspectors
+@export var tapes: Tapes
 @export var pencil: Pencil
 @export var rig: GodCamera
 
@@ -129,6 +130,7 @@ func _ready() -> void:
 			_dearer += Pull.S.price_step
 			_dearer_left = S.dearer_seconds)
 	inspectors.papers_shown.connect(func(_b: Node3D, _cost: float) -> void: _redden_paper())
+	tapes.taped.connect(func(_index: int, piece: BuildingLayout.Piece) -> void: _show_shut(piece))
 	inspectors.short_taken.connect(func(_b: Node3D, _taken: float) -> void: _redden_paper())
 
 
@@ -338,6 +340,19 @@ func _show_spent(amount: float, i: Item) -> void:
 	_spent[i].modulate.a = 1.0
 	_rates[i].self_modulate.a = 0.0 if _spent[i].visible else 1.0
 	_timer = 0.0   # the number itself changes at once
+
+
+## City Hall's tape shut `piece`: what that takes a second drops once, in red.
+func _show_shut(piece: BuildingLayout.Piece) -> void:
+	if piece.shut_off < 0.05:
+		return
+	if piece.kind.residents > 0:   # the pull has no line of its own for that
+		return
+	var i := Item.MONEY if piece.kind.makes_money > 0.0 else Item.PAPERWORK
+	_show_spent(0.0, i)
+	_spent[i].text = "-%.1f" % piece.shut_off
+	_spent[i].visible = true
+	_rates[i].self_modulate.a = 0.0
 
 
 func _fade_spent(i: int, delta: float) -> void:

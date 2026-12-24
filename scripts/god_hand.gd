@@ -44,6 +44,9 @@ signal paper_clicked(what: Node3D)
 signal tapped(body: Node3D)
 ## A click on a building that isn't yours: `hit` is what the ray met, at `screen_pos`.
 signal building_clicked(hit: Dictionary, screen_pos: Vector2)
+## The loose end of `what` (`ends`) was pulled: it is off, and in the hand until the button goes up.
+signal end_pulled(what: Node3D)
+signal end_let_go
 const RAY_LENGTH := 3000.0
 const RIGID_GRAVITY := 9.8
 const LAYER_WORLD := 1
@@ -57,7 +60,7 @@ const NEAR_LOOKS := 8
 ## Samples kept for throw speed: half a second at up to 120 physics ticks.
 const HISTORY_SIZE := 64
 
-enum Press { NONE, PENDING_GROUND, PENDING_OBJECT, DRAG_GROUND, HOLDING }
+enum Press { NONE, PENDING_GROUND, PENDING_OBJECT, DRAG_GROUND, HOLDING, PULLING }
 
 @export var districts: Districts
 @export var inspectors: Inspectors
@@ -79,6 +82,8 @@ var handles: Array[Callable] = []
 ## Papers that stand for a building or an inspector (Vector2 on the screen -> Node3D or null): a press on one
 ## is a press on that. Whoever draws them adds how to find them.
 var papers: Array[Callable] = []
+## What comes off with one pull (Vector2 on the screen -> Node3D or null), whatever is behind it: TapeScraps.
+var ends: Array[Callable] = []
 
 var _visual: Node3D
 var _shadow: MeshInstance3D
@@ -94,6 +99,7 @@ var _press_pos := Vector2.ZERO
 var _press_hit := {}
 var _press_target: Node3D = null
 var _press_paper: Node3D = null   # the building whose paper was pressed
+var _pressed_end: Node3D = null   # what the hand pulls at; null once that is off
 var _by_sign := false   # what the hand holds it took by his sign
 var _press_yours: Node3D = null   # the building of yours that was pressed: a click opens it
 var _only_drags := false          # the press may drag the city, but its click does nothing
@@ -184,7 +190,7 @@ func _physics_process(delta: float) -> void:
 	var first_wall := _raycast_mouse(LAYER_WORLD, false)
 	pointed_part = null
 	var on_paper := get_viewport().gui_get_hovered_control() != null   # what lies under it is out of reach
-	if not on_paper and first_wall and BuildingBox.building_of(first_wall.collider):
+	if not on_paper and _press != Press.PULLING and first_wall and BuildingBox.building_of(first_wall.collider):
 		pointed_part = first_wall.collider
 	# While holding, ride over streets and buildings only: hopping onto every tree
 	# crown or taxi roof under the cursor would jerk the held thing (and fling it).
@@ -351,6 +357,25 @@ func _take_by_sign(at: Vector2) -> bool:
 	return true
 
 
+## The hand closes on a loose end under the press. False without one.
+func _take_end(at: Vector2) -> bool:
+	if carrying_tool or get_tree().paused:
+		return false
+	for find in ends:
+		_pressed_end = find.call(at)
+		if _pressed_end:
+			_press = Press.PULLING
+			_press_pos = at
+			return true
+	return false
+
+
+func _come_off() -> void:
+	if is_instance_valid(_pressed_end):
+		end_pulled.emit(_pressed_end)
+	_pressed_end = null
+
+
 ## The press that comes now put something away: it may drag the city but clicks on nothing.
 func only_drag() -> void:
 	_only_drags = true
@@ -359,7 +384,7 @@ func only_drag() -> void:
 func _on_press(event: InputEventMouseButton) -> void:
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		return
-	if _take_by_sign(event.position):
+	if _take_by_sign(event.position) or _take_end(event.position):
 		return
 	var hit := _raycast_mouse()
 	var paper := paper_at(event.position)
@@ -418,6 +443,9 @@ func _on_release() -> void:
 					_click_building()
 		Press.DRAG_GROUND:
 			rig.end_ground_drag()
+		Press.PULLING:
+			_come_off()   # a plain click does it too
+			end_let_go.emit()
 		Press.HOLDING:
 			if _by_sign and _is_tap():
 				_put_back()
@@ -450,12 +478,18 @@ func _let_go() -> void:
 			rig.end_ground_drag()
 		Press.HOLDING:
 			_release(false)
+		Press.PULLING:
+			end_let_go.emit()
 	_press = Press.NONE
 	_drawing = false
 	_trail.clear_points()
 
 
 func _update_press() -> void:
+	if _press == Press.PULLING:
+		if _pressed_end and get_viewport().get_mouse_position().distance_to(_press_pos) > S.pull_px:
+			_come_off()
+		return
 	if _press != Press.PENDING_GROUND and _press != Press.PENDING_OBJECT:
 		return
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
@@ -833,7 +867,7 @@ func _update_pose(delta: float) -> void:
 	_tap_timer -= delta
 	if _tap_timer > 0.0:
 		_visual.set_pose(HandVisual.Pose.TAP)
-	elif held or _press == Press.DRAG_GROUND:
+	elif held or _press == Press.DRAG_GROUND or _press == Press.PULLING:
 		_visual.set_pose(HandVisual.Pose.GRAB)
 	elif _visual.is_wagging():
 		_visual.set_pose(HandVisual.Pose.POINT)

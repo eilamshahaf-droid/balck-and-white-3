@@ -62,6 +62,8 @@ func _ready() -> void:
 	await _open()
 	await _test_inspectors()
 	await _open()
+	await _test_tape()
+	await _open()
 	_test_full_house()
 	await _open()
 	_test_upkeep()
@@ -756,6 +758,59 @@ func _test_inspectors() -> void:
 	_run(_inspectors, 10.0)
 	_check(is_equal_approx(_inspectors.next_in, clock), "with every office won his clock stands still")
 	_check(_inspectors.send_to(_districts.buildings[plain]) == null, "with no closed block nobody comes")
+
+
+func _test_tape() -> void:
+	print("Red tape on a room (after-0.12.0, part 2)")
+	var tapes: Tapes = _main.get_node("Tapes")
+	tapes.set_physics_process(false)
+	var plain := _plain_building()
+	_districts.take(plain)
+	for id: StringName in [&"corner", &"mail", &"small_apartment", &"small_apartment"]:
+		_rich()
+		_rooms._built[id] = true
+		_rooms.place(plain, _kind(id), _rooms.first_place(plain, _kind(id)))
+	for piece in _rooms.layout_of(plain).pieces:
+		piece.moved_in = 1.0
+	_economy.recount()
+	var rate := _economy.money_rate
+	await _look_around(plain)
+	var tape := tapes.on_building(_districts.buildings[plain])
+	_check(tape != null and tape.piece.kind.id == &"corner" and not tape.piece.runs(), "he shuts the shop as he leaves, not a home")
+	_check(is_equal_approx(rate - _economy.money_rate, tape.piece.shut_off) and tape.piece.shut_off > 0.5,
+			"and what it brought is gone from the strip")
+	await _look_around(plain)
+	_check(tapes.on.size() == 1 and tapes.count == 1, "one tape in a house at a time")
+	_check(tapes.pull(plain) and tapes.on.is_empty() and is_equal_approx(_economy.money_rate, rate),
+			"the hand takes it off for nothing, and the shop is open")
+	tapes.put(plain, tapes.choose(plain))
+	_run(tapes, 118.0)
+	_check(tapes.on.size() == 1, "left alone it holds for two minutes")
+	_run(tapes, 3.0)
+	_check(tapes.on.is_empty() and is_equal_approx(_economy.money_rate, rate), "and falls off by itself")
+	tapes.put(plain, tapes.choose(plain))
+	_rooms.remove(plain, tapes.on[plain].piece.cells()[0])
+	_check(tapes.on.is_empty(), "a room taken out takes its tape along")
+	_check(tapes.choose(plain).kind.residents > 0, "where nothing earns he would shut a home")
+	var tenants: int = _rooms.settings.tenants.keys()[0]
+	_districts.take(tenants)
+	for piece in _rooms.layout_of(tenants).pieces:
+		piece.moved_in = 1.0
+	var complaints: Array[Node3D] = []
+	tapes.complained.connect(func(b: Node3D) -> void: complaints.append(b))
+	await _look_around(tenants)
+	_check(tapes.on.is_empty() and complaints.size() == 1, "nobody shuts a room of those who were there before")
+
+
+## An inspector comes to building `index`, looks around undisturbed and goes.
+func _look_around(index: int) -> void:
+	_faith.belief_pool = 100.0
+	var inspector := _inspectors.send_to(_districts.buildings[index])
+	inspector.arrived = true
+	inspector.set_physics_process(false)
+	_run(_inspectors, 47.0)
+	await _frames(1)
+	_check(_inspectors.out.is_empty(), "he has seen enough")
 
 
 func _test_full_house() -> void:

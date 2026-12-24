@@ -40,6 +40,7 @@ func _ready() -> void:
 	await _test_pigeons()
 	await _test_wheel_focus_loss()
 	await _test_bag_squash()
+	await _test_red_tape()
 	print("HAND TEST: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -418,6 +419,38 @@ func _check(ok: bool, what: String) -> void:
 	print("  %s  %s" % ["ok  " if ok else "FAIL", what])
 	if not ok:
 		_failures += 1
+
+
+## City Hall's tape comes off with one click on its scrap, or one pull at any of it.
+func _test_red_tape() -> void:
+	var tapes: Tapes = _main.get_node("Tapes")
+	var rooms: Rooms = _main.get_node("Rooms")
+	var home := (_main.get_node("Districts") as Districts).start_building()
+	var index: int = _main.get_node("Districts").headquarters
+	var flat := rooms.settings.kind(&"small_apartment")
+	(_main.get_node("Treasury") as Treasury).money = 900.0
+	rooms.place(index, flat, Vector2i(0, 4))
+	var piece := rooms.layout_of(index).piece_at(Vector2i(0, 4))
+	var scraps: TapeScraps = _main.get_node("HUD/Desk/Tape")
+	var rig: GodCamera = _main.get_node("CameraRig")
+	rig.fly_to(home.global_position, false)
+	rig.target_yaw = home.global_rotation.y + PI
+	await _physics(120)
+	for way: String in ["a click on the scrap", "a pull"]:
+		tapes.put(index, piece)
+		var ends := tapes.on[index].lines()
+		await _physics(3)
+		_move(_camera.unproject_position((ends[0] + ends[1]) / 2.0) if way == "a pull" \
+				else scraps._shown[tapes.on[index]].get_center())
+		await _physics(3)
+		await _press()
+		_check(_hand._press == GodHand.Press.PULLING, "the hand has hold of the red tape")
+		if way == "a pull":
+			await _drag(Vector2(80, 0), 6)
+			_check(tapes.on.is_empty(), "a pull takes it off before the button goes up")
+		await _release()
+		_check(tapes.on.is_empty() and piece.runs() and not _main.get_node("RoomEditor").visible,
+				"%s takes it off, and nothing else happens" % way)
 
 
 ## A trash bag dropped on another squashes it, and both still sit in the street.

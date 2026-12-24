@@ -49,6 +49,7 @@ extends Resource
 @export var tap_max_time := 0.2             # a press shorter than this, without moving, is a tap
 @export var hold_frames := 3              # a press seen for fewer frames is never holding
 @export var drag_threshold_px := 8.0
+@export var pull_px := 40.0                 # what hangs by a loose end is off after a pull this long
 @export var tap_impulse := 3.0
 @export var pick_assist_px := 30.0          # least grab reach on screen; the whole drawn hand counts when it is bigger
 @export var grab_reach := 1.0                # one dial for how forgiving grabbing is, for everything

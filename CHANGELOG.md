@@ -3,6 +3,15 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.22.0 (2026-12-24): red tape
+- **An inspector who had his look round shuts a room as he leaves.** Two strips of City Hall's red tape go over the shop or office that brings the most in that house, and it stands still. A home only where nothing earns; the people who were there before you complain, and he leaves theirs alone.
+- **Pull it off.** The loose end waves over the roof with a scrap on it: which room, and what it doesn't bring ("shut -$1.0/s"). One pull or a click anywhere on it and all of the tape is in your hand; let go and it flutters away. In the planner a click tears it off the room.
+- Left alone it falls off after two minutes; its corners come loose first.
+- A pink slip says what he shut, the first two times also what to do. The number in the strip drops once, in red.
+- **The Fixer's loud card shows who comes**: an inspector's head, in whatever he wears by now, and "one comes". The word LOUD is gone.
+- The bot that throws most inspectors out sees a tape or two in a whole game and wins as before: 30 minutes free, 28 to 36 taking (three games each). If it never throws anybody it gets about ten; freeing then takes 32 to 34 minutes whether it pulls them off or not, taking 28 when it does and 36 to 38 when it doesn't (two games each).
+- Try it: let an inspector stay at a door for his 45 seconds.
+
 ## Trial 0.21.0 (2026-12-24): the cellar
 - **The headquarters has a cellar**: two low rows of brick under the street, a bare bulb, no stairs. The Secret Office and the Rep Center fit in it exactly, and leave the floors to people. Nothing else goes there: "Nobody lives down here. Officially."
 - **Chalk on its wall shows where**: "Secret Office, $800 later". Click the outline and the room is in your hand. Behind the dashes is a "?" until your first Fixer; then "Rep Center, free".
