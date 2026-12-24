@@ -189,9 +189,11 @@ func short_line(kind: RoomKind, plain: int, skilled: int) -> String:
 ## it (it may be null) and the pieces `leaving` out of it.
 func plan(index: int, adding: RoomKind = null, leaving: Array[BuildingLayout.Piece] = []) -> Sum:
 	var kinds: Array[RoomKind] = []
+	var costs := adding != null   # rooms from before you cost nothing until there is one of yours
 	for piece in rooms.layout_of(index).pieces:
 		if piece.open and not leaving.has(piece):
 			kinds.append(piece.kind)
+			costs = costs or not piece.tenant
 	if adding:
 		kinds.append(adding)
 	var sum := Sum.new()
@@ -205,8 +207,9 @@ func plan(index: int, adding: RoomKind = null, leaving: Array[BuildingLayout.Pie
 		_house(free, kind, housed_by(kind, lacking), lacking)
 		sum.points += kind.points * (S.lacking_share if lacking else 1.0)
 		sum.jobs += kind.seats()
-		sum.upkeep += upkeep_of(index, kind)
-		sum.upkeep_paperwork += kind.upkeep_paperwork
+		if costs:
+			sum.upkeep += upkeep_of(index, kind)
+			sum.upkeep_paperwork += kind.upkeep_paperwork
 	sum.residents = free.all()
 	sum.skilled = free.skilled
 	for kind in _by_need(kinds):
@@ -232,7 +235,7 @@ func runs_dry(index: int, kind: RoomKind) -> bool:
 ## Money a second there would be with `kind` in building `index` too.
 func money_after(index: int, kind: RoomKind) -> float:
 	var hands := float(hands_for(index, kind).all()) / maxi(kind.seats(), 1)
-	return money_rate - upkeep_of(index, kind) + kind.makes_money * hands
+	return money_rate - upkeep_of(index, kind) - _bills_to_begin(index) + kind.makes_money * hands
 
 
 ## Paperwork a second there would be with `kind` in building `index` too.
@@ -446,7 +449,7 @@ func _count(index: int) -> Sum:
 			sum.points_to_be += whole
 		if piece.kind.seats() > 0:
 			jobs.append(piece)
-		sum.upkeep += upkeep_of(index, piece.kind)
+		sum.upkeep += bill_of(index, piece)
 		sum.upkeep_paperwork += piece.kind.upkeep_paperwork
 	jobs.sort_custom(func(a: BuildingLayout.Piece, b: BuildingLayout.Piece) -> bool:
 		return _first(a.kind) > _first(b.kind))
@@ -474,6 +477,22 @@ func upkeep_of(index: int, kind: RoomKind) -> float:
 	return 0.0 if is_paying() and index == districts.headquarters else kind.upkeep
 
 
+## Money a second `piece` of building `index` costs: the rooms that were there before you cost
+## nothing until your first room stands beside them.
+func bill_of(index: int, piece: BuildingLayout.Piece) -> float:
+	return 0.0 if rooms.layout_of(index).is_untouched() else upkeep_of(index, piece.kind)
+
+
+## What the rooms from before you in building `index` begin to cost with your first room there.
+func _bills_to_begin(index: int) -> float:
+	var sum := 0.0
+	var layout := rooms.layout_of(index)
+	if layout.is_untouched():
+		for piece in layout.pieces:
+			sum += upkeep_of(index, piece.kind)
+	return sum
+
+
 ## The takings of a round go into the pool of `what`; when it is empty and still owes, one
 ## room that costs it closes.
 func _settle(what: StringName) -> void:
@@ -494,7 +513,7 @@ func _close_one(what: StringName) -> void:
 		if not districts.plans(index):
 			continue
 		for piece in rooms.layout_of(index).pieces:
-			var cost := upkeep_of(index, piece.kind) if what == MONEY else piece.kind.upkeep_paperwork
+			var cost := bill_of(index, piece) if what == MONEY else piece.kind.upkeep_paperwork
 			if not piece.open or cost <= 0.0:
 				continue
 			if worst == null or _closes_before(piece.kind, worst.kind, what):

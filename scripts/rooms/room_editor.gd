@@ -75,7 +75,7 @@ func _ready() -> void:
 	pencil.built.connect(_on_drawing_built)
 	rooms.kinds_opened.connect(func() -> void:
 		if visible:
-			_offer())
+			_offer(true))
 	economy.changed.connect(_view.queue_redraw)
 	inspectors.papers_shown.connect(func(_b: Node3D, _cost: float) -> void: _totals.redden_paper())
 	inspectors.short_taken.connect(func(_b: Node3D, _taken: float) -> void: _totals.redden_paper())
@@ -183,8 +183,9 @@ func _write_title() -> void:
 				- (0.0 if k == 1 else S.title_arrow), -S.title_arrow / 2.0)
 
 
-## Put out the rooms this building can have; new ones come sliding in.
-func _offer() -> void:
+## Put out the rooms this building can have; new ones come sliding in, with `still` under the
+## cards that are out already.
+func _offer(still := false) -> void:
 	_shown.clear()
 	var locked: Array[RoomKind] = []
 	for kind in rooms.settings.kinds:
@@ -194,7 +195,7 @@ func _offer() -> void:
 			(locked if rooms.is_locked(kind) else _shown).append(kind)
 		elif kind.tell_elsewhere and not rooms.is_locked(kind):
 			_shown.append(kind)
-	_palette.offer(_index, _shown, locked)
+	_palette.offer(_index, _shown, locked, still)
 	_palette.in_hand = _view.ghost
 	if not rooms.unseen.is_empty():
 		_palette.slide_in(rooms.unseen)

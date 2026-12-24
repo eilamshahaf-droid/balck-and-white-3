@@ -70,7 +70,10 @@ var _layouts: Dictionary[int, BuildingLayout] = {}   # building index -> its roo
 
 func _ready() -> void:
 	districts.building_changed.connect(_on_building_changed)
-	districts.house_asked.connect(func(index: int) -> void: changed.emit(index))
+	districts.hosts = PackedInt32Array(settings.tenants.keys())
+	districts.house_asked.connect(func(index: int) -> void:
+		_let_tenants_stay(index)
+		_count(index))
 	districts.building_lost.connect(func(index: int) -> void: changed.emit(index))
 	districts.block_changed.connect(_on_block_changed)
 	decrees.decree_issued.connect(_on_decree_issued)
@@ -158,17 +161,17 @@ func why_not_swap(index: int, kind: RoomKind, origin: Vector2i) -> String:
 		return "does not fit there"
 	var leaving := layout.touched(kind, origin)
 	for piece in leaving:
-		if why_not_leave(piece) != "":
-			return why_not_leave(piece)
+		if why_not_leave(index, piece) != "":
+			return why_not_leave(index, piece)
 		if piece.kind == kind:
 			return "there is one already"
 	return why_not_have(index, kind, leaving)
 
 
-## Why another room can't take the place of `piece`; "" when it can.
-func why_not_leave(piece: BuildingLayout.Piece) -> String:
+## Why another room can't take the place of `piece` in building `index`; "" when it can.
+func why_not_leave(index: int, piece: BuildingLayout.Piece) -> String:
 	if piece.tenant:
-		return settings.tenant_words
+		return tenant_of(index).words
 	if not piece.units.is_empty():
 		return "its %s is out" % ("Fixer" if piece.kind.fixers > 0 else "Rep")
 	return ""
@@ -278,7 +281,7 @@ func swaps(index: int, kind: RoomKind) -> Array[Vector2i]:
 				continue
 			var leaving := layout.touched(kind, origin)
 			if not leaving.is_empty() and leaving.all(func(p: BuildingLayout.Piece) -> bool:
-					return p.kind != kind and why_not_leave(p) == ""):
+					return p.kind != kind and why_not_leave(index, p) == ""):
 				out.append(origin)
 	return out
 
@@ -474,13 +477,25 @@ func _announce(fresh: Array[RoomKind]) -> void:
 		kinds_opened.emit()
 
 
-## A building that signs over may have tenants who stay.
+## Who had a room in building `index` before you, or null.
+func tenant_of(index: int) -> HouseTenant:
+	return settings.tenants.get(index)
+
+
+## A building that signs over or asks you in may have tenants who stay.
+func _let_tenants_stay(index: int) -> void:
+	var who := tenant_of(index)
+	if who == null or not layout_of(index).pieces.is_empty():
+		return
+	var kind := settings.kind(who.kind)
+	var piece := layout_of(index).add(kind, who.at)
+	piece.tenant = true
+	piece.moved_in = 1.0
+
+
 func _on_building_changed(index: int, yours: bool) -> void:
-	if yours and settings.tenants.has(index) and layout_of(index).pieces.is_empty():
-		var kind := settings.kind(settings.tenants[index])
-		var piece := layout_of(index).add(kind, first_place(index, kind))
-		piece.tenant = true
-		piece.moved_in = 1.0
+	if yours:
+		_let_tenants_stay(index)
 	if yours and index != districts.headquarters:
 		_announce(settings.kinds.filter(func(k: RoomKind) -> bool:
 			return k.after_houses > 0 and k.after_houses == _houses()))

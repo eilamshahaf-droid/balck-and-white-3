@@ -33,6 +33,8 @@ var sizes := PackedVector3Array()
 var headquarters := -1
 ## The office buildings of the blocks that start closed: inspectors come out of them.
 var keys := PackedInt32Array()
+## The houses with somebody to ask you in, once their block is free (Rooms knows them).
+var hosts := PackedInt32Array()
 ## The building a clerk of City Hall's is after (Appeals), or -1.
 var appealed := -1
 
@@ -296,13 +298,18 @@ func join(index: int) -> void:
 		_let_ask(block)
 
 
-## The ordinary house of the freed `block` nearest to the headquarters asks for you.
+## The house of the freed `block` with somebody to ask you in asks for you, or else the
+## ordinary one nearest to the headquarters.
 func _let_ask(block: int) -> void:
-	var from := buildings[headquarters].global_position
-	var first := -1
 	for i in block_members(block):
 		if _asks[i] == 1:
 			return
+	var from := buildings[headquarters].global_position
+	var first := -1
+	for i in block_members(block):
+		if hosts.has(i):
+			first = i
+			break
 		if not is_office(i) and (first < 0 or buildings[i].global_position.distance_squared_to(from)
 				< buildings[first].global_position.distance_squared_to(from)):
 			first = i

@@ -162,7 +162,7 @@ func _process(delta: float) -> void:
 	_put_out(true)
 	_explain()
 	_saving.refresh()
-	var under := Vector2(_rates[Item.MONEY].global_position.x + S.pay_shift, S.strip_position.y + size.y)
+	var under := Vector2(maxf(_rates[Item.MONEY].global_position.x + S.pay_shift, S.pay_left), S.strip_position.y + size.y)
 	_saving.global_position = under + Vector2(0.0, S.pay_string)
 	_pay.refresh(under + (Vector2(_saving.size.x + S.saving_gap, 0.0) if _saving.visible else Vector2.ZERO))
 

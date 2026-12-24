@@ -85,8 +85,11 @@ func ticket_rect(drawing: BuildingLayout.Piece) -> Rect2:
 			settings.ticket_size)
 
 
-## What the ticket says; with the hand on one, where every room would be after the click.
+## What the ticket says; with the hand on one, where every room would be after the click. While
+## the ticket of a room just paid is still falling it is the first, and the rest wait.
 func _words(drawing: BuildingLayout.Piece, place: int) -> String:
+	if _rising.values().any(func(state: Array) -> bool: return state[2] < settings.rise_ticket):
+		return Pencil.ordinal(place + 1)
 	var to := pencil.place_of(hot) if hot else 0
 	if drawing == hot and place > 0:
 		return "%s → %s" % [Pencil.ordinal(place), Pencil.ordinal(0)]
@@ -174,4 +177,6 @@ func _draw_rising(state: Array) -> void:
 	_draw_picture(drawing, far)
 	var fallen := far * far * settings.rise_drop
 	_draw_tapes(drawing, fallen)
-	_draw_ticket(ticket_rect(drawing), state[1], false, fallen)
+	if far < settings.rise_ticket:
+		var gone := far / settings.rise_ticket
+		_draw_ticket(ticket_rect(drawing), state[1], false, gone * gone * settings.rise_drop)

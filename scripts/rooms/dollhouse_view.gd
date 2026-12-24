@@ -54,6 +54,7 @@ var _waving := 0.0    # 1 when the tenants begin to wave, back to 0
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
 @onready var _body: Font = get_theme_font(&"font", &"Label")
 @onready var _number: Font = get_theme_font(&"font", &"Number")
+@onready var _pen: Font = get_theme_font(&"font", &"Handwriting")
 
 
 func _ready() -> void:
@@ -581,7 +582,8 @@ func _hot_strip(r: Rect2, title: String, more: String) -> void:
 
 
 func _name_of(piece: BuildingLayout.Piece) -> String:
-	return settings.tenant_label if piece.tenant else piece.kind.title
+	var who := rooms.tenant_of(index) if piece.tenant else null
+	return who.label if who and who.label != "" else piece.kind.title
 
 
 ## What stands beside the name of `piece`: what it gives, or crossed out what it lacks.
@@ -665,7 +667,7 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		if Rect2i(0, 0, layout.columns, layout.rows).has_point(cell):
 			cells.append(cell)
 	var stay := leaving.filter(func(p: BuildingLayout.Piece) -> bool:
-		return p.kind == ghost or rooms.why_not_leave(p) != "")
+		return p.kind == ghost or rooms.why_not_leave(index, p) != "")
 	if why == "" and (leaving.is_empty() or away == leaving):   # as it would stand
 		var there := BuildingLayout.Piece.new()
 		there.kind = ghost
@@ -682,8 +684,11 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 	if why != "":
 		var about := _box(cells)
 		about.position.x += sin(_shaking * TAU * 3.0) * _shaking * settings.shake_px
-		var stays := leaving.any(func(p: BuildingLayout.Piece) -> bool: return p.tenant)
-		_draw_note(about, [why if stays else "%s: %s" % [ghost.title, why]])
+		for piece: BuildingLayout.Piece in stay:
+			if piece.tenant:
+				_draw_answer(_box(piece.cells()), about.position.x - _box(cells).position.x)
+				return
+		_draw_note(about, ["%s: %s" % [ghost.title, why]])
 		return
 	if in_pencil:
 		var there := BuildingLayout.Piece.new()
@@ -712,7 +717,7 @@ func _draw_hover(layout: BuildingLayout) -> void:
 	_trace(piece.cells(), U.yellow)
 	if taking_out:
 		if piece.tenant:
-			_draw_note(_box(piece.cells()), [rooms.settings.tenant_words])
+			_draw_answer(_box(piece.cells()))
 		else:
 			_draw_hot_strip(piece.kind, piece.origin, _name_of(piece), _back_of(piece))
 		return
@@ -723,7 +728,7 @@ func _draw_hover(layout: BuildingLayout) -> void:
 	else:
 		var trouble := _trouble_of(piece)
 		parts.append(trouble if trouble != "" else _work_of(piece))
-		var cost := economy.upkeep_of(index, piece.kind)
+		var cost := economy.bill_of(index, piece)
 		if cost > 0.0:
 			parts.append(PayScrap.money_a_second(-cost))
 		if piece.kind.upkeep_paperwork > 0.0:
@@ -764,6 +769,25 @@ func _draw_note(about: Rect2, lines: Array[String]) -> void:
 		note.position.y = about.position.y - note.size.y - 8.0
 	note.position.x = clampf(note.position.x, 0.0, maxf(size.x - note.size.x, 0.0))
 	_write_note(note, lines)
+
+
+## What the tenants say to somebody who tries to take their room, by hand on a scrap over
+## `about` (under it on the top floor), `off` to the side while it shakes.
+func _draw_answer(about: Rect2, off := 0.0) -> void:
+	var who := rooms.tenant_of(index)
+	var letters := settings.tenant_font
+	var card := Rect2(Vector2.ZERO, Vector2(_pen.get_string_size(who.words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters).x,
+			letters) + settings.tenant_pad * 2.0)
+	card.position = Vector2(about.get_center().x - card.size.x / 2.0, about.position.y - card.size.y - 6.0)
+	if card.position.y < 0.0:
+		card.position.y = about.end.y + settings.strip_height + 6.0
+	card.position.x = clampf(card.position.x, 0.0, maxf(size.x - card.size.x, 0.0)) + off
+	draw_set_transform(card.get_center(), deg_to_rad(settings.tenant_tilt))
+	card.position = -card.size / 2.0
+	Ink.paper(self, card, U.picket_paper, U.ink)
+	draw_string(_pen, Vector2(card.position.x + settings.tenant_pad.x, letters * 0.3), who.words,
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters, who.ink)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _note_rect(lines: Array[String]) -> Rect2:

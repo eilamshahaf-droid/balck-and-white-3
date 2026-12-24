@@ -196,8 +196,9 @@ districts = NodePath("../Districts")
 decrees = NodePath("../Decrees")
 camera = NodePath("../CameraRig/Camera3D")
 
-[node name="Askers" type="Node3D" parent="." node_paths=PackedStringArray("districts", "decrees")]
+[node name="Askers" type="Node3D" parent="." node_paths=PackedStringArray("districts", "decrees", "rooms")]
 script = ExtResource("99_askers")
+rooms = NodePath("../Rooms")
 districts = NodePath("../Districts")
 decrees = NodePath("../Decrees")
 

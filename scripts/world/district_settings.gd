@@ -146,6 +146,10 @@ extends Resource
 @export var asker_waves := 0.9
 @export var asker_skin := Color("cf9f68")
 @export var asker_shirt := Color("d9702c")
+## Where more than one lives: how far to the side the others stand, and how tall they are.
+@export var asker_apart := 2.6
+@export var asker_smaller := 0.8
+@export var asker_hat := Color("2b2724")
 ## The gold ring over the office of every block that counts for you (metres).
 @export var halo_radius := 3.6
 @export var halo_thickness := 0.5

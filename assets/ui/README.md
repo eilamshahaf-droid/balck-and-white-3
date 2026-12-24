@@ -11,4 +11,5 @@ designer's pages. `kraft-tag-cuff*.png` is the tag without its eyelet (the game 
 stretches), for the hand's cuff on either side. `gold-seal.png` is drawn for the certificate.
 `kraft-tile.jpg` is the card of the signs (pause and menu). `bare_*.svg` (a place with no room yet), `glove.svg`, `lift_sign.svg`, `clerk_sign.svg` (the same in grey),
 `placed.svg` and `undo.svg` are drawn after
-the UI designer's pages. `title/` holds the title screen's pictures.
+the UI designer's pages. `signs/` are the signs of the seven houses that ask you in, with the words and (`_far`)
+with the drawing alone, rendered from the UI designer's page `d20_houses.html`. `title/` holds the title screen's pictures.

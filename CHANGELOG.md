@@ -3,6 +3,16 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.13.0 (2026-12-24): seven houses with a character
+- **The house that asks you in has somebody in it already.** One in each closed block, and their room stays: a barber on the ground floor, a postman, a newsletter nobody asked for, a laundry that never closes, three sisters under the roof, a sale that ends in 1987 and a family of eleven. Every one of them cuts the house in another way, so every house wants another plan.
+- **Each holds a sign of its own** on the roof, on their own paper, in their own ink. From far away only the drawing, near by the words too. The sisters stand there all three.
+- Try to take their room out and they answer, by hand, over the room.
+- Their room costs nothing until your first room stands beside it.
+- **Arrows in the browser.** "$307 → 207" had a little box in place of its arrow, because the browser has only the fonts the game brings. It has one with arrows now, by the UI designer, and a test that every sign on the screen is in our fonts.
+- In the planner a card that opens while you plan comes in under the others, so none slides away under a click. Only the card under the hand says its place in the line. A paid room's ticket falls before the others move up. The scraps under the money no longer lie on the slip.
+- A neighbour's sign steps back while City Hall wants that very house.
+- Try it: win a block by the pull and look who is on the roof.
+
 ## Trial 0.12.0 (2026-12-24): plan now, pay when it comes
 - **A room you can't pay yet is pencilled in.** The same click: it stands there as a drawing on tracing paper with a ticket, 1st, 2nd, 3rd, and is built by itself, first to last, as soon as there is money and paper. The colour rises from the floor.
 - One line for all your houses, twelve rooms at most. A click on a drawing erases it, for nothing. A click on its ticket moves it to the front, so an $800 office never blocks the small rooms. Buying by hand always works.

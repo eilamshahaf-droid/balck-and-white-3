@@ -36,6 +36,7 @@ var _why: Array[String] = []         # per card, why it can't be had now, but fo
 var _jumping := 0.0                  # 1 when a click couldn't be paid, back to 0
 var _dear: Array[bool] = []          # per card: there isn't enough for it yet
 var _hover := -1
+var _pitch := 0.0                    # from one card to the next
 var _words := Label.new()
 
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
@@ -56,20 +57,29 @@ func _ready() -> void:
 	_closed.said.connect(_put_words)
 	_closed.asked_where.connect(asked_where.emit)
 	add_child(_closed)
-	resized.connect(_lay_out)
+	resized.connect(_measure)
 
 
-## Offer `kinds` for building `index`; `locked` are those it could have later.
-func offer(index: int, kinds: Array[RoomKind], locked: Array[RoomKind]) -> void:
+## Offer `kinds` for building `index`; `locked` are those it could have later. With `still`
+## the cards there stay where they are, so that none slides under a click, and new ones come
+## under them.
+func offer(index: int, kinds: Array[RoomKind], locked: Array[RoomKind], still := false) -> void:
 	_index = index
+	var before := _cards
 	_cards = kinds.duplicate()
+	if still:
+		_cards = before.filter(func(k: RoomKind) -> bool: return kinds.has(k))
+		_cards.append_array(kinds.filter(func(k: RoomKind) -> bool: return not before.has(k)))
 	_no_place.resize(_cards.size())
 	_why.resize(_cards.size())
 	_why.fill("")
 	_dear.resize(_cards.size())
 	in_hand = null
 	_closed.offer(locked)
-	_lay_out()
+	if still:
+		_lay_out()
+	else:
+		_measure()
 	_hover = -1
 	_say(-1)
 	find_places()
@@ -147,13 +157,14 @@ func _click(at: Vector2) -> void:
 
 # --- Layout ---
 
-func _step() -> float:
-	return minf(settings.card_most + settings.card_gap, (size.y - _closed.height()) / maxi(_cards.size(), 1))
+func _measure() -> void:
+	_pitch = minf(settings.card_most + settings.card_gap, (size.y - _closed.height()) / maxi(_cards.size(), 1))
+	_lay_out()
 
 
 ## The closed ones go under the last card.
 func _lay_out() -> void:
-	_closed.position = Vector2(0.0, _cards.size() * _step())
+	_closed.position = Vector2(0.0, _cards.size() * _pitch)
 	_closed.size.x = size.x
 	queue_redraw()
 
@@ -161,7 +172,7 @@ func _lay_out() -> void:
 func _card_rect(card: int) -> Rect2:
 	var slide := settings.card_shift if in_hand and _cards[card] == in_hand else 0.0
 	slide -= (1.0 - _coming.get(_cards[card], 1.0)) * (size.x + global_position.x)
-	return Rect2(slide, card * _step(), size.x - settings.card_shift, _step() - settings.card_gap)
+	return Rect2(slide, card * _pitch, size.x - settings.card_shift, _pitch - settings.card_gap)
 
 
 func _card_at(at: Vector2) -> int:
@@ -244,6 +255,8 @@ func _draw_card(card: int) -> void:
 ## Returns where it begins.
 func _draw_wait(kind: RoomKind, at: Vector2) -> float:
 	if not pencil.line.is_empty():
+		if kind != in_hand and not (_hover >= 0 and _cards[_hover] == kind):
+			return at.x   # the same place on every card is only noise
 		var full := pencil.why_not_wait() != ""
 		return IconText.draw_back(self, at, settings.line_full if full else Pencil.ordinal(pencil.line.size()), _number,
 				TEXT_SIZE, U.muted.darkened(0.25))

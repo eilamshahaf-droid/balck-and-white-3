@@ -173,6 +173,7 @@ extends Resource
 @export var pay_string := 10.0
 ## Pixels right of the money, so it hangs clear of the minutes slip.
 @export var pay_shift := 36.0
+@export var pay_left := 404.0
 
 @export_group("What the money is saved up for")
 ## The first room in the line (SavingBar): how high the scrap is, the room for its shape and for
@@ -488,7 +489,15 @@ extends Resource
 @export var ask_card := Vector2(132, 66)
 @export var ask_up := 4.0
 @export var ask_font := 28
+## Under the hand it lies so far over the card with the house.
+@export var ask_over := 30.0
 @export var ask_ink := Color("1f3f8a")
+## A house with a sign of its own: how big its picture is drawn with the words, and for far away
+## without them; from which camera distance that is, and how much of its foot lies over the hands.
+@export var sign_near := Vector2(256, 160)
+@export var sign_far := Vector2(160, 100)
+@export var sign_words_until := 120.0
+@export var sign_grip := 0.09
 ## On the sign of a house with something missing, under the hand.
 @export var picket_look := "LOOK INSIDE"
 @export var ticket_size := Vector2(206, 82)

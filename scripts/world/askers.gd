@@ -1,13 +1,15 @@
 class_name Askers
 extends Node3D
 ## The neighbour on the roof of every house in a free block that asked you to plan it
-## (Districts.house_asked). NeedFlags writes the sign over that neighbour's head; once a room
-## stands in the house the sign is gone, and the neighbour goes on waving.
+## (Districts.house_asked): in the shirt, and the number, of whoever lives there (HouseTenant).
+## NeedFlags draws the sign over that neighbour's head; once a room stands in the house the sign
+## is gone, and the neighbour goes on waving.
 
 const S: DistrictSettings = preload("res://data/districts.tres")
 
 @export var districts: Districts
 @export var decrees: Decrees
+@export var rooms: Rooms
 
 var _people: Dictionary[int, Node3D] = {}   # building index -> who stands on its roof
 var _arms: Array[Node3D] = []
@@ -57,13 +59,33 @@ func _climb(index: int) -> void:
 	who.position = _feet_on(districts.buildings[index])
 	who.rotation.y = districts.buildings[index].global_rotation.y
 	_people[index] = who
-	var high := S.asker_height
-	var shirt := StandardMaterial3D.new()
-	shirt.albedo_color = S.asker_shirt
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = S.asker_skin
+	var tenant := rooms.tenant_of(index)
+	var shirts: Array[Color] = [S.asker_shirt]
+	if tenant and not tenant.shirts.is_empty():
+		shirts = tenant.shirts
+	for k in shirts.size():
+		# The first in the middle holds the sign, the others stand to the left and right.
+		var beside := 0.0 if k == 0 else S.asker_apart * (1.0 if k % 2 == 1 else -1.0)
+		_stand(who, beside, S.asker_height * (1.0 if k == 0 else S.asker_smaller), shirts[k], k == 0,
+				tenant != null and tenant.hats)
+	set_process(true)
+
+
+## Somebody `high` metres tall on the roof, `arms_up` with the sign.
+func _stand(on: Node3D, beside: float, high: float, shirt_color: Color, arms_up: bool, hat: bool) -> void:
+	var who := Node3D.new()
+	who.position.x = beside
+	on.add_child(who)
+	var shirt := _paint(shirt_color)
+	var skin := _paint(S.asker_skin)
 	_part(who, SharedMeshes.cylinder(high * 0.13, high * 0.19, high * 0.7), shirt, Vector3.UP * high * 0.35)
 	_part(who, SharedMeshes.unit_sphere(), skin, Vector3.UP * high * 0.85).scale = Vector3.ONE * high * 0.16
+	if hat:
+		var felt := _paint(S.asker_hat)
+		_part(who, SharedMeshes.cylinder(high * 0.23, high * 0.23, high * 0.03), felt, Vector3.UP * high * 0.96)
+		_part(who, SharedMeshes.cylinder(high * 0.15, high * 0.14, high * 0.2), felt, Vector3.UP * high * 1.06)
+	if not arms_up:
+		return
 	for side: float in [1.0, -1.0]:
 		var shoulder := Node3D.new()
 		shoulder.position = Vector3(side * high * 0.12, high * 0.62, 0.0)
@@ -71,7 +93,12 @@ func _climb(index: int) -> void:
 		_part(shoulder, SharedMeshes.cylinder(high * 0.045, high * 0.045, high * 0.36), shirt, Vector3.UP * high * 0.18)
 		_part(shoulder, SharedMeshes.unit_sphere(), skin, Vector3.UP * high * 0.38).scale = Vector3.ONE * high * 0.06
 		_arms.append(shoulder)
-	set_process(true)
+
+
+func _paint(color: Color) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = color
+	return paint
 
 
 func _part(to: Node3D, mesh: Mesh, paint: Material, at: Vector3) -> MeshInstance3D:

@@ -25,10 +25,9 @@ extends Resource
 @export var pencil_full := "%d rooms are waiting already"
 
 @export_group("Tenants")
-## Homes that stand on the ground floor of a building from the moment it signs over, and stay:
-## the building's index in the stage map, and the kind.
-@export var tenants: Dictionary[int, StringName] = {}
-@export var tenant_words := "Here since 1961. Not moving."
+## Who has a room in a building from the moment it signs over or asks you in, and stays: by the
+## building's index in the stage map.
+@export var tenants: Dictionary[int, HouseTenant] = {}
 
 @export_group("Opening a closed room")
 ## There must be enough for its upkeep for this many seconds.

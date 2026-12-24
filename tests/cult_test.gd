@@ -45,6 +45,7 @@ func _ready() -> void:
 	_test_swap()
 	_test_pencil()
 	_test_tenants()
+	_test_signs()
 	await _open()
 	_test_signing()
 	await _open()
@@ -296,14 +297,51 @@ func _test_pencil() -> void:
 func _test_tenants() -> void:
 	_rich()
 	for i: int in _rooms.settings.tenants:
-		_districts.take(i)
+		var who := _rooms.settings.tenants[i]
+		var kind := _kind(who.kind)
 		var layout := _rooms.layout_of(i)
-		var there := layout.piece_at(Vector2i.ZERO)
-		_check(there != null and there.tenant and there.kind.id == _rooms.settings.tenants[i] and there.is_full(),
-				"tenants live on the ground floor of building %d" % i)
-		_check(not _rooms.remove(i, Vector2i.ZERO)
-				and _rooms.why_not_swap(i, _kind(&"corner"), Vector2i.ZERO) == _rooms.settings.tenant_words, "and stay")
+		_check(layout.stands_right(kind, who.at) and kind.cells.all(func(c: Vector2i) -> bool:
+			return layout.is_place(who.at + c)), "there is place for them")
+		_districts.take(i)
+		var cell := who.at + kind.cells[0]
+		var there := layout.piece_at(cell)
+		_check(there != null and there.tenant and there.kind == kind and there.is_full(),
+				"%s in building %d was there before you" % [kind.title, i])
+		_check(not _rooms.remove(i, cell) and _rooms.why_not_leave(i, there) == who.words, "and stays")
 		_check(_economy.lack_of(i) == Economy.Lack.ROOMS, "their house is still to be planned")
+		_check(_economy.sum_of(i).upkeep == 0.0 and _economy.plan(i).upkeep == 0.0, "and costs nothing before that")
+		_check(_economy.plan(i, _kind(&"small_apartment")).upkeep == kind.upkeep, "but it does with your first room")
+
+
+## A browser has only the fonts the game brings: every sign on the screen must be in them.
+func _test_signs() -> void:
+	print("Signs")
+	var theme: Theme = load("res://data/ui_theme.tres")
+	var fonts: Array[Font] = [theme.default_font]
+	for type in theme.get_font_type_list():
+		for named in theme.get_font_list(type):
+			fonts.append(theme.get_font(named, type))
+	var quoted := RegEx.create_from_string("\"[^\"]*[^ -~][^\"]*\"")
+	var lacking := {}
+	for path in _files("res://data", "tres") + _files("res://scripts", "gd"):
+		for line in FileAccess.get_file_as_string(path).split("\n"):
+			for found in quoted.search_all(line if not line.strip_edges().begins_with("#") else ""):
+				for letter in found.get_string():
+					var code := letter.unicode_at(0)
+					if code > 126 and fonts.any(func(f: Font) -> bool: return not f.has_char(code)):
+						lacking[letter] = path
+	_check(lacking.is_empty(), "every sign is in every font of ours; not so: %s" % [lacking])
+
+
+## Every file under `folder` that ends in `ending`.
+func _files(folder: String, ending: String) -> Array[String]:
+	var out: Array[String] = []
+	for file in DirAccess.get_files_at(folder):
+		if file.get_extension() == ending:
+			out.append(folder.path_join(file))
+	for inner in DirAccess.get_directories_at(folder):
+		out.append_array(_files(folder.path_join(inner), ending))
+	return out
 
 
 func _test_floors() -> void:

@@ -1,7 +1,22 @@
-[gd_resource type="Resource" script_class="RoomSettings" load_steps=17 format=3]
+[gd_resource type="Resource" script_class="RoomSettings" load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://scripts/rooms/room_settings.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/rooms/room_kind.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/rooms/house_tenant.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/ui/signs/barber.webp" id="barber"]
+[ext_resource type="Texture2D" path="res://assets/ui/signs/barber_far.webp" id="barber_far"]
+[ext_resource type="Texture2D" path="res://assets/ui/signs/postman.webp" id="postman"]
+[ext_resource type="Texture2D" path="res://assets/ui/signs/postman_far.webp" id="postman_far"]
+[ext_resource type="Texture2D" path="res://assets/ui/signs/newsletter.webp" id="newsletter"]
+[ext_resource type="Texture2D" path="res://assets/ui/signs/newsletter_far.webp" id="newsletter_far"]
+[ext_resource type="Texture2D" path="res://assets/ui/signs/laundry.webp" id="laundry"]
+[ext_resource type="Texture2D" path="res://assets/ui/signs/laundry_far.webp" id="laundry_far"]
+[ext_resource type="Texture2D" path="res://assets/ui/signs/sisters.webp" id="sisters"]
+[ext_resource type="Texture2D" path="res://assets/ui/signs/sisters_far.webp" id="sisters_far"]
+[ext_resource type="Texture2D" path="res://assets/ui/signs/sale.webp" id="sale"]
+[ext_resource type="Texture2D" path="res://assets/ui/signs/sale_far.webp" id="sale_far"]
+[ext_resource type="Texture2D" path="res://assets/ui/signs/family.webp" id="family"]
+[ext_resource type="Texture2D" path="res://assets/ui/signs/family_far.webp" id="family_far"]
 
 [sub_resource type="Resource" id="small_apartment"]
 script = ExtResource("2")
@@ -208,10 +223,99 @@ makes_paperwork = 4.0
 where = 2
 ground = 2
 
+[sub_resource type="Resource" id="since_1961"]
+script = ExtResource("3")
+kind = &"row_apartment"
+label = "Here since 1961"
+words = "Here since 1961. Not moving."
+
+[sub_resource type="Resource" id="since_1961_too"]
+script = ExtResource("3")
+kind = &"small_apartment"
+label = "Here since 1961"
+words = "Here since 1961. Not moving."
+
+[sub_resource type="Resource" id="tenant_barber"]
+script = ExtResource("3")
+kind = &"barber"
+at = Vector2i(1, 0)
+words = "Since 1948. One haircut."
+ink = Color(0.122, 0.247, 0.541, 1)
+sign_near = ExtResource("barber")
+sign_far = ExtResource("barber_far")
+shirts = Array[Color]([Color(0.784, 0.216, 0.176, 1)])
+
+[sub_resource type="Resource" id="tenant_postman"]
+script = ExtResource("3")
+kind = &"mail"
+at = Vector2i(1, 0)
+words = "He reads them first."
+ink = Color(0.141, 0.125, 0.110, 1)
+sign_near = ExtResource("postman")
+sign_far = ExtResource("postman_far")
+shirts = Array[Color]([Color(0.310, 0.498, 0.710, 1)])
+
+[sub_resource type="Resource" id="tenant_newsletter"]
+script = ExtResource("3")
+kind = &"office"
+at = Vector2i(4, 1)
+words = "Nobody asked for it. Issue 412."
+ink = Color(0.490, 0.184, 0.541, 1)
+sign_near = ExtResource("newsletter")
+sign_far = ExtResource("newsletter_far")
+shirts = Array[Color]([Color(0.490, 0.373, 0.698, 1)])
+
+[sub_resource type="Resource" id="tenant_laundry"]
+script = ExtResource("3")
+kind = &"laundry"
+at = Vector2i(1, 1)
+words = "We never close."
+ink = Color(0.110, 0.435, 0.412, 1)
+sign_near = ExtResource("laundry")
+sign_far = ExtResource("laundry_far")
+shirts = Array[Color]([Color(0.184, 0.639, 0.604, 1)])
+
+[sub_resource type="Resource" id="tenant_sisters"]
+script = ExtResource("3")
+kind = &"cozy_apartment"
+at = Vector2i(2, 3)
+words = "Three sisters. Don't ask which."
+ink = Color(0.702, 0.149, 0.420, 1)
+sign_near = ExtResource("sisters")
+sign_far = ExtResource("sisters_far")
+shirts = Array[Color]([Color(0.910, 0.514, 0.227, 1), Color(0.702, 0.149, 0.420, 1), Color(0.490, 0.373, 0.698, 1)])
+hats = true
+
+[sub_resource type="Resource" id="tenant_sale"]
+script = ExtResource("3")
+kind = &"clothing"
+words = "Sale ends 1987."
+ink = Color(0.761, 0.157, 0.122, 1)
+sign_near = ExtResource("sale")
+sign_far = ExtResource("sale_far")
+shirts = Array[Color]([Color(0.345, 0.663, 0.863, 1)])
+
+[sub_resource type="Resource" id="tenant_family"]
+script = ExtResource("3")
+kind = &"row_apartment"
+at = Vector2i(1, 1)
+words = "Eleven of us. Four on paper."
+ink = Color(0.184, 0.420, 0.208, 1)
+sign_near = ExtResource("family")
+sign_far = ExtResource("family_far")
+shirts = Array[Color]([Color(0.416, 0.659, 0.310, 1)])
+
 [resource]
 script = ExtResource("1")
 kinds = Array[ExtResource("2")]([SubResource("small_apartment"), SubResource("row_apartment"), SubResource("normal_apartment"), SubResource("cozy_apartment"), SubResource("mail"), SubResource("laundry"), SubResource("corner"), SubResource("barber"), SubResource("stationery"), SubResource("clothing"), SubResource("office"), SubResource("medium_office"), SubResource("rep_center"), SubResource("secret")])
-tenants = Dictionary[int, StringName]({
-1: &"row_apartment",
-6: &"small_apartment"
+tenants = Dictionary[int, ExtResource("3")]({
+1: SubResource("since_1961"),
+6: SubResource("since_1961_too"),
+10: SubResource("tenant_barber"),
+16: SubResource("tenant_newsletter"),
+21: SubResource("tenant_postman"),
+31: SubResource("tenant_family"),
+35: SubResource("tenant_sisters"),
+45: SubResource("tenant_sale"),
+49: SubResource("tenant_laundry")
 })

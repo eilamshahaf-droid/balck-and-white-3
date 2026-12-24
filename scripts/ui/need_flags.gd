@@ -6,7 +6,8 @@ extends Control
 ## has a sign, while there is money for it, and before all others the headquarters until its
 ## first rooms are there. A sign is a button: under the hand it is yellow
 ## and shows the house, and a click opens its rooms. A house of a free block that asked for you
-## has a written sign over the neighbour on its roof (Askers) until a room stands in it.
+## has a written sign over the neighbour on its roof (Askers) until a room stands in it: one of
+## its own if it has a character (HouseTenant), from far away only the drawing on it.
 
 ## A sign went up over `building`, or the one there says something else now.
 signal raised(building: Node3D, lack: Economy.Lack)
@@ -72,6 +73,23 @@ func _is_asking(building: Node3D) -> bool:
 	return _lacks[building] == Economy.Lack.ROOMS and districts.asks(districts.index_of(building))
 
 
+## Who asks at `building`, when they have a sign of their own, or null.
+func _host_of(building: Node3D) -> HouseTenant:
+	var who := rooms.tenant_of(districts.index_of(building))
+	return who if who and who.has_sign() else null
+
+
+func _sign_size(building: Node3D) -> Vector2:
+	if _host_of(building) == null:
+		return S.ask_card
+	return S.sign_near if building == _hot or _is_near(building) else S.sign_far
+
+
+## Can the words on its sign be read from here.
+func _is_near(building: Node3D) -> bool:
+	return camera.global_position.distance_to(building.global_position) < S.sign_words_until
+
+
 ## Where its sign stands: on the roof, or over the head of the neighbour who holds it.
 func _foot_of(building: Node3D) -> Vector3:
 	return Askers.head_on(building) if _is_asking(building) else building.global_position \
@@ -81,11 +99,17 @@ func _foot_of(building: Node3D) -> Vector3:
 ## The card of the sign on `building`, from its `foot` on the screen: lower on its stick, or
 ## hanging to one side, where the whole of it wouldn't show.
 func _card_of(building: Node3D, foot: Vector2) -> Rect2:
-	var r := Rect2(Vector2(-S.ask_card.x / 2.0, -S.ask_card.y - S.ask_up), S.ask_card) if _is_asking(building) \
-			else Rect2(Vector2(-S.picket_card.x / 2.0, -S.picket_stick - 6.0), S.picket_card)
+	var r := Rect2(Vector2(-S.picket_card.x / 2.0, -S.picket_stick - 6.0), S.picket_card)
+	if _is_asking(building):
+		var card := _sign_size(building)
+		r = Rect2(Vector2(-card.x / 2.0, -card.y - S.ask_up), card)
+		if _host_of(building):
+			r.position.y += card.y * S.sign_grip
 	if not get_rect().has_point(foot):
 		return r
-	var kept := frame.inside(Rect2(r.position + foot, r.size), foot)
+	# A sign lies over the hands that hold it: only what is under it must stay clear.
+	var clear := Vector2(foot.x, maxf(foot.y, r.end.y + foot.y + S.frame_gap + 1.0))
+	var kept := frame.inside(Rect2(r.position + foot, r.size), clear)
 	return Rect2(kept.position - foot, r.size)
 
 
@@ -96,8 +120,8 @@ func _look() -> void:
 	for building in districts.planned_buildings():
 		var index := districts.index_of(building)
 		var lack := Economy.Lack.ROOMS if index == to_plan else economy.lack_of(index)
-		if districts.asks(index) and party.is_on():
-			continue   # first the party, then the question
+		if districts.asks(index) and (party.is_on() or index == districts.appealed):
+			continue   # first the party, or City Hall's ribbon, then the question
 		if lack != Economy.Lack.NONE and (lack != Economy.Lack.ROOMS or index == to_plan or districts.asks(index)):
 			_lacks[building] = lack
 			if before.get(building, Economy.Lack.NONE) != lack:
@@ -150,8 +174,13 @@ func _draw_picket(foot: Vector2, lack: Economy.Lack, building: Node3D) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-## "Would you do ours?", written by hand, with two scraps of the block's own tape on its corners.
+## "Would you do ours?" on the sign of whoever asks; those with none of their own write it by
+## hand, with two scraps of the block's own tape on its corners.
 func _draw_asking(card: Rect2, paper: Color, building: Node3D) -> void:
+	var host := _host_of(building)
+	if host:
+		draw_texture_rect(host.sign_near if card.size == S.sign_near else host.sign_far, card, false)
+		return
 	Ink.paper(self, card, paper, S.ink)
 	var lines := S.ask_words.split("\n")
 	for k in lines.size():
@@ -180,8 +209,9 @@ func _draw_hot(foot: Vector2, building: Node3D) -> void:
 	draw_line(foot, Vector2(foot.x, card.end.y), S.picket_wood, 5.0, true)
 	Ink.paper(self, card, S.yellow, S.ink)
 	if _is_asking(building):
-		_draw_asking(Rect2(Vector2(card.get_center().x - S.ask_card.x / 2.0, card.position.y - S.ask_card.y + 14.0),
-				S.ask_card), S.yellow, building)
+		var board := _sign_size(building)
+		_draw_asking(Rect2(Vector2(card.get_center().x - board.x / 2.0, maxf(card.position.y - board.y + S.ask_over, 0.0)),
+				board), S.yellow, building)
 	else:
 		_write(Vector2(card.get_center().x, card.position.y + 26.0),
 				S.picket_empty if _lacks[building] == Economy.Lack.ROOMS else S.picket_look)

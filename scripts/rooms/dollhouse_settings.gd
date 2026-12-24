@@ -92,6 +92,8 @@ extends Resource
 ## Paid: the seconds the colour takes from the floor to the ceiling, and how far the ticket falls.
 @export var rise_seconds := 0.8
 @export var rise_drop := 60.0
+## The part of those seconds in which its ticket falls off; then the others move up.
+@export var rise_ticket := 0.35
 
 @export_group("The next floor")
 ## A pale one on the roof, so high however high the house is, and the room it needs over it.
@@ -142,7 +144,10 @@ extends Resource
 @export var wave_gap := 0.12
 ## How far one leans over when he waves.
 @export var wave_tilt := 0.13
-@export var tenant_label := "Here since 1961"
+## What they say when somebody tries to take their room: letters, room around them, tilt.
+@export var tenant_font := 30
+@export var tenant_pad := Vector2(14.0, 5.0)
+@export var tenant_tilt := -2.0
 @export var tenant_paper := &"paper_flowers_small"
 @export var tenant_paper_tint := Color(0.86, 0.76, 0.58)
 @export var tenant_floor := &"floor_lino"
