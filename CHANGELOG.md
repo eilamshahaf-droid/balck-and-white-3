@@ -3,6 +3,10 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Art (2026-12-24): under the windows
+- `tools/blender/window_things.py` builds a flower box from an egg carton, an air conditioner from a matchbox and a camera from a film tin, light enough to hang by the hundred. They go to the separate trial only, until Eilam has seen them; the game has not changed.
+- `tools/blender/shrine_house.py`: its writer can put every piece in a file of its own.
+
 ## Art (2026-12-24): the Shrine
 - `tools/blender/shrine_pieces.py` and `shrine_house.py` build the god's room of the second district (a golden hand of tins that opens as the candles light, and the gods the neighbours tried before), its house (an old chest of drawers), the letters, a cardboard moon and the yawn. They go to the separate trial only, until Eilam has seen them; the game has not changed.
 - `docs/ART.md`: how a room shows its states, which colour belongs to the god, and what is read from far out.
