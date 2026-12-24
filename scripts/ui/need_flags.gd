@@ -134,7 +134,11 @@ func _is_folded(building: Node3D) -> bool:
 
 
 func _should_fold(building: Node3D) -> bool:
-	return frame.is_open() or _lacks[building] == Economy.Lack.NEEDS and not frame.open.is_at(building) or _is_asking(building) and (_is_far(building) or not (frame.open.is_at(building) and not frame.open.by_hand))
+	if frame.is_open():
+		return true
+	if _is_asking(building):   # whoever hangs from the hand has papers of his own at the doors
+		return _is_far(building) or hand.held != null or hand.carried != null or frame.open.by_hand or not frame.open.is_at(building)
+	return _lacks[building] == Economy.Lack.NEEDS and not frame.open.is_at(building)
 
 
 ## Can the words on its sign be read from here.
