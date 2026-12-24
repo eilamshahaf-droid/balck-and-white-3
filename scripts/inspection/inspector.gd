@@ -178,12 +178,18 @@ func patience_left() -> float:
 	return I.patience_seconds - age
 
 
-## Walk along the streets of `city` to `goal`, from wherever he stands now.
-func head_for(city: City, goal: Vector3) -> void:
+## Walk along the streets of `city` to `goal`, from wherever he stands now, past the place `by` if there is one.
+func head_for(city: City, goal: Vector3, by := Vector3.INF) -> void:
 	_city = city
 	_goal = goal
 	_route.clear()
-	for n in city.route(city.nearest_node(global_position), city.nearest_node(goal)):
+	var from := city.nearest_node(global_position)
+	if by.is_finite():
+		for n in city.route(from, city.nearest_node(by)):
+			_route.append(city.node_position(n))
+		_route.append(Vector3(by.x, 0.0, by.z))
+		from = city.nearest_node(by)
+	for n in city.route(from, city.nearest_node(goal)):
 		_route.append(city.node_position(n))
 	_route.append(Vector3(goal.x, 0.0, goal.z))
 	arrived = false

@@ -62,6 +62,11 @@ func is_in_sight(building: Node3D) -> bool:
 	return box.has_area() and get_rect().has_point(box.get_center())
 
 
+## Is one of its pins at the edge of the screen.
+func has_edges() -> bool:
+	return not _edges.is_empty()
+
+
 ## The office where the Fixer waits for the player's orders, in sight; or null.
 func waiting() -> Node3D:
 	for building in _told:

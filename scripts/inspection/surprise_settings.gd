@@ -12,6 +12,9 @@ extends Resource
 @export var from_blocks := 1
 @export var told_seconds := 25.0
 
+## The first inspector after that passes such a door, if his way gets no more than so many times longer.
+@export var longer_way := 1.5
+
 @export_group("Words")
 @export var line := "Surprise inspection."
 ## What the door says before the first block is won.

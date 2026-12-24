@@ -23,6 +23,7 @@ const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK or ESC stop"
 @export var treasury: Treasury
 @export var faith: Faith
 @export var pull: Pull
+@export var campaigns: Campaigns
 @export var inspectors: Inspectors
 @export var appeals: Appeals
 @export var leavings: Leavings
@@ -56,6 +57,7 @@ var _likes := PlanPhotos.new()
 var _had_undo := false
 var _take_out := Button.new()
 var _photos := TablePhotos.new()
+var _last := LastPhoto.new()
 var _back := Button.new()
 var _pointer := MatPointer.new(S)
 ## The house it was open for last, or -1.
@@ -312,6 +314,7 @@ func _show(on: bool) -> void:
 	visible = on
 	pencil.hand_full = on and _view.ghost != null
 	set_process(on)
+	_last.is_on = on
 	economy.in_city = not on
 	rig.set_process(not on)   # nor do the wheel and the keys move a city nobody sees
 	rig.set_process_unhandled_input(not on)
@@ -699,6 +702,14 @@ func _build_side() -> void:
 	_photos.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_photos.undo_pressed.connect(_on_undo)
 	_board.add_child(_photos)
+	_last.districts = districts
+	_last.pull = pull
+	_last.campaigns = campaigns
+	_last.rig = rig
+	_last.asked.connect(func(house: Node3D) -> void:
+		close()
+		rig.show_place(house.global_position, false, house))
+	_board.add_child(_last)
 
 
 func _lay_out() -> void:
@@ -721,6 +732,7 @@ func _lay_out() -> void:
 		_likes.lie(Rect2(_view.position + _view.house_rect().position, _view.house_rect().size),
 				Vector2(_side.position.x, buttons - S.button_gap - _likes.tall()), _view.ghost != null)
 	var foot := _side.position.y + _side.get_combined_minimum_size().y + S.margin
+	_last.corner = Vector2(_back.position.x + _back.size.x, buttons - S.button_gap)
 	_photos.table = Rect2(_side.position.x, foot, S.card_width, buttons - foot - S.button_gap)
 	var free_to := buttons - S.button_gap - _likes.tall() if _index >= 0 and _likes.visible else buttons
 	_view.beside = Rect2() if _photos.has_photos() else Rect2(left, foot, screen.x - S.margin - left, free_to - foot - S.button_gap)

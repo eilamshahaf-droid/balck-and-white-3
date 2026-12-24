@@ -10,6 +10,7 @@ extends Resource
 ## apartment.
 ## What a room says of its work: what it would earn with everybody there, or how many it needs.
 @export var more_words := "%s more: %s"
+@export var gain_words := "+%d{person}   +%d{pull}"
 @export var nobody_words := "$0, needs %d"
 @export var needs_words := "needs %d"
 @export var first_rooms: Array[StringName] = [&"mail", &"small_apartment", &"office"]

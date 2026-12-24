@@ -106,15 +106,20 @@ func roof_of(building: Node3D) -> Rect2:
 ## The outline of `building`'s box on screen, a little off its walls; the first point
 ## again at the end. Empty when part of it is behind the camera.
 func outline_of(building: Node3D) -> PackedVector2Array:
+	return outline_from(camera, building)
+
+
+## The same in the picture of the camera `from`.
+static func outline_from(from: Camera3D, building: Node3D) -> PackedVector2Array:
 	var half := BuildingBox.size_of(building) / 2.0
 	var corners := PackedVector2Array()
 	for x: float in [-half.x, half.x]:
 		for y: float in [-half.y, half.y]:
 			for z: float in [-half.z, half.z]:
 				var corner := building.global_transform * Vector3(x, y, z)
-				if camera.is_position_behind(corner):
+				if from.is_position_behind(corner):
 					return PackedVector2Array()
-				corners.append(camera.unproject_position(corner))
+				corners.append(from.unproject_position(corner))
 	var hull := Geometry2D.convex_hull(corners)
 	hull.remove_at(hull.size() - 1)
 	var grown := Geometry2D.offset_polygon(hull, S.mark_margin, Geometry2D.JOIN_MITER)

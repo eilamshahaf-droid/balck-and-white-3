@@ -205,6 +205,13 @@ func price_of(kind: WishKind) -> float:
 	return 0.0
 
 
+## Does a block still wait for something on a lawn.
+func wants_lawn() -> bool:
+	return all.keys().any(func(block: int) -> bool:
+		return all[block].kind.sort == WishKind.Sort.LAWN and not all[block].is_true \
+				and districts.state_of(block) == Districts.State.CLOSED)
+
+
 ## The plot where something for the lawn can go, or -1.
 func open_lawn() -> int:
 	for k in plots.all.size():

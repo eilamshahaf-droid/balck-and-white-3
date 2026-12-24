@@ -26,11 +26,13 @@ var used: Array[int] = []
 var _going: Dictionary[int, float] = {}   # an office he is walking into -> seconds until he is in
 var _doors: Array[Node3D] = []             # those that can be had, while one is on the hand
 var _timer := 0.0
+var _has_led := false   # one has walked past such a door, so that it is seen early
 
 
 func _ready() -> void:
 	hand.lifted.connect(_on_lifted)
 	hand.released.connect(_on_released)
+	inspectors.sent.connect(_lead_past)
 	set_physics_process(false)
 
 
@@ -123,6 +125,29 @@ func _is_too_early() -> bool:
 	return districts.settled_count() < S.from_blocks and Array(districts.keys).any(func(key: int) -> bool:
 		return districts.state_of(districts.block_of(key)) == Districts.State.CLOSED \
 				and BuildingBox.door_of(districts.buildings[key]).distance_to(hand.over()) < S.reach)
+
+
+## The first one after a block is won goes by the door of an office that would take him, when that is hardly
+## longer than his own way.
+func _lead_past(inspector: Inspector, from: Node3D) -> void:
+	if _has_led or not used.is_empty() or districts.settled_count() < S.from_blocks:
+		return
+	var city := districts.city
+	var start := city.nearest_node(inspector.global_position)
+	var goal := BuildingBox.door_of(inspector.building)
+	var least := city.way_length(start, goal) * S.longer_way
+	var by := Vector3.INF
+	for key in districts.keys:
+		if not _can_go(key) or districts.buildings[key] == from:
+			continue
+		var door := BuildingBox.door_of(districts.buildings[key])
+		var metres := city.way_length(start, door) + city.way_length(city.nearest_node(door), goal)
+		if metres <= least:
+			least = metres
+			by = door
+	if by.is_finite():
+		_has_led = true
+		inspector.head_for(city, goal, by)
 
 
 func _say_no() -> void:

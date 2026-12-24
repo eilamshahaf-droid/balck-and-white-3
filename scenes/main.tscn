@@ -1,4 +1,4 @@
-[gd_scene load_steps=98 format=3]
+[gd_scene load_steps=99 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/wishes.gd" id="103_wishes"]
 [ext_resource type="Script" path="res://scripts/ui/wish_help.gd" id="103_help"]
@@ -98,6 +98,7 @@
 [ext_resource type="Script" path="res://scripts/ui/quiet_watch.gd" id="106_quiet"]
 [ext_resource type="Script" path="res://scripts/props/way_ahead.gd" id="112_way"]
 [ext_resource type="Script" path="res://scripts/ui/way_papers.gd" id="112_way_papers"]
+[ext_resource type="Script" path="res://scripts/ui/plan_edge.gd" id="112_plan_edge"]
 [ext_resource type="Script" path="res://scripts/world/shrine.gd" id="109_shrine"]
 [ext_resource type="Script" path="res://scripts/props/shrine_house.gd" id="109_house"]
 [ext_resource type="Script" path="res://scripts/world/yawns.gd" id="110_yawns"]
@@ -790,8 +791,9 @@ rooms = NodePath("../../../Rooms")
 forms = NodePath("../AuditForms")
 marks = NodePath("../Marks")
 
-[node name="Plots" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("plots", "lawns", "districts", "economy", "rooms", "camera", "hand", "frame", "petition", "party", "held", "help")]
+[node name="Plots" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("wishes", "plots", "lawns", "districts", "economy", "rooms", "camera", "hand", "frame", "petition", "party", "held", "help")]
 script = ExtResource("102_papers")
+wishes = NodePath("../../../Wishes")
 plots = NodePath("../../../Plots")
 lawns = NodePath("../../../PlotLawns")
 districts = NodePath("../../../Districts")
@@ -823,6 +825,16 @@ camera = NodePath("../../../CameraRig/Camera3D")
 hand = NodePath("../../../GodHand")
 frame = NodePath("../Frame")
 appeal = NodePath("../AppealLabel")
+
+[node name="PlanEdge" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "economy", "camera", "hand", "frame", "appeal", "cases")]
+script = ExtResource("112_plan_edge")
+districts = NodePath("../../../Districts")
+economy = NodePath("../../../Economy")
+camera = NodePath("../../../CameraRig/Camera3D")
+hand = NodePath("../../../GodHand")
+frame = NodePath("../Frame")
+appeal = NodePath("../AppealLabel")
+cases = NodePath("../Cases")
 
 [node name="Surprise" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("surprise", "marks", "camera", "frame")]
 script = ExtResource("111_papers")
@@ -920,8 +932,9 @@ faith = NodePath("../Faith")
 hand = NodePath("../GodHand")
 treasury = NodePath("../Treasury")
 
-[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("yawns", "shrine", "favour", "wish_cards", "appeals", "tapes", "pencil", "rooms", "menus", "districts", "economy", "treasury", "faith", "pull", "inspectors", "leavings", "mission", "rig")]
+[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("campaigns", "yawns", "shrine", "favour", "wish_cards", "appeals", "tapes", "pencil", "rooms", "menus", "districts", "economy", "treasury", "faith", "pull", "inspectors", "leavings", "mission", "rig")]
 script = ExtResource("74_editor")
+campaigns = NodePath("../Campaigns")
 yawns = NodePath("../Yawns")
 shrine = NodePath("../Shrine")
 favour = NodePath("../Favour")

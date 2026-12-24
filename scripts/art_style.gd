@@ -21,6 +21,7 @@ const GHOST := preload("res://shaders/toon_ghost.gdshader")
 const SCREEN := preload("res://shaders/screen_pass.gdshader")
 const DOF := preload("res://shaders/depth_of_field.gdshader")
 const DOF_PRIORITY := Material.RENDER_PRIORITY_MAX - 2
+const SCREEN_LAYER := 1 << 19   # visual layer of what is drawn over the whole view; other cameras leave it out
 
 var enabled := true
 
@@ -256,6 +257,7 @@ func _build_dof() -> void:
 	_dof.name = &"DepthOfField"
 	_dof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_dof.extra_cull_margin = 16384.0
+	_dof.layers = SCREEN_LAYER
 	_dof.add_to_group(&"no_toon")
 	add_child(_dof)
 

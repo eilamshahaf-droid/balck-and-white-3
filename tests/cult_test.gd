@@ -220,6 +220,14 @@ func _test_workers() -> void:
 	_rooms.place_anywhere(i, _kind(&"corner"))
 	_run(_economy, 1.0)
 	_check(is_equal_approx(_economy.sum_of(i).money, 1.0), "the shop that earns the most a worker is staffed first")
+	_check(_economy.gain_line(i, _kind(&"mail")) == "", "one mail room is enough for a house")
+	var post: BuildingLayout.Piece = _rooms.layout_of(i).pieces.filter(func(p: BuildingLayout.Piece) -> bool:
+		return p.kind.id == &"mail")[0]
+	post.open = false
+	_run(_economy, 1.0)
+	_check(_economy.gain_line(i, _kind(&"mail")).begins_with("+1{person}"), "where a home waits for post the card says who would come")
+	post.open = true
+	_run(_economy, 1.0)
 	_economy.money_rate = 1.1
 	_check(_economy.leaves_little(i, _kind(&"mail")), "a room that would leave under a dollar a second is marked")
 	_check(not _economy.leaves_little(i, _kind(&"small_apartment")), "a home costs nothing to run and isn't")
@@ -964,6 +972,19 @@ func _test_surprise() -> void:
 	hand.released.emit(inspector, 0.0)
 	_free(0)
 	_check(not surprise._is_too_early(), "and none afterwards")
+	var led: Inspector = null
+	for house in _districts.planned_buildings() + _districts.buildings:
+		if led:
+			_inspectors.lose(led)
+			led.queue_free()
+		led = _inspectors.send_to(house)
+		if surprise._has_led:
+			break
+	var on_the_way := Array(_districts.keys).filter(func(key: int) -> bool:
+		return led.route_left().has(BuildingBox.door_of(_districts.buildings[key])))
+	_check(surprise._has_led and not on_the_way.is_empty(), "the first one walks past the door of an office that would take him")
+	_inspectors.lose(led)
+	led.queue_free()
 	_check(surprise.can_be_told(), "after it the slip has a word on that")
 	hand.lifted.emit(inspector)
 	var office := surprise.offices()[0]
@@ -1565,6 +1586,9 @@ func _test_end() -> void:
 	_economy.in_city = false
 	_pull._go_on(houses[0], 1.0)
 	_check(not _districts.is_joined(houses[0]) and not _districts.is_won(), "the last house waits while the player is in one")
+	var photo: LastPhoto = (_main.get_node("RoomEditor") as RoomEditor)._last
+	_pull._set_targets([_districts.block_of(houses[0])] as Array[int])
+	_check(photo._due() == houses[0], "and sends a photograph")
 	_economy.in_city = true
 	_pull._go_on(houses[0], 0.1)
 	_check(_districts.is_won() and _districts.left_office() == last and not _districts.has_closed(),

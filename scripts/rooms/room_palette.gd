@@ -130,6 +130,8 @@ func refresh() -> void:
 func _why_no_place(kind: RoomKind) -> String:
 	if not rooms.offers(_index, kind):
 		return settings.elsewhere_words
+	if kind.sort == RoomKind.Sort.UTILITY and rooms.layout_of(_index).has_open(kind.id):
+		return settings.nobody_waits % String(kind.id)   # one is enough for the whole house
 	if rooms.has_place(_index, kind) or rooms.has_swap(_index, kind):
 		return ""
 	match kind.ground:
@@ -236,6 +238,9 @@ func _draw_card(card: int) -> void:
 		var idle := economy.hands_for(_index, kind, [], true)
 		var signs := RoomSigns.to_find(kind, idle.plain, idle.skilled) if kind.sort in [RoomKind.Sort.SHOP, RoomKind.Sort.OFFICE] and idle.all() < kind.seats() \
 				else RoomSigns.of(kind, idle.plain, idle.skilled, _cards)
+		var gain := economy.gain_line(_index, kind)
+		if gain != "":
+			signs = gain
 		var words := settings.line_full if full else (settings.draw_words if waits and not pencil.has_drawn else "")
 		if given:
 			words = settings.given_words

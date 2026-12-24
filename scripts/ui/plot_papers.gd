@@ -18,6 +18,7 @@ const TITLE := 22
 
 @export var plots: Plots
 @export var lawns: PlotLawns
+@export var wishes: Wishes
 @export var districts: Districts
 @export var economy: Economy
 @export var rooms: Rooms
@@ -337,7 +338,7 @@ func _draw() -> void:
 		if plots.asks(lawn.k) and lawn.k != _choosing:
 			for kind in s.kinds:   # taken now, so that no card comes without its picture
 				pictures.picture(kind)
-			_draw_sign(lawn, s.asks)
+			_draw_sign(lawn, s.asks_wanted if wishes.wants_lawn() else s.asks)
 		elif plots.undo_left(lawn.k) > 0.0:
 			_draw_photo(lawn)
 		elif districts.is_won() and plots.is_open(lawn.k) and lawn != _over and plots.all[lawn.k].pieces.has(null):   # what is left to do
@@ -367,6 +368,8 @@ func _draw_sign(lawn: PlotLawn, words: String) -> void:
 			or petition.visible and petition.get_rect().intersects(card):
 		return
 	_signs[lawn] = card
+	if lawn == _over:
+		_draw_rim(lawn)
 	var post := Vector2(card.get_center().x, card.end.y - 4.0)
 	draw_line(foot, post, U.kraft_edge, 9.0, true)
 	draw_line(foot, post, U.picket_wood, 7.0, true)
@@ -374,8 +377,20 @@ func _draw_sign(lawn: PlotLawn, words: String) -> void:
 		HandSign.draw_line_on(self, card, words, false)
 		return
 	draw_set_transform(card.get_center(), deg_to_rad(U.picket_tilt))
-	HandSign.draw(self, Rect2(-card.size / 2.0, card.size), U.yellow, s.asks, s.asks_font, lawn.k * 2)
+	HandSign.draw(self, Rect2(-card.size / 2.0, card.size), U.yellow, words, s.asks_font, lawn.k * 2)
 	draw_set_transform(Vector2.ZERO)
+
+
+## Round the grass under the hand: a click anywhere on it is one on the sign.
+func _draw_rim(lawn: PlotLawn) -> void:
+	var rim := PackedVector2Array()
+	for corner in lawn.corners():
+		if camera.is_position_behind(corner):
+			return
+		rim.append(camera.unproject_position(corner))
+	rim.append(rim[0])
+	draw_polyline(rim, U.ink, U.join_line, true)
+	draw_polyline(rim, U.yellow, U.join_line * 0.6, true)
 
 
 func _draw_card(n: int) -> void:

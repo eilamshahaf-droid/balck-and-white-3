@@ -56,6 +56,8 @@ extends Resource
 
 @export_group("Papers")
 @export var asks := "What goes\nhere?"
+## The same while a block won't sign before something stands on a lawn.
+@export var asks_wanted := "Something\nfor here?"
 @export var asks_card := Vector2(170, 86)
 @export var asks_font := 36
 @export var asks_high := 5.2   # metres over the lawn

@@ -46,8 +46,8 @@ static func dressed() -> Clerk:
 	return clerk
 
 
-func head_for(p_city: City, goal: Vector3) -> void:
-	super(p_city, goal)
+func head_for(p_city: City, goal: Vector3, by := Vector3.INF) -> void:
+	super(p_city, goal, by)
 	var early := walk_for - age - seconds_away()
 	if early > 0.0 and not _goes_home:
 		_state = State.SITTING   # on his feet: he only waits

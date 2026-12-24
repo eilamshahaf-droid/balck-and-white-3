@@ -3,6 +3,16 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.34.0 (2026-12-24): nothing happens behind your back
+- **The last house of a block sends a photograph** while you plan another: a live picture of it with its ring, ten seconds before, "Last house, 0:09, go and look". A click takes you there; stay, and you see it happen in the picture. The sixth says "The last one!"
+- **A house that waits outside the picture** for fifteen seconds puts its sign at the edge: "7 PLAN US" with an arrow. City Hall's appeal and the Fixer come first; there is only ever one such sign.
+- **The mail room and the laundry say what they bring**, as a flat does: "+2 people, +20 pull" for this house. Where one stands already the card is grey: "nobody waits for mail".
+- **A wish for a lawn stands in the grass**: "Something for here?", and under the hand the whole lawn has a yellow edge. Sign and grass open the choice.
+- **The first inspector after your first won block walks past an office that would take him**, so its open door is met early.
+- **A wild swing throws far again**, across the river; an ordinary flick still comes down a street away.
+- Fixed: in the second district the Shrine stood across the street. Now it is in the yard beside it.
+- How to try it: win over all houses of a block but one, then plan something else.
+
 ## Trial 0.33.0 (2026-12-24): how it feels in the hand
 Every moment you do often was filmed at 60 pictures a second and looked at slowly. No new rules, two better ones.
 - **You see where he will go.** Lift a Rep, the Fixer or the man from the cellar: yellow dots run along the streets to the office he would walk to, and a paper there says "Let go: he walks there". Let him go anywhere and he does.

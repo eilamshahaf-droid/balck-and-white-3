@@ -99,7 +99,7 @@ extends Resource
 @export_range(0.0, 1.0) var spring_lead := 0.65
 @export var throw_window := 0.1             # seconds of hand motion averaged for a throw
 @export var throw_multiplier := 1.0
-@export var throw_max_speed := 60.0
+@export var throw_max_speed := 100.0           # a wild swing: across the river
 @export var throw_lob := 0.25               # at most so much up for each metre along
 @export var thrown_weight := 3.0            # what flies falls so much faster than a thing that is put down
 @export var thrown_drag := 0.9              # the air: it leaves as fast as the hand was and comes down a street away

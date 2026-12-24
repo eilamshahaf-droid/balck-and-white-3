@@ -193,6 +193,17 @@ func needs_of(index: int, kind: RoomKind) -> String:
 	return " and ".join(out)
 
 
+## Who comes in and what they pull once the utility `kind` stands in building `index` ("+2{person}  +40{pull}");
+## "" while no home there waits for just this.
+func gain_line(index: int, kind: RoomKind) -> String:
+	if kind.sort != RoomKind.Sort.UTILITY or homes_asking_for(index, kind.id) == 0:
+		return ""
+	var now := plan(index)
+	var then := plan(index, kind)
+	var pull := roundi(then.points - now.points)
+	return S.gain_words % [then.residents - now.residents, pull] if pull > 0 else ""
+
+
 ## What `piece` of building `index` earns with those who work in it now, its upkeep taken off (IconText):
 ## "$2.2/s"; with nobody there "$0, needs 7". "" for a room where nothing is earned.
 func earns_line(index: int, piece: BuildingLayout.Piece) -> String:

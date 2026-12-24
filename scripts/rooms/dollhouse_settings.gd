@@ -377,6 +377,8 @@ func plan_tilt(k: int) -> float:
 @export var price_paper := " · %d{paper}"
 ## On the card of a room that goes only into the other sort of building.
 @export var elsewhere_words := "office buildings only"
+## A mail room or a laundry where one stands already: %s is what it brings.
+@export var nobody_waits := "nobody waits for %s"
 @export var card_most := 66.0
 @export var card_gap := 10.0
 ## The picked card slides this far to the side.
@@ -420,3 +422,25 @@ func wait_text(seconds: float) -> String:
 ## The drawing for the bare place `cell`.
 func bare_picture(cell: Vector2i) -> Texture2D:
 	return bare_pictures[(cell.x + cell.y * 2) % bare_pictures.size()]
+
+@export_group("The last house's photograph")
+## Seconds before the last house of a block comes over that its photograph lies down, and how long it stays after.
+@export var last_before := 10.0
+@export var last_stays := 3.0
+@export var last_slide := 0.35
+@export var last_size := Vector2(232, 226)
+@export var last_edge := 10.0
+## Room for the writing under the picture.
+@export var last_foot := 66.0
+@export var last_tilt := 2.5
+@export var last_font := 26
+@export var last_words := "Last house, %s"
+@export var last_final := "The last one!"
+@export var last_done := "They're in!"
+@export var last_look := "go and look"
+## Its camera: pixels taken for each on the screen, angle, sides tried, how steep, and how many houses away.
+@export var last_sharp := 2.0
+@export var last_fov := 40.0
+@export var last_turns := 8
+@export var last_pitch := 42.0
+@export var last_away := 1.7

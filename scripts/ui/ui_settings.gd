@@ -802,6 +802,11 @@ extends Resource
 ## This near the headquarters (metres) he stays.
 @export var way_home_reach := 3.0
 
+@export_group("PLAN US at the edge")
+## Seconds the house to plan next has been out of sight before its sign comes to the edge.
+@export var plan_edge_after := 15.0
+@export var plan_edge_size := Vector2(178, 36)
+
 @export_group("World marks")
 ## Dashed outlines round a building: line width, dash, and how far off its walls (pixels).
 @export var mark_width := 3.5
