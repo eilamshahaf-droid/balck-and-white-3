@@ -13,7 +13,6 @@ var _line := Label.new()
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme_type_variation = &"Slip"
 	custom_minimum_size.x = S.news_width
 	var box := VBoxContainer.new()

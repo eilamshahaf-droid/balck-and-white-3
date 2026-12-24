@@ -365,6 +365,15 @@ func missing_pictures(index: int) -> Array[UiIcon.Kind]:
 	return RoomSigns.missing(needs, rooms.layout_of(index))
 
 
+## How many don't live in building `index` because of that.
+func staying_away(index: int) -> int:
+	var n := 0
+	for piece in rooms.layout_of(index).pieces:
+		if piece.runs() and piece.lacking:
+			n += piece.kind.residents - housed_by(piece.kind, true)
+	return n
+
+
 ## The first room of building `index` with too few workers, or null.
 func short_room(index: int) -> BuildingLayout.Piece:
 	for piece in rooms.layout_of(index).pieces:

@@ -65,6 +65,9 @@ var handles: Array[Callable] = []
 ## Papers that stand for a building or an inspector (Vector2 on the screen -> Node3D or null): a press on one
 ## is a press on that. Whoever draws them adds how to find them.
 var papers: Array[Callable] = []
+## Papers in the city that only say something (Vector2 on the screen -> bool): a click on one goes no
+## further, whatever stands behind it.
+var shields: Array[Callable] = []
 ## What comes off with one pull (Vector2 on the screen -> Node3D or null), whatever is behind it: TapeScraps.
 var ends: Array[Callable] = []
 
@@ -323,6 +326,15 @@ func _on_press(event: InputEventMouseButton) -> void:
 		return
 	var hit := _raycast_mouse()
 	var paper := paper_at(event.position)
+	if paper == null and shields.any(func(is_at: Callable) -> bool: return is_at.call(event.position)):
+		_press = Press.PENDING_GROUND   # the city can still be dragged by it
+		_press_time = _time()
+		_press_frame = Engine.get_process_frames()
+		_press_pos = event.position
+		_press_hit = {}
+		_press_yours = null
+		_press_paper = null
+		return
 	if paper:
 		hit = {"collider": paper, "position": paper.global_position}
 	var yours := _own_building_at(paper)

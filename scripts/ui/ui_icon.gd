@@ -29,12 +29,3 @@ static func draw_on(canvas: CanvasItem, k: Kind, r: Rect2) -> void:
 	var shape := picture.get_size()
 	var fit := shape * minf(r.size.x / shape.x, r.size.y / shape.y)
 	canvas.draw_texture_rect(picture, Rect2(r.get_center() - fit / 2.0, fit), false)
-
-
-## Icon `k` crossed out: that is what is missing here.
-static func draw_crossed(canvas: CanvasItem, k: Kind, r: Rect2, paper: Color) -> void:
-	draw_on(canvas, k, r)
-	var from := Vector2(r.position.x, r.end.y)
-	var to := Vector2(r.end.x, r.position.y)
-	canvas.draw_line(from, to, paper, 7.0, true)
-	canvas.draw_line(from, to, S.ink, 3.0, true)

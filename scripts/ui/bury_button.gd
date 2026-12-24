@@ -1,8 +1,8 @@
 class_name BuryButton
 extends Control
 ## "Bury the file": a hundred papers take a quarter of the exposure away. It hangs under the
-## Fixer's cards when too many eyes stop him (FixerCards) and under the exposure dial after a
-## click on that. While the hand is on it the dial shows what would go.
+## Fixer's cards when too many eyes stop him (FixerCards) and under the exposure dial while the
+## hand is on that. While the hand is on it the dial shows what would go.
 
 const Sfx := preload("res://scripts/sfx.gd")
 const S: UiSettings = preload("res://data/ui.tres")
@@ -87,4 +87,5 @@ func _draw() -> void:
 	var cost := roundi(I.bury_paperwork)
 	var short := faith.belief_pool < I.bury_paperwork
 	PayButton.draw(self, Rect2(Vector2.ZERO, size), S.bury_short % [cost, floori(faith.belief_pool)] if short
-			else S.bury_words % [cost, roundi(I.bury_exposure * 100.0)], inspectors.why_not_bury() == "", _hot)
+			else S.bury_words % [cost, roundi(faith.exposure * 100.0),
+			roundi(maxf(faith.exposure - I.bury_exposure, 0.0) * 100.0)], inspectors.why_not_bury() == "", _hot)

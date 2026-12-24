@@ -47,6 +47,7 @@ var needed: Strip
 
 var _strips: Array[Strip] = []
 var _news: Dictionary[int, float] = {}   # block -> seconds its count still shows after somebody joined
+var _papers: Array[Rect2] = []   # where they are drawn now
 var _timer := 0.0
 var _seen := Transform3D()
 var _pressed := 0.0   # seconds the button has been held on a house it hurries
@@ -56,6 +57,8 @@ var _rest_left := S.strip_rest_seconds   # that the word about not pressing stil
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hand.shields.append(func(at: Vector2) -> bool:
+		return _papers.any(func(r: Rect2) -> bool: return r.has_point(at)))
 	districts.building_joined.connect(func(index: int) -> void:
 		_news[districts.block_of(index)] = S.strip_news_seconds)
 
@@ -198,6 +201,7 @@ func _add(index: int, line: String) -> void:
 
 func _draw() -> void:
 	_seen = camera.global_transform
+	_papers.clear()
 	var mouse := get_local_mouse_position()
 	var shown: Array[Strip] = []
 	var fold := frame.is_open()
@@ -241,6 +245,7 @@ func _draw_folded(strip: Strip) -> void:
 	var words := "%s%d%%" % ["{pull}" if strip.coming else ("{rep}" if strip.pins > 0 else ""), floori(strip.share * 100.0)]
 	var r := frame.fold(words, strip.roof)
 	if not frame.is_covered(r, strip.building):
+		_papers.append(r)
 		DeskFrame.draw_fold(self, r, words, strip.roof, strip.fast)
 
 
@@ -262,6 +267,7 @@ func _scrap_width(line: String) -> float:
 
 func _draw_strip(strip: Strip) -> void:
 	var whole := _whole_rect(strip)
+	_papers.append(whole)
 	var tape := Rect2(whole.position, S.strip_tape)
 	var middle := whole.get_center().x
 	DeskFrame.tie(self, whole, strip.roof)

@@ -7,12 +7,14 @@ extends Control
 ## then on). Once the neighbours have written what they want (WishCards) it is a corner of their card.
 ## While a paper is open on the desk only the strips of tape are left (DeskFrame), and beside the house
 ## that joins next (JoinOutline) a card is a pin with the picture on it, until the hand is on that.
+## On a block that can't be won yet it names the one that must be won first, which a click flies to.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const NAME_GAP := 14.0   # round a name
 const LAWN := &"lawn"
 
 @export var districts: Districts
+@export var pull: Pull
 @export var rooms: Rooms
 @export var breaches: Breaches
 @export var camera: Camera3D
@@ -67,6 +69,23 @@ func _building_at(at: Vector2) -> Node3D:
 	return null
 
 
+## The office of the block to be won before the one of `office`, the nearest that can be; -1 when
+## that can be won now.
+func first_before(office: int) -> int:
+	var block := districts.block_of(office)
+	if pull.why_not(block) != Pull.S.not_yet:
+		return -1
+	var best := -1
+	var best_d := INF
+	for other in districts.blocks_before(block):
+		var there := districts.office_of(other)
+		var d := districts.buildings[there].global_position.distance_squared_to(districts.buildings[office].global_position)
+		if d < best_d:
+			best = there
+			best_d = d
+	return best
+
+
 ## The name of what hangs at `office`.
 func title_at(office: int) -> String:
 	return _title(_hung.get(office, &""))
@@ -93,6 +112,11 @@ func under(r: Rect2) -> Rect2:
 ## Where the card of building `office` hangs on the screen; an empty one when it can't be seen.
 func rect_of(office: int) -> Rect2:
 	return _shown.get(office, Rect2())
+
+
+## Is the hand on the card of office `building`.
+func is_on_card(building: Node3D) -> bool:
+	return rect_of(districts.index_of(building)).has_point(get_local_mouse_position())
 
 
 ## The card falling is the prize: nothing lies over it.
@@ -242,7 +266,7 @@ func _card_at(edge: PackedVector2Array, office: int) -> Rect2:
 	var picture := _picture_size(what, wide)
 	var tall := picture.y + S.held_edge * 2.0 + _tape_height(office, wide)
 	if wide >= S.held_words_from:
-		tall += S.held_line_tall
+		tall += S.held_line_tall * (1.0 if first_before(office) < 0 else S.held_two_lines)
 	if _corner_of(_kind(what)).x < 0:
 		tall += S.held_line_tall
 	return Rect2(edge[0] + Vector2(-wide / 2.0, S.held_string), Vector2(wide, tall))
@@ -311,7 +335,12 @@ func _draw_card(r: Rect2, edge: PackedVector2Array, office: int, fallen: float) 
 		_write_name(_title(what), Rect2(card.position.x, y, card.size.x, S.held_line_tall), clear)
 		y += S.held_line_tall
 	if words:
-		_centred(_body, S.held_how, Vector2(0.0, card.end.y - 9.0), 16, S.ink * clear)
+		var first := -1 if fallen > 0.0 else first_before(office)
+		_centred(_body, S.held_how if first < 0 else districts.key_name(first), Vector2(0.0, card.end.y - 9.0), 16, S.ink * clear)
+		if first >= 0:
+			var half := _body.get_string_size(districts.key_name(first), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x / 2.0
+			draw_line(Vector2(-half, card.end.y - 6.0), Vector2(half, card.end.y - 6.0), S.ink * clear, 1.5)
+			_centred(_body, S.held_first, Vector2(0.0, card.end.y - 28.0), 16, S.ink * clear)
 	var tape := _tape_height(office, r.size.x)
 	if tape > 0.0:
 		_draw_tape(Rect2(-r.size.x / 2.0, y - 2.0, r.size.x, tape), words, fallen)

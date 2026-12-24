@@ -12,6 +12,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var marks: WorldMarks
 @export var frame: DeskFrame
 @export var camera: Camera3D
+@export var hand: GodHand
 
 ## The house on the screen with a little room round it; empty while there is none.
 var clear := Rect2()
@@ -24,6 +25,7 @@ var _timer := 0.0
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hand.shields.append(func(at: Vector2) -> bool: return clear.has_area() and _paper.has_point(at) and not frame.is_taken())
 
 
 func _process(delta: float) -> void:

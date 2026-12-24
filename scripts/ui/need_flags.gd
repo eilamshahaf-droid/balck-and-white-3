@@ -4,7 +4,8 @@ extends Control
 ## thing first: a closed room (and what for), homes without their mail room, a shop or an
 ## office short of workers. Of the buildings with nothing in them only the next one to plan
 ## has a sign, while there is money for it, and before all others the headquarters until its
-## first rooms are there. A sign is a button: under the hand it is yellow
+## first rooms are there. What homes lack it says in words with how many stay away for it, from far
+## only in a picture (MissingSign). A sign is a button: under the hand it is yellow
 ## and shows the house, and a click opens its rooms. A house of a free block that asked for you
 ## has a written sign over the neighbour on its roof (Askers) until a room stands in it: one of
 ## its own if it has a character (HouseTenant), from far away only the drawing on it, and small
@@ -130,6 +131,8 @@ func _card_of(building: Node3D, foot: Vector2) -> Rect2:
 			r.position.y += card.y * S.sign_grip
 	elif _lacks[building] == BUILDERS:
 		r = Rect2(Vector2(-S.picket_built.x / 2.0, -S.picket_stick - 6.0), S.picket_built)
+	elif _lacks[building] == Economy.Lack.NEEDS and _is_near(building):
+		r = Rect2(Vector2(-S.picket_lacks.x / 2.0, -S.picket_stick - 6.0), S.picket_lacks)
 	elif _lacks[building] == Economy.Lack.WORKERS:
 		r = Rect2(Vector2(-S.picket_short.x / 2.0, -S.picket_stick - 6.0), S.picket_short)
 	if not get_rect().has_point(foot):
@@ -300,10 +303,7 @@ func _draw_short(card: Rect2, index: int) -> void:
 	_write(Vector2(foot.x, card.end.y - 6.0), S.picket_missing % economy.short_count(index))
 
 
-## What its homes lack, crossed out: post, laundry or both.
+## What its homes lack, post, laundry or both, and how many don't come for that.
 func _draw_needs(card: Rect2, building: Node3D) -> void:
-	var pictures := economy.missing_pictures(districts.index_of(building))
-	var part := card.size.x / maxi(pictures.size(), 1)
-	for k in pictures.size():
-		UiIcon.draw_crossed(self, pictures[k], Rect2(card.position + Vector2(part * k, 0.0),
-				Vector2(part, card.size.y)).grow_individual(-5.0, -10.0, -5.0, -10.0), S.picket_paper)
+	var index := districts.index_of(building)
+	MissingSign.draw(self, card, economy.missing_pictures(index), economy.staying_away(index) if _is_near(building) else 0)

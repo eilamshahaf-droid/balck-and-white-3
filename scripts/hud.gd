@@ -8,7 +8,8 @@ extends PanelContainer
 ## exposure has its own dial (ExposureDial). While the player saves up for a room the money, or
 ## the paperwork if that is what it waits for, reads "$430 of $800" with a bar, and which room
 ## that is hangs under it (SavingBar), beside the holiday pay (PayScrap). What is paid shows in
-## red over the rate for a moment, "-$120".
+## red over the rate for a moment, "-$120"; when City Hall's mistake ends the old rate stands there
+## struck out beside the new one.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -42,6 +43,7 @@ var _spill_in := PackedFloat32Array([0.0, 0.0])   # seconds until the next falls
 var _red := 0.0                         # seconds the paperwork is still red
 var _words := Label.new()               # what the thing under the hand is
 var _pay := PayScrap.new()              # the holiday pay, hanging under the money
+var _was := StrikeLabel.new()           # and what came in with it, once that is over
 var _saving := SavingBar.new()          # what the player saves for, in the same place
 var _gauges: Array[Control] = []         # paperwork and money: how far that is
 var _spent: Array[Label] = []           # paperwork and money: the amount just paid
@@ -53,7 +55,7 @@ var _dearer_left := 0.0                 # and for how many seconds
 
 func _ready() -> void:
 	theme_type_variation = &"TapeStrip"
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", S.strip_gap)
 	add_child(row)
@@ -94,6 +96,13 @@ func _ready() -> void:
 			item.add_child(cap)
 			_caps.append(cap)
 		_add(row, item)
+	_was.theme_type_variation = &"Rate"
+	_was.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_was.strike = 1.0
+	_was.visible = false
+	_rates[Item.MONEY].add_sibling(_was)
+	_rates[Item.MONEY].get_parent().move_child(_was, _rates[Item.MONEY].get_index())
+	economy.pay_ended.connect(func() -> void: _was.text = PayScrap.money_a_second(economy.money_rate))
 	_next.theme_type_variation = &"Rate"
 	_next.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_rates[Item.PULL].add_sibling(_next)
@@ -175,6 +184,7 @@ func _process(delta: float) -> void:
 	_show_cap(Item.PAPERWORK, Economy.S.paperwork_cap, faith.belief_pool, economy.paperwork_rate)
 	_show(Item.MONEY, "$%d" % floori(treasury.money), PayScrap.money_a_second(economy.money_rate), economy.money_rate)
 	_show_cap(Item.MONEY, Economy.S.money_cap, treasury.money, economy.money_rate)
+	_show_loss()
 	_show_saving()
 	_show(Item.PULL, "%d" % roundi(economy.points), "", 0.0)
 	_next.text = _next_line()
@@ -305,6 +315,16 @@ func _show_cap(i: Item, cap: float, have: float, trend: float) -> void:
 		_spill.drop(kind, Vector2(counter_of(kind).x, S.strip_position.y + size.y - S.spill_size.y / 2.0))
 
 
+## City Hall's mistake is over: what came in with it is struck out, and what comes in now is red.
+func _show_loss() -> void:
+	var on := _pay.gone_left > 0.0 and _rates[Item.MONEY].visible
+	if on:
+		_rates[Item.MONEY].theme_type_variation = &"RateDown"
+	elif _was.visible:
+		_rates[Item.MONEY].text = ""   # so that it is written in its own colour again
+	_was.visible = on
+
+
 ## What the player saves for takes the place of the rate and of what can be kept.
 func _show_saving() -> void:
 	var saving := pencil.saving_for != null
@@ -314,6 +334,7 @@ func _show_saving() -> void:
 		_gauges[i].visible = on
 		if on:
 			_rates[i].visible = false
+			_was.visible = false
 			var cost := pencil.price()
 			_numbers[i].text = SavingBar.sum_of(faith.belief_pool, cost.y, "") if for_paper \
 					else SavingBar.sum_of(treasury.money, cost.x, "$")

@@ -4,7 +4,7 @@ extends Control
 ## it and, for a free block, how far your homes are from their answer, on City Hall's pink; or on
 ## cream that the Rep at the door will answer. When his office closes before he can get in it is
 ## green and asks for nothing. Once your homes have answered a scrap of tape there
-## says so for a while. When the building is out of sight the pink one hangs at that edge of the
+## says so for a while. And when City Hall gives up before he is there, he says that himself. When the building is out of sight the pink one hangs at that edge of the
 ## screen, and a click on it flies there; else a click on it, or on the ring over that block's
 ## office, gives the answers.
 
@@ -35,11 +35,21 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hand.papers.append(func(at: Vector2) -> Node3D:
 		return appeals.building() if _is_at(at) else null)
+	appeals.gave_up.connect(_on_gave_up)
+	hand.shields.append(func(at: Vector2) -> bool: return _shown.has_point(at))
+
+
+## City Hall gave up: look at him, unless he is far.
+func _on_gave_up(who: Clerk) -> void:
+	var rig := hand.rig
+	if EdgeLabel.is_out(camera, who.global_position) \
+			and rig.target_pivot.distance_to(who.global_position) < A.never_far:
+		rig.fly_to(who.global_position, false)
 
 
 func _process(delta: float) -> void:
 	_timer -= delta
-	if appeals.clerk == null and appeals.said_no < 0 and _blank or _timer > 0.0 and camera.global_transform == _seen:
+	if appeals.clerk == null and appeals.parting == null and appeals.said_no < 0 and _blank or _timer > 0.0 and camera.global_transform == _seen:
 		return
 	_timer = S.refresh
 	queue_redraw()
@@ -116,6 +126,8 @@ func _draw() -> void:
 	_seen = camera.global_transform
 	_blank = appeals.clerk == null or not ribbon.visible
 	_shown = Rect2()
+	if is_instance_valid(appeals.parting):
+		_draw_never_mind(appeals.parting.global_position + Vector3.UP * S.speech_lift)
 	if appeals.said_no >= 0:
 		_draw_no(appeals.districts.buildings[appeals.said_no])
 	if _blank:
@@ -177,6 +189,20 @@ func _draw_time(at: Vector2, words: String, color: Color) -> void:
 	draw_string(_face, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 	var wide := _face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
 	draw_string(_number, at + Vector2(wide + 2.0, 1.0), _clock(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, color)
+
+
+## What he says over his `head` when there is no office any more.
+func _draw_never_mind(head: Vector3) -> void:
+	if EdgeLabel.is_out(camera, head):
+		return
+	var at := camera.unproject_position(head)
+	var room := Vector2(A.label_size.x, LINE * A.never_mind.size() + 16.0)
+	var r := frame.inside(Rect2(at - Vector2(room.x / 2.0, A.label_string + room.y), room), at)
+	draw_line(Vector2(at.x, r.end.y), at - Vector2(0.0, A.never_above), S.string_color, 2.0, true)
+	Ink.paper(self, r, A.green, S.freedom_ink)
+	for k in A.never_mind.size():
+		draw_string(get_theme_font(&"font", &"Label"), r.position + Vector2(12.0, 8.0 + LINE * (k + 0.78)), A.never_mind[k],
+				HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, S.ink)
 
 
 ## "They said no." over the house the clerk was after.

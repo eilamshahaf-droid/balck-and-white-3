@@ -3,18 +3,25 @@ extends Inspector
 ## The clerk of an office of City Hall's: a grey suit, a hat with a brim and a brown suitcase.
 ## He walks like an inspector and the hand can lift him like one, as often as it likes; nothing
 ## on him is red. When he appeals (Appeals) he is never early: he stands on the pavement and
-## reads his papers until it is time to go.
+## reads his papers until it is time to go. When nobody is left to appeal to he packs his hat (`pack`).
 
 const F: FarewellSettings = preload("res://data/farewell.tres")
 const A: AppealSettings = preload("res://data/appeals.tres")
 const CROWN := Vector3(0.36, 0.26, 0.36)
 const PAPERS_AT := Vector3(0.0, 1.25, 0.42)
+## His suitcase, open before him: its lower half and its lid, and where his hat goes.
+const CASE_BASE := Vector3(0.6, 0.14, 0.8)
+const CASE_LID := Vector3(0.08, 0.6, 0.8)
+const CASE_AT := Vector3(0.0, 0.07, 0.95)
+const HAT_IN := Vector3(0.04, 0.2, 0.95)
 const DETOUR := 1.3   # a way through the streets against the straight line
 
 ## He gets to his door no sooner than so many seconds after he stepped out.
 var walk_for := 0.0
 
 var _papers: MeshInstance3D   # in his hands while he reads
+var _case := Node3D.new()     # at his side,
+var _open := Node3D.new()     # or open on the street
 
 
 ## The clerk comes with a suit of his own.
@@ -26,7 +33,12 @@ static func dressed() -> Clerk:
 	# On the brim, which is a box of one metre pressed flat.
 	crown.scale = CROWN / HAT
 	crown.position.y = (CROWN.y + HAT.y) / 2.0 / HAT.y
-	InspectorLooks.give_case(clerk._body)
+	clerk._body.add_child(clerk._case)
+	InspectorLooks.give_case(clerk._case)
+	clerk._body.add_child(clerk._open)
+	InspectorLooks.box(clerk._open, CASE_BASE, CASE_AT, F.case_color)
+	InspectorLooks.box(clerk._open, CASE_LID, CASE_AT + Vector3(-CASE_BASE.x / 2.0, CASE_LID.y / 2.0, 0.0), F.case_color)
+	clerk._open.visible = false
 	clerk._papers = clerk._part(A.paper_size, PAPERS_AT, _plain(A.cream))
 	clerk._papers.rotation.x = -0.5
 	clerk._papers.visible = false
@@ -45,12 +57,34 @@ func head_for(p_city: City, goal: Vector3) -> void:
 func go_home(p_city: City, door: Vector3, sits: float) -> void:
 	if is_reading():
 		_state = State.WALKING
+		_sit(false)
+	if _open.visible:   # his hat is in it
+		_hat.visible = false
+		_open.visible = false
+		_case.visible = true
 	super(p_city, door, sits)
+
+
+## His hat goes into his suitcase, in so many seconds, and he stands there until he is sent home.
+func pack(seconds: float) -> void:
+	remove_from_group("god_grabbable")
+	if not is_walking() and not is_reading() or _hat_off:
+		return
+	_state = State.SITTING
+	_rest = INF
+	_sit(false)
+	_papers.visible = false
+	_case.visible = false
+	_open.visible = true
+	var tween := create_tween()
+	tween.tween_interval(seconds * 0.4)
+	tween.tween_property(_hat, ^"position", HAT_AT + Vector3(0.0, 0.5, 0.4), seconds * 0.25)
+	tween.tween_property(_hat, ^"position", HAT_IN, seconds * 0.35).set_ease(Tween.EASE_IN)
 
 
 ## He stands there with his papers.
 func is_reading() -> bool:
-	return _state == State.SITTING and not _goes_home
+	return _state == State.SITTING and not _goes_home and not _open.visible
 
 
 ## His way is there to see while he reads, too.

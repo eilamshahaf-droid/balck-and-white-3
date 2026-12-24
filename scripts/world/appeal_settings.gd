@@ -36,6 +36,13 @@ extends Resource
 @export var label_back := "BACK IN "
 ## And once he will be too late: his office closes first.
 @export var label_closes: Array[String] = ["HIS OFFICE CLOSES", "IN "]
+## City Hall itself gave up before he got there: he says so for so long and puts his hat away. The
+## camera goes there when it is no farther than this.
+@export var never_mind: Array[String] = ["\"Never mind. There's", "no office to bring", "it back to.\""]
+@export var never_seconds := 4.0
+@export var never_packs := 1.6
+@export var never_far := 90.0
+@export var never_above := 14.0   # his head stays clear of the string
 @export var label_late := "The clerk is too late."
 @export var green := Color("bfe0c4")
 @export var said_words := "{pull} They said no."

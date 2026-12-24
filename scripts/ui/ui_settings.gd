@@ -84,7 +84,6 @@ extends Resource
 @export var row_gap := 0.5
 @export var row_words := "%d free, %d taken, %d to go."
 ## On the key, and on the block the clerk is after.
-@export var row_key := "The last office. It gives up at %s."
 @export var row_wanted := "Wants it back in %d:%02d. Click: show me."
 @export var row_goal := " Four free: Freedom."
 @export var row_taken_near := "2 taken. One more and it is Control."
@@ -137,8 +136,9 @@ extends Resource
 @export_group("Help (H)")
 @export var help_click := "CLICK a building"
 @export var help_lift := "LIFT Reps and inspectors"
+@export var help_eye := "The eye: rest your hand on it to bury the file."
 @export var help_more := "H help"
-@export var help_size := Vector2(740, 334)
+@export var help_size := Vector2(740, 362)
 @export var help_margin := 90.0
 @export var help_paper := Color(0.98, 0.955, 0.905)
 @export var help_ruled := Color(0.55, 0.68, 0.88, 0.45)
@@ -193,6 +193,10 @@ extends Resource
 @export var pay_says := "City Hall overpays you"
 @export var pay_until := "until they notice"
 @export var pay_short := "overpaid"
+## When it is over the scrap says so for so long, and the money has the old rate beside the new.
+@export var pay_gone := "City Hall has noticed."
+@export var pay_lost := "You lose its"
+@export var pay_gone_seconds := 8.0
 @export var pay_bar := Vector2(268, 18)
 ## The seconds it is open at first and once a block is missed, and the last ones, in red.
 @export var pay_open_seconds := 3.0
@@ -353,6 +357,9 @@ extends Resource
 @export var held_line_tall := 26.0
 @export var held_name_font := 24
 @export var held_how := "Win this block"
+## Where another comes before it, on so much more than one line, and its name under that.
+@export var held_first := "First win"
+@export var held_two_lines := 1.75
 @export var held_envelope := "Envelope"
 @export var held_lawn := "Lawn"
 @export var envelope_paper := Color("c79a63")
@@ -428,7 +435,7 @@ extends Resource
 @export var button_off := Color("c9c2b6")
 ## The one that lowers the exposure: with paper enough for it, and without.
 @export var bury_size := Vector2(330, 52)
-@export var bury_words := "Bury the file {paper} %d  |  {eye} −%d%%"
+@export var bury_words := "Bury the file {paper} %d  {eye} %d%% {arrow} %d%%"
 @export var bury_short := "Bury the file {paper} %d, you have %d"
 
 @export_group("Signs")
@@ -669,6 +676,11 @@ extends Resource
 ## The picket sign on a building with something missing (pixels): its card, how far that
 ## is tilted, and its stick.
 @export var picket_card := Vector2(82, 46)
+## With what its homes lack in words, and how many stay away for it.
+@export var picket_lacks := Vector2(196, 104)
+@export var picket_lacking: Dictionary[String, String] = {"post": "mail", "laundry": "laundry"}
+@export var picket_no := "no %s"
+@export var picket_away := "%d {person} stay%s away"
 @export var picket_tilt := -4.0
 @export var picket_stick := 72.0
 @export var picket_wood := Color("c9a26b")
@@ -873,7 +885,6 @@ extends Resource
 ## A new hat drops into the middle from so high, in so many seconds.
 @export var dial_hat_drop := 40.0
 @export var dial_hat_seconds := 0.4
-@export var dial_tag_lower := "To lower it: bury the file."
 @export var dial_tag_width := 330.0
 ## The part of the ring that would go is striped, and turns solid and back so many times a
 ## second; its stripes are so many degrees wide.

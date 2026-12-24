@@ -2,9 +2,8 @@ class_name BlockRow
 extends Control
 ## The one picture of the whole district (the UI brief for it): a slot for every block that
 ## must be won. Free ones fill it from the left, crooked, in colours; taken ones from the
-## right, straight gold; the clerk's head in a red ring lies on one that City Hall wants back. The
-## key at its end is still to be had. On the number strip, on
-## Continue, on the certificate.
+## right, straight gold; the clerk's head in a red ring lies on one that City Hall wants back. On
+## the number strip, on Continue, and on the certificate with the last office's key at its end.
 
 ## A click on slot `slot`.
 signal pressed(slot: int)
@@ -24,7 +23,10 @@ var arrival := 1.0:
 		arrival = v
 		queue_redraw()
 ## At its end hangs the key of the office that gave up (the certificate).
-var shows_key := false
+var shows_key := false:
+	set(v):
+		shows_key = v
+		update_minimum_size()
 ## That block came over by itself; else it was taken.
 var newest_free := true
 
@@ -119,7 +121,7 @@ func _slot() -> Vector2:
 
 func _get_minimum_size() -> Vector2:
 	var step := _slot().x + tall * S.row_gap
-	return Vector2(_slots() * step + tall * 2.6, tall * 2.1)
+	return Vector2(_slots() * step + (tall * 2.6 if shows_key else 0.0), tall * 2.1)
 
 
 func _draw() -> void:
@@ -151,8 +153,6 @@ func _draw() -> void:
 			draw_circle(r.get_center(), half - 1.0, S.red, false, 2.0, true)
 	if shows_key:
 		UiIcon.draw_on(self, UiIcon.Kind.KEY, Rect2(slots * step, 0.0, size.x - slots * step, size.y))
-	else:
-		_dash_key(Vector2(slots * step + tall * 1.3, size.y / 2.0))
 
 
 func _draw_free(r: Rect2, k: int) -> void:
@@ -181,23 +181,8 @@ func _dash(r: Rect2) -> void:
 		draw_dashed_line(corners[k], corners[(k + 1) % 4], S.ink, 1.5, 3.5)
 
 
-## The key of the last office that gives up, still to be had.
-func _dash_key(mid: Vector2) -> void:
-	var r := tall * 0.5
-	var bow := mid - Vector2(tall * 0.75, 0.0)
-	for k in 7:
-		draw_arc(bow, r, TAU * (k + 0.2) / 7.0, TAU * (k + 0.85) / 7.0, 4, S.ink, 2.0, true)
-	var tip := bow + Vector2(tall * 2.0, 0.0)
-	draw_line(bow + Vector2(r, 0.0), tip, S.ink, 2.0)
-	for back: float in [0.0, 0.5]:
-		var top := tip - Vector2(tall * back + 1.0, 0.0)
-		draw_line(top, top + Vector2(0.0, tall * 0.5), S.ink, 2.0)
-
-
-## The words for the hand at `at` on the screen: over the key, over the block the clerk is after.
+## The words for the hand at `at` on the screen: over the block the clerk is after they are others.
 func words_at(at: Vector2, free: int, taken: int) -> String:
-	if at.x - global_position.x > _slots() * (_slot().x + tall * S.row_gap):
-		return S.row_key % S.number_word(StageProfile.now().blocks_to_win).to_lower()
 	if _tied_slot() >= 0 and _slot_at(at - global_position) == _tied_slot():
 		var left := ceili(wanted_in)
 		return S.row_wanted % [floori(left / 60.0), left % 60]

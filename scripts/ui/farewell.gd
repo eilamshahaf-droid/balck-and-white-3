@@ -28,6 +28,7 @@ enum Part { NONE, WAITS, SHOW, CERTIFICATE }
 @export var saving: Saving
 @export var screens: StageScreens
 @export var stamps: Stamps
+@export var appeals: Appeals
 
 var _part := Part.NONE
 var _read := false        # the certificate was on the desk, and put away
@@ -76,7 +77,7 @@ func _process(delta: float) -> void:
 	_clock += delta
 	match _part:
 		Part.WAITS:
-			if economy.in_city and not screens.is_open():
+			if economy.in_city and not screens.is_open() and appeals.parting == null:
 				_wait -= delta
 				if _wait <= 0.0:
 					begin()

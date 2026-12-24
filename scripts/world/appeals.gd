@@ -19,6 +19,8 @@ signal answered(building: Node3D, how: How)
 signal lost(building: Node3D, office: bool)
 ## The hand threw him, or set him down.
 signal thrown(clerk: Clerk)
+## City Hall itself gave up while he was out.
+signal gave_up(clerk: Clerk)
 
 enum How { PAID, REP, HOMES, LATE }
 
@@ -37,6 +39,9 @@ var clerk: Clerk
 var said_no := -1
 
 var _most := 0          # blocks that were ever settled at once
+## The clerk who is told that there is no office any more, and for how long he still stands there.
+var parting: Clerk
+var _parting_left := 0.0
 var _waiting := 0       # appeals still to come
 var _next_in := 0.0     # seconds to the next one, while nobody is out
 var _newest := -1       # the block settled last
@@ -63,7 +68,12 @@ func _physics_process(delta: float) -> void:
 	_said_left -= S.tick
 	if _said_left <= 0.0:
 		said_no = -1
-	if clerk:
+	if parting:
+		_parting_left -= S.tick if economy.in_city else 0.0
+		if _parting_left <= 0.0:
+			_send_home(parting, districts.left_office())
+			parting = null
+	elif clerk:
 		_go_on()
 	elif _waiting > 0:
 		_next_in -= S.tick
@@ -151,7 +161,9 @@ func pay() -> bool:
 func _on_block_changed(block: int, state: Districts.State) -> void:
 	if state == Districts.State.LEFT:   # nobody is left to appeal to
 		_waiting = 0
-		if clerk:
+		if clerk and not clerk.lost:
+			_part()
+		elif clerk:
 			_dismiss()
 		return
 	if not state in [Districts.State.TAKEN, Districts.State.FREE]:
@@ -258,6 +270,21 @@ func _dismiss() -> void:
 	districts.appealed = -1
 	var who := clerk
 	clerk = null
+	_send_home(who, office)
+
+
+## The last office gave up while he was on his way: he hears it, packs his hat and goes.
+func _part() -> void:
+	campaigns.release(districts.appealed)
+	districts.appealed = -1
+	parting = clerk
+	clerk = null
+	_parting_left = S.never_seconds
+	parting.pack(S.never_packs)
+	gave_up.emit(parting)
+
+
+func _send_home(who: Clerk, office: int) -> void:
 	if who.lost or office < 0:
 		who.queue_free()
 		return

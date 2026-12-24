@@ -228,6 +228,27 @@ func borders_open(block: int) -> bool:
 	return false
 
 
+## The closed blocks that can be won now and lie on the shortest way to closed `block`, which can't.
+func blocks_before(block: int) -> Array[int]:
+	var found: Array[int] = []
+	if block < 0 or _state[block] != State.CLOSED or borders_open(block):
+		return found
+	var seen: Array[int] = [block]
+	var ring: Array[int] = [block]
+	while found.is_empty() and not ring.is_empty():
+		var next_ring: Array[int] = []
+		for from in ring:
+			for other: int in city.plan.units[from].next:
+				if seen.has(other) or _state[other] != State.CLOSED:
+					continue
+				seen.append(other)
+				next_ring.append(other)
+				if borders_open(other):
+					found.append(other)
+		ring = next_ring
+	return found
+
+
 ## The buildings of `block` that are yours or came over.
 func block_held(block: int) -> int:
 	var n := 0

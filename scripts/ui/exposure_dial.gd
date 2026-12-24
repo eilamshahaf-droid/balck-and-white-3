@@ -5,13 +5,14 @@ extends Control
 ## and a line across the ring is where one more comes: its hat drops in then. What raises the eye
 ## says on its own slip what that brings (`warning`). A scrap under it says
 ## when the next one sets out. Until the exposure has risen once there is only the scrap. Under
-## the hand a tag says it in words, and a click hangs the way to lower it under the scrap
-## (BuryButton); a click elsewhere takes it away.
+## the hand a tag says it in words, and the way to lower it hangs under the scrap (BuryButton)
+## for as long as the hand is on either.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const I: InspectorSettings = preload("res://data/inspectors.tres")
 const SEGMENTS := 48
 const TAG_GAP := 20.0   # from the tag to the ring
+const REACH := 14.0     # round the button and up to the ring: the hand's way from one to the other
 
 @export var faith: Faith
 @export var inspectors: Inspectors
@@ -30,7 +31,7 @@ var _bury := BuryButton.new()
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	inspectors.districts.block_changed.connect(func(_block: int, _state: Districts.State) -> void:
 		if not FloatingNote.quiet:
 			_farewell = S.dial_nobody_seconds)
@@ -49,27 +50,29 @@ func _ready() -> void:
 	_bury.inspectors = inspectors
 	_bury.faith = faith
 	_bury.dial = self
-	_bury.pressed.connect(_offer.bind(false))
 	add_child(_bury)
 	_bury.position = Vector2(S.dial_size - S.bury_size.x, S.dial_size + S.dial_scrap.y + 18.0)
 
 
-## A click on the ring offers to bury the file; one anywhere else puts that away again.
-func _input(event: InputEvent) -> void:
-	if not (event is InputEventMouseButton and event.pressed) or not is_visible_in_tree() \
-			or not economy.in_city:   # the planner lies over it
-		return
-	var at := (event as InputEventMouseButton).position
-	if _is_on_ring(at) and event.button_index == MOUSE_BUTTON_LEFT and faith.exposure > 0.01:
-		_offer(not _bury.visible)
-		get_viewport().set_input_as_handled()
-	elif _bury.visible and not _bury.has_point(at):
-		_offer(false)
+## The ring and its scrap, not the corners between them.
+func _has_point(at: Vector2) -> bool:
+	return _is_on_ring(at + global_position) or _line != "" and _scrap().has_point(at)
 
 
+## Hang the button that buries the file under the scrap, or take it away.
 func _offer(on: bool) -> void:
+	if on == _bury.visible:
+		return
 	_bury.visible = on
 	Pointer.ask(self, on)
+
+
+## Is the hand on the ring, or on the button and the way there.
+func _is_asked(at: Vector2) -> bool:
+	if _is_on_ring(at):
+		return true
+	var way := _bury.get_global_rect()
+	return _bury.visible and way.expand(Vector2(way.end.x, global_position.y + S.dial_size)).grow(REACH).has_point(at)
 
 
 func _is_on_ring(at: Vector2) -> bool:
@@ -100,8 +103,7 @@ func foresee(exposure: float) -> void:
 func _process(delta: float) -> void:
 	_timer -= delta
 	var now := clampf(faith.exposure, 0.0, 1.0)
-	if _bury.visible and now <= 0.01:
-		_offer(false)
+	_offer(now > 0.01 and economy.in_city and visible and _is_asked(get_global_mouse_position()))
 	if _drop > 0.0:
 		_drop = maxf(_drop - delta / S.dial_hat_seconds, 0.0)
 		queue_redraw()
@@ -144,7 +146,6 @@ func _say(on: bool) -> void:
 		words += S.dial_tag_next % S.number_word(now + 1).to_lower()
 	elif not inspectors.is_hurried():
 		words += S.dial_tag_sooner % roundi(I.hurried_visit)
-	words += "\n" + S.dial_tag_lower
 	if _tag.text != words:
 		_tag.text = words
 		_tag.reset_size()

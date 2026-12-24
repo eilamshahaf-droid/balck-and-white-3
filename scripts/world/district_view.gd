@@ -56,31 +56,10 @@ func _process(_delta: float) -> void:
 	var before: Array[int] = [_under]
 	before.append_array(_opens)
 	_under = block
-	_opens = _blocks_before(block)
+	_opens = districts.blocks_before(block)
 	for changed: int in before + [block] + _opens:
 		if changed >= 0:
 			_tape_block(changed)
-
-
-## The closed blocks that can be won now and lie on the shortest way to closed `block`, which can't.
-func _blocks_before(block: int) -> Array[int]:
-	var found: Array[int] = []
-	if block < 0 or districts.state_of(block) != Districts.State.CLOSED or districts.borders_open(block):
-		return found
-	var seen: Array[int] = [block]
-	var ring: Array[int] = [block]
-	while found.is_empty() and not ring.is_empty():
-		var next_ring: Array[int] = []
-		for from in ring:
-			for other: int in districts.city.plan.units[from].next:
-				if seen.has(other) or districts.state_of(other) != Districts.State.CLOSED:
-					continue
-				seen.append(other)
-				next_ring.append(other)
-				if districts.borders_open(other):
-					found.append(other)
-		ring = next_ring
-	return found
 
 
 func _build() -> void:

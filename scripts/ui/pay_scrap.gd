@@ -3,11 +3,14 @@ extends PanelContainer
 ## The headquarters' holiday pay, which City Hall pays by mistake, on a pink scrap hanging under the
 ## money it is part of: who overpays you and how much, and once a block is missed how long it takes
 ## them to notice. It is open for a moment when that changes and while the hand is on it, else one line.
+## Once it is over it says for a moment what is gone (`gone_left`; Hud shows it in the rate).
 
 const S: UiSettings = preload("res://data/ui.tres")
 const E: EconomySettings = preload("res://data/economy.tres")
 
 var economy: Economy
+## Seconds it still says that they noticed.
+var gone_left := 0.0
 
 var _open := S.pay_open_seconds   # seconds it is still open
 var _said := Label.new()
@@ -18,10 +21,12 @@ var _clock := Label.new()
 var _short := HBoxContainer.new()   # all of it in one line
 var _short_clock := Label.new()
 var _short_amount := Label.new()
+var _gone := VBoxContainer.new()    # and that it is over
+var _loss := Label.new()
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	top_level = true
 	visible = false
 	theme_type_variation = &"PinkForm"
@@ -31,7 +36,7 @@ func _ready() -> void:
 	_said.text = S.pay_says
 	_bar.custom_minimum_size = S.pay_bar
 	_bar.draw.connect(_draw_bar)
-	for part: Control in [_said, _amount, _bar, _until, _short]:
+	for part: Control in [_said, _amount, _bar, _until, _short, _gone]:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		column.add_child(part)
 	var word := Label.new()
@@ -43,16 +48,30 @@ func _ready() -> void:
 	short_word.text = S.pay_short
 	for part: Control in [short_word, _short_amount, _short_clock]:
 		_short.add_child(part)
-	for label: Label in [_said, word, short_word]:
+	var noticed := Label.new()
+	noticed.text = S.pay_gone
+	var lost := Label.new()
+	lost.text = S.pay_lost
+	var loss := HBoxContainer.new()
+	loss.add_child(lost)
+	loss.add_child(_loss)
+	_gone.add_child(noticed)
+	_gone.add_child(loss)
+	for label: Label in [_said, word, short_word, noticed, lost]:
 		label.theme_type_variation = &"SlipText"
 	_amount.theme_type_variation = &"Number"
 	_short_amount.theme_type_variation = &"Number"
+	_loss.theme_type_variation = &"NumberDown"
 	economy.pay_noticed.connect(func(_seconds: float) -> void: _open = S.pay_notice_seconds)
+	economy.pay_ended.connect(func() -> void:
+		gone_left = S.pay_gone_seconds
+		_loss.text = "$%.1f/s." % _amount_now(true))
 
 
 func _process(delta: float) -> void:
 	if visible:
 		_open -= delta
+	gone_left -= delta
 
 
 func _draw() -> void:
@@ -71,17 +90,18 @@ func _draw_bar() -> void:
 ## Write it as it stands and hang it at `at`.
 func refresh(at: Vector2) -> void:
 	var noticed := economy.pay_left < INF
-	visible = economy.is_paying()
+	visible = economy.is_paying() or gone_left > 0.0
+	_gone.visible = not economy.is_paying()
 	if not visible:
 		return
+	var is_paying := economy.is_paying()
 	var is_open := _open > 0.0 or get_global_rect().has_point(get_global_mouse_position())
 	for part: Control in [_said, _amount]:
-		part.visible = is_open
+		part.visible = is_paying and is_open
 	for part: Control in [_bar, _until]:
-		part.visible = is_open and noticed
-	_short.visible = not is_open
-	# Once they notice, the headquarters pays its own bills too.
-	_amount.text = "$%.1f/s" % (E.holiday_pay + (economy.headquarters_bills() if noticed else 0.0))
+		part.visible = is_paying and is_open and noticed
+	_short.visible = is_paying and not is_open
+	_amount.text = "$%.1f/s" % _amount_now(noticed)
 	_short_amount.text = _amount.text
 	_short_clock.visible = noticed
 	if noticed:
@@ -94,6 +114,11 @@ func refresh(at: Vector2) -> void:
 	reset_size()
 	global_position = at + Vector2(0.0, S.pay_string)
 	queue_redraw()
+
+
+## What they overpay a second: once they notice, the headquarters pays its own bills too.
+func _amount_now(noticed: bool) -> float:
+	return E.holiday_pay + (economy.headquarters_bills() if noticed else 0.0)
 
 
 static func money_a_second(rate: float) -> String:

@@ -248,8 +248,10 @@ func _on_paper_clicked(what: Node3D) -> void:
 		return
 	elif districts.plans(districts.index_of(what)):
 		menus.choose(&"rooms", what)
+	elif held.is_on_card(what) and held.first_before(districts.index_of(what)) >= 0:
+		hand.rig.fly_to(districts.buildings[held.first_before(districts.index_of(what))].global_position, false)
 	elif breaches.has_fixer(what) and cards.cases.takes_orders(what) \
-			or held.rect_of(districts.index_of(what)).has_point(hand.get_viewport().get_mouse_position()):
+			or held.is_on_card(what):
 		_on_building_clicked({"collider": what}, hand.get_viewport().get_mouse_position())
 	else:
 		hand.rig.fly_to(what.global_position, false)

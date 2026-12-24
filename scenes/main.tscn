@@ -429,8 +429,9 @@ editor = NodePath("../../../RoomEditor")
 tools = NodePath("../../../HandTools")
 rig = NodePath("../../../CameraRig")
 
-[node name="Held" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("wish_cards", "plot_papers", "hand", "step_back", "mission", "districts", "rooms", "breaches", "camera", "frame", "petition", "editor")]
+[node name="Held" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("pull", "wish_cards", "plot_papers", "hand", "step_back", "mission", "districts", "rooms", "breaches", "camera", "frame", "petition", "editor")]
 script = ExtResource("98_held")
+pull = NodePath("../../../Pull")
 wish_cards = NodePath("../Wishes")
 plot_papers = NodePath("../Plots")
 hand = NodePath("../../../GodHand")
@@ -499,8 +500,9 @@ districts = NodePath("../../../Districts")
 camera = NodePath("../../../CameraRig/Camera3D")
 population = NodePath("../../../Population")
 
-[node name="Outline" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("bars", "marks", "frame", "camera")]
+[node name="Outline" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("bars", "marks", "frame", "camera", "hand")]
 script = ExtResource("104_outline")
+hand = NodePath("../../../GodHand")
 bars = NodePath("../Bars")
 marks = NodePath("../Marks")
 frame = NodePath("../Frame")
@@ -791,9 +793,10 @@ script = ExtResource("75_pause")
 keep_awake = [NodePath("../CameraRig"), NodePath("../GodHand"), NodePath("../HandTools"), NodePath("../RoomEditor"), NodePath("../HUD")]
 screens = NodePath("../StageScreens")
 
-[node name="Farewell" type="CanvasLayer" parent="." node_paths=PackedStringArray("districts", "economy", "rig", "city", "party", "boards", "marks", "desk", "saving", "screens", "stamps")]
+[node name="Farewell" type="CanvasLayer" parent="." node_paths=PackedStringArray("districts", "economy", "rig", "city", "party", "boards", "marks", "desk", "saving", "screens", "stamps", "appeals")]
 layer = 6
 script = ExtResource("98_farewell")
+appeals = NodePath("../Appeals")
 stamps = NodePath("../Stamps")
 districts = NodePath("../Districts")
 economy = NodePath("../Economy")
