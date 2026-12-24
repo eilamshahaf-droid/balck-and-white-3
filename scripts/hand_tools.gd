@@ -112,7 +112,7 @@ func _look_if_resting() -> void:
 	var house := hand.pointed_part
 	var index := districts.index_of(house) if house and hand.held == null and hand.carried == null and _mode == Mode.NONE else -1
 	if index < 0 or at.distance_to(_rests_at) > RESTS or districts.state_of(districts.block_of(index)) != Districts.State.CLOSED \
-			or menus.breaches.has_fixer(house) or menus.campaigns.crew_at(index) > 0:
+			or menus.breaches.has_fixer(house) or menus.campaigns.crew_at(index) > 0 or petition.frame.open.is_hushed():
 		_rests_at = at
 		_rested = 0.0
 		return

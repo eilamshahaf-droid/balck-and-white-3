@@ -240,10 +240,15 @@ func _process(delta: float) -> void:
 	_grant.refresh(under)
 
 
-## What the scraps under the strip take of the screen: City Hall's mistake, what is saved for, the first candle, a grant.
+## Whatever hangs under the strip: City Hall's mistake, what is saved for, the first candle, a grant.
+func scraps() -> Array[Control]:
+	return [_pay, _coming, _candle_news, _grant]
+
+
+## What the scraps under the strip take of the screen.
 func hanging() -> Rect2:
 	var out := Rect2()
-	for scrap: Control in [_pay, _coming, _candle_news, _grant]:
+	for scrap in scraps():
 		if scrap.visible:
 			out = scrap.get_global_rect() if not out.has_area() else out.merge(scrap.get_global_rect())
 	return out

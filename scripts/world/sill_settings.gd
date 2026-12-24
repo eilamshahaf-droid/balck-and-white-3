@@ -62,7 +62,7 @@ extends Resource
 @export var clear := 14.0
 ## The glove on it: how high, and turned so far (degrees).
 @export var glove_high := 118.0
-@export var glove_turned := -28.0
+@export var glove_turned := -62.0
 @export var turns := 1.2   # seconds the lens takes
 ## A window is touched where the hand is on so much of its place (of the way to the next one, and
 ## of its floor).
@@ -71,7 +71,7 @@ extends Resource
 @export var rolls := 0.35   # the banner, seconds
 
 @export_group("The things at the edge")
-@export var card := Vector2(196.0, 116.0)
+@export var card := Vector2(222.0, 116.0)
 @export var card_gap := 16.0
 @export var card_up := 22.0
 @export var picture := 82.0
@@ -81,7 +81,7 @@ extends Resource
 @export var heart := 9.0
 ## In the glove is the thing it holds, until it presses: how large, and its middle from the fingertip.
 @export var in_hand := 58.0
-@export var in_hand_at := Vector2(40.0, 72.0)
+@export var in_hand_at := Vector2(34.0, -22.0)
 @export var back_size := Vector2(110.0, 44.0)
 @export var back := "Back"
 ## On the card, once, when one more hangs than count, and for so many seconds.

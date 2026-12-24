@@ -62,7 +62,6 @@ func _process(delta: float) -> void:
 func _on_building_joined(index: int) -> void:
 	if Sfx.muted:   # the way back into a saved city
 		return
-	_timer = minf(_timer, 0.05)   # once the bars know the next house
 	_leave_alone()
 	_over = bars.districts.buildings[index]
 	if _springs:
@@ -78,6 +77,8 @@ func _leave_alone() -> void:
 	if not Sfx.muted:
 		_alone = S.join_alone
 		_paper_waits = S.join_alone + FloatingNote.life_of(S.note_joined)
+		_find()   # its line goes at once: the bars already speak of the next house
+		queue_redraw()
 
 
 ## Is the screen place `at` on the paper of a house that the hand hurries.

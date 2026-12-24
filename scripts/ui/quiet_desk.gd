@@ -17,8 +17,8 @@ func is_hushed() -> bool:
 	return not _shares.is_empty()
 
 
-## All but those that `stay` fade, in so many seconds.
-func hush(stay: Array[Control], seconds: float) -> void:
+## All but those that `stay` fade, in so many seconds, and of those that stay the `parts`.
+func hush(stay: Array[Control], seconds: float, parts: Array[Control] = []) -> void:
 	if is_hushed():
 		return
 	_begin()
@@ -29,6 +29,8 @@ func hush(stay: Array[Control], seconds: float) -> void:
 				_lay_down(part, seconds)
 			else:
 				_deafen(part)
+	for part in parts:
+		_lay_down(part, seconds)
 	_turn.chain().tween_callback(func() -> void:   # one that fades by itself would come back
 		for paper: Variant in _shares:
 			if is_instance_valid(paper):

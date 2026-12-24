@@ -365,8 +365,10 @@ func _draw_sign(lawn: PlotLawn, words: String) -> void:
 			or frame.is_quiet(districts.buildings[districts.office_of(plots.all[lawn.k].block)]):
 		return
 	var foot := camera.unproject_position(lawn.global_position)
-	var is_far := camera.global_position.distance_to(lawn.global_position) > U.ask_words_until
-	var room := s.asks_card if lawn == _over else U.ask_small if is_far else HandSign.line_size(self, words)   # one line until the hand is there
+	var line := HandSign.line_size(self, words)
+	var is_far := camera.global_position.distance_to(lawn.global_position) > U.ask_words_until \
+			or _touches(Rect2(camera.unproject_position(top) - line * Vector2(0.5, 1.0), line))   # its picture alone
+	var room := s.asks_card if lawn == _over else U.ask_small if is_far else line   # one line until the hand is there
 	var card := Rect2(camera.unproject_position(top) - Vector2(room.x / 2.0, room.y), room)
 	card.position.y = minf(card.position.y, foot.y - room.y - 24.0)   # from far away the post still shows
 	card = frame.posts.clear(card)
@@ -388,6 +390,11 @@ func _draw_sign(lawn: PlotLawn, words: String) -> void:
 	draw_set_transform(card.get_center(), deg_to_rad(U.picket_tilt))
 	HandSign.draw(self, Rect2(-card.size / 2.0, card.size), U.yellow, words, s.asks_font, lawn.k * 2)
 	draw_set_transform(Vector2.ZERO)
+
+
+## Would a sign at `r` lie on one that hangs already.
+func _touches(r: Rect2) -> bool:
+	return frame.posts.is_on_one(r) or covers(r)
 
 
 ## Round the grass under the hand: a click anywhere on it is one on the sign.

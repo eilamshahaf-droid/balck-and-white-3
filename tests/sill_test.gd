@@ -93,6 +93,7 @@ func _test_sweep() -> void:
 	_view.open(_districts.start_building())
 	await _frames(120)
 	_check(_view.is_open() and _view.kind == _flowers, "the view opens with a flower box in the hand")
+	_check((_main.get_node("Said") as SaidLine).call("_is_blocked") as bool, "and nobody speaks over its cards")
 	var row := _sills.front(_home)[3].size() as int
 	await _sweep_row(3, row)
 	_check(_sills.count(_home, _flowers) == row, "one fast sweep hangs one under each window it passed")

@@ -32,6 +32,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var tapes: Tapes
 
 var _lacks := {}   # building -> Economy.Lack, or BUILDERS
+var _crowded: Array[Node3D] = []   # those that ask whose words would lie on another sign
 var _hot: Node3D   # its sign is under the hand
 var _seen := Transform3D()
 
@@ -146,9 +147,27 @@ func _is_near(building: Node3D) -> bool:
 	return camera.global_position.distance_to(building.global_position) < S.sign_words_until
 
 
-## So far away the signs of neighbours would lie on each other: a question is only its picture.
+## So far away, or where its words would lie on another sign, a question is only its picture.
 func _is_far(building: Node3D) -> bool:
-	return camera.global_position.distance_to(building.global_position) > S.ask_words_until
+	return _crowded.has(building) or camera.global_position.distance_to(building.global_position) > S.ask_words_until
+
+
+func _find_crowded() -> void:
+	_crowded.clear()
+	var signs: Dictionary[Node3D, Rect2] = {}
+	for building: Node3D in _lacks:
+		var top := _foot_of(building)
+		var foot := camera.unproject_position(top)
+		if not camera.is_position_behind(top) and get_rect().has_point(foot):
+			if _is_asking(building):
+				signs[building] = frame.open.pin(foot, HandSign.line_size(self, _asks_with(building)))
+			else:
+				var card := _card_alone(building, foot)
+				signs[building] = Rect2(card.position + foot, card.size)
+	for building in signs:
+		if _is_asking(building) and signs.keys().any(func(other: Node3D) -> bool:
+				return other != building and signs[other].intersects(signs[building])):
+			_crowded.append(building)
 
 
 ## Where its sign stands: on the roof, or over the head of the neighbour who holds it.
@@ -236,6 +255,7 @@ func _look() -> void:
 
 func _draw() -> void:
 	_seen = camera.global_transform
+	_find_crowded()
 	frame.posts.begin(POST)
 	for building: Node3D in _lacks:
 		var top := _foot_of(building)

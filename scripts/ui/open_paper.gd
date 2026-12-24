@@ -114,6 +114,11 @@ func _listen(under: Node3D, delta: float) -> void:
 		_speak()
 
 
+## Has the hand let somebody go and asked for nothing since.
+func is_hushed() -> bool:
+	return _is_hushed
+
+
 ## Does the paper of `house` lie open.
 func is_at(house: Node3D) -> bool:
 	return house != null and house == building and (by_hand or not _blocked) and not frame.is_open()

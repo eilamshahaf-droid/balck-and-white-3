@@ -125,6 +125,12 @@ func left_at(there: Vector2) -> Node3D:
 	return null
 
 
+## Does `r` lie on a board of any house.
+func is_on_one(r: Rect2) -> bool:
+	return _hung.values().any(func(boards: Dictionary) -> bool:
+		return boards.values().any(func(board: Rect2) -> bool: return board.intersects(r)))
+
+
 ## Board `r` of something that stands in the street, lifted over the boards on roofs it would lie on.
 func clear(r: Rect2) -> Rect2:
 	for house in _hung:

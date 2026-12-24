@@ -9,6 +9,7 @@ Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-
 - With somebody hanging from your hand the neighbours' large signs stay small.
 - All four clicks of a button are equally loud. "Something is missing" waits until the last of several rooms stands. The snoring is a little louder.
 - "The rest is for love." stays on the card it is about.
+- The UI designer's list for 0.38.0. **Windows:** the glove points from the side and holds the thing at its fingertip, so you see what tips; "1% each" until the first one hangs; nobody's words lie on the cards. **City:** a house that joins ends with its line full (it flashed the next one's 25 seconds); neighbours' signs that would lie on another sign are only their picture, however near you are; after a throw nothing tells you off under a hand that hasn't moved.
 - Inside: the camera's glass, the hand's reach and the economy's words are scripts of their own.
 
 ## Trial 0.38.0 (2026-12-24): under the windows

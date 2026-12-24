@@ -81,7 +81,7 @@ func open(building: Node3D) -> void:
 	_rig.glass.look_through_to(building)
 	_face(building)
 	opened.emit()
-	_quiet.hush([self, frame.strip, frame.forms.dial], _s.hushes)
+	_quiet.hush([self, frame.strip, frame.forms.dial], _s.hushes, frame.strip.scraps())
 	_roll_banner(building, 1.0)
 	things.show_nails(index)
 	things.glint()
@@ -146,8 +146,13 @@ func _process(delta: float) -> void:
 	_shakes = maxf(_shakes - delta, 0.0)
 	_full_for -= delta
 	_over = _window_at(get_local_mouse_position())
-	things.tip_at(_over if _over.x >= 0 and not _is_sweeping and sills.kind_at(house, _over) == kind else Vector2i(-1, -1))
+	things.tip_at(_over if _would_take_off() else Vector2i(-1, -1))
 	queue_redraw()
+
+
+## Is the hand where what it holds hangs already.
+func _would_take_off() -> bool:
+	return _over.x >= 0 and not _is_sweeping and sills.kind_at(house, _over) == kind
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -264,7 +269,7 @@ func _draw() -> void:
 	draw_string(_body, face.position + Vector2(0.0, 29.0), _s.back, HORIZONTAL_ALIGNMENT_CENTER, face.size.x, 20, U.ink)
 	FavourPapers.draw_glove(self, mouse, deg_to_rad(_s.glove_turned), _s.glove_high)
 	var picture := _pictures.picture(kind)
-	if picture and not _is_sweeping:
+	if picture and not _is_sweeping and not _would_take_off():   # there it is the one on the wall that counts
 		draw_texture_rect(picture, Rect2(mouse + _s.in_hand_at - Vector2.ONE * _s.in_hand / 2.0, Vector2.ONE * _s.in_hand), false)
 
 
@@ -296,8 +301,8 @@ func _draw_card(k: int) -> void:
 	var shift := EarlyClick.shake(U.early_shakes - _shakes) if is_held and _shakes > 0.0 else 0.0
 	IconText.draw_back(self, Vector2(right + shift, face.position.y + 28.0), "$%d" % roundi(one.price), _number, 20, U.ink)
 	var count := sills.count(house, one)
-	IconText.draw_back(self, Vector2(right, face.position.y + 58.0), one.gives % roundi(sills.share(house, one) * 100.0), _number, 18,
-			U.ink if count else Color(U.ink, 0.55))
+	IconText.draw_back(self, Vector2(right, face.position.y + 58.0), one.gives % roundi(sills.share(house, one) * 100.0) if count
+			else one.each % roundi(one.adds * 100.0), _number, 18, U.ink)
 	var foot := face.end.y - 20.0
 	if is_held and _full_for > 0.0:
 		draw_string(_body, Vector2(face.position.x, foot + 10.0), _s.full, HORIZONTAL_ALIGNMENT_CENTER, face.size.x, 16, U.ink)
