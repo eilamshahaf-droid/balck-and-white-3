@@ -7,7 +7,7 @@ extends Control
 ## god's hand, where that counts, it is edged in yellow. Where two would overlap the one
 ## farther from the hand has just its bar. A scrap at the office of the block being won
 ## counts who has joined, and while nobody is joining says what the pull lacks; the office of
-## the closed block under the hand says its name. While a paper is open on the desk only how far
+## the closed block under the hand says its name; not where a card says what they want (WishCards). While a paper is open on the desk only how far
 ## each house is stays, "8%" (DeskFrame). In the block
 ## City Hall appeals for (Appeals) there are none, and none lies over the building it wants.
 
@@ -39,6 +39,7 @@ class Strip:
 @export var frame: DeskFrame
 @export var appeals: Appeals
 @export var marks: WorldMarks
+@export var wish_cards: WishCards
 
 var _strips: Array[Strip] = []
 var _timer := 0.0
@@ -96,7 +97,7 @@ func _read_all() -> void:
 			var joined := districts.joined_in(districts.block_of(index))
 			_add(index, S.strip_taking + (S.strip_again % joined if joined > 0 else ""))
 	var under := _closed_block_under()
-	if under >= 0 and not pull.targets.has(under) and not districts.is_key_open(districts.office_of(under)) \
+	if under >= 0 and not wish_cards.speaks_for(under) and not pull.targets.has(under) and not districts.is_key_open(districts.office_of(under)) \
 			and not breaches.has_fixer(districts.buildings[districts.office_of(under)]):
 		_strips.append(_count_at(districts.office_of(under), districts.key_name(districts.office_of(under))))
 	for block in pull.targets:
@@ -109,10 +110,11 @@ func _read_pull(block: int) -> void:
 	var next := pull.next_building(block)
 	if next < 0:
 		return
+	var says := not wish_cards.speaks_for(block)   # else the card there counts
 	var office := districts.office_of(block)
 	var counted: Array = [districts.joined_in(block), districts.block_members(block).size()]
 	var both := pull.targets.size() > 1
-	if pull.is_waiting(block):
+	if pull.is_waiting(block) and says:
 		_strips.append(_count_at(office, S.strip_turn % counted))
 	elif pull.is_pulling(block):
 		var strip := Strip.new()
@@ -122,9 +124,9 @@ func _read_pull(block: int) -> void:
 		strip.line = S.strip_watched if inspectors.is_watching() \
 				else S.strip_joining % ceili((1.0 - strip.share) * pull.join_seconds(block))
 		_strips.append(strip)
-		if next != office:
+		if next != office and says:
 			_strips.append(_count_at(office, S.strip_joined % counted + (S.strip_share % pull.words(block) if both else "")))
-	else:
+	elif says:
 		counted.append(pull.words(block))
 		_strips.append(_count_at(office, S.strip_waiting % counted))
 

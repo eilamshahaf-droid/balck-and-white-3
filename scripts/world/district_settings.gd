@@ -18,6 +18,8 @@ extends Resource
 
 @export_group("Key buildings")
 @export var held_line := "Held here: %s"
+@export var offices_send := "One of %d offices that\nsend inspectors"
+@export var offices_last := "The last office that\nsends inspectors"
 @export var key_board_color := Color(0.45, 0.12, 0.12)
 @export var key_board_width := 14.0
 @export var key_board_height := 2.6
@@ -78,10 +80,17 @@ extends Resource
 @export var mission_furnish := "%s new houses. Furnish one."
 @export var mission_furnish_hint := "Its office is yours already. The rest sign over."
 @export var mission_last := "One more block and City Hall gives up."
-## The offices let go of every room; it stays for so many seconds.
-@export var mission_lost := "City Hall has lost the list."
-@export var mission_lost_hint := "Everything is out."
-@export var mission_lost_seconds := 25.0
+## The blocks still closed have written what they want (Wishes): so many of them, so many needed,
+## for so many seconds. Then what the block being won waits for, and that they have it.
+@export var mission_wishes := "%s blocks, %s wishes."
+@export var mission_wishes_hint := "%s will do."
+@export var mission_wishes_seconds := 25.0
+@export var mission_waits := "%d of %d signed."
+@export var mission_waits_hint := "The others want %s."
+@export var mission_heard := "They heard %s."
+@export var mission_heard_seconds := 8.0
+## A block City Hall took back, where only the office is missing.
+@export var mission_again := "Only a Fixer opens the %s again."
 ## While only one of the two ways is going on.
 @export var mission_appeal := "City Hall wants %s back."
 @export var mission_appeal_hint := "Click that house."
@@ -99,6 +108,7 @@ extends Resource
 @export var mission_spoken := 5.0
 ## What they say by themselves, once: when there are Reps (after the first block it is StageProfile.goal_news).
 @export var rep_news := "Two Reps at an open door, and the office is ours."
+@export var dearer_news := "The others saw that. Now they want more."
 ## What the Secretary has to say after what is on the slip, a line for every further click, in turn.
 @export var secretary_news: Array[String] = [
 	"Someone asked what we believe in. I said: lunch.",
@@ -216,6 +226,11 @@ func opening_direction(i: int) -> String:
 
 func opening_line(i: int) -> String:
 	return opening_lines[i]
+
+
+## The office under the hand is one of `n` that send inspectors.
+func offices_line(n: int) -> String:
+	return offices_last if n < 2 else offices_send % n
 
 
 ## Line `k` of the Secretary's news; after the last comes the first.

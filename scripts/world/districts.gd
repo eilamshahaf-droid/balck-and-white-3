@@ -22,8 +22,6 @@ signal house_asked(index: int)
 signal house_numbered(index: int)
 ## Block `block` has another state now.
 signal block_changed(block: int, state: State)
-## Enough blocks are won: no office holds a kind of room any more.
-signal list_lost
 
 enum State { CLOSED, OPEN, TAKEN, FREE, LEFT }
 
@@ -51,7 +49,6 @@ var _asks := PackedByteArray()     # per building: theirs, and yours to plan
 var _key_open := PackedByteArray() # per building: 1 once the Fixer opened it
 var _state: Array[State] = []      # per block
 var _was_won := PackedByteArray()  # per block: it was won once, what its office held is yours
-var _list_lost := false            # no office holds a kind of room any more
 var _number := PackedInt32Array()  # per building: which of your houses it was, 0 for none
 
 @onready var city: City = get_parent()
@@ -371,7 +368,7 @@ func holder_of(id: StringName) -> int:
 ## The kind of room the office `index` still holds, or the ENVELOPE; empty for none.
 func held_at(index: int) -> StringName:
 	var held := StageProfile.now().held_by(keys.find(index))
-	return held if _was_won[block_of(index)] == 0 and (held == ENVELOPE or not _list_lost) else &""
+	return held if _was_won[block_of(index)] == 0 else &""
 
 
 ## What `block` is called: its office's name, or "Your block".
@@ -383,9 +380,6 @@ func _set_state(block: int, state: State) -> void:
 	_state[block] = state
 	_was_won[block] = 1
 	block_changed.emit(block, state)
-	if not _list_lost and settled_count() >= StageProfile.now().holds_until:
-		_list_lost = true
-		list_lost.emit()
 	if state != State.LEFT and settled_count() >= StageProfile.now().blocks_to_win:
 		for other in _state.size():
 			if _state[other] == State.CLOSED:
@@ -421,7 +415,7 @@ func _collect() -> void:
 ## What a saved city keeps of this (Saving): who holds every building and block.
 func to_save() -> Dictionary:
 	return {"yours": _yours, "joined": _joined, "key_open": _key_open, "state": _state,
-			"number": _number, "asks": _asks, "was_won": _was_won, "list_lost": _list_lost}
+			"number": _number, "asks": _asks, "was_won": _was_won}
 
 
 ## Back to a saved city, from a new one: everything is set first, then told.
@@ -436,7 +430,6 @@ func from_save(saved: Dictionary) -> void:
 	for block in _state.size():
 		_was_won[block] = int(_state[block] != State.CLOSED and _state[block] != State.OPEN)
 	_was_won = saved.get("was_won", _was_won)
-	_list_lost = saved.get("list_lost", settled_count() >= StageProfile.now().holds_until)
 	for i in buildings.size():
 		if _yours[i] == 1:
 			_count_in(i)

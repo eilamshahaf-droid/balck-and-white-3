@@ -113,11 +113,24 @@ func is_at_door() -> bool:
 	return clerk != null and clerk.arrived
 
 
-## Seconds until he is in, if nobody does anything.
+## Seconds until he is in, if nobody does anything, or until his office closes, whichever comes first.
 func seconds_left() -> float:
+	return minf(_seconds_to_in(), _seconds_to_close())
+
+
+## His office closes before he can be in: he will go home.
+func is_too_late() -> bool:
+	return _seconds_to_close() < _seconds_to_in()
+
+
+func _seconds_to_in() -> float:
 	if clerk == null:
 		return INF
 	return _door_left if clerk.arrived else clerk.seconds_to_door() + S.door_seconds
+
+
+func _seconds_to_close() -> float:
+	return maxf(S.day_seconds - clerk.age, 0.0) if clerk else INF
 
 
 ## Why he can't be paid now; "" when he can.

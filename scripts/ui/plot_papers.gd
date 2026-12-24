@@ -32,6 +32,7 @@ const TITLE := 22
 var pictures: PlotPictures
 
 var _choosing := NONE     # the plot the four cards are for
+var _bought_on: PlotLawn   # what stands there now is seen first: no next one until the hand has left
 var _over: PlotLawn       # the lawn under the hand
 var _place := NONE        # and the place on it
 var _open: PlotLawn       # whose tag is up
@@ -131,6 +132,7 @@ func press(lawn: PlotLawn) -> void:
 ## Put a piece of `kind` up; short of money by a moment the click waits for it.
 func _buy(k: int, place: int, kind: PlotKind) -> void:
 	if plots.build(k, place, kind):
+		_bought_on = lawns.lawns[k]
 		return
 	Sfx.ui(get_tree(), &"error")
 	if plots.is_open(k):
@@ -257,13 +259,15 @@ func _process(delta: float) -> void:
 		_place = _over.place_at(lawns.ground_at(mouse))
 	if before and before != _over and _choosing != before.k:
 		before.try_on(null)
+	if _over == null or _over != _bought_on:
+		_bought_on = null
 	if _choosing >= 0:
 		_hot_card = _card_at(mouse)
 		var free := _hot_card >= 0 and plots.where_is(s.kinds[_hot_card]) < 0
 		lawns.lawns[_choosing].try_on(s.kinds[_hot_card] if free else null)
 	elif _over:
 		var free := plots.is_open(_over.k) and plots.all[_over.k].pieces[_place] == null
-		_over.try_on(plots.all[_over.k].kind if free else null, _place)
+		_over.try_on(plots.all[_over.k].kind if free and _bought_on == null else null, _place)
 	if _piece < 0:
 		if _over and _choosing < 0 and plots.all[_over.k].pieces[_place]:
 			_open = _over

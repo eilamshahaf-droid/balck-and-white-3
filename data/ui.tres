@@ -1,5 +1,7 @@
-[gd_resource type="Resource" script_class="UiSettings" load_steps=40 format=3]
+[gd_resource type="Resource" script_class="UiSettings" load_steps=42 format=3]
 
+[ext_resource type="Texture2D" path="res://assets/ui/wishes/word.svg" id="wish_word"]
+[ext_resource type="Texture2D" path="res://assets/ui/wishes/full_house.svg" id="wish_full"]
 [ext_resource type="Script" path="res://scripts/ui/ui_settings.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/ui/button.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/ui/push-pin.png" id="3"]
@@ -59,3 +61,5 @@ hat_off = ExtResource("ch_off_hat")
 helmet_off = ExtResource("ch_off_helmet")
 moustache = ExtResource("ch_moustache")
 glove_texture = ExtResource("11")
+wish_word_picture = ExtResource("wish_word")
+wish_full_picture = ExtResource("wish_full")

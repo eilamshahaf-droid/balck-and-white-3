@@ -41,10 +41,8 @@ extends Resource
 @export var pencil_look := 0.2
 @export var pencil_money := "$%d/$%d"
 @export var pencil_paper := "%d/%d{paper}"
-## From so many settled blocks on an empty house can have another's plan (HousePlan), and its
-## builders always leave you so much money and paperwork.
+## From so many settled blocks on an empty house can have another's plan (HousePlan).
 @export var plans_from := 2
-@export var builders_leave := Vector2(100, 30)
 @export var pencil_full := "%d rooms are waiting already"
 
 @export_group("Opening a closed room")

@@ -7,10 +7,14 @@ extends Node
 ## last, each asking for more points than the one before; for paperwork the god fills in the
 ## form for the next one, and it comes at once (`fill_form`). Nobody dares while an inspector
 ## is looking around at a building of yours. When all have come the block is free. The Fixer
-## may be at work on the same block meanwhile: whichever way is done first wins it.
+## may be at work on the same block meanwhile: whichever way is done first wins it, and every part
+## of his bar has one more house sign at once. Where half of a block waits for its wish (Wishes)
+## the pull goes to the other block; once that is true they sign one soon after another.
 
 ## The blocks the homes pull at changed.
 signal targets_changed
+## Building `index` signed because the Fixer filled the `part`-th part of its office's bar.
+signal heard_a_word(index: int, part: int)
 
 const S: PullSettings = preload("res://data/pull.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
@@ -20,22 +24,28 @@ const UI: UiSettings = preload("res://data/ui.tres")
 @export var inspectors: Inspectors
 @export var faith: Faith
 @export var plots: Plots
+@export var wishes: Wishes
+@export var breaches: Breaches
 
 ## The closed blocks the homes pull at, in the order they were chosen.
 var targets: Array[int] = []
-## Of those the one nearer its end, or -1.
+## Of those the one nearer its end that waits for nothing, or -1.
 var target: int:
 	get:
-		return _first_of(targets, economy.points)
+		var awake := _awake(targets)
+		return _first_of(targets if awake.is_empty() else awake, economy.points)
 
 var _orders: Dictionary[int, Array] = {}   # target -> its buildings, the next one to join first
 var _done: Dictionary[int, float] = {}   # building -> how far it has come over, 0..1
+var _kept: Dictionary[int, float] = {}   # block -> what a building asked when the first one signed
 var _form := -1   # the building whose form is being filled in; -1 for none
 var _timer := 0.0
 
 
 func _ready() -> void:
 	districts.block_changed.connect(_on_block_changed)
+	breaches.part_filled.connect(_on_part_filled)
+	districts.building_joined.connect(_keep_price)
 
 
 func _physics_process(delta: float) -> void:
@@ -75,14 +85,28 @@ func most() -> int:
 
 ## Points `block` has of `points` (what the homes give now), as one of those chosen, or if it
 ## were: with two, half each while that is enough for the next building of both, and otherwise
-## all of it for the one nearer its end.
+## all of it for the one nearer its end. A block that waits for its wish has none.
 func share_of(block: int, points := economy.points) -> float:
-	var all := targets if targets.has(block) else _with(block)
+	return 0.0 if wishes.holds_back(block) else share_once_true(block, points)
+
+
+## The same once the wish of `block` is true.
+func share_once_true(block: int, points := economy.points) -> float:
+	var all := _awake(targets if targets.has(block) else _with(block), block)
 	if all.size() < 2:
 		return points
 	if all.all(func(b: int) -> bool: return points / 2.0 >= needed_for(b)):
 		return points / 2.0
 	return points if _first_of(all, points) == block else 0.0
+
+
+## Those of `blocks` that don't wait for a wish, and `but`.
+func _awake(blocks: Array[int], but := -1) -> Array[int]:
+	var out: Array[int] = []
+	for block in blocks:
+		if block == but or not wishes.holds_back(block):
+			out.append(block)
+	return out
 
 
 ## The one of `blocks` the pull goes to when it isn't enough for all: whose next building
@@ -109,13 +133,16 @@ func _with(block: int) -> Array[int]:
 	return out
 
 
-## The one that waits when the homes turn to `block`: the farther from its end; -1 for none.
+## The one that waits when the homes turn to `block`: one that waits for its wish anyway, or the
+## farther from its end; -1 for none.
 func leaves_for(block: int) -> int:
 	if targets.size() < most() or targets.has(block):
 		return -1
 	var least := targets[0]
 	for other in targets:
-		if won_share(other) < won_share(least):
+		if wishes.holds_back(other) != wishes.holds_back(least):
+			least = other if wishes.holds_back(other) else least
+		elif won_share(other) < won_share(least):
 			least = other
 	return least
 
@@ -131,6 +158,8 @@ func lacks_paper(block := target) -> bool:
 
 
 func _why_not_sign(block: int) -> String:
+	if wishes.holds_back(block):
+		return "they want %s first" % wishes.of(block).kind.wanted
 	if not is_pulling(block):
 		return "not enough pull yet"
 	if inspectors.is_watching():
@@ -199,20 +228,22 @@ func order_of(block: int) -> Array[int]:
 	return out
 
 
-## Points a building asks now where there is no lawn to win.
-func full_price() -> float:
-	return StageProfile.now().price + StageProfile.now().price_step * districts.freed_count()
+## Points a building asks now where nobody has signed and there is no lawn to win, with so many
+## more blocks free than now.
+func full_price(more_free := 0) -> float:
+	return StageProfile.now().price + StageProfile.now().price_step * (districts.freed_count() + more_free)
 
 
-## Points one building more of `block` asks now.
-func price(block := target) -> float:
-	var whole := full_price()
+## Points one building more of `block` asks now, or will ask with so many more blocks free. A
+## petition that somebody has signed keeps its price.
+func price(block := target, more_free := 0) -> float:
+	var whole: float = _kept.get(block, full_price(more_free))
 	return whole * S.plot_share if block >= 0 and districts.has_plot(block) else whole
 
 
 ## Points the last building of `block` asks: what the whole block takes.
-func whole_price(block := target) -> float:
-	return price(block) * districts.block_members(block).size()
+func whole_price(block := target, more_free := 0) -> float:
+	return price(block, more_free) * districts.block_members(block).size()
 
 
 ## The nearest price in `block` its pull hasn't reached, 0 when it is enough for all.
@@ -243,9 +274,19 @@ func reached_share(block := target) -> float:
 ## The pull at `block` against what its next building asks, in words: "20 of 40", and with
 ## enough of it "120, next 40" and a tick.
 func words(block: int) -> String:
+	if wishes.holds_back(block):
+		return UI.pull_wish % wishes.of(block).kind.wanted
 	var share := share_of(block)
 	return (UI.pull_short if share < needed_for(block) else UI.pull_enough_next) \
 			% [roundi(share), roundi(needed_for(block))]
+
+
+## What `block`, where nobody has signed yet, asks now and after the next one is won over: said
+## while one is being won. "" when there is nothing to say.
+func price_words(block: int) -> String:
+	if targets.is_empty() or targets.has(block) or _kept.has(block):
+		return ""
+	return UI.price_ahead % [roundi(whole_price(block)), roundi(whole_price(block, 1))]
 
 
 ## Has `block` points enough for its next building.
@@ -255,7 +296,7 @@ func is_pulling(block := target) -> bool:
 
 ## `block` is one of two, and all of the pull is at the other one now.
 func is_waiting(block: int) -> bool:
-	return targets.has(block) and share_of(block) == 0.0 and economy.points > 0.0
+	return targets.has(block) and not wishes.holds_back(block) and share_of(block) == 0.0 and economy.points > 0.0
 
 
 ## How far building `index` has come over, 0..1.
@@ -265,6 +306,8 @@ func progress_of(index: int) -> float:
 
 ## Seconds a building of `block` takes now.
 func join_seconds(block := target) -> float:
+	if wishes.is_glad(block):
+		return wishes.settings.join_gap
 	var share := share_of(block) / whole_price(block)
 	var seconds := lerpf(S.seconds, S.fastest_seconds, clampf(share - 1.0, 0.0, 1.0)) / plots.haste()
 	return seconds / S.enough_speed if share >= 1.0 else seconds
@@ -284,7 +327,15 @@ func _drop(block: int) -> void:
 	_set_targets(left)
 
 
+## Building `index` signed, the first of its block: what is agreed is agreed.
+func _keep_price(index: int) -> void:
+	var block := districts.block_of(index)
+	if not _kept.has(block):
+		_kept[block] = full_price()
+
+
 func _on_block_changed(block: int, _state: Districts.State) -> void:
+	_kept.erase(block)
 	for i in districts.block_members(block):
 		_done.erase(i)
 	if targets.has(block):
@@ -293,9 +344,23 @@ func _on_block_changed(block: int, _state: Districts.State) -> void:
 		_drop(block)
 
 
+## Somebody in the block of `office` heard that the Fixer had a word: one more house signs, whatever
+## the others want. Not where they are yours and only the office is missing.
+func _on_part_filled(office: Node3D, part: int) -> void:
+	var block := districts.block_of(districts.index_of(office))
+	if districts.is_partly_yours(block):
+		return
+	for index in order_of(block):
+		if not districts.is_joined(index) and index != _form:
+			heard_a_word.emit(index, part)
+			_done.erase(index)
+			districts.join(index)
+			return
+
+
 ## What a saved city keeps of this (Saving).
 func to_save() -> Dictionary:
-	return {"targets": targets, "done": _done, "form": _form}
+	return {"targets": targets, "done": _done, "form": _form, "kept": _kept}
 
 
 ## Back to a saved city: after Districts, whose blocks would call the pull off.
@@ -307,6 +372,8 @@ func from_save(saved: Dictionary) -> void:
 		blocks.append(saved.target)
 	_set_targets(blocks)
 	_done.assign(saved.done)
+	if saved.has("kept"):   # else what today's price is, for a city filed before that
+		_kept.assign(saved.kept)
 	_form = -1
 	if saved.get("form") is int:
 		_form = saved.form

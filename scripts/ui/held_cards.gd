@@ -4,7 +4,8 @@ extends Control
 ## the player (or the Fixer's envelope, or the empty lawn of its block, Plots) hangs its picture and its
 ## name, with a strip of City Hall's printed red tape across it, until the Fixer has opened it. They go up when the player is to choose a block. When the block is won the tape
 ## tears and the card falls, while the desk's other papers step back (Rooms has the kind from
-## then on). While a paper is open on the desk only the strips of tape are left (DeskFrame).
+## then on). Once the neighbours have written what they want (WishCards) it is a corner of their card.
+## While a paper is open on the desk only the strips of tape are left (DeskFrame).
 
 const S: UiSettings = preload("res://data/ui.tres")
 const NAME_GAP := 14.0   # round a name
@@ -20,6 +21,7 @@ const LAWN := &"lawn"
 @export var mission: MissionCard
 @export var hand: GodHand
 @export var plot_papers: PlotPapers   # has the picture of the lawn
+@export var wish_cards: WishCards
 @export var step_back: Array[CanvasItem]   # while a card falls
 
 var _hung: Dictionary[int, StringName] = {}   # office index -> what its card shows: a kind of room, the envelope or the lawn
@@ -39,10 +41,6 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	districts.layout_ready.connect(_hang)
 	districts.block_changed.connect(func(block: int, _state: Districts.State) -> void: _let_go(districts.office_of(block)))
-	districts.list_lost.connect(func() -> void:
-		for office: int in _hung.keys():
-			if _kind(_hung[office]):
-				_let_go(office))
 	hand.papers.append(_building_at)
 
 
@@ -160,7 +158,7 @@ func _draw() -> void:
 				or petition.visible and petition.get_rect().intersects(r)):
 			continue
 		_in_sight[office] = true
-		if frame.bars.is_over(building) and not _falling.has(office):   # the strip there comes first
+		if not _falling.has(office) and (frame.bars.is_over(building) or wish_cards.speaks_for(districts.block_of(office))):   # these come first
 			continue
 		_shown[office] = r
 		if folded:
@@ -278,17 +276,7 @@ func _draw_card(r: Rect2, edge: PackedVector2Array, office: int, fallen: float) 
 	Ink.paper(self, card, S.note_paper * clear, S.ink * clear)
 	var inner := Rect2(card.position + Vector2.ONE * S.held_edge, _picture_size(what, r.size.x))
 	var box := Vector2(_box_of(what))
-	var picture := editor.picture_of(kind) if kind else null
-	if what == LAWN:
-		plot_papers.draw_picture(self, inner, null, PlotPictures.ALL, clear)
-	elif kind == null:
-		_draw_envelope(inner, clear)
-	elif picture:
-		draw_texture_rect(picture, inner, false, clear)
-	else:
-		for cell in kind.cells:
-			var place := inner.size / box
-			draw_rect(Rect2(inner.position + Vector2(cell.x, box.y - 1.0 - cell.y) * place, place), kind.color * clear)
+	_draw_what(self, what, inner, clear)
 	var y := inner.end.y
 	var corner := _corner_of(kind)
 	if corner.x >= 0:
@@ -305,6 +293,41 @@ func _draw_card(r: Rect2, edge: PackedVector2Array, office: int, fallen: float) 
 	draw_set_transform(Vector2.ZERO)
 
 
+## What office `office` holds, as large as fits over `room` on any paper `on`.
+func draw_held(on: CanvasItem, office: int, room: Rect2) -> void:
+	var what := _hung[office]
+	var shape := _picture_size(what, room.size.x)
+	shape *= minf(1.0, room.size.y / shape.y)
+	_draw_what(on, what, room if what == LAWN else Rect2(room.get_center() - shape / 2.0, shape), Color.WHITE)
+
+
+## Does `office` hold something still.
+func holds(office: int) -> bool:
+	return _hung.has(office) and not _falling.has(office) and _is_held(office)
+
+
+func _draw_what(on: CanvasItem, what: StringName, r: Rect2, clear: Color) -> void:
+	var kind := _kind(what)
+	if what == LAWN:
+		plot_papers.draw_picture(on, r, null, PlotPictures.ALL, clear)
+	elif kind == null:
+		_draw_envelope(on, r, clear)
+	else:
+		draw_room(on, kind, r, clear)
+
+
+## The photograph of a room of `kind` over `r`, or its shape while that is being taken.
+func draw_room(on: CanvasItem, kind: RoomKind, r: Rect2, clear := Color.WHITE) -> void:
+	var picture := editor.picture_of(kind)
+	if picture:
+		on.draw_texture_rect(picture, r, false, clear)
+		return
+	var box := Vector2(RoomPictures.box_of(kind))
+	var place := r.size / box
+	for cell in kind.cells:
+		on.draw_rect(Rect2(r.position + Vector2(cell.x, box.y - 1.0 - cell.y) * place, place), kind.color * clear)
+
+
 ## The two it hangs on.
 func _draw_strings(r: Rect2, edge: PackedVector2Array) -> void:
 	for side: float in [0.25, 0.75]:
@@ -314,15 +337,15 @@ func _draw_strings(r: Rect2, edge: PackedVector2Array) -> void:
 
 
 ## A fat brown envelope, shut, over `room`.
-func _draw_envelope(room: Rect2, clear: Color) -> void:
-	draw_rect(room, S.house_empty * clear)
+func _draw_envelope(on: CanvasItem, room: Rect2, clear: Color) -> void:
+	on.draw_rect(room, S.house_empty * clear)
 	var r := room.grow_individual(-room.size.x * 0.14, -room.size.y * 0.2, -room.size.x * 0.14, -room.size.y * 0.2)
-	draw_rect(r, S.envelope_paper * clear)
+	on.draw_rect(r, S.envelope_paper * clear)
 	var tip := r.get_center() + Vector2(0.0, r.size.y * 0.12)
-	draw_colored_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), tip]),
+	on.draw_colored_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), tip]),
 			S.envelope_paper.darkened(0.12) * clear)
-	draw_polyline(PackedVector2Array([r.position, tip, Vector2(r.end.x, r.position.y)]), S.ink * clear, 2.0, true)
-	draw_rect(r, S.ink * clear, false, 2.0)
+	on.draw_polyline(PackedVector2Array([r.position, tip, Vector2(r.end.x, r.position.y)]), S.ink * clear, 2.0, true)
+	on.draw_rect(r, S.ink * clear, false, 2.0)
 
 
 ## City Hall's tape over `room`, printed, straight and flat; torn in two once the card falls.

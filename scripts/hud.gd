@@ -17,6 +17,7 @@ enum Item { PAPERWORK, MONEY, PULL, REPS, BLOCKS }
 @export var faith: Faith
 @export var economy: Economy
 @export var pull: Pull
+@export var wishes: Wishes
 @export var treasury: Treasury
 @export var districts: Districts
 @export var appeals: Appeals
@@ -262,16 +263,16 @@ func _fly_to_slot(slot: int) -> void:
 ## one that doesn't come yet; right after a block was freed also what it was before. Of two
 ## blocks each office says it.
 func _next_line() -> String:
-	if pull.targets.size() != 1:
+	if pull.targets.size() != 1 or wishes.holds_back(pull.target):
 		return ""
 	var next := pull.next_price()
 	if next <= 0.0:
 		return ""
-	if _dearer > 0.0:
+	if _dearer > 0.0 and districts.joined_in(pull.target) == 0:   # else that petition keeps its price
 		_dearer_left -= S.refresh
 		if _dearer_left > 0.0:
 			var whole := pull.full_price()
-			return S.pull_dearer % [roundi(next * (whole - _dearer) / whole), roundi(next)]
+			return S.pull_dearer % [roundi(next), roundi(next * (whole - _dearer) / whole)]
 		_dearer = 0.0
 	return S.pull_next % roundi(next)
 

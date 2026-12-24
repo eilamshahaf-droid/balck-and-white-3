@@ -51,6 +51,9 @@ var _take_out := Button.new()
 var _photos := TablePhotos.new()
 var _back := Button.new()
 var _pointer := MatPointer.new(S)
+## The house it was open for last, or -1.
+var last_planned := -1
+
 var _index := -1
 var _longest := 0.0                # the longest name in the city, in pixels
 var _arrows: Array[Button] = []    # to the house of yours before and after this one
@@ -151,6 +154,7 @@ func _hint_out() -> String:
 
 func open(building: Node3D) -> void:
 	_index = districts.index_of(building)
+	last_planned = _index
 	_view.index = _index
 	_write_title()
 	_photos.clear()
@@ -163,6 +167,12 @@ func open(building: Node3D) -> void:
 	_opened_at = Time.get_ticks_msec()
 	Sfx.ui(get_tree(), &"open")
 	_pointer.position = _board.get_local_mouse_position()
+
+
+## Open the house `building` with a room of `kind` in the hand.
+func open_with(building: Node3D, kind: RoomKind) -> void:
+	open(building)
+	_hold(kind)
 
 
 ## The house of yours after this one, or before it, by their numbers; one that has none yet

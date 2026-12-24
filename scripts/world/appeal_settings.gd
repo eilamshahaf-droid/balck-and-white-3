@@ -34,6 +34,8 @@ extends Resource
 @export var tired_line := "I brought lunch."
 @export var label_takes := "CITY HALL TAKES IT"
 @export var label_back := "BACK IN "
+## And once he will be too late: his office closes first.
+@export var label_closes: Array[String] = ["HIS OFFICE", "CLOSES "]
 @export var said_words := "{pull} They said no."
 @export var said_size := Vector2(180.0, 40.0)
 ## Under the bar: what is missing, or that it only takes the people who are moving in.
@@ -41,6 +43,7 @@ extends Resource
 @export var race_moving := "{person} moving in"
 ## The same on one line, under the strip or while a paper is open, and in the planner.
 @export var label_fold := "BACK IN %s"
+@export var label_fold_closes := "CLOSES %s"
 @export var fold_missing := "   %d more"
 @export var card_missing := "{pull} %s more"
 @export var race_bar := Vector2(196.0, 14.0)

@@ -5,8 +5,8 @@ extends Node
 ## holding on the building opens its own actions (FixerCards; data/fixer.tres): each costs
 ## paperwork, money and exposure, takes a while, and fills part of the bar. Quiet ones are
 ## small; loud ones are big and send an inspector to his door. Past a certain exposure he
-## starts nothing. The homes may pull at the same block meanwhile; when all of it has come
-## over he goes home.
+## starts nothing. The homes may pull at the same block meanwhile, and every full part of his bar
+## has one more house of it sign at once (Pull); when all of it has come over he goes home.
 
 ## The Fixer started `action` at `building`.
 signal action_started(building: Node3D, action: FixerAction)
@@ -14,7 +14,13 @@ signal action_started(building: Node3D, action: FixerAction)
 signal paid(building: Node3D, paperwork: float, money: float)
 ## A loud action at `building`: City Hall sends someone to the door.
 signal loud(building: Node3D)
-## The Fixer finished at `building`: Reps can take it now.
+## The Fixer did what he was told at `building`.
+signal finished(building: Node3D)
+## Another part of the bar of `building` is full, the `part`-th: somebody there heard of it.
+signal part_filled(building: Node3D, part: int)
+## The block of `building` came over by itself while `who` was at its office.
+signal left_alone(building: Node3D, who: Resident)
+## The Fixer has opened `building`: Reps can take it now.
 signal opened(building: Node3D)
 ## What the Fixer is at changed (he arrived, left, finished an action, the bar moved).
 signal changed(building: Node3D)
@@ -37,11 +43,13 @@ class Job:
 @export var hand: GodHand
 @export var treasury: Treasury
 @export var plots: Plots
+@export var wishes: Wishes
 
 var settings: FixerSettings = load("res://data/fixer.tres")
 
 var _jobs: Dictionary[Node3D, Job] = {}   # key building -> who is at it
 var _bar := {}         # building -> share of its bar filled, 0..1
+var _told := {}        # building -> parts of its bar somebody has signed for
 var _kept := {}        # offices lost to City Hall whose bar waits for a Fixer (a set)
 var _timer := 0.0
 
@@ -72,8 +80,12 @@ func _work(building: Node3D, job: Job) -> void:
 		return
 	_bar[building] = minf(bar_of(building) + settings.progress(job.doing), 1.0)
 	job.doing = null
+	finished.emit(building)
+	for part in range(_told.get(building, 0) + 1, parts_full(building) + 1):
+		_told[building] = part
+		part_filled.emit(building, part)
 	changed.emit(building)
-	if bar_of(building) >= 1.0:
+	if bar_of(building) >= 1.0 and has_fixer(building):   # the last house may just have signed
 		districts.open_key(districts.index_of(building))
 		job.fixer.body.end_errand()
 		_leave(building)
@@ -103,6 +115,11 @@ func doing_at(building: Node3D) -> FixerAction:
 ## How much of key building `building`'s bar the Fixer has filled, 0..1.
 func bar_of(building: Node3D) -> float:
 	return _bar.get(building, 0.0)
+
+
+## How many parts of its bar are full.
+func parts_full(building: Node3D) -> int:
+	return floori(bar_of(building) * wishes.settings.bar_parts + 0.001)
 
 
 ## How far the action in hand at `building` is, 0..1.
@@ -235,6 +252,7 @@ func call_back(building: Node3D) -> void:
 ## City Hall has the office `building` back: `share` of its bar stays, until a Fixer comes.
 func leave_bar(building: Node3D, share: float) -> void:
 	_bar[building] = share
+	_told[building] = parts_full(building)
 	_kept[building] = true
 	changed.emit(building)
 
@@ -249,9 +267,11 @@ func caught(building: Node3D) -> void:
 
 
 ## The block was won: nothing left for him to do at its office.
-func _on_block_changed(block: int, _state: Districts.State) -> void:
+func _on_block_changed(block: int, state: Districts.State) -> void:
 	var office := districts.buildings[districts.office_of(block)]
 	if has_fixer(office):
+		if state == Districts.State.FREE:
+			left_alone.emit(office, fixer_at(office))
 		call_back(office)
 
 
@@ -328,13 +348,19 @@ func to_save() -> Dictionary:
 		var job := _jobs[building]
 		jobs[districts.index_of(building)] = {"fixer": job.fixer.id,
 				"action": actions_at(building).find(job.doing), "left": job.left}   # -1: waiting
-	return {"bars": bars, "jobs": jobs, "kept": _kept.keys().map(districts.index_of)}
+	var told := {}
+	for building: Node3D in _told:
+		told[districts.index_of(building)] = _told[building]
+	return {"bars": bars, "jobs": jobs, "kept": _kept.keys().map(districts.index_of), "told": told}
 
 
 ## Back to a saved city: after Population, whose Fixers stand where they stood.
 func from_save(saved: Dictionary) -> void:
 	for i: int in saved.bars:
 		_bar[districts.buildings[i]] = saved.bars[i]
+	var told: Dictionary = saved.get("told", {})
+	for i: int in told:
+		_told[districts.buildings[i]] = told[i]
 	for i: int in saved.get("kept", []):
 		_kept[districts.buildings[i]] = true
 	for i: int in saved.jobs:

@@ -78,6 +78,12 @@ func _ready() -> void:
 	await _open()
 	_test_appeal_free()
 	await _open()
+	_test_kept_price()
+	await _open()
+	await _test_wishes()
+	await _open()
+	await _test_word()
+	await _open()
 	_test_plots()
 	await _open()
 	await _test_end()
@@ -439,8 +445,8 @@ func _test_pull() -> void:
 	var others := _districts.block_members(block).size() - 1
 	_run(_pull, 25.0 * (others - 1) + 2.0)
 	_check(_districts.joined_in(block) == others and not _districts.is_joined(_districts.keys[0]), "the office comes last")
-	_check(_ids(_districts.buildings[_districts.keys[0]]) == [&"form", &"win", &"fixer_here"],
-			"over half of them: the Fixer isn't what they wait for")
+	_check(_ids(_districts.buildings[_districts.keys[0]]) == [&"form", &"win", &"hire"],
+			"the office asks whether you know a man")
 	_run(_pull, 26.0)
 	_check(_districts.state_of(block) == Districts.State.FREE and _pull.target < 0, "all of them: the block is free")
 	var asking: Array = _asking(block)
@@ -526,15 +532,15 @@ func _test_plans() -> void:
 	_check(plan.to_build()[0].kind.id == &"mail", "what homes need goes up first")
 	_rooms.remove(from, plan.to_build()[0].origin)
 	var price := plan.money
-	_treasury.money = price + 99.0
-	_check(pencil.draw_house(to, plan) and pencil.has_builders(to) and _treasury.money == price + 99.0, "the builders come for nothing")
+	_treasury.money = price - 1.0
+	_check(pencil.draw_house(to, plan) and pencil.has_builders(to) and _treasury.money == price - 1.0, "the builders come for nothing")
 	_check(not pencil.draw_house(to, plan), "once")
 	_check(pencil.why_not_wait() == "", "their rooms don't fill the player's own line")
 	for n in 20:
 		_faith.belief_pool = PLENTY
 		pencil._physics_process(5.0)
 	var all := plan.to_build().size()
-	_check(pencil.built_in(to) == Vector2i(all - 1, all) and _treasury.money >= 100.0, "they never spend the last hundred")
+	_check(pencil.built_in(to) == Vector2i(all - 1, all) , "they build as far as the money goes, and keep nothing back")
 	_check(pencil.is_short_for(to), "and say what the next one waits for")
 	pencil.stop_builders(to)
 	_check(not pencil.has_builders(to) and pencil.line.is_empty() and _rooms.layout_of(to).pieces.size() == all - 1,
@@ -549,7 +555,7 @@ func _test_form() -> void:
 	var first := _districts.buildings[_pull.next_building()]
 	_economy.points = 39.0
 	_faith.belief_pool = 300.0
-	_check(_ids(first) == [&"form", &"win", &"fixer"] and not _pull.fill_form(), "no form while the pull is short of him")
+	_check(_ids(first) == [&"form", &"win"] and not _pull.fill_form(), "no form while the pull is short of him")
 	_economy.points = 280.0
 	_faith.belief_pool = 99.0
 	_check(not _pull.fill_form(), "nor with less than 100 paperwork")
@@ -557,8 +563,8 @@ func _test_form() -> void:
 	_check(is_equal_approx(_menus.soon(&"form", first), 0.5), "the last paper is half a second away")
 	_economy.paperwork_rate = 0.0
 	_check(_menus.soon(&"form", first) == INF and _menus.soon(&"win", first) == INF, "or never comes")
-	_check(_ids(_districts.buildings[_pull.order_of(block)[2]]) == [&"form", &"win", &"fixer"],
-			"any house of the block offers the next one's form, and the Fixer")
+	_check(_ids(_districts.buildings[_pull.order_of(block)[2]]) == [&"form", &"win"],
+			"any house of the block offers the next one's form, and none asks for a Fixer")
 	_faith.belief_pool = 150.0
 	_check(_menus.choose(&"form", first) and is_equal_approx(_faith.belief_pool, 50.0), "it costs 100")
 	_check(not _pull.fill_form(), "one at a time")
@@ -598,10 +604,7 @@ func _test_taking() -> void:
 	var closed := _districts.block_of(key)
 	_check(_ids(office) == [&"win", &"fixer"], "an office offers both ways")
 	_pull.aim(closed)
-	_economy.points = 40.0
-	_run(_pull, 51.0)
-	_check(_ids(office) == [&"form", &"win", &"fixer"], "where one has come over he just goes")
-	_check(_districts.joined_in(closed) == 1 and _pull.target == closed, "one has come over")
+	_check(_ids(office) == [&"form", &"win", &"fixer"], "with the pull there too he just goes")
 	_check(_breaches.send(office) and _pull.target == closed, "the Fixer goes there all the same, and they go on")
 	await _walk_to(_breaches.fixer_at(office).body, BuildingBox.door_of(office))
 	var exposure := _faith.exposure
@@ -619,6 +622,7 @@ func _test_taking() -> void:
 			"it costs money and nothing else")
 	_run(_breaches, 32.0)
 	_check(is_equal_approx(_breaches.bar_of(office), 0.3) and _breaches.doing_at(office) == null, "and fills a good part of the bar")
+	_check(_districts.joined_in(closed) == 1, "a quarter is full: one house signs, whatever the pull is")
 	_check(_breaches.act(office, loud) and _faith.exposure > exposure, "what he does is noticed")
 	_check(not _inspectors.out.is_empty(), "a loud thing brings an inspector to his door")
 	for n in 20:
@@ -627,7 +631,7 @@ func _test_taking() -> void:
 		_run(_breaches, 5.0)
 		if _breaches.has_fixer(office) and _breaches.doing_at(office) == null:
 			_breaches.act(office, loud)
-	_check(_districts.is_key_open(key), "a full bar opens it")
+	_check(_districts.is_key_open(key) and _districts.joined_in(closed) == 4, "a full bar opens it, and one signed at every quarter")
 	exposure = _faith.exposure
 	_check(_is_taken_near(key), "a Rep set down in the street before it means the office")
 	var tag: Dictionary = _menus.items(office).back()
@@ -944,7 +948,7 @@ func _test_tags() -> void:
 	print("The tags")
 	var key := _districts.keys[1]
 	_check(_ids(_districts.start_building()) == [&"rooms", &"floors"], "the headquarters: rooms, a floor")
-	_check(_ids(_districts.buildings[key]) == [&"win", &"fixer"], "a closed office: both ways")
+	_check(_ids(_districts.buildings[key]) == [&"win", &"hire"], "a closed office: both ways")
 	_check(_ids(_districts.buildings[_plain_building()]) == [&"sign", &"send"], "a neighbour: sign it over, send a Rep")
 	_check(_menus.choose(&"win", _districts.buildings[key]) and _pull.target == _districts.block_of(key), "the tag aims the pull")
 
@@ -1015,8 +1019,7 @@ func _test_appeal_taken() -> void:
 	var plain := _district_house(office)
 	_districts.take(plain)
 	_districts.take(_districts.keys[3])
-	_check(not _rooms.settings.kinds.any(func(k: RoomKind) -> bool: return _rooms.holder_of(k) >= 0)
-			and _rooms.unseen.has(_kind(&"clothing")), "after the fourth block City Hall has lost the list")
+	_check(_rooms.holder_of(_kind(&"clothing")) >= 0, "after the fourth block the others still hold theirs")
 	_check(_districts.holder_of(Districts.ENVELOPE) >= 0, "but for the envelope")
 	_run(_training, 90.0)
 	await _frames(2)
@@ -1105,6 +1108,134 @@ func _district_house(index: int) -> int:
 		if i != index:
 			return i
 	return -1
+
+
+## A block somebody has signed for keeps its price; the others say what they will ask.
+func _test_kept_price() -> void:
+	print("Prices that are agreed")
+	var signed := _districts.block_of(_districts.keys[0])
+	var plain := _districts.block_of(_districts.keys[2])
+	_pull.aim(signed)
+	_districts.join(_pull.next_building(signed))
+	var size := _districts.block_members(plain).size()
+	_check(_pull.price_words(plain) == Pull.UI.price_ahead % [40 * size, 55 * size], "while one is won the others say what they ask after it")
+	_check(_pull.price_words(signed) == "", "and that one doesn't")
+	_free(5)
+	_check(is_equal_approx(_pull.price(signed), 40.0) and is_equal_approx(_pull.price(plain), 55.0),
+			"another block won: who has signed keeps the price, the others ask more")
+	_appeals._let_out(_districts.keys[6], _district_house(_districts.keys[5]))
+	_appeals.clerk.age = 239.0
+	_check(_appeals.is_too_late() and is_equal_approx(_appeals.seconds_left(), 1.0), "a clerk whose office closes first is too late")
+
+
+## With the third block won the others say what they want, and half of each waits for it.
+func _test_wishes() -> void:
+	print("The wishes")
+	var wishes: Wishes = _main.get_node("Wishes")
+	var help: WishHelp = _main.get_node("HUD/Desk/WishHelp")
+	wishes.set_physics_process(false)
+	_rich()
+	_rooms.place_anywhere(_hq, _kind(&"mail"))
+	for k in 2:
+		_free(k)
+	_run(wishes, 1.0)
+	_check(wishes.all.is_empty(), "nobody asks for anything before the third block")
+	_free(5)   # the one that holds the Clothing Shop
+	_run(wishes, 1.0)
+	var words := 0
+	var kinds := {}
+	for block in wishes.all:
+		words += int(wishes.of(block).kind.sort == WishKind.Sort.WORD)
+		kinds[wishes.of(block).kind.id] = true
+	_check(wishes.all.size() == 4 and kinds.size() == 4 and words == 1, "four blocks, four wishes, one of them a word")
+	var block := -1
+	var other := -1
+	for b in wishes.all:
+		if wishes.of(b).kind.sort == WishKind.Sort.ROOMS and block < 0:
+			block = b
+		elif wishes.of(b).kind.sort != WishKind.Sort.LAWN:
+			other = b
+	var wish := wishes.of(block)
+	for b: int in [block, other]:   # as if both could be chosen
+		_pull.targets.append(b)
+	_pull._set_targets(_pull.targets)
+	_economy.points = 5000.0
+	var half := wishes.anyway(block)
+	_check(is_equal_approx(_pull.share_of(block), 2500.0), "both have their half of the pull")
+	while _districts.joined_in(block) < half:
+		_districts.join(_pull.next_building(block))
+	_check(wishes.holds_back(block) and _pull.share_of(block) == 0.0 and _pull.share_of(other) == 5000.0,
+			"half have signed: the rest waits, and the pull goes to the other block")
+	_run(_pull, 200.0)
+	_check(_districts.joined_in(block) == half and _pull.why_not_form(block) != "", "nobody else signs, not for papers either")
+	var petition: Petition = _main.get_node("HUD/Desk/Petition")
+	petition.open_for(block)
+	petition._process(0.0)
+	_check(petition.visible and petition._button() == Rect2() and petition._button_at(petition._wish_button().get_center()) == Petition.Part.WISH,
+			"its petition has one button: what they want")
+	var editor: RoomEditor = _main.get_node("RoomEditor")
+	_check(help.why_not(block) == "" and help.go(block) and editor.visible and editor._view.ghost == _kind(wish.kind.room),
+			"which opens a house with that room in the hand")
+	editor.close()
+	petition.open_for(block)
+	var esc := InputEventAction.new()
+	esc.action = &"ui_cancel"
+	esc.pressed = true
+	petition._unhandled_input(esc)
+	_check(not petition.visible, "Esc puts the petition away")
+	for n in wishes.missing(wish.kind):
+		_rich()
+		if not _rooms.place_anywhere(_hq, _kind(wish.kind.room)):
+			var house := _asking(_districts.block_of(_districts.keys[0]))[0] as int
+			_rooms.place_anywhere(house, _kind(wish.kind.room))
+	_run(wishes, 1.0)
+	_economy.points = 5000.0
+	_check(wish.is_true and wishes.is_glad(block) and is_equal_approx(_pull.join_seconds(block), 10.0),
+			"it stands: they sign ten seconds apart")
+	_run(_pull, 10.5)
+	_check(_districts.joined_in(block) == half + 1, "and the first of them does")
+	await _frames(2)
+	for id in wishes.all.keys():
+		_free(_districts.keys.find(_districts.office_of(id)))
+	_check(wishes.all.is_empty(), "a block that is won wants nothing any more")
+
+
+## A word with the office: every part of the Fixer's bar has one house sign, also of those who wait.
+func _test_word() -> void:
+	print("A word")
+	var wishes: Wishes = _main.get_node("Wishes")
+	wishes.set_physics_process(false)
+	_rich()
+	for id: StringName in [&"mail", &"secret"]:
+		_rooms.place_anywhere(_hq, _kind(id))
+	_run(_training, 31.0)
+	await _frames(2)
+	for k in [0, 1, 5]:
+		_free(k)
+	_run(wishes, 1.0)
+	var block := -1
+	for b in wishes.all:
+		if wishes.of(b).kind.sort == WishKind.Sort.WORD:
+			block = b
+	_pull.targets.append(block)
+	_pull._set_targets(_pull.targets)
+	while not wishes.holds_back(block):
+		_districts.join(_pull.next_building(block))
+	var half := _districts.joined_in(block)
+	var office := _districts.buildings[_districts.office_of(block)]
+	var help: WishHelp = _main.get_node("HUD/Desk/WishHelp")
+	_check(_breaches.has_fixer(office) or help.go(block), "the button sends the Fixer")
+	await _walk_to(_breaches.fixer_at(office).body, BuildingBox.door_of(office))
+	_economy.points = 0.0
+	var quiet: FixerAction = _breaches.actions_at(office).filter(func(a: FixerAction) -> bool: return not a.loud)[0]
+	_check(_breaches.act(office, quiet), "he has a quiet word")
+	_run(_breaches, _breaches.settings.seconds(quiet) + 1.0)
+	_check(wishes.of(block).is_true and _districts.joined_in(block) == half + 1, "that was what they wanted, and one signs for the quarter")
+	var left := {}
+	_breaches.left_alone.connect(func(_b: Node3D, who: Resident) -> void: left[who] = true)
+	while _districts.state_of(block) == Districts.State.CLOSED:
+		_districts.join(_pull.next_building(block))
+	_check(left.size() == 1 and not _breaches.has_fixer(office), "the last house signs first: he goes home")
 
 
 ## The empty plots of the two big blocks: whose they are, what stands there, and who visits.

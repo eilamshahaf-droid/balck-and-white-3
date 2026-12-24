@@ -1,0 +1,365 @@
+class_name WishCards
+extends Control
+## What the neighbours of every closed block want (Wishes), on a card of their own over its office:
+## white and written by hand, the picture of the thing, what it takes from here, the houses that
+## sign anyway and those that wait, and at its corner what City Hall holds there. The cards pop up
+## one after another when the wishes are written; one whose office is out of sight waits at the
+## edge until it was seen. Under the hand a card says who asks, and a click opens the petition.
+## Near by, or while a paper is open, only the picture is left.
+
+const S: UiSettings = preload("res://data/ui.tres")
+const TEXT := 16
+
+@export var wishes: Wishes
+@export var help: WishHelp
+@export var districts: Districts
+@export var pull: Pull
+@export var breaches: Breaches
+@export var plots: Plots
+@export var held: HeldCards
+@export var plot_papers: PlotPapers
+@export var petition: Petition
+@export var party: BlockParty
+@export var economy: Economy
+@export var camera: Camera3D
+@export var hand: GodHand
+@export var frame: DeskFrame
+
+var _age := INF                          # seconds since the first card came; below 0 none has
+var _unseen: Array[int] = []             # blocks whose card was not on the screen yet
+var _shown: Dictionary[int, Rect2] = {}  # block -> where its card lies, without its corner
+var _timer := 0.0
+var _seen := Transform3D()
+var _hot := -1
+var _blank := true
+
+@onready var _pen: Font = get_theme_font(&"font", &"Handwriting")
+@onready var _head: Font = get_theme_font(&"font", &"Heading")
+@onready var _body: Font = get_theme_font(&"font", &"Label")
+@onready var _number: Font = get_theme_font(&"font", &"Number")
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wishes.written.connect(func() -> void:
+		_age = -1.0
+		_unseen.assign(wishes.all.keys()))
+	wishes.granted.connect(func(_block: int) -> void: _timer = 0.0)
+	hand.papers.append(func(at: Vector2) -> Node3D:
+		var block := block_at(at)
+		return _office(block) if block >= 0 else null)
+
+
+func _process(delta: float) -> void:
+	if wishes.all.is_empty() and _blank:
+		return
+	if _age >= 0.0:
+		_age += delta
+	elif not party.is_on() and economy.in_city:   # the banner first
+		_age = 0.0
+	var hot := _under_hand()
+	_timer -= delta
+	if _timer > 0.0 and hot == _hot and camera.global_transform == _seen and _age > wishes.all.size() * S.wish_step + S.wish_pop:
+		return
+	_timer = S.refresh
+	_hot = hot
+	queue_redraw()
+
+
+## Does a card say how `block` stands: then nothing else over its office does.
+func speaks_for(block: int) -> bool:
+	return _age >= 0.0 and wishes.of(block) != null
+
+
+## The block whose card is at `at`, or -1.
+func block_at(at: Vector2) -> int:
+	for block in _shown:
+		if _shown[block].has_point(at):
+			return block
+	return -1
+
+
+## Does a card lie over `building`'s roof.
+func is_over(building: Node3D) -> bool:
+	return _shown.keys().any(func(block: int) -> bool: return _office(block) == building)
+
+
+## The picture of what `kind` asks for, over `r` on any paper `on`.
+func draw_picture(on: CanvasItem, r: Rect2, kind: WishKind) -> void:
+	match kind.sort:
+		WishKind.Sort.ROOMS:
+			on.draw_rect(r, S.note_paper)
+			_draw_rooms(on, r, held.rooms.settings.kind(kind.room), kind.count)
+		WishKind.Sort.LAWN:
+			plot_papers.draw_picture(on, r, plots.settings.kinds[0], 0)
+		WishKind.Sort.FULL_HOUSE:
+			_draw_cut(on, r, S.wish_full_picture)
+		WishKind.Sort.WORD:
+			_draw_cut(on, r, S.wish_word_picture)
+
+
+## A big blue tick over `r`: they have it.
+static func draw_tick(on: CanvasItem, r: Rect2) -> void:
+	var line := PackedVector2Array([r.position + r.size * Vector2(0.28, 0.52), r.position + r.size * Vector2(0.45, 0.8),
+			r.position + r.size * Vector2(0.75, 0.2)])
+	on.draw_polyline(line, S.note_paper, r.size.y * 0.2, true)
+	on.draw_polyline(line, S.blue, r.size.y * 0.12, true)
+
+
+func _office(block: int) -> Node3D:
+	return districts.buildings[districts.office_of(block)]
+
+
+## The block whose card, or one of whose houses, is under the hand; or -1.
+func _under_hand() -> int:
+	if frame.is_taken() or not economy.in_city:
+		return -1
+	var block := block_at(get_local_mouse_position())
+	if block < 0 and hand.pointed_part and districts.index_of(hand.pointed_part) >= 0:
+		block = districts.block_of(districts.index_of(hand.pointed_part))
+	return block
+
+
+# --- Where they lie ---
+
+func _draw() -> void:
+	_seen = camera.global_transform
+	_blank = wishes.all.is_empty()
+	_shown.clear()
+	if _age < 0.0:
+		return
+	var k := 0
+	for block in _near_first():
+		var pop := clampf((_age - k * S.wish_step) / S.wish_pop, 0.0, 1.0)
+		k += 1
+		if pop > 0.0:
+			_lay(block, pop)
+	for block in _shown:   # no string over a card
+		_draw_string(block)
+	for block in _shown:   # the one under the hand over all others
+		if block != _hot:
+			_draw_card(block)
+	if _shown.has(_hot):
+		_draw_card(_hot)
+		if block_at(get_local_mouse_position()) == _hot and not frame.is_open():
+			_draw_tag(_hot)
+	draw_set_transform(Vector2.ZERO)
+
+
+## The blocks with a wish; the nearest to the camera hang where they belong, the others make way.
+func _near_first() -> Array[int]:
+	var blocks: Array[int] = wishes.all.keys()
+	var eye := camera.global_position
+	blocks.sort_custom(func(a: int, b: int) -> bool:
+		return _office(a).global_position.distance_squared_to(eye) < _office(b).global_position.distance_squared_to(eye))
+	return blocks
+
+
+func _lay(block: int, pop: float) -> void:
+	var office := _office(block)
+	if breaches.has_fixer(office) or frame.is_quiet(office) or frame.bars.is_over(office) or held.is_falling():
+		return
+	var top := office.global_position + Vector3.UP * BuildingBox.size_of(office).y / 2.0
+	var r := Rect2()
+	if EdgeLabel.is_out(camera, top):
+		if not _unseen.has(block) or frame.is_open():
+			return
+		r = _clear(EdgeLabel.place(camera, frame, S.wish_small + Vector2(S.edge_arrow * 3.0, 0.0), top))
+	else:
+		_unseen.erase(block)
+		var roof := camera.unproject_position(top)
+		var room := _size_of(office)
+		r = _clear(_inside(Rect2(roof - Vector2(room.x / 2.0, S.wish_string + room.y), room)))
+	if frame.is_covered(r, null) or frame.is_on_paper(r):
+		return
+	_shown[block] = Rect2(r.get_center() - r.size * pop / 2.0, r.size * pop)
+
+
+func _size_of(office: Node3D) -> Vector2:
+	var edge := held.edge_of(office)
+	var near := not edge.is_empty() and absf(edge[2].x - edge[1].x) > S.wish_near
+	return S.wish_small if near or frame.is_open() else S.wish_card
+
+
+func _inside(r: Rect2) -> Rect2:
+	var top := frame.top_over(r) - S.wish_prize_at.y
+	r.position.y = maxf(r.position.y, top)
+	r.position.x = clampf(r.position.x, S.frame_edge, frame.forms.clear_to(r.position.y, r.end.y) - S.frame_edge
+			- r.size.x - S.wish_prize.x - S.wish_prize_at.x)
+	return r
+
+
+## Card `r` moved the shortest way off those that lie there already.
+func _clear(r: Rect2) -> Rect2:
+	if not _hits(r):
+		return r
+	var best := r
+	var least := INF
+	for other: Rect2 in _shown.values():
+		var o := _with_corner(other)
+		var own := _with_corner(r)
+		var over := r.position.y - own.position.y
+		for at: Vector2 in [Vector2(o.position.x - S.wish_gap - own.size.x, r.position.y), Vector2(o.end.x + S.wish_gap, r.position.y),
+				Vector2(r.position.x, o.position.y - S.wish_gap - r.size.y), Vector2(r.position.x, o.end.y + S.wish_gap + over)]:
+			var there := _inside(Rect2(at, r.size))
+			var far := there.position.distance_squared_to(r.position)
+			if far < least and not _hits(there):
+				least = far
+				best = there
+	return best
+
+
+func _hits(r: Rect2) -> bool:
+	return _shown.values().any(func(other: Rect2) -> bool: return _with_corner(other).intersects(_with_corner(r)))
+
+
+## Card `r` with the picture that sticks out of its corner.
+func _with_corner(r: Rect2) -> Rect2:
+	return r if r.size.x < S.wish_card.x else r.merge(Rect2(_corner_of(r), S.wish_prize))
+
+
+func _corner_of(r: Rect2) -> Vector2:
+	return Vector2(r.end.x, r.position.y) + S.wish_prize_at
+
+
+# --- What they say ---
+
+func _draw_string(block: int) -> void:
+	var office := _office(block)
+	var top := office.global_position + Vector3.UP * BuildingBox.size_of(office).y / 2.0
+	if not EdgeLabel.is_out(camera, top):
+		draw_line(Vector2(_shown[block].get_center().x, _shown[block].end.y), camera.unproject_position(top), S.note_paper, 3.0, true)
+
+
+func _draw_card(block: int) -> void:
+	var r := _shown[block]
+	var office := _office(block)
+	var top := office.global_position + Vector3.UP * BuildingBox.size_of(office).y / 2.0
+	var far := EdgeLabel.is_out(camera, top)
+	var whole := S.wish_small + Vector2(S.edge_arrow * 3.0, 0.0) if far else _size_of(office)
+	# While it pops up it is drawn small as a whole.
+	draw_set_transform(r.position, 0.0, Vector2.ONE * r.size.x / whole.x)
+	var card := Rect2(Vector2.ZERO, whole)
+	var wish := wishes.of(block)
+	Ink.paper(self, card, S.yellow if block == _hot else S.note_paper.lightened(0.5), S.ink)
+	draw_rect(card, S.ink, false, 2.0)
+	if whole != S.wish_card:
+		var alone := Rect2(Vector2.ONE * 5.0, S.wish_small - Vector2.ONE * 10.0)
+		draw_picture(self, alone, wish.kind)
+		if wish.is_true:
+			draw_tick(self, alone)
+		if far:
+			EdgeLabel.draw_arrow(self, camera, Vector2(whole.x - S.edge_arrow * 1.7, whole.y / 2.0), top, S.ink)
+		return
+	var picture := Rect2(S.wish_edge, S.wish_edge, whole.x - S.wish_edge * 2.0, S.wish_picture)
+	draw_picture(self, picture, wish.kind)
+	if wish.is_true:
+		draw_tick(self, picture)
+	else:
+		_draw_price(help.price(block), picture.end + Vector2(3.0, -4.0))
+	var px := S.wish_name_font
+	while _pen.get_string_size(wish.kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x > whole.x - 10.0:
+		px -= 1
+	draw_string(_pen, Vector2(0.0, picture.end.y + 27.0), wish.kind.title, HORIZONTAL_ALIGNMENT_CENTER, whole.x, px, S.blue)
+	_draw_houses(block, Vector2(whole.x / 2.0, whole.y - S.wish_house.y - 8.0))
+	if held.holds(districts.office_of(block)):
+		_draw_prize(districts.office_of(block), r.size.x / whole.x)
+
+
+## What it takes, with its lower right corner at `foot`.
+func _draw_price(words: String, foot: Vector2) -> void:
+	var wide := IconText.width(words, _number, TEXT) + 14.0
+	var r := Rect2(foot - Vector2(wide, 25.0), Vector2(wide, 25.0))
+	draw_rect(r, S.note_paper.lightened(0.5))
+	draw_rect(r, S.ink, false, 1.5)
+	IconText.draw(self, r.position + Vector2(7.0, 18.0), words, _number, TEXT, S.ink)
+
+
+## A small house for every house of `block`: full once it has signed, pale while it will sign
+## anyway, dashed while it waits for the wish.
+func _draw_houses(block: int, top: Vector2) -> void:
+	var n := districts.block_members(block).size()
+	var joined := districts.joined_in(block)
+	var step := S.wish_house.x + 4.0
+	var s := S.wish_house
+	for k in n:
+		var at := top + Vector2((k - n / 2.0) * step + 2.0, 0.0)
+		var shape := PackedVector2Array([at + Vector2(0.0, s.y), at + Vector2(0.0, s.y * 0.35), at + Vector2(s.x / 2.0, 0.0),
+				at + Vector2(s.x, s.y * 0.35), at + s])
+		var waits := k >= maxi(joined, wishes.anyway(block)) and not wishes.of(block).is_true
+		if not waits:
+			draw_colored_polygon(shape, S.freedom if k < joined else S.wish_signs)
+		shape.append(shape[0])
+		if waits:
+			for side in shape.size() - 1:
+				draw_dashed_line(shape[side], shape[side + 1], S.ink, 1.5, 2.5)
+		else:
+			draw_polyline(shape, S.ink, 1.5, true)
+
+
+## What the player gets with the block, stuck on the corner a little askew. (`zoom` is what the
+## card is drawn at.)
+func _draw_prize(office: int, zoom: float) -> void:
+	var card := _shown[districts.block_of(office)]
+	var middle := _corner_of(card) + S.wish_prize / 2.0
+	draw_set_transform(middle, deg_to_rad(S.wish_prize_turn), Vector2.ONE * zoom)
+	var r := Rect2(-S.wish_prize / 2.0, S.wish_prize)
+	Ink.paper(self, r, S.note_paper.lightened(0.5), S.ink)
+	held.draw_held(self, office, Rect2(r.position + Vector2.ONE * 4.0, Vector2(r.size.x - 8.0, r.size.y - 26.0)))
+	draw_string(_body, Vector2(r.position.x, r.end.y - 6.0), S.wish_prize_word, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, TEXT, S.ink)
+
+
+## Beside the card under the hand: who asks, and what for.
+func _draw_tag(block: int) -> void:
+	draw_set_transform(Vector2.ZERO)
+	var wish := wishes.of(block)
+	var lines := ((S.wish_heard % wish.kind.heard) if wish.is_true else S.wish_anyway % wish.kind.once).split("\n")
+	var why := pull.why_not(block)
+	if why != "":
+		lines.append(BuildingTooltip.sentence(why))
+	var title := districts.block_name(block)
+	var wide := _head.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 21).x
+	for line in lines:
+		wide = maxf(wide, _body.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18).x)
+	var room := Vector2(wide + 54.0, 42.0 + lines.size() * 23.0)
+	var card := _with_corner(_shown[block])
+	var right := card.end.x + S.wish_gap + room.x < frame.forms.clear_to(card.position.y, card.end.y)
+	var r := Rect2(Vector2(card.end.x + S.wish_gap if right else card.position.x - S.wish_gap - room.x,
+			card.get_center().y - room.y / 2.0), room)
+	r.position.y = minf(r.position.y, size.y - S.frame_edge - room.y)
+	# Its pointed end, with the eyelet, toward the card.
+	var tip := 20.0
+	var shape := PackedVector2Array([Vector2(tip, 0.0), Vector2(room.x, 0.0), room, Vector2(tip, room.y),
+			Vector2(0.0, room.y * 0.74), Vector2(0.0, room.y * 0.26)])
+	if not right:
+		for k in shape.size():
+			shape[k].x = room.x - shape[k].x
+	draw_colored_polygon(Transform2D(0.0, r.position + Vector2(2.0, 4.0)) * shape, S.paper_shadow)
+	shape = Transform2D(0.0, r.position) * shape
+	draw_colored_polygon(shape, S.yellow)
+	shape.append(shape[0])
+	draw_polyline(shape, S.ink, 1.5, true)
+	draw_circle(Vector2(r.position.x + 12.0 if right else r.end.x - 12.0, r.get_center().y), 4.0, S.ink, true, -1.0, true)
+	var x := r.position.x + (32.0 if right else 16.0)
+	draw_string(_head, Vector2(x, r.position.y + 29.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 21, S.ink)
+	for k in lines.size():
+		draw_string(_body, Vector2(x, r.position.y + 54.0 + k * 23.0), lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, S.ink)
+
+
+## `n` rooms of `kind` side by side, as large as fits over `r`.
+func _draw_rooms(on: CanvasItem, r: Rect2, kind: RoomKind, n: int) -> void:
+	var box := Vector2(RoomPictures.box_of(kind))
+	var shape := Vector2(box.x * held.rooms.settings.bay_width, box.y * held.rooms.settings.floor_height)
+	var room := Vector2((r.size.x - (n - 1) * 6.0) / n, r.size.y)
+	shape *= minf(room.x / shape.x, room.y / shape.y)
+	for k in n:
+		held.draw_room(on, kind, Rect2(Vector2(r.position.x + k * (room.x + 6.0) + (room.x - shape.x) / 2.0,
+				r.get_center().y - shape.y / 2.0), shape))
+
+
+## `picture` over all of `r`, cut to its shape.
+static func _draw_cut(on: CanvasItem, r: Rect2, picture: Texture2D) -> void:
+	var shape := picture.get_size()
+	var cut := r.size * minf(shape.x / r.size.x, shape.y / r.size.y)
+	on.draw_texture_rect_region(picture, r, Rect2((shape - cut) / 2.0, cut))

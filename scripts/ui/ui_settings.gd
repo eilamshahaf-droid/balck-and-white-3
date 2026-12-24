@@ -16,6 +16,8 @@ extends Resource
 @export var tape_color := Color("ecdeb4")
 ## A block that comes over by itself: its bars and the pull.
 @export var freedom := Color("2fa39a")
+## The same for words on pink.
+@export var freedom_ink := Color("14615b")
 @export var string_color := Color("f6f0e2")
 @export var paper_shadow := Color(0.08, 0.05, 0.02, 0.35)
 
@@ -184,7 +186,7 @@ extends Resource
 ## The scrap hanging under the money: while it runs, when City Hall notices, the clock
 @export var pull_next := "next {house} at %d"
 ## A freed block makes the next houses dearer: for so many seconds it says from what to what.
-@export var pull_dearer := "next {house} at %d → %d"
+@export var pull_dearer := "next {house} at %d, was %d"
 @export var dearer_seconds := 5.0
 @export var pay_runs := "$%.1f/s by City Hall's mistake"
 @export var pay_header := "CITY HALL · PINK SLIP"
@@ -399,6 +401,8 @@ extends Resource
 @export var case_top := 72.0
 ## The yellow button on a card, and the cards of buildings out of sight at the right edge.
 @export var case_button := Vector2(104, 34)
+## How far the marks on his bar stick out of it.
+@export var case_mark := 4.0
 @export var edge_height := 104.0
 @export var edge_height_reps := 78.0
 
@@ -507,6 +511,12 @@ extends Resource
 ## The pull against what the next building of a block asks.
 @export var pull_short := "%d of %d"
 @export var pull_enough_next := "%d, next %d {tick}"
+## On an office while there is no Fixer.
+@export var hire_words := "Know a man for this?"
+@export var hire_price := "hire a Fixer, $%d"
+@export var pull_wish := "waits for %s"
+## What a whole block that nobody has signed for asks now, and once another one is won.
+@export var price_ahead := "%d now, %d after your next block"
 ## The petition of the block being won: the sheet, where its lines begin and their height,
 ## the prices, the column of pull, the words and the signatures (%s: a name).
 @export var petition_width := 480.0
@@ -547,6 +557,80 @@ extends Resource
 ## Seconds it stays when the hand leaves the block, so it can be reached.
 @export var petition_stays := 1.6
 @export var petition_more := "{pull}%d: %d more home%s"
+## The wish on it (Wishes): the room its white slip takes, the picture there, how far the slip is
+## tilted, and the least height of a line when there are many.
+@export var petition_wish := 118.0
+@export var petition_wish_picture := Vector2(126, 84)
+@export var petition_wish_tilt := -0.6
+@export var petition_line_least := 27.0
+@export var petition_highest := 88.0
+@export var petition_aim := "Win them over"
+@export var petition_signed := "%s · %d OF %d SIGNED"
+@export var petition_waits_font := 17
+## Seconds one of them takes for the name once the wish is true, and those the petition stays
+## open after a click on their card.
+@export var petition_glad_writes := 0.4
+@export var petition_opened := 8.0
+## Under the names while they wait: the pull stands still or goes to another block (%s).
+@export var petition_still := "{pull}%d waits"
+@export var petition_elsewhere := "{pull} is at the %s"
+
+@export_group("Wishes")
+## Their cards over the offices (WishCards): the card, the picture's margin, the lines of its
+## name and of the houses, the string, and the picture alone when it is folded. In pixels.
+@export var wish_card := Vector2(182, 188)
+@export var wish_edge := 8.0
+@export var wish_picture := 110.0
+@export var wish_string := 30.0
+@export var wish_small := Vector2(104, 72)
+@export var wish_gap := 10.0
+## An office wider than this on the screen is near: its card folds to the picture.
+@export var wish_near := 330.0
+## Seconds between two cards when they come, and how long one pops up.
+@export var wish_step := 0.3
+@export var wish_pop := 0.3
+@export var wish_name_font := 26
+## What the office holds, at its upper right corner.
+@export var wish_prize := Vector2(72, 74)
+@export var wish_prize_at := Vector2(-46, -20)
+@export var wish_prize_turn := 5.0
+@export var wish_prize_word := "you get"
+@export var wish_house := Vector2(18, 17)
+@export var wish_signs := Color("b9ded6")
+@export var wish_word_picture: Texture2D
+@export var wish_full_picture: Texture2D
+@export var wish_anyway := "Half sign anyway.\nThe rest, %s"
+@export var wish_heard := "They heard %s."
+@export var wish_left := "%s: %d left"
+@export var wish_none_left := "a new house"
+@export var wish_number := "No. %d"
+@export var wish_all_full := "All are full: a new house"
+@export var wish_secret := "Secret Office $%d"
+@export var wish_training := "In training, %d:%02d"
+@export var wish_in_training := "he is in training"
+@export var wish_orders := "Give him orders"
+@export var wish_no_house := "no house has room for it"
+@export var wish_no_lawn := "win a block with a lawn first"
+## A house that signs after its wish came true: a sheet with a tick waves from a window for so
+## many seconds, so large (metres), and scraps fall: so many for the first, for each after it.
+@export var wave_seconds := 2.0
+@export var wave_sheet := Vector2(1.5, 1.9)
+@export var wave_scraps := Vector2i(26, 9)
+@export var wave_first := 1.6
+## How far up the house (of half its height), the camera distance from which it grows and how much
+## at most, and the light in the window.
+@export var wave_height := 0.55
+@export var wave_distance := 90.0
+@export var wave_most := 2.5
+@export var wave_light := Color("ffd98a")
+## Who signs because the Fixer had a word: seconds the name hangs on his bar and then flies.
+@export var heard_hangs := 1.6
+@export var heard_flies := 0.8
+@export var heard_string := 16.0
+@export var heard_note := "They heard somebody had a word."
+@export var fixer_left := "I was nearly in. They were nicer."
+
+@export_group("Marks on buildings")
 ## The picket sign on a building with something missing (pixels): its card, how far that
 ## is tilted, and its stick.
 @export var picket_card := Vector2(82, 46)

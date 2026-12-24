@@ -24,8 +24,6 @@ static var _now: StageProfile
 ## What each of them holds until its block is won, in the same order: the id of a kind of room,
 ## the Fixer's envelope, or nothing. (The empty ones: the two big blocks' plots.)
 @export var holds := PackedStringArray()
-## With so many blocks won they let go of every room; the envelope stays where it is.
-@export var holds_until := 4
 
 @export_group("Freeing a block")
 ## The first building of a block asks this many points, the second twice as many, and so

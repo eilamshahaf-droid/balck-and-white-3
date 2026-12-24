@@ -35,7 +35,8 @@ func _draw() -> void:
 	draw_string(_number, Vector2(left, 27.0), name_of, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, U.ink)
 	var seconds := ceili(appeals.seconds_left())
 	draw_string(_number, Vector2(left + _number.get_string_size(name_of + " ", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18).x, 27.0),
-			"%d:%02d" % [floori(seconds / 60.0), seconds % 60], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, U.red)
+			"%d:%02d" % [floori(seconds / 60.0), seconds % 60], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18,
+			U.freedom_ink if appeals.is_too_late() else U.red)
 	var to_be := appeals.economy.points_to_be - appeals.economy.points
 	Ink.bar(self, Rect2(left, 38.0, size.x - left * 2.0, 18.0), appeals.race_share(), appeals.race_share(to_be + _more), U.freedom)
 	var now := appeals.points_missing()

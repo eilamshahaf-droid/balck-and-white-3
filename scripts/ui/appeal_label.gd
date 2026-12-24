@@ -92,7 +92,7 @@ func _clock() -> String:
 
 
 func _draw_folded() -> void:
-	var words := A.label_fold % _clock()
+	var words := (A.label_fold_closes if appeals.is_too_late() else A.label_fold) % _clock()
 	if appeals.is_free() and appeals.points_missing() > 0:
 		words += A.fold_missing % appeals.points_missing()
 	var knot := camera.unproject_position(ribbon.knot())
@@ -151,11 +151,13 @@ func _draw() -> void:
 			var missing := appeals.points_missing()
 			IconText.draw(self, Vector2(x, bar.end.y + 18.0), A.race_missing % missing if missing > 0 else A.race_moving,
 					_face, 16, S.ink)
-		draw_string(_face, Vector2(x, y), A.label_takes, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
-		draw_string(_face, Vector2(x, y + LINE), A.label_back, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
-		var wide := _face.get_string_size(A.label_back, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
+		var late := appeals.is_too_late()
+		var words := A.label_closes[1] if late else A.label_back
+		draw_string(_face, Vector2(x, y), A.label_closes[0] if late else A.label_takes, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
+		draw_string(_face, Vector2(x, y + LINE), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
+		var wide := _face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
 		draw_string(_number, Vector2(x + wide + 2.0, y + LINE + 1.0), _clock(),
-				HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, S.red)
+				HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, S.freedom_ink if late else S.red)
 		return
 	for k in well.size():
 		draw_string(_face, Vector2(x, y + LINE * k), well[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)

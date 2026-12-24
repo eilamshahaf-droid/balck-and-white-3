@@ -65,14 +65,13 @@ func _worth(at: Why) -> float:
 	return -stood
 
 
-## How many of its rooms could be built at once with so much money and paperwork, when
-## `leave` of both must stay.
-func built_now(has_money: float, has_paperwork: float, leave: Vector2, rooms_of: Rooms) -> int:
+## How many of its rooms could be built at once with so much money and paperwork.
+func built_now(has_money: float, has_paperwork: float, rooms_of: Rooms) -> int:
 	var n := 0
 	for room in to_build():
 		has_money -= rooms_of.money_of(room.kind)
 		has_paperwork -= rooms_of.paperwork_of(room.kind)
-		if has_money < leave.x or has_paperwork < leave.y:
+		if has_money < 0.0 or has_paperwork < 0.0:
 			break
 		n += 1
 	return n

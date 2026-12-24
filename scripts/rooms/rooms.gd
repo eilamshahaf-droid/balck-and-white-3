@@ -77,7 +77,6 @@ func _ready() -> void:
 		_count(index))
 	districts.building_lost.connect(func(index: int) -> void: changed.emit(index))
 	districts.block_changed.connect(_on_block_changed)
-	districts.list_lost.connect(_on_list_lost)
 	decrees.decree_issued.connect(_on_decree_issued)
 	seals.opened.connect(_on_seal_opened)
 	changed.connect(func(_i: int) -> void: _homes_asked = true)
@@ -501,17 +500,6 @@ func _on_block_changed(block: int, state: Districts.State) -> void:
 	if held != &"":
 		_let_go[held] = true
 	reached = maxi(reached, settled)
-	_announce(fresh)
-
-
-## No office holds a kind of room any more.
-func _on_list_lost() -> void:
-	var fresh: Array[RoomKind] = []
-	for office in districts.keys:
-		var id := StageProfile.now().held_by(districts.keys.find(office))
-		if id != &"" and id != Districts.ENVELOPE and not _let_go.has(id):
-			_let_go[id] = true
-			fresh.append(settings.kind(id))
 	_announce(fresh)
 
 

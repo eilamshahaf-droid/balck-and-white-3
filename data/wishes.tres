@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="WishSettings" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/wish_settings.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/world/wish_kind.gd" id="2"]
+
+[sub_resource type="Resource" id="stationery"]
+script = ExtResource("2")
+id = &"stationery"
+sort = 0
+room = &"stationery"
+title = "A Stationery Shop"
+asks = "We'll sign for\na Stationery Shop."
+wanted = "a Stationery Shop"
+heard = "about the shop"
+button = "Build one"
+once = "once there is a\nStationery Shop."
+
+[sub_resource type="Resource" id="clothing"]
+script = ExtResource("2")
+id = &"clothing"
+sort = 0
+room = &"clothing"
+title = "A Clothing Shop"
+asks = "We'll sign for\na Clothing Shop."
+wanted = "a Clothing Shop"
+heard = "about the shop"
+button = "Build one"
+once = "once there is a\nClothing Shop."
+
+[sub_resource type="Resource" id="homes"]
+script = ExtResource("2")
+id = &"homes"
+sort = 0
+room = &"cozy_apartment"
+count = 2
+title = "Two Cozy Apartments"
+asks = "We'll sign for two\nCozy Apartments."
+wanted = "two Cozy Apartments"
+heard = "about the apartments"
+button = "Build one"
+once = "once two Cozy\nApartments stand."
+
+[sub_resource type="Resource" id="full_house"]
+script = ExtResource("2")
+id = &"full_house"
+sort = 1
+title = "One more full house"
+asks = "We'll sign when one\nmore house is full."
+wanted = "one more full house"
+heard = "the house is full"
+button = "Fill"
+once = "once one more\nhouse is full."
+
+[sub_resource type="Resource" id="lawn"]
+script = ExtResource("2")
+id = &"lawn"
+sort = 2
+title = "Something on a lawn"
+asks = "We'll sign for\nsomething on a lawn."
+wanted = "something on a lawn"
+heard = "about the lawn"
+button = "Go to the lawn"
+once = "once something\nstands on a lawn."
+
+[sub_resource type="Resource" id="word"]
+script = ExtResource("2")
+id = &"word"
+sort = 3
+title = "A word with them"
+asks = "We'll sign when somebody\nhas a word with that office."
+wanted = "a word with that office"
+heard = "somebody had a word"
+button = "Send the Fixer"
+once = "once your Fixer\ndid a job there."
+
+[resource]
+script = ExtResource("1")
+kinds = Array[ExtResource("2")]([SubResource("stationery"), SubResource("clothing"), SubResource("homes"), SubResource("full_house"), SubResource("lawn"), SubResource("word")])

@@ -69,7 +69,7 @@ func _draw() -> void:
 			_draw_man(inspector, S.sign_of(inspector.wears(), inspector.arrived))
 		elif inspector.is_walking() and _is_seen(inspector):
 			_draw_name(inspector)
-	if appeals.clerk and _sign_of(appeals.clerk).has_area():   # out of sight the label on the ribbon says where
+	if appeals.clerk and (_sign_of(appeals.clerk).has_area() or appeals.clerk.throws() > 0):   # else the label on the ribbon says where
 		_draw_man(appeals.clerk, S.clerk_sign)
 	for thing in _falling:
 		draw_set_transform(thing.at, thing.turns * thing.age, Vector2.ONE)
@@ -173,6 +173,9 @@ func _far_inspector_at(at: Vector2) -> Node3D:
 	for inspector in inspectors.out:
 		if not inspector.is_hiding() and not _sign_of(inspector).has_area() and _edge_sign_of(inspector).has_point(at):
 			return inspector
+	if appeals.clerk and appeals.clerk.throws() > 0 and not _sign_of(appeals.clerk).has_area() \
+			and _edge_sign_of(appeals.clerk).has_point(at):
+		return appeals.clerk
 	return null
 
 

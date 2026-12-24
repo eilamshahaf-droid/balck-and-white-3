@@ -118,6 +118,8 @@ func ticket_rect(drawing: BuildingLayout.Piece) -> Rect2:
 func _words(plan: Pencil.Plan, is_hot: bool) -> String:
 	var eraser := _eraser_rect().size.x + settings.eraser_inset.x * 2.0 if plan.drawing == hot else 0.0
 	if plan == pencil.next():
+		if pencil.waits_for_hand():
+			return settings.ticket_hand if _has_room(plan.drawing, settings.ticket_hand, eraser) else settings.ticket_hand_short
 		var so_far := settings.ticket_next_sum % pencil.sum_on_ticket(plan)
 		return so_far if _has_room(plan.drawing, so_far, eraser) else settings.ticket_next
 	if not is_hot:

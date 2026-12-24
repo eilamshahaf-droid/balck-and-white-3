@@ -89,6 +89,9 @@ extends Resource
 @export var ticket_next := "{coin}next"
 @export var ticket_next_sum := "{coin}next: %s"
 @export var ticket_paid := "paid"
+## There is enough for it, but nothing is built while a room is in the hand.
+@export var ticket_hand := "waits for your hand"
+@export var ticket_hand_short := "{hand} waits"
 ## The eraser in its corner under the hand: its picture, how wide, how far from the corner, how
 ## large at least the place a click finds it, and the word on the wood.
 @export var eraser: Texture2D

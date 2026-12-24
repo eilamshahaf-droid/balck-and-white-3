@@ -188,19 +188,20 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 	if districts.is_joined(i):
 		lines.append("Came over to you")
 	elif districts.is_key(i):
-		lines.append("Inspectors come from here")
+		lines.append(S.offices_line(Array(districts.keys).filter(districts.sends_inspectors).size()))
 		if districts.held_at(i) != &"" and not held.rect_of(i).has_area():   # its card says it
 			lines.append(S.held_line % held.title_at(i))
 	if districts.is_key(i) and districts.is_key_open(i):
 		lines.append("Open: Reps can take it")
 	elif pull.why_not(block) != "":
-		lines.append(_sentence(pull.why_not(block)))
+		lines.append(sentence(pull.why_not(block)))
 	else:
-		lines.append("{pull}" + pull.words(block))
+		var ahead := pull.price_words(block)
+		lines.append("{pull}" + (pull.words(block) if ahead == "" else ahead))
 		if frame.mission.asks_for_block() and menus.offers(districts.buildings[i]):   # not before that step
 			lines.append(UI.cuff_click)
 	return lines
 
 
-static func _sentence(words: String) -> String:
+static func sentence(words: String) -> String:
 	return words.left(1).to_upper() + words.substr(1)

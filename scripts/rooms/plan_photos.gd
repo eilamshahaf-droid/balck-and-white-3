@@ -122,6 +122,7 @@ func _draw() -> void:
 		IconText.draw(self, Vector2(x, y + 22.0), PayScrap.money_a_second(plan.earns()), _number, TEXT, U.ink)
 		IconText.draw(self, Vector2(x, y + 45.0), "{pull}+%d" % roundi(plan.sum.points), _number, TEXT, U.ink)
 		_write_back(self, Vector2(paper.end.x - settings.plan_edge, y + 45.0), _name_of(plan), _number, settings.plan_number)
+		_write_back(self, Vector2(paper.end.x - settings.plan_edge, y + 22.0), "$%d" % roundi(plan.money), _number, U.ink)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -146,7 +147,7 @@ func _draw_large() -> void:
 			else settings.plan_price % [roundi(plan.money), roundi(plan.paperwork)], _number, 18, U.ink)
 	_write_back(_large, Vector2(right, y + 64.0), settings.plan_room if count == 1 else settings.plan_rooms % count,
 			_number, U.ink, 18)
-	var now := plan.built_now(economy.treasury.money, economy.faith.belief_pool, rooms.settings.builders_leave, rooms)
+	var now := plan.built_now(economy.treasury.money, economy.faith.belief_pool, rooms)
 	_write_back(_large, Vector2(right, y + 90.0), settings.plan_all_now if now == count
 			else settings.plan_now % [now, count - now], _body, U.ink, 17)
 

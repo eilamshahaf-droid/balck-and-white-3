@@ -5,7 +5,7 @@ extends Node
 ## stays whole; its string gets longer, or turns when the label stands beside its roof. What
 ## the player opened himself comes first: a label of another building under it goes away. A
 ## house has one label at a time, the most urgent: City Hall's appeal (its whole block has no
-## other), the Fixer's card, City Hall's tape, the strip over it, what its office holds, "inspected next".
+## other), the Fixer's card, City Hall's tape, the strip over it, what its block wants, what its office holds, "inspected next".
 ##
 ## The desk holds one open paper: what the hand opened last (the answers to City Hall, a building's
 ## tags or the Fixer's cards, the plot's cards, the help, the petition). Opening one puts the
@@ -21,6 +21,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var mission: MissionCard
 @export var tools: HandTools
 @export var held: HeldCards
+@export var wish_cards: WishCards
 @export var appeals: Appeals
 @export var breaches: Breaches
 @export var bars: TakeoverBars
@@ -133,7 +134,7 @@ func is_quiet(building: Node3D) -> bool:
 ## Has `building` a more urgent label than "inspected next".
 func has_label(building: Node3D) -> bool:
 	return is_quiet(building) or breaches.has_fixer(building) or tapes.on_building(building) != null or bars.is_over(building) or flags.is_flagged(building) \
-			or held.rect_of(appeals.districts.index_of(building)).has_area()
+			or held.rect_of(appeals.districts.index_of(building)).has_area() or wish_cards.is_over(building)
 
 
 ## The string from label `r` to `roof`: from the middle of the edge that faces it.

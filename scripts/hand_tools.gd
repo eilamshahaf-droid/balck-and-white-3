@@ -28,6 +28,9 @@ enum Mode { NONE, BUILDING, FIXER }
 ## What City Hall holds: a click on such a card is one on its office.
 @export var held: HeldCards
 @export var plot_papers: PlotPapers
+## What the neighbours want (WishCards): a click opens their petition.
+@export var wish_cards: WishCards
+@export var petition: Petition
 ## What can be done about City Hall's appeal: every click on that building or its clerk opens it.
 @export var answers: AppealAnswers
 ## Its two ways to win a block are buttons.
@@ -60,8 +63,8 @@ func _ready() -> void:
 		if body is Clerk:
 			answers.open()
 		elif body is Citizen and (body as Citizen).resident.rank == Resident.Rank.AGENT:
-			_show_tags(mission.fixer_place()))
-	mission.way_asked.connect(_show_tags)
+			show_tags(mission.fixer_place()))
+	mission.way_asked.connect(show_tags)
 	mission.show_asked.connect(func(building: Node3D) -> void: hand.rig.fly_to(building.global_position, false))
 
 	_outline.albedo_color = Color(1.0, 0.9, 0.5)
@@ -182,7 +185,7 @@ func _answers_appeal(building: Node3D) -> bool:
 
 
 ## Go to `building` and open its tags.
-func _show_tags(building: Node3D) -> void:
+func show_tags(building: Node3D) -> void:
 	if building == null:
 		return
 	hand.rig.fly_to(building.global_position, false)
@@ -237,6 +240,8 @@ func _open(hit: Dictionary, at: Vector2) -> void:
 func _on_paper_clicked(what: Node3D) -> void:
 	if what is PlotLawn:
 		plot_papers.press(what)
+	elif wish_cards.block_at(hand.get_viewport().get_mouse_position()) >= 0:
+		petition.open_for(wish_cards.block_at(hand.get_viewport().get_mouse_position()))
 	elif EdgeLabel.is_out(hand.rig.get_viewport().get_camera_3d(), what.global_position):
 		hand.rig.fly_to(what.global_position, false)
 	elif _answers_appeal(what):

@@ -5,7 +5,8 @@ extends Control
 ## that would add and its joke. The hand on the card is the hand on the building; while he
 ## waits, a click on it opens his cards (HandTools). One he has left has a small pink label;
 ## one that is open has TakeoverBars' strip. While another paper is open his card is folded to
-## such a label too (DeskFrame). Those out of sight have a card at the right edge,
+## such a label too (DeskFrame). His bar has a mark at every part that has one more house sign
+## (HeardNames has the names). Those out of sight have a card at the right edge,
 ## under the audit forms, that flies there. One Control draws them all.
 
 const S: UiSettings = preload("res://data/ui.tres")
@@ -31,6 +32,7 @@ var in_use: Node3D
 var _joking: Dictionary[Node3D, float] = {}   # seconds the joke of a new action still shows
 var _told: Array[Node3D] = []   # key buildings with something to say
 var _edges: Dictionary[Node3D, Rect2] = {}   # those out of sight, and their cards
+var _bars: Dictionary[Node3D, Rect2] = {}   # where the bar of each was drawn
 var _timer := 0.0
 var _seen := Transform3D()
 var _held: Node3D             # the card under the hand stands still
@@ -91,6 +93,23 @@ func _lay_edges() -> void:
 			y = before[building].position.y
 		_edges[building] = Rect2(size.x - S.dial_margin - S.form_width, y, S.form_width, tall)
 		y += tall + S.form_gap
+
+
+## Where mark `part` on the bar of `building` is, or INF when it isn't on the screen.
+func mark_at(building: Node3D, part: int) -> Vector2:
+	if not _bars.has(building):
+		return Vector2.INF
+	var bar := _bars[building]
+	return Vector2(bar.position.x + bar.size.x * part / breaches.wishes.settings.bar_parts, bar.end.y)
+
+
+func _draw_bar(building: Node3D, r: Rect2, done: float, would := 0.0) -> void:
+	_bars[building] = r
+	Ink.bar(self, r, done, would)
+	var parts := breaches.wishes.settings.bar_parts
+	for k in range(1, parts):
+		var x := r.position.x + r.size.x * k / parts
+		draw_line(Vector2(x, r.position.y - S.case_mark), Vector2(x, r.end.y + S.case_mark), S.ink, 2.0)
 
 
 ## The room the card over `building` takes on screen (FixerCards keeps clear of it).
@@ -165,6 +184,7 @@ func _look_at(building: Node3D) -> void:
 
 func _draw() -> void:
 	_seen = camera.global_transform
+	_bars.clear()
 	var f := breaches.settings
 	for building in _told:
 		if is_in_sight(building) and not breaches.has_fixer(building):
@@ -213,7 +233,7 @@ func _draw_edge(building: Node3D, r: Rect2) -> void:
 	var doing := breaches.doing_at(building)
 	var done := breaches.bar_of(building)
 	var would := minf(done + f.progress(doing), 1.0) if doing else 0.0
-	Ink.bar(self, bar, lerpf(done, would, breaches.action_progress(building)) if doing else done, would)
+	_draw_bar(building, bar, lerpf(done, would, breaches.action_progress(building)) if doing else done, would)
 	if waits:
 		_draw_button(Vector2(r.end.x - 16.0, bar.get_center().y), f.case_show)
 
@@ -280,7 +300,7 @@ func _draw_card(building: Node3D) -> void:
 		line = f.case_here
 		_draw_button(Vector2(r.end.x - 18.0, r.position.y + 83.0), f.case_orders)
 		wide -= S.case_button.x + 12.0
-	Ink.bar(self, Rect2(x, r.position.y + 63.0, wide, 16.0), bar, would)
+	_draw_bar(building, Rect2(x, r.position.y + 63.0, wide, 16.0), bar, would)
 	_write(Vector2(x, r.position.y + 101.0), line, &"Label", 17)
 	var said := _joke_of(building)
 	if said == null:
@@ -319,7 +339,7 @@ func _draw_label(building: Node3D, line: String) -> void:
 	Ink.paper(self, r, S.pink, Color(S.red, 0.5))
 	_write(r.position + Vector2(12.0, 23.0), title, &"Heading", 18)
 	_write(r.position + Vector2(12.0, 43.0), line, &"Label", 17)
-	Ink.bar(self, Rect2(r.position + Vector2(12.0, 50.0), Vector2(wide - 24.0, 9.0)), breaches.bar_of(building))
+	_draw_bar(building, Rect2(r.position + Vector2(12.0, 50.0), Vector2(wide - 24.0, 9.0)), breaches.bar_of(building))
 
 
 func _write(at: Vector2, text: String, face: StringName, px: int) -> void:

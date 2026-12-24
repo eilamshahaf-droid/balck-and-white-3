@@ -7,10 +7,16 @@ extends Control
 ## bring it. Under the next line is the button to sign for them: the glove writes the rest of
 ## the name, and that house joins at once. It stays while the hand is on its way to it. It gives
 ## way to whatever the player opens (DeskFrame), and a block that waits its turn has none.
+##
+## What a block wants (Wishes) lies on it as a white slip, between those who sign anyway and those
+## who wait for it, with the button that leads there (WishHelp). A click on the card with that wish
+## (WishCards) opens the petition too, also of a block the homes don't pull at yet. Esc puts it away.
 
 const Sfx := preload("res://scripts/sfx.gd")
 const S: UiSettings = preload("res://data/ui.tres")
 const LINE_SIZE := 16
+
+enum Part { NONE, MAIN, WISH }
 
 @export var tooltip: BuildingTooltip
 @export var districts: Districts
@@ -25,15 +31,23 @@ const LINE_SIZE := 16
 @export var cases: KeyCases
 @export var breaches: Breaches
 @export var frame: DeskFrame
+@export var wishes: Wishes
+@export var help: WishHelp
+@export var cards: WishCards
 
 var _building: Node3D   # the one under the hand, or the last that was, in a block being won
 var _block := -1         # that block
 var _stays := 0.0        # seconds it still waits for the hand
 var _pointed := false    # the hand is over the block now
-var _hot := false        # and on the button
+var _opened := false     # with a click on what they want
+var _shut := -1          # the block it was put away for, until the hand leaves that
+var _hot := Part.NONE  # what is under it
 var _on_left := true
 var _timer := 0.0
 var _next := 0           # the line signed next
+var _ends := PackedFloat32Array()   # where every line ends
+var _slip_top := 0.0     # where the wish lies
+var _form_top := 0.0     # and the button for the next line, or for the block; 0 for none
 var _early := EarlyClick.new()
 
 @onready var _head: Font = get_theme_font(&"font", &"FormHeader")
@@ -60,10 +74,38 @@ static func sign_words(who: Resident, office: bool) -> String:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
-		if _button().has_point((event as InputEventMouseButton).position) and not pull.is_signing(_block):
-			if pull.lacks_paper(_block):
-				_early.press(func() -> bool: return pull.why_not_form(_block) == "", _sign)
-			_sign()
+		match _button_at((event as InputEventMouseButton).position):
+			Part.WISH:
+				var done := help.go(_block)
+				Sfx.ui(get_tree(), &"choose" if done else &"error")
+				if done:
+					_show(false)
+			Part.MAIN when not _is_aimed():
+				Sfx.ui(get_tree(), &"choose" if pull.aim(_block) else &"error")
+				_timer = 0.0
+			Part.MAIN when not pull.is_signing(_block):
+				if pull.lacks_paper(_block):
+					_early.press(func() -> bool: return pull.why_not_form(_block) == "", _sign)
+				_sign()
+
+
+## Esc puts the paper away; the hand has to leave the block before it comes again.
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed(&"ui_cancel"):
+		_shut = _block
+		_show(false)
+		get_viewport().set_input_as_handled()
+
+
+## Open it for `block`, which wants something, and leave it open until the hand was there.
+func open_for(block: int) -> void:
+	_block = block
+	_building = districts.buildings[districts.office_of(block)]
+	_shut = -1
+	_opened = true
+	_stays = S.petition_opened
+	_on_left = marks.bounds_of(_building).get_center().x > _screen().x / 2.0
+	_show(true)
 
 
 func _sign() -> void:
@@ -71,14 +113,23 @@ func _sign() -> void:
 
 
 func _on_pointed(building: Node3D) -> void:
-	_pointed = building != null and not frame.is_taken() and _is_signed(districts.block_of(districts.index_of(building)))
+	var block := districts.block_of(districts.index_of(building)) if building else -1
+	if block != _shut:
+		_shut = -1
+	_pointed = block >= 0 and block != _shut and not frame.is_taken() \
+			and (block == _block if _opened and visible else _is_signed(block))
 	if _pointed:
-		_block = districts.block_of(districts.index_of(building))
+		_block = block
 		_building = building
 		_stays = S.petition_stays
 		if not visible:
 			_on_left = marks.bounds_of(building).get_center().x > _screen().x / 2.0
 			_show(true)
+
+
+## Is it open for `block`.
+func is_for(block: int) -> bool:
+	return visible and _block == block
 
 
 ## Is `block` one whose houses sign now.
@@ -88,6 +139,7 @@ func _is_signed(block: int) -> bool:
 
 func _show(on: bool) -> void:
 	visible = on
+	_opened = _opened and on
 	mission.give_way(on)
 	set_process(on)
 	_timer = 0.0
@@ -101,20 +153,18 @@ func _process(delta: float) -> void:
 		_stays = S.petition_stays
 	elif not _pointed:
 		_stays -= delta
-	if not _is_signed(_block) or _stays <= 0.0 or frame.is_taken():
+	if not (_is_signed(_block) or _opened and wishes.of(_block)) or _stays <= 0.0 or frame.is_taken():
 		_show(false)
 		return
 	Pointer.ask(self, under)
 	_timer -= delta
-	var hot := under and _button().has_point(get_local_mouse_position())
+	var hot := _button_at(get_local_mouse_position()) if under else Part.NONE
 	if _timer > 0.0 and hot == _hot and not pull.is_signing(_block):
 		return
 	_timer = S.refresh
 	_hot = hot
-	_next = districts.joined_in(_block)
-	# The button stands under the last line too, when that is the next one.
-	size = Vector2(S.petition_width, S.petition_foot
-			+ (_button().end.y if _next == _signers() - 1 and Pull.S.form_on else _under(_signers() - 1)))
+	_lay_out()
+	size = Vector2(S.petition_width, S.petition_foot + maxf(_ends[-1], _button().end.y))
 	position = _place()
 	queue_redraw()
 
@@ -130,7 +180,7 @@ func _place() -> Vector2:
 func _covers(left: bool) -> int:
 	var here := Rect2(_corner(left), size)
 	var office := districts.buildings[districts.office_of(_block)]
-	return int(here.intersects(marks.bounds_of(_building))) * 2 \
+	return int(here.intersects(marks.bounds_of(_building))) * 2 + int(left and here.position.y < mission.foot()) \
 			+ int(breaches.has_fixer(office) and here.intersects(cases.card_of(office)))
 
 
@@ -141,25 +191,77 @@ func _corner(left: bool) -> Vector2:
 			else forms.clear_to(top, top + size.y) - S.petition_margin - size.x, top)
 
 
-## The points this block has: of two each has its share.
-func _pull_here() -> float:
-	return pull.share_of(_block)
+## The points this block has, or would have if it didn't wait: of two each has its share.
+func _pull_here(points := economy.points) -> float:
+	return pull.share_once_true(_block, points)
+
+
+func _is_aimed() -> bool:
+	return pull.targets.has(_block)
 
 
 func _screen() -> Vector2:
 	return get_viewport_rect().size
 
 
-## Where line `k` ends; under the next one is the button.
+## Where everything lies: the lines, under the next one the button that signs it, before the first
+## that waits what they want, and under all the button that turns the homes to a block they don't
+## pull at. Many houses share the height there is.
+func _lay_out() -> void:
+	var count := _signers()
+	_next = districts.joined_in(_block)
+	var waits_from := wishes.anyway(_block) if wishes.of(_block) else -1
+	var signs := _is_aimed() and Pull.S.form_on and not wishes.holds_back(_block)
+	var rest := S.petition_words + S.petition_foot + (S.petition_wish if waits_from >= 0 else 0.0) \
+			+ (S.petition_form if signs or not _is_aimed() else 0.0)
+	var line := clampf((_screen().y - S.petition_margin - S.petition_highest - rest) / count, S.petition_line_least, S.petition_line)
+	var y := S.petition_words
+	_form_top = 0.0
+	_ends.resize(count)
+	for k in count:
+		if k == waits_from:
+			_slip_top = y
+			y += S.petition_wish
+		y += line
+		_ends[k] = y
+		if k == _next and signs:
+			_form_top = y
+			y += S.petition_form
+	if not _is_aimed():
+		_form_top = y
+
+
+## Where line `k` ends.
 func _under(k: int) -> float:
-	return S.petition_words + (k + 1) * S.petition_line + (S.petition_form if k > _next and Pull.S.form_on else 0.0)
+	return _ends[k]
 
 
-## The button under the next line.
+## The button under the next line, or the one that turns the homes here; an empty one for none.
 func _button() -> Rect2:
+	if _form_top == 0.0:
+		return Rect2()
 	var from := _left_of_lines()
-	return Rect2(from, _under(_next) + (S.petition_form - S.petition_button) / 2.0,
+	return Rect2(from, _form_top + (S.petition_form - S.petition_button) / 2.0,
 			S.petition_width - S.petition_inset - from, S.petition_button)
+
+
+## The slip with what they want.
+func _slip() -> Rect2:
+	var from := _left_of_lines() - 4.0
+	return Rect2(from, _slip_top + 7.0, S.petition_width - 10.0 - from, S.petition_wish - 14.0)
+
+
+func _wish_button() -> Rect2:
+	var slip := _slip()
+	var from := S.petition_wish_picture.x + 20.0
+	return Rect2(slip.position + Vector2(from, slip.size.y - 46.0), Vector2(slip.size.x - from - 10.0, 36.0))
+
+
+func _button_at(at: Vector2) -> Part:
+	if _button().has_point(at):
+		return Part.MAIN
+	var wish := wishes.of(_block)
+	return Part.WISH if wish and not wish.is_true and _wish_button().has_point(at) else Part.NONE
 
 
 func _left_of_lines() -> float:
@@ -171,46 +273,86 @@ func _signers() -> int:
 
 
 func _draw() -> void:
-	if not pull.targets.has(_block) or districts.joined_in(_block) >= _signers():
+	if not _is_aimed() and wishes.of(_block) == null or districts.joined_in(_block) >= _signers():
 		return
-	_next = districts.joined_in(_block)   # the block may be another one since the last look
+	_lay_out()   # the block may be another one since the last look
 	Ink.paper(self, Rect2(Vector2.ZERO, size), S.note_paper, Color(S.ink, 0.35))
 	var left := S.petition_inset
 	var count := _signers()
-	_write(_head, Vector2(left, 32.0), S.petition_header % count, LINE_SIZE)
+	var wish := wishes.of(_block)
+	_write(_head, Vector2(left, 32.0), S.petition_signed % [districts.block_name(_block).to_upper(), _next, count] if wish
+			else S.petition_header % count, LINE_SIZE)
 	_write(_title, Vector2(left, 62.0), S.petition_title, 24)
 	if districts.has_plot(_block):
 		_write(_body, Vector2(_left_of_lines(), S.petition_reason_at), S.lawn_reason, LINE_SIZE)
 	_draw_column(count)
 	var order := pull.order_of(_block)
-	var joined := districts.joined_in(_block)
+	var joined := _next
 	for k in count:
 		_draw_line(k, order[k], joined)
-	if Pull.S.form_on:
-		var button := _button()
-		button.position.x += _early.shift()
+	if wish:
+		_draw_wish(wish)
+	var button := _button()
+	button.position.x += _early.shift()
+	if not _is_aimed():
+		var why := pull.why_not(_block)
+		PayButton.draw(self, button, S.petition_aim if why == "" else BuildingTooltip.sentence(why), why == "",
+				_hot == Part.MAIN)
+	elif _form_top > 0.0:
 		PayButton.draw(self, button, "%s {paper} %d" % [sign_words(population.head_of(
 				districts.buildings[order[_next]]), districts.is_key(order[_next])), roundi(Pull.S.form_paperwork)],
-				pull.why_not_form(_block) == "" or pull.is_signing(_block), _hot)
-	if pull.is_signing(_block) or pull.why_not_form(_block) == "" and Pull.S.form_on:
-		_draw_pen(order[_next])
+				pull.why_not_form(_block) == "" or pull.is_signing(_block), _hot == Part.MAIN)
+		if pull.is_signing(_block) or pull.why_not_form(_block) == "":
+			_draw_pen(order[_next])
 	var foot := size.y - 14.0
-	_write(_number, Vector2(left, foot), S.petition_pull % roundi(_pull_here()), LINE_SIZE)
-	_write_back(_body, Vector2(size.x - left, foot), S.strip_joined % [joined, count], LINE_SIZE)
+	_write(_number, Vector2(left, foot), _pull_words(), LINE_SIZE)
+	if wish == null:   # else its head says it
+		_write_back(_body, Vector2(size.x - left, foot), S.strip_joined % [joined, count], LINE_SIZE)
 
 
-## The pull so far, against what each line asks for.
+## The pull there is, and where it is when it isn't here.
+func _pull_words() -> String:
+	if not wishes.holds_back(_block) or not _is_aimed():
+		return S.petition_pull % roundi(_pull_here())
+	if pull.target >= 0 and not wishes.holds_back(pull.target):
+		return S.petition_elsewhere % districts.block_name(pull.target)
+	return S.petition_still % roundi(_pull_here())
+
+
+## What they want, a big tick over it once they have it.
+func _draw_wish(wish: Wishes.Wish) -> void:
+	var slip := _slip()
+	draw_set_transform(slip.get_center(), deg_to_rad(S.petition_wish_tilt))
+	Ink.paper(self, Rect2(-slip.size / 2.0, slip.size), S.note_paper.lightened(0.5), S.ink)
+	draw_set_transform(Vector2.ZERO)
+	var picture := Rect2(slip.position + Vector2(10.0, (slip.size.y - S.petition_wish_picture.y) / 2.0), S.petition_wish_picture)
+	cards.draw_picture(self, picture, wish.kind)
+	var at := Vector2(picture.end.x + 12.0, slip.position.y + 26.0)
+	var lines := (S.wish_heard % wish.kind.heard if wish.is_true else wish.kind.asks).split("\n")
+	for k in lines.size():
+		_write(_pen, at + Vector2(0.0, k * 23.0), lines[k], S.petition_hand - 1, S.blue)
+	if wish.is_true:
+		WishCards.draw_tick(self, picture)
+		return
+	var why := help.why_not(_block)
+	# Yellow is what goes on from here: the button for the next line has it while there is one.
+	PayButton.draw(self, _wish_button(), help.button(_block) if why == "" else BuildingTooltip.sentence(why), why == "",
+			_hot == Part.WISH, S.yellow if _is_aimed() and _form_top == 0.0 else S.tape_color)
+
+
+## The pull so far, against what each line asks for; pale while it doesn't count here.
 func _draw_column(count: int) -> void:
 	var r := Rect2(S.petition_inset + S.petition_prices, S.petition_words, S.petition_column,
 			_under(count - 1) - S.petition_words)
 	draw_rect(r, S.note_paper.lightened(0.5))
 	var reached := _depth(_pull_here())
-	draw_rect(Rect2(r.position, Vector2(r.size.x, reached - r.position.y)), S.freedom)
+	var ink := S.wish_signs if wishes.holds_back(_block) or not _is_aimed() else S.freedom
+	draw_rect(Rect2(r.position, Vector2(r.size.x, reached - r.position.y)), ink)
 	# Hatched: what the people still moving in will add.
-	var to := _depth(pull.share_of(_block, economy.points_to_be))
+	var to := _depth(_pull_here(economy.points_to_be))
 	var y0 := reached
 	while y0 < to:
-		draw_line(Vector2(r.position.x, y0 + Ink.HATCH), Vector2(r.end.x, y0), S.freedom, 2.0, true)
+		draw_line(Vector2(r.position.x, y0 + Ink.HATCH), Vector2(r.end.x, y0), ink, 2.0, true)
 		y0 += Ink.HATCH
 	draw_rect(r, S.ink, false, 1.5)
 	UiIcon.draw_on(self, UiIcon.Kind.PULL, Rect2(r.get_center().x - S.petition_magnet / 2.0,
@@ -233,12 +375,17 @@ func _draw_line(k: int, index: int, joined: int) -> void:
 	var from := _left_of_lines()
 	var to := size.x - S.petition_inset
 	var y := _under(k)
+	var pen := Vector2(from + 4.0, y - 8.0)
+	var wish := wishes.of(_block)
+	if wish and not wish.is_true and k >= maxi(wishes.anyway(_block), joined):   # they wait
+		draw_dashed_line(Vector2(from, y), Vector2(to, y), S.muted, 1.5, 5.0)
+		_write(_body, pen, _signature(k, index), S.petition_waits_font, S.muted)
+		return
 	if k == _next and pull.is_pulling(_block):
-		draw_rect(Rect2(from, y - S.petition_line, to - from, S.petition_line + (S.petition_form if Pull.S.form_on else 0.0)),
+		draw_rect(Rect2(from, y - S.petition_line, to - from, S.petition_line + (S.petition_form if _form_top > 0.0 else 0.0)),
 				Color(S.yellow, 0.3))
 	draw_line(Vector2(from, y), Vector2(to, y), S.ink, 1.5)
 	var ink := S.petition_inks[k % S.petition_inks.size()]
-	var pen := Vector2(from + 4.0, y - 8.0)
 	if k < joined:
 		_write(_pen, pen, _signature(k, index), S.petition_hand, ink)
 		_draw_tick(Vector2(to - 14.0, y - 14.0))
@@ -259,7 +406,10 @@ func _draw_line(k: int, index: int, joined: int) -> void:
 ## What there is of the name of line `k`, building `index`, which is being written.
 func _written(k: int, index: int) -> String:
 	var whole := _signature(k, index)
-	return whole.left(ceili(whole.length() * pull.progress_of(index)))
+	var share := pull.progress_of(index)
+	if wishes.is_glad(_block):   # nobody hesitates any more
+		share = clampf(1.0 - (1.0 - share) * pull.join_seconds(_block) / S.petition_glad_writes, 0.0, 1.0)
+	return whole.left(ceili(whole.length() * share))
 
 
 ## The pen where the name of building `index` ends, in the glove when it is about to write.
@@ -269,7 +419,7 @@ func _draw_pen(index: int) -> void:
 	var end := at + S.petition_pen
 	draw_line(at, end, S.ink, 9.0, true)
 	draw_line(at + S.petition_pen * 0.2, end - S.petition_pen * 0.04, S.blue, 6.0, true)
-	if _hot or pull.is_signing(_block):
+	if _hot == Part.MAIN or pull.is_signing(_block):
 		draw_set_transform(at + S.petition_pen * 0.55, S.petition_glove_turn)
 		draw_texture_rect(S.glove_texture, Rect2(Vector2(-S.petition_glove.x * 0.45, 0.0), S.petition_glove), false)
 		draw_set_transform(Vector2.ZERO)

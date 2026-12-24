@@ -6,11 +6,13 @@ extends Node
 ## closed block: aim the homes' pull at it (the one it leaves waits), sign for the next house,
 ## and as the other way to the same end send the Fixer to its office, or a Rep once he has
 ## opened it. Where half of them have come over by themselves the first tag sends him to
-## another office, and the one below sends him here anyway. Every tag says what it costs, or
+## another office, and the one below sends him here anyway. Without a Fixer the office asks for one. Every tag says what it costs, or
 ## why it can't be had.
 
 ## The player asked to plan the rooms of `building`.
 signal rooms_requested(building: Node3D)
+## And to have a Secret Office, for a first Fixer.
+signal hire_requested
 
 const D: DecreeSettings = preload("res://data/decrees.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
@@ -61,6 +63,7 @@ func choose(id: StringName, building: Node3D) -> bool:
 	match id:
 		&"floors": return decrees.issue(&"floors", building)
 		&"rooms": rooms_requested.emit(building)
+		&"hire": hire_requested.emit()
 		&"sign": return campaigns.put_first(i)
 		&"send": return campaigns.send(i) if office == null else campaigns.send_all(districts.index_of(office))
 		&"form": return pull.fill_form(districts.block_of(i))
@@ -118,11 +121,12 @@ func _closed_items(i: int) -> Array[Dictionary]:
 		out.append_array(_fixer_tags(office))
 	else:
 		var why := _why_no_fixer(office)
+		if why == Breaches.NO_FIXER:
+			out.append_array(_hire_tags(i))
+			return out
 		out.append(_tag(&"fixer", "Send the Fixer", breaches.settings.line_color, why,
 				"then Reps take it" if i == key else "to the %s" % districts.key_name(key)))
-		if why == Breaches.NO_FIXER:   # the shape of the room that trains one
-			out[-1].shape = economy.rooms.settings.kind(&"secret")
-		elif why != "" and training.progress_for(Resident.Rank.AGENT) > 0.0:
+		if why != "" and training.progress_for(Resident.Rank.AGENT) > 0.0:
 			out[-1].bar = training.progress_for(Resident.Rank.AGENT)
 	return out
 
@@ -157,10 +161,25 @@ func _why_no_fixer(building: Node3D) -> String:
 	return why
 
 
+## There is no Fixer yet: at an office the other way to win its block is to hire one. The houses
+## don't speak of it.
+func _hire_tags(i: int) -> Array[Dictionary]:
+	if not districts.is_key(i):
+		return []
+	var secret := economy.rooms.settings.kind(&"secret")
+	var out: Array[Dictionary] = [_tag(&"hire", UI.hire_words, breaches.settings.line_color,
+			secret.locked_words if economy.rooms.is_locked(secret) else "",
+			UI.hire_price % roundi(economy.rooms.money_of(secret)))]
+	out[0].shape = secret   # the shape of the room that trains one
+	return out
+
+
 ## The Fixer isn't what a block that comes over by itself waits for: another office first.
 func _fixer_tags(building: Node3D) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var why := _why_no_fixer(building)
+	if why == Breaches.NO_FIXER:
+		return _hire_tags(districts.index_of(building))
 	var other := breaches.other_than(building) if why == "" else null
 	if other:
 		out.append(_tag(&"fixer_else", "Send him to the\n%s" % districts.key_name(districts.index_of(other)),

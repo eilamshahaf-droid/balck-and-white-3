@@ -168,8 +168,12 @@ func place_of(drawing: BuildingLayout.Piece) -> int:
 ## The money and paperwork there must be for `plan`: its price, and what the builders leave you.
 func price(plan := next()) -> Vector2:
 	var kind := plan.drawing.kind
-	var cost := Vector2(rooms.money_of(kind), rooms.paperwork_of(kind))
-	return cost + rooms.settings.builders_leave if plan.by_builders else cost
+	return Vector2(rooms.money_of(kind), rooms.paperwork_of(kind))
+
+
+## The next one could be paid, but the hand is full.
+func waits_for_hand() -> bool:
+	return hand_full and wait().seconds <= 0.0
 
 
 ## What `plan` still waits for.
