@@ -29,6 +29,7 @@ var pencil: Pencil
 var _lines: Array[String] = []
 var _paper := ""       # the sheets there are, at the end of the last line
 var _saving := SavingBar.new()
+var _seen := ""         # what tearing the seal has just done to the exposure
 var _is_red := false   # City Hall has just taken some
 
 @onready var _number: Font = get_theme_font(&"font", &"Number")
@@ -63,6 +64,8 @@ func refresh(index: int, change: Change) -> void:
 	var working := _to(now.working, then.working) if change or sum.working == now.working \
 			else "%d of %d" % [sum.working, now.working]
 	_lines = []
+	if _seen != "":
+		_lines.append(_seen)
 	if now.residents + then.residents > 0:
 		_lines.append(people)
 	if now.working + then.working > 0:
@@ -94,6 +97,12 @@ func redden_paper() -> void:
 		queue_redraw()).set_delay(U.taken_seconds)
 
 
+## The paper was torn off a floor: what that did is the first line for a moment.
+func show_exposure(before: float, after: float) -> void:
+	_seen = "{eye} %d%% → %d%%" % [roundi(before * 100.0), roundi(after * 100.0)]
+	create_tween().tween_callback(func() -> void: _seen = "").set_delay(settings.seen_seconds)
+
+
 ## `now`, and what it becomes.
 func _to(now: int, then: int) -> String:
 	return "%d → %d" % [now, then] if then != now else str(now)
@@ -115,7 +124,7 @@ func _draw() -> void:
 			draw_line(Vector2(0.0, y - settings.line_height + 6.0), Vector2(size.x, y - settings.line_height + 6.0),
 					settings.rule_red, 1.5)
 			y += 8.0
-		IconText.draw(self, Vector2(settings.card_left, y - 6.0), _lines[k], _number, settings.card_font, U.ink)
+		IconText.draw(self, Vector2(settings.card_left, y - 6.0), _lines[k], _number, settings.card_font, U.red if _lines[k] == _seen else U.ink)
 		if last:
 			IconText.draw(self, Vector2(settings.card_left + IconText.width(_lines[k], _number, settings.card_font),
 					y - 6.0), _paper, _number, settings.card_font, U.red if _is_red else U.ink)

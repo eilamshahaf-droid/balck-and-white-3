@@ -215,7 +215,8 @@ func _open(hit: Dictionary, at: Vector2) -> void:
 		return
 	var items := menus.items(building)
 	if items.is_empty():
-		told.emit(building, UI.free_line)
+		if districts.state_of(districts.block_of(districts.index_of(building))) in [Districts.State.FREE, Districts.State.LEFT]:
+			told.emit(building, UI.free_line)
 		return
 	_target = hit
 	_hung_at = _place_of(building)

@@ -37,11 +37,21 @@ func items(building: Node3D) -> Array[Dictionary]:
 	match districts.state_of(districts.block_of(i)):
 		Districts.State.CLOSED: return _closed_items(i)
 		Districts.State.FREE, Districts.State.LEFT: return []
-	return [
+	var out: Array[Dictionary] = [
 		_tag(&"sign", "This One Next", FREEDOM, _why_not_next(i),
 				"in %d s" % ceili(campaigns.seconds_for(i))),
 		_send_tag(i),
 	]
+	return out if out.any(_can_be_had) else ([] as Array[Dictionary])
+
+
+## Has a click on `building` anything to offer.
+func offers(building: Node3D) -> bool:
+	return items(building).any(_can_be_had)
+
+
+func _can_be_had(tag: Dictionary) -> bool:
+	return tag.get("enabled", true)
 
 
 ## Carry out tag `id` on `building`. True when something was done.

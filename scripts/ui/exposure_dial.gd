@@ -2,10 +2,10 @@ class_name ExposureDial
 extends Control
 ## Top right (the UI brief, "Exposure counts inspectors"): a round paper dial with a red rim
 ## that fills with the exposure. No numbers: so many hats as come at a time stand under the eye,
-## and on the ring where one more comes, black once that is passed. A scrap under it says when the next one sets out. Until the
-## exposure has risen once there is only the scrap. Under the hand a tag says it in words, and
-## a click hangs the way to lower it under the scrap (BuryButton); a click elsewhere takes it
-## away.
+## and outside the ring where one more comes, black once that is passed. A scrap under it says
+## when the next one sets out. Until the exposure has risen once there is only the scrap. Under
+## the hand a tag says it in words, and a click hangs the way to lower it under the scrap
+## (BuryButton); a click elsewhere takes it away.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const I: InspectorSettings = preload("res://data/inspectors.tres")
@@ -33,8 +33,9 @@ func _ready() -> void:
 			_farewell = S.dial_nobody_seconds)
 	custom_minimum_size = Vector2.ONE * S.dial_size
 	set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	offset_left = -S.dial_size - S.dial_margin
-	offset_right = -S.dial_margin
+	var margin := maxf(S.dial_margin, _overhang() + 4.0)
+	offset_left = -S.dial_size - margin
+	offset_right = -margin
 	offset_top = S.dial_margin
 	offset_bottom = S.dial_margin + S.dial_size
 	_tag.theme_type_variation = &"TagLabel"
@@ -140,6 +141,25 @@ func _say(on: bool) -> void:
 	_tag.position = Vector2(-_tag.size.x - TAG_GAP, S.dial_size / 2.0 - _tag.size.y / 2.0 + 20.0)
 
 
+## How far the papers with the hats stick out to the right of the dial.
+func _overhang() -> float:
+	var out := 0.0
+	for n in range(2, _most() + 1):
+		out = maxf(out, _mark_at(n).x + _mark_size(n).x / 2.0 - S.dial_size)
+	return out
+
+
+## The middle of the paper for `n` at a time: its inner end lies on the ring, the hats outside.
+func _mark_at(n: int) -> Vector2:
+	var out := Vector2.from_angle(-PI / 2.0 + TAU * (n - 1) / I.per_exposure)
+	return Vector2.ONE * S.dial_size / 2.0 + out * (S.dial_size / 2.0 + S.dial_mark_out) \
+			+ Vector2(signf(out.x) * (_mark_size(n).x - S.dial_mark) / 2.0, 0.0)
+
+
+func _mark_size(n: int) -> Vector2:
+	return Vector2((StageProfile.now().at_once - 1 + n) * S.dial_hat + 12.0, S.dial_mark)
+
+
 ## The most inspectors that have a hat on the ring.
 func _most() -> int:
 	return ceili(I.per_exposure)
@@ -173,7 +193,7 @@ func _draw() -> void:
 	draw_string(words, Vector2(0.0, half + 42.0), S.dial_at_a_time, HORIZONTAL_ALIGNMENT_CENTER, S.dial_size, 16, S.ink)
 	for n in range(2, _most() + 1):
 		var at := (n - 1) / I.per_exposure
-		_draw_hat(mid + Vector2.from_angle(-PI / 2.0 + TAU * at) * (half + S.dial_mark_out), StageProfile.now().at_once - 1 + n, _share >= at,
+		_draw_hat(_mark_at(n), StageProfile.now().at_once - 1 + n, _share >= at,
 				_foreseen >= 0.0 and _foreseen < at and _share >= at)
 
 
@@ -212,7 +232,6 @@ func _draw_eye(at: Vector2) -> void:
 ## `leave` is crossed out.
 func _draw_hat(at: Vector2, n: int, passed: bool, leave: bool) -> void:
 	var half := Vector2(n * S.dial_hat + 12.0, S.dial_mark) / 2.0
-	at.x = minf(at.x, S.dial_size + S.dial_margin - half.x - 2.0)   # not off the screen
 	for step: float in [0.0, 1.5]:   # its edge, and the paper in it
 		var paper := S.ink if step == 0.0 or passed else S.dial_face
 		var r := half.y - step

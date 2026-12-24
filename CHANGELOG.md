@@ -3,6 +3,16 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.26.0 (2026-12-24): the race can be seen
+- **An appeal has a bar.** It starts empty when the clerk sets out, and under it stands what is still missing: "32 more to go", a number to go shopping for, as a card says +20. Hatched is what the people moving in will bring.
+- **The same bar hangs in the planner**, on City Hall's pink over your papers, with the time left. With a home in the hand it says what would be left: "70 → 50 more".
+- Near the strip the label folds to one line, "BACK IN 3:09 · 70 more", and no label slides under the scraps hanging there any more. City Hall's mistake is pink from the start.
+- **The second district opens where you can see it**: the first house to join stands clear of the lower edge.
+- After tearing the paper off a floor the card at the right says for three seconds what it did, "0% → 30%".
+- On the dial the hats of the marks stand outside the ring, also where two inspectors come already.
+- A house's tag says "Click it" only when a click has something to offer, and on other blocks only once the slip asks for one; two grey tags no longer open. "Mail room, apartment, office" fits on one line.
+- How to try it: free three blocks, wait for the clerk, and open a house.
+
 ## Trial 0.25.0 (2026-12-24): the desk says less
 - **The strip shows what comes in now, nothing else.** What City Hall pays by mistake hangs under the money on its own pink scrap: "$2.2/s of it by mistake, for 1:12", with a bar that empties and a red clock for the last twenty seconds. The bills the headquarters gets then are counted in.
 - **An appeal is a small race.** The homes of a free block answer the clerk once they pull 100 more than when he set out; his tag shows it beside his clock, "340 of 440". The moment it is reached he turns round. Throwing him, a hundred papers and a Rep work as before.

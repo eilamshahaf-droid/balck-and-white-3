@@ -186,7 +186,7 @@ extends Resource
 ## A freed block makes the next houses dearer: for so many seconds it says from what to what.
 @export var pull_dearer := "next {house} at %d → %d"
 @export var dearer_seconds := 5.0
-@export var pay_runs := "City Hall's mistake +$%.2f/s"
+@export var pay_runs := "$%.1f/s by City Hall's mistake"
 @export var pay_header := "CITY HALL · PINK SLIP"
 @export var pay_notice := "Somebody has noticed our mistake. Soon the headquarters pays its own bills."
 @export var pay_notice_seconds := 6.0
@@ -738,7 +738,7 @@ extends Resource
 ## clock says (while there is nothing to hide, while there is, and with one out).
 @export var dial_hat := 17.0
 @export var dial_mark := 26.0
-@export var dial_mark_out := 8.0
+@export var dial_mark_out := 6.0
 @export var dial_at_a_time := "at a time"
 @export var dial_word := "NOTICED"
 @export var dial_clock := "inspector %s"

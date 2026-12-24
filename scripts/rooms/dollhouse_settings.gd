@@ -281,6 +281,8 @@ extends Resource
 @export var card_top := 10.0
 @export var card_foot := 18.0
 @export var card_left := 22.0
+## How long the card says what tearing a seal did to the exposure.
+@export var seen_seconds := 3.0
 
 @export_group("Photographs of the rooms that go")
 ## The hand rests on old rooms this long; then they lift (and grow by this share), and slide

@@ -66,9 +66,9 @@ func _well() -> Array[String]:
 	return A.label_rep if appeals.has_rep() else ([] as Array[String])
 
 
-## With a line more while your homes can answer.
+## Taller while your homes can answer: their bar and what is missing.
 func _size() -> Vector2:
-	return A.label_size + Vector2(0.0, LINE if appeals.is_free() and _well().is_empty() else 0.0)
+	return A.label_size + Vector2(0.0, A.race_height if appeals.is_free() and _well().is_empty() else 0.0)
 
 
 ## Where it hangs: up beside the knot, or at the edge.
@@ -78,6 +78,32 @@ func _rect() -> Rect2:
 	var knot := camera.unproject_position(ribbon.knot())
 	var r := Rect2(knot - Vector2(_size().x * 0.75, A.label_string + _size().y), _size())
 	return frame.inside(r, knot)
+
+
+## No room for all of it between the strip and the knot: one line says it.
+func _is_folded() -> bool:
+	return not is_far() and _well().is_empty() \
+			and camera.unproject_position(ribbon.knot()).y - A.label_string - _size().y < frame.top_over(_rect())
+
+
+func _clock() -> String:
+	var left := ceili(appeals.seconds_left())
+	return "%d:%02d" % [floori(left / 60.0), left % 60]
+
+
+func _draw_folded() -> void:
+	var words := A.label_fold % _clock()
+	if appeals.is_free() and appeals.points_missing() > 0:
+		words += A.fold_missing % appeals.points_missing()
+	var knot := camera.unproject_position(ribbon.knot())
+	var r := frame.fold(words, knot)
+	if frame.is_covered(r, appeals.building()) or answers.visible and answers.get_rect().intersects(r):
+		return
+	_shown = r
+	DeskFrame.tie(self, r, knot)
+	Ink.paper(self, r, S.yellow if r.has_point(get_local_mouse_position()) else S.pink, Color(S.red, 0.5))
+	draw_string(_number, Vector2(r.position.x + 8.0, r.get_center().y + 6.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			S.fold_font, S.ink)
 
 
 func _draw() -> void:
@@ -91,6 +117,9 @@ func _draw() -> void:
 	var far := is_far()
 	var well := _well()
 	if not far and EdgeLabel.is_out(camera, ribbon.knot()):   # it asks for nothing
+		return
+	if _is_folded():
+		_draw_folded()
 		return
 	var r := _rect()
 	if not far and (frame.is_covered(r, appeals.building()) or answers.visible and answers.get_rect().intersects(r)):
@@ -114,15 +143,18 @@ func _draw() -> void:
 	var x := r.position.x + POINT + 12.0
 	var y := middle - 4.0
 	if well.is_empty():
-		var left := ceili(appeals.seconds_left())
 		if appeals.is_free():
-			y -= LINE / 2.0
-			var race := A.label_race % [floori(appeals.economy.points), roundi(appeals.points_needed())]
-			IconText.draw(self, Vector2(x, y + LINE * 2.0), race, _face, 16, S.ink)
+			y -= A.race_height / 2.0
+			var bar := Rect2(Vector2(x, y + LINE + 10.0), A.race_bar)
+			Ink.bar(self, bar, appeals.race_share(), appeals.race_share(appeals.economy.points_to_be - appeals.economy.points),
+					S.freedom)
+			var missing := appeals.points_missing()
+			IconText.draw(self, Vector2(x, bar.end.y + 18.0), A.race_missing % missing if missing > 0 else A.race_moving,
+					_face, 16, S.ink)
 		draw_string(_face, Vector2(x, y), A.label_takes, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 		draw_string(_face, Vector2(x, y + LINE), A.label_back, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 		var wide := _face.get_string_size(A.label_back, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
-		draw_string(_number, Vector2(x + wide + 2.0, y + LINE + 1.0), "%d:%02d" % [floori(left / 60.0), left % 60],
+		draw_string(_number, Vector2(x + wide + 2.0, y + LINE + 1.0), _clock(),
 				HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, S.red)
 		return
 	for k in well.size():

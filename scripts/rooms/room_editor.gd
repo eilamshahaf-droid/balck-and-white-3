@@ -24,6 +24,7 @@ const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK or ESC stop"
 @export var faith: Faith
 @export var pull: Pull
 @export var inspectors: Inspectors
+@export var appeals: Appeals
 @export var leavings: Leavings
 @export var tapes: Tapes
 @export var mission: MissionCard
@@ -43,6 +44,7 @@ var _palette := RoomPalette.new()
 var _side := VBoxContainer.new()
 var _totals := RoomTotals.new()
 var _pull := PullCard.new()
+var _race := RaceCard.new()
 var _likes := PlanPhotos.new()
 var _had_undo := false
 var _take_out := Button.new()
@@ -106,6 +108,7 @@ func _process(delta: float) -> void:
 		if change:
 			more = economy.plan(_index, change.adding, change.leaving).points - economy.plan(_index).points
 		_pull.refresh(more)
+		_race.refresh(more if change or _view.ghost == null else _view.ghost.points)
 		_pull.visible = mission.asks_for_block()   # not before there is one to choose
 
 
@@ -384,7 +387,9 @@ func _pull_paper(event: InputEvent) -> void:
 
 func _tear() -> void:
 	Sfx.ui(get_tree(), &"seal_torn")
+	var before := faith.exposure
 	rooms.seals.tear(_index)
+	_totals.show_exposure(before, faith.exposure)
 
 
 func _click(cell: Vector2i) -> void:
@@ -545,6 +550,9 @@ func _build_side() -> void:
 	_totals.faith = faith
 	_totals.pencil = pencil
 	_totals.asked.connect(_on_asked)
+	_race.settings = S
+	_race.appeals = appeals
+	_side.add_child(_race)
 	_side.add_child(_totals)
 	_pull.settings = S
 	_pull.economy = economy

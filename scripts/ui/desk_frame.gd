@@ -30,6 +30,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var plots: PlotPapers
 @export var tapes: Tapes
 @export var help: HelpLabel
+@export var strip: Hud
 
 var _open := false
 
@@ -77,11 +78,19 @@ func _put_away_but(paper: Node) -> void:
 			other.call(&"put_away")
 
 
+## Where the screen begins for label `r`: under the number strip and the scraps that hang from it there.
+func top_over(r: Rect2) -> float:
+	var hanging := strip.hanging()
+	return maxf(S.frame_top, hanging.end.y + S.frame_gap) if r.position.x < hanging.end.x and r.end.x > hanging.position.x \
+			else S.frame_top
+
+
 ## Label `r` moved so that all of it is inside, off the petition, and off `roof`, the place on
 ## the screen it is tied to.
 func inside(r: Rect2, roof: Vector2) -> Rect2:
 	var screen := forms.get_viewport_rect().size
-	r.position.y = clampf(r.position.y, S.frame_top, maxf(S.frame_top, screen.y - S.frame_edge - r.size.y))
+	var top := top_over(r)
+	r.position.y = clampf(r.position.y, top, maxf(top, screen.y - S.frame_edge - r.size.y))
 	if petition.visible and r.intersects(petition.get_rect()):
 		var paper := petition.get_rect()
 		r.position.x = paper.end.x + S.frame_gap if r.get_center().x > paper.get_center().x \

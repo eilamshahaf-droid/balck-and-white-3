@@ -370,8 +370,9 @@ mouse_filter = 2
 theme = ExtResource("90_ui_theme")
 script = ExtResource("90_desk")
 
-[node name="Frame" type="Node" parent="HUD/Desk" node_paths=PackedStringArray("tapes", "help", "plots", "answers", "mission", "held", "forms", "petition", "tools", "appeals", "breaches", "bars", "flags", "appeal_label")]
+[node name="Frame" type="Node" parent="HUD/Desk" node_paths=PackedStringArray("strip", "tapes", "help", "plots", "answers", "mission", "held", "forms", "petition", "tools", "appeals", "breaches", "bars", "flags", "appeal_label")]
 script = ExtResource("98_frame")
+strip = NodePath("../Stats")
 tapes = NodePath("../../../Tapes")
 help = NodePath("../Help")
 plots = NodePath("../Plots")
@@ -559,8 +560,9 @@ script = ExtResource("5_help")
 tools = NodePath("../../../HandTools")
 hand = NodePath("../../../GodHand")
 
-[node name="Tooltip" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("scraps", "frame", "held", "districts", "economy", "pull", "camera", "hand", "note", "forms", "campaigns", "breaches", "rooms", "line")]
+[node name="Tooltip" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("menus", "scraps", "frame", "held", "districts", "economy", "pull", "camera", "hand", "note", "forms", "campaigns", "breaches", "rooms", "line")]
 script = ExtResource("22_tooltip")
+menus = NodePath("../../../BuildingMenus")
 scraps = NodePath("../Tape")
 frame = NodePath("../Frame")
 rooms = NodePath("../../../Rooms")
@@ -677,8 +679,9 @@ faith = NodePath("../Faith")
 hand = NodePath("../GodHand")
 treasury = NodePath("../Treasury")
 
-[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("tapes", "pencil", "rooms", "menus", "districts", "economy", "treasury", "faith", "pull", "inspectors", "leavings", "mission", "rig")]
+[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("appeals", "tapes", "pencil", "rooms", "menus", "districts", "economy", "treasury", "faith", "pull", "inspectors", "leavings", "mission", "rig")]
 script = ExtResource("74_editor")
+appeals = NodePath("../Appeals")
 tapes = NodePath("../Tapes")
 leavings = NodePath("../Leavings")
 pencil = NodePath("../Pencil")

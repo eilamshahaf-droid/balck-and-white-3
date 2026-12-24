@@ -12,6 +12,11 @@ extends Resource
 @export var start_distance := 135.0
 ## The view is centred this far in from the base, so the district fills the screen.
 @export var start_lead := 55.0
+## Then it backs off a step at a time until the first house to join is no lower on the screen than
+## this share of its height.
+@export var start_lowest := 0.86
+@export var start_step := 2.0
+@export var start_steps := 20
 @export var zoom_step := 1.15               # per wheel notch
 @export var zoom_drag_sensitivity := 0.01   # both buttons + mouse, per pixel
 @export var distance_min := 8.0

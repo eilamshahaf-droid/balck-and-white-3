@@ -14,6 +14,7 @@ const S: DistrictSettings = preload("res://data/districts.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
 const RAY_LENGTH := 2000.0
 
+@export var menus: BuildingMenus
 @export var districts: Districts
 @export var economy: Economy
 @export var pull: Pull
@@ -154,7 +155,8 @@ func _describe(building: Node3D) -> String:
 		_:
 			if not campaigns.is_at_work(i):
 				lines.append("Joins you in %d s" % ceili(campaigns.seconds_for(i)))
-				lines.append(UI.cuff_click)
+				if menus.offers(building):
+					lines.append(UI.cuff_click)
 	return "\n".join(lines)
 
 
@@ -195,7 +197,8 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 		lines.append(_sentence(pull.why_not(block)))
 	else:
 		lines.append("{pull}" + pull.words(block))
-		lines.append(UI.cuff_click)
+		if frame.mission.asks_for_block() and menus.offers(districts.buildings[i]):   # not before that step
+			lines.append(UI.cuff_click)
 	return lines
 
 

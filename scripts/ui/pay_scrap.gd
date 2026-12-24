@@ -1,8 +1,8 @@
 class_name PayScrap
 extends PanelContainer
 ## The headquarters' holiday pay, which the screen calls City Hall's mistake, on a scrap hanging
-## under the money it is part of: a piece of tape while it runs, City Hall's pink slip for a
-## moment once somebody notices, and then how much of what comes in goes with it, and when.
+## under the money it is part of, on City Hall's pink: what it is while it runs, a longer slip for
+## a moment once somebody notices, and then how much of what comes in goes with it, and when.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const E: EconomySettings = preload("res://data/economy.tres")
@@ -21,6 +21,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_level = true
 	visible = false
+	theme_type_variation = &"PinkForm"
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 2)
 	add_child(column)
@@ -66,7 +67,6 @@ func refresh(at: Vector2) -> void:
 	if not visible:
 		return
 	var telling := noticed and _told > 0.0
-	theme_type_variation = &"PinkForm" if noticed else &"PayTape"
 	_header.visible = telling
 	_rest.visible = noticed and not telling
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD if telling else TextServer.AUTOWRAP_OFF

@@ -36,7 +36,16 @@ extends Resource
 @export var label_back := "BACK IN "
 @export var said_words := "{pull} They said no."
 @export var said_size := Vector2(180.0, 40.0)
-@export var label_race := "{pull} %d OF %d"
+## Under the bar: what is missing, or that it only takes the people who are moving in.
+@export var race_missing := "{pull} %d more to go"
+@export var race_moving := "{person} moving in"
+## The same on one line, under the strip or while a paper is open, and in the planner.
+@export var label_fold := "BACK IN %s"
+@export var fold_missing := "   %d more"
+@export var card_missing := "{pull} %s more"
+@export var race_bar := Vector2(196.0, 14.0)
+@export var race_height := 44.0
+@export var card_height := 92.0
 @export var label_rep: Array[String] = ["YOUR REP", "WILL ANSWER"]
 @export var note_answered := "The clerk goes home"
 @export var note_lost := "City Hall has it back"

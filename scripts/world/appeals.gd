@@ -89,6 +89,16 @@ func points_needed() -> float:
 	return maxf(pull.whole_price(districts.block_of(districts.appealed)), _pulled + S.more_pull)
 
 
+## How far your homes are since he set out, 0..1, with `more` pull than now.
+func race_share(more := 0.0) -> float:
+	return clampf((economy.points + more - _pulled) / maxf(points_needed() - _pulled, 1.0), 0.0, 1.0)
+
+
+## Points still to build for, with `more` than there is: whoever is moving in counts already.
+func points_missing(more := 0.0) -> int:
+	return maxi(ceili(points_needed() - maxf(economy.points_to_be, economy.points) - more), 0)
+
+
 ## Your homes pull enough: he turns round by himself.
 func homes_answer() -> bool:
 	return is_free() and economy.points >= points_needed()

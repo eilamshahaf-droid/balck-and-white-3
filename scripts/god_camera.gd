@@ -186,7 +186,8 @@ func look_through_to(building: Node3D) -> void:
 
 
 ## Start the game looking at `building` (the cult's first one), with no flight: from
-## outside the map inward, so the screen shows the district and not the land around it.
+## outside the map inward, so the screen shows the district and not the land around it, and far
+## enough back that the first house to join stands clear of the strip at the lower edge.
 func start_at(building: Node3D) -> void:
 	target_pivot = Vector3(building.global_position.x, 0.0, building.global_position.z)
 	if target_pivot.length() > 1.0:
@@ -197,6 +198,27 @@ func start_at(building: Node3D) -> void:
 	target_distance = S.start_distance
 	distance = target_distance
 	_place_camera()
+	var back := Vector3(sin(yaw), 0.0, cos(yaw))
+	var first := _neighbour_of(building)
+	var lowest := get_viewport().get_visible_rect().size.y * S.start_lowest
+	for step in S.start_steps:
+		if camera.unproject_position(BuildingBox.door_of(first)).y <= lowest:
+			break
+		target_pivot += back * S.start_step
+		pivot = target_pivot
+		_place_camera()
+
+
+## The nearest house of the same block: the first to join.
+func _neighbour_of(building: Node3D) -> Node3D:
+	var best := building
+	var best_d := INF
+	for other in (city as City).building_nodes:
+		var d := other.global_position.distance_squared_to(building.global_position)
+		if other != building and other.get_meta(&"block") == building.get_meta(&"block") and d < best_d:
+			best = other
+			best_d = d
+	return best
 
 
 ## Zoom by ratio while keeping `point` fixed on screen.

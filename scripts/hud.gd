@@ -191,6 +191,15 @@ func _process(delta: float) -> void:
 	_pay.refresh(under + (Vector2(_saving.size.x + S.saving_gap, 0.0) if _saving.visible else Vector2.ZERO))
 
 
+## What the scraps under the strip take of the screen: City Hall's mistake, and what is saved for.
+func hanging() -> Rect2:
+	var out := Rect2()
+	for scrap: Control in [_pay, _saving]:
+		if scrap.visible:
+			out = scrap.get_global_rect() if not out.has_area() else out.merge(scrap.get_global_rect())
+	return out
+
+
 ## What the player has to do with by now comes onto the strip, and stays.
 func _put_out(falling: bool) -> void:
 	if districts.freed_count() > 0 or pull.targets.any(func(b: int) -> bool: return districts.joined_in(b) > 0):
