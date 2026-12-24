@@ -3,6 +3,8 @@ extends Resource
 ## Tunables for the wishes on the petitions (wishes.gd). Load with load(), not preload():
 ## `kinds` is a typed array of a custom class.
 
+const WORD_FIRST := 100   # more than any block has houses: who wants a word with the Fixer comes first
+
 @export var tick := 0.25
 ## With so many blocks won every closed block writes its wish.
 @export var from_blocks := 3

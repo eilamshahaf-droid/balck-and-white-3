@@ -102,6 +102,8 @@ extends Resource
 @export var eraser_share := 0.25   # of the place at most
 @export var eraser_inset := Vector2(4, 6)
 @export var eraser_reach := 44.0
+## A click there on a drawing just put down counts once the hand has moved so far.
+@export var fresh_reach := 16.0
 @export var eraser_hint := "Rub it out"
 ## The pointer, when a click would pencil a room in.
 @export var pencil_degrees := 48.0

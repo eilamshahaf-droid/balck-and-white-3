@@ -1,11 +1,10 @@
 class_name BlockParty
 extends CanvasLayer
 ## A block is won: its slot in the row of blocks fills, large, and confetti falls over the city.
-## The first one also gets a paper banner on two strings from the halo of its office. What is won
+## The first one also gets a paper banner on two strings under that. What is won
 ## while the planner is open waits until the city is back.
 
 const S: UiSettings = preload("res://data/ui.tres")
-const D: DistrictSettings = preload("res://data/districts.tres")
 
 ## One scrap of confetti.
 class Scrap:
@@ -18,7 +17,6 @@ class Scrap:
 
 @export var districts: Districts
 @export var economy: Economy
-@export var camera: Camera3D
 @export var held: HeldCards
 @export var campaigns: Campaigns
 
@@ -157,19 +155,14 @@ func _draw_sheet() -> void:
 		_draw_banner()
 
 
-## Hung from the halo, or as near to it as the screen allows.
+## Under the row of blocks, where everything great is said.
 func _draw_banner() -> void:
-	var office := districts.buildings[districts.office_of(_banner_block)]
-	var halo := office.global_position + Vector3.UP * (BuildingBox.size_of(office).y / 2.0 + D.halo_lift)
-	var ring := camera.unproject_position(halo)
-	if camera.is_position_behind(halo):
-		ring = Vector2(_sheet.size.x / 2.0, 0.0)
 	var box := S.party_banner
-	var mid := (ring + Vector2(0.0, S.party_string + box.y / 2.0)).clamp(
-			box * 0.6 + Vector2(0.0, _tape.get_rect().end.y if _tape.visible else S.party_row_top), _sheet.size - box * 0.6)
+	var from := Vector2(_sheet.size.x / 2.0, _tape.position.y + _tape.size.y)
+	var mid := from + Vector2(0.0, S.party_string + box.y / 2.0)
 	var tilt := deg_to_rad(S.party_tilt_degrees)
 	for side: float in [-1.0, 1.0]:
-		_sheet.draw_line(ring + Vector2(side * S.party_halo_wide / 2.0, 0.0),
+		_sheet.draw_line(from + Vector2(side * box.x * 0.3, 0.0),
 				mid + Vector2(side * box.x * 0.42, -box.y / 2.0).rotated(tilt), S.note_paper, 3.0, true)
 	_sheet.draw_set_transform(mid, tilt)
 	Ink.paper(_sheet, Rect2(-box / 2.0, box), S.note_paper, S.ink)

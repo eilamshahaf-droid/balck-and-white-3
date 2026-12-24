@@ -42,9 +42,9 @@ func _ready() -> void:
 	tapes.complained.connect(func(b: Node3D) -> void: _over(b, I.tape_complaint))
 	campaigns.taken.connect(func(b: Node3D) -> void: _over(b, "Joined you!", FloatingNote.Look.GAIN))
 	districts.building_joined.connect(_on_building_joined)
-	pull.heard_a_word.connect(func(i: int, _part: int) -> void:
+	pull.heard_a_word.connect(func(i: int, part: int) -> void:
 		_heard = i
-		_over(districts.buildings[i], UI.heard_note, FloatingNote.Look.GAIN))
+		_over(districts.buildings[i], UI.heard_note if part > 0 else Surprise.S.seen_note, FloatingNote.Look.GAIN))
 	breaches.left_alone.connect(func(_b: Node3D, who: Resident) -> void:
 		if who and is_instance_valid(who.body):
 			Voice.say(who.body, UI.fixer_left))

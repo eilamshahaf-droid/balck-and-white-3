@@ -21,7 +21,7 @@ func _ready() -> void:
 func _on_released(body: Node3D, speed: float) -> void:
 	if speed > 0.0:
 		_pick(body, S.shouts_of(Voice.of(body)))
-	elif body is Inspector:
+	elif body is Clerk or inspectors.out.has(body):   # else he has gone in somewhere (Surprise)
 		_pick(body, S.put_down)
 
 

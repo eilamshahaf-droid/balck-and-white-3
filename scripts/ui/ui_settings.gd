@@ -89,7 +89,9 @@ extends Resource
 @export var row_gap := 0.5
 @export var row_words := "%d free, %d taken, %d to go."
 ## On the key, and on the block the clerk is after.
-@export var row_wanted := "Wants it back in %d:%02d. Click: show me."
+@export var row_wanted := "Wanted back in %d:%02d"
+## The red tape round that one, how wide for a slot's height.
+@export var row_tape := 0.2
 @export var row_goal := " Four free: Freedom."
 @export var row_taken_near := "2 taken. One more and it is Control."
 ## One side has enough: which ending it is is certain, and what is still to be won; or nothing.
@@ -101,16 +103,15 @@ extends Resource
 ## A block just won falls into its slot from this many times its size.
 @export var row_falls_from := 3.0
 
-@export_group("A block won: its slot fills, and for the first one a banner hangs from the halo")
+@export_group("A block won: its slot fills, and for the first one a banner hangs under it")
 @export var party_row_tall := 30.0
-@export var party_row_top := 84.0
+@export var party_row_top := 118.0   # under what hangs from the strip
 @export var party_row_seconds := 6.0
 @export var party_fall_seconds := 0.7
 @export var party_banner := Vector2(470, 108)
 @export var party_tilt_degrees := -3.0
-## Pixels from the halo down to the banner, and between its strings at the halo.
-@export var party_string := 90.0
-@export var party_halo_wide := 90.0
+## Pixels between the row of blocks and the banner.
+@export var party_string := 22.0
 @export var party_banner_seconds := 6.0
 @export var party_free := "%s is free!"
 @export var party_taken := "%s is yours!"
@@ -348,7 +349,10 @@ extends Resource
 ## On a building with something to do, whose tags open on a click.
 ## Which block is to be won before the one under the hand.
 @export var cuff_first := "Win %s first."
-@export var cuff_click := "Click it"
+## On its yellow foot: what a click on it or its house opens, and how high that is.
+@export var cuff_plan := "Plan it"
+@export var cuff_opens := "%s..."
+@export var cuff_foot := 30.0
 ## On the neighbours in line to sign, with the hand within so many pixels of one.
 @export var cuff_line := "In line\n{pull} for all"
 @export var cuff_line_reach := 26.0
@@ -407,6 +411,7 @@ extends Resource
 ## A building of the block that gave up.
 @export var left_line := "Closed for good. Nobody misses it."
 @export var asks_line := "Their house, your rooms."
+@export var asks_short := "Their %s needs %d worker%s.\nBuild homes here."
 ## On the tag that turns the homes to another block: what the one they leave does, and how
 ## many of it stay with you.
 @export var waits_words := "%s waits"
@@ -526,6 +531,11 @@ extends Resource
 ## hand goes from the house to its paper or to nothing.
 @export var open_after := 0.08
 @export var open_keeps := 0.45
+## Taken for the size of a paper that wasn't drawn yet, and how long (seconds) its place has to be free before
+## it opens there again.
+@export var open_guess := Vector2(236, 104)
+@export var open_free_for := 1.5
+
 
 @export_group("City labels")
 ## How high over its roof a label hangs.
@@ -711,6 +721,11 @@ extends Resource
 @export var picket_font := 16
 @export var picket_closed := "CLOSED"
 @export var picket_empty := "PLAN US"
+## And beside the plate with the house's number; the same in one line.
+@export var picket_plan := Vector2(140, 46)
+## Its stick grows at most by so much where the house in front hides the roof.
+@export var picket_reach := 160.0
+@export var picket_plan_fold := "%d  PLAN US"
 ## The written sign of a house in a free block that asks for you: how far over the head of
 ## the neighbour who holds it.
 @export var ask_words := "Would you\ndo ours?"

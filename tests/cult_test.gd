@@ -12,6 +12,7 @@ extends Node
 const MAIN := preload("res://scenes/main.tscn")
 const STEP := 0.25
 const PLENTY := 100000.0
+const UI_SETTINGS: UiSettings = preload("res://data/ui.tres")
 
 var _main: Node3D
 var _districts: Districts
@@ -61,6 +62,10 @@ func _ready() -> void:
 	await _test_taking()
 	await _open()
 	await _test_inspectors()
+	await _open()
+	_test_surprise()
+	await _open()
+	await _test_house_tag()
 	await _open()
 	await _test_tape()
 	await _open()
@@ -913,6 +918,76 @@ func _test_holiday_pay() -> void:
 
 
 ## 150 papers become 200 dollars, two minutes later and one at a time.
+## An inspector set down at a closed office inspects his own people.
+func _test_surprise() -> void:
+	print("Surprise inspection")
+	var surprise: Surprise = _main.get_node("Surprise")
+	var hand: GodHand = _main.get_node("GodHand")
+	surprise.set_physics_process(false)
+	var home := _districts.start_building()
+	var inspector := _inspectors.send_to(home)
+	hand.lifted.emit(inspector)
+	_check(surprise.offices().is_empty(), "no door opens before the first block is won")
+	hand.released.emit(inspector, 0.0)
+	_free(0)
+	_check(surprise.can_be_told(), "after it the slip has a word on that")
+	hand.lifted.emit(inspector)
+	var office := surprise.offices()[0]
+	var block := _districts.block_of(_districts.index_of(office))
+	_check(surprise.offices().all(func(o: Node3D) -> bool:
+		return _districts.state_of(_districts.block_of(_districts.index_of(o))) == Districts.State.CLOSED), "and closed offices' doors do")
+	hand.pointed_part = office
+	hand.released.emit(inspector, 9.0)
+	_check(_inspectors.out.has(inspector) and surprise.used.is_empty(), "thrown he only flies")
+	hand.lifted.emit(inspector)
+	hand.pointed_part = office
+	hand.released.emit(inspector, 0.0)
+	_check(not _inspectors.out.has(inspector) and surprise.used == [_districts.index_of(office)], "set down he goes in")
+	_run(surprise, 10.0)
+	_check(_districts.joined_in(block) == 1, "and one house of that block signs")
+	inspector = _inspectors.send_to(home)
+	hand.lifted.emit(inspector)
+	_check(not surprise.offices().has(office), "once for each office")
+	hand.released.emit(inspector, 0.0)
+	_check(_pull.would_sign(office) == mini(4, _districts.block_members(block).size() - 1), "the Fixer has the others still to win")
+
+
+## A click on the tag beside a house is one on the house; and what the slip says of a Fixer without orders.
+func _test_house_tag() -> void:
+	print("The tag beside a house, the slip")
+	_economy.fitted = true
+	_economy.in_city = true
+	var tip: BuildingTooltip = _main.get_node("HUD/Desk/Tooltip")
+	var tools: HandTools = _main.get_node("HandTools")
+	var hand: GodHand = _main.get_node("GodHand")
+	var mission: MissionCard = _main.get_node("HUD/Desk/Mission")
+	mission._shops = true
+	var office := _districts.buildings[_districts.keys[0]]
+	_check(tip._first_offer(office) == UI_SETTINGS.cuff_opens % "Win them over", "its foot says what a click opens")
+	tools._on_house_paper(office)
+	_check(tools.is_open(), "and that is what it opens")
+	tools.put_away()
+	var asked: Array[Node3D] = []
+	hand.own_building_clicked.connect(func(b: Node3D) -> void: asked.append(b))
+	tools._on_house_paper(_districts.start_building())
+	_check(asked == [_districts.start_building()], "on a house of yours its rooms")
+	(_main.get_node("RoomEditor") as RoomEditor).close()
+	await _frames(2)
+	_economy.in_city = true
+	mission._idle = 0.0
+	for n in 120:
+		if mission._is_idle():
+			break
+	_check(not mission._is_idle(), "nobody is idle while there is no Fixer")
+	_population.convert_to(_population.recruit(_districts.start_building()), Resident.Rank.AGENT)
+	var told := 0
+	for n in 1000:
+		told += int(mission._is_idle())
+	var S: DistrictSettings = MissionCard.S
+	_check(absf(told * MissionCard.UI.refresh - S.mission_idle_seconds) < 1.0 and mission._idle < 0.0,
+			"after ten seconds the slip says once where he would help")
+
+
 func _test_grant() -> void:
 	print("City Hall takes applications")
 	var grants: Grants = _main.get_node("Grants")

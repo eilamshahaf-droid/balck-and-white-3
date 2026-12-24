@@ -139,7 +139,7 @@ func _draw() -> void:
 		return
 	_shown = r
 	var middle := r.get_center().y
-	var point := POINT if well.is_empty() else 0.0   # that one asks for no click
+	var point := POINT if far else 0.0   # beside its house its tip points there
 	var shape := PackedVector2Array([Vector2(r.position.x, middle), Vector2(r.position.x + point, r.position.y),
 			Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x + point, r.end.y)])
 	var late := appeals.is_too_late()

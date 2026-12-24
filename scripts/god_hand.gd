@@ -65,7 +65,7 @@ var carried: Node3D = null
 var carried_foot := Vector2.ZERO
 ## Smoothed hand velocity; drives wind and throws.
 var hand_velocity := Vector3.ZERO
-## The one building under the cursor, not its whole unit (kept solid by the camera).
+## The one building under the cursor, or whose paper is, not its whole unit (kept solid by the camera).
 var pointed_part: Node3D = null
 ## Whose sign is at a place on the screen (Vector2 -> Node3D or null): grabbing the sign grabs
 ## whoever is under it. Set by whoever draws the signs (InspectorSigns).
@@ -172,6 +172,8 @@ func _physics_process(delta: float) -> void:
 	var on_paper := get_viewport().gui_get_hovered_control() != null   # what lies under it is out of reach
 	if not on_paper and _press != Press.PULLING and first_wall and BuildingBox.building_of(first_wall.collider):
 		pointed_part = first_wall.collider
+	if held == null and carried == null and paper_at(get_viewport().get_mouse_position()):   # a paper is what it stands for
+		pointed_part = BuildingBox.building_of(paper_at(get_viewport().get_mouse_position()))
 	# While holding, ride over streets and buildings only: hopping onto every tree
 	# crown or taxi roof under the cursor would jerk the held thing (and fling it).
 	var surface_hit := _raycast_mouse(LAYER_WORLD) if held else hit

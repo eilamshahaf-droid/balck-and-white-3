@@ -162,6 +162,7 @@ func _play() -> void:
 	var favour: Favour = _main.get_node("Favour")
 	favour.office = key
 	favour._set_state(Favour.State.GONE)
+	(_main.get_node("Surprise") as Surprise).used.append(districts.index_of(key))
 	for n in 2:
 		inspectors.send_to(districts.start_building())
 	inspectors._waiting = [Inspectors.ANY]
@@ -198,6 +199,7 @@ func _go_on(before: Dictionary) -> void:
 	var parts: Array[int] = []
 	breaches.part_filled.connect(func(_building: Node3D, part: int) -> void: parts.append(part))
 	var grants: Grants = _main.get_node("Grants")
+	_check((_main.get_node("Surprise") as Surprise).used.size() == 1, "the office that was inspected")
 	var favour: Favour = _main.get_node("Favour")
 	_check(favour.state == Favour.State.GONE and favour.office != null and favour.was_in(districts.block_of(districts.index_of(favour.office))),
 			"the man from the cellar has been and gone")

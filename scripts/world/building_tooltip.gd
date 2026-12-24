@@ -5,6 +5,7 @@ extends IconLabel
 ## pictures where it can: on one of yours who lives and works there, what it brings in and
 ## what it is missing, under a small picture of the house; on a neighbour how to have it next; on a closed block its office and
 ## the pull, with a picture of what City Hall holds there. What a bar over the roof already shows it leaves out.
+## A click on it is one on its building, and its yellow foot says what that opens.
 
 ## The hand is over another building now; null: none, or something else has the word.
 signal pointed(building: Node3D)
@@ -28,6 +29,7 @@ const UI: UiSettings = preload("res://data/ui.tres")
 @export var frame: DeskFrame
 @export var scraps: TapeScraps
 @export var shrine: Shrine
+@export var surprise: Surprise
 
 var _over: Node3D
 var _layout: BuildingLayout   # of the house of yours under the hand
@@ -35,6 +37,7 @@ var _held := -1    # the office under the hand that holds something
 var _first := -1   # the office of the block to be won before this one
 var _timer := 0.0
 var _from := Vector2.ZERO   # where its string begins on the screen, from this label's corner
+var _foot := ""             # what a click opens
 var _in_line := false       # it speaks of the neighbours in line, from the glove's cuff
 
 
@@ -43,6 +46,7 @@ func _ready() -> void:
 	theme_type_variation = &"TagLabel"
 	custom_minimum_size.y = UI.cuff_height   # lower than this its eyelet would be squashed
 	visible = false
+	hand.papers.append(func(at: Vector2) -> Node3D: return _over if is_at(at) else null)
 
 
 func _process(delta: float) -> void:
@@ -53,8 +57,8 @@ func _process(delta: float) -> void:
 	if _timer > 0.0:
 		return
 	_timer = S.tooltip_interval
-	var building := frame.open.building if frame.open.by_hand and not frame.is_taken() else null
-	if building and (note.visible or scraps.is_at_hand() or breaches.has_fixer(building) or _has_sign(building, mouse)):
+	var building := frame.open.building if frame.open.by_hand and not frame.is_taken() and not hand.held is Inspector else null
+	if building and (note.visible or scraps.is_at_hand() or breaches.has_fixer(building) or _has_sign(building, mouse) and not is_at(mouse)):
 		building = null   # City Hall's pink card or a sign says it all
 	_in_line = line.is_under(camera, mouse, UI.cuff_line_reach)
 	if _in_line:
@@ -67,17 +71,29 @@ func _process(delta: float) -> void:
 		return
 	_first = -1
 	_held = -1
+	_foot = ""
 	var words := UI.cuff_line if _in_line else _describe(building)
 	var i := districts.index_of(building)
+	if hand.held:   # a click lets go
+		_foot = ""
 	_layout = rooms.layout_of(i) if districts.plans(i) else null
 	gap_under_first = UI.house_on_tag.y + 8.0 if _layout else (UI.held_on_tag.y + 8.0 if _held >= 0 else 0.0)
 	custom_minimum_size.x = UI.house_on_tag.x + UI.cuff_hole_inset * 2.0 + 24.0 if _layout or _held >= 0 else 0.0
+	foot_gap = UI.cuff_foot + 6.0 if _foot != "" else 0.0
+	if _foot != "":
+		custom_minimum_size.x = maxf(custom_minimum_size.x, IconText.width(_foot, get_theme_font(&"font"), PayButton.TEXT_SIZE) \
+				+ get_theme_stylebox(&"normal").get_minimum_size().x + 30.0)
 	if text != words:
 		text = words
 		reset_size()
 		queue_redraw()
 	visible = true
 	_hang()
+
+
+## Does it lie at `at` on the screen, for a building.
+func is_at(at: Vector2) -> bool:
+	return visible and not _in_line and is_instance_valid(_over) and get_rect().has_point(at)
 
 
 ## Is the hand on a sign over `building` that says it all itself, or does the card of its block's wish.
@@ -104,6 +120,9 @@ func _draw() -> void:
 	if _first >= 0:
 		_draw_way(districts.buildings[_first])
 	var paper := get_theme_stylebox(&"normal")
+	if _foot != "":
+		PayButton.draw(self, Rect2(paper.get_margin(SIDE_LEFT), size.y - paper.get_margin(SIDE_BOTTOM) - UI.cuff_foot,
+				size.x - paper.get_minimum_size().x, UI.cuff_foot), _foot, true, is_at(get_viewport().get_mouse_position()))
 	var under := Vector2(paper.get_margin(SIDE_LEFT) + 2.0, paper.get_margin(SIDE_TOP)
 			+ get_theme_font(&"font").get_height(get_theme_font_size(&"font_size")) + 6.0)
 	if _layout:
@@ -168,10 +187,15 @@ func _describe(building: Node3D) -> String:
 	var seal := rooms.seals.of(i)
 	if seal:
 		lines.append(UI.sealed_line % seal.kind.title)
+	if districts.asks(i):   # one line is enough
+		_foot = UI.cuff_plan
+		var short := economy.short_room(i)
+		var missing := economy.short_count(i) if short else 0
+		lines.append(UI.asks_line if short == null else UI.asks_short % [short.kind.title, missing, "" if missing == 1 else "s"])
+		return "\n".join(lines)
 	if districts.plans(i):
+		_foot = UI.cuff_plan
 		lines.append_array(_own_lines(i))
-		if districts.asks(i):
-			lines.append(UI.asks_line)
 		return "\n".join(lines)
 	match districts.state_of(block):
 		Districts.State.FREE:
@@ -183,8 +207,7 @@ func _describe(building: Node3D) -> String:
 		_:
 			if not campaigns.is_at_work(i):
 				lines.append("Joins you in %d s" % ceili(campaigns.seconds_for(i)))
-				if menus.offers(building):
-					lines.append(UI.cuff_click)
+				_foot = _first_offer(building)
 	return "\n".join(lines)
 
 
@@ -218,6 +241,8 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 	if districts.is_joined(i):
 		lines.append("Came over to you")
 	elif districts.is_key(i):
+		if surprise.is_used(i):
+			lines.append(Surprise.S.used_words)
 		lines.append(S.offices_line(Array(districts.keys).filter(districts.sends_inspectors).size()))
 		if held.holds(i) and frame.mission.asks_for_block():
 			_held = i
@@ -237,9 +262,17 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 	else:
 		var ahead := pull.price_words(block)
 		lines.append("{pull}" + (pull.words(block) if ahead == "" else ahead))
-		if frame.mission.asks_for_block() and menus.offers(districts.buildings[i]):   # not before that step
-			lines.append(UI.cuff_click)
+		if frame.mission.asks_for_block():   # not before that step
+			_foot = _first_offer(districts.buildings[i])
 	return lines
+
+
+## The first thing to be had among what a click on `building` offers.
+func _first_offer(building: Node3D) -> String:
+	for tag in menus.items(building):
+		if tag.enabled:
+			return UI.cuff_opens % String(tag.label).replace("\n", " ")
+	return ""
 
 
 static func sentence(words: String) -> String:

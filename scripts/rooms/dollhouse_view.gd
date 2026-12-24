@@ -61,6 +61,7 @@ var _is_up := false
 var _spot := Vector2.ZERO   # the hand, in places from the house's bottom left corner
 var _origins: Array[Vector2i] = []   # where the corner of the room in the hand could go
 var _fresh: BuildingLayout.Piece   # the room just placed, while the hand is still on it
+var _fresh_at := Vector2.ZERO      # a drawing: where the hand was
 var _next_at := Vector2.ZERO        # and where the pointer is meanwhile
 var _tick_left := 0.0
 var _open := {}   # places the room in the hand could cover (used as a set)
@@ -133,6 +134,7 @@ func tick(piece: BuildingLayout.Piece) -> void:
 ## `drawing` was pencilled in under the hand, which has to leave it before it can do more there.
 func rest_on(drawing: BuildingLayout.Piece) -> void:
 	_fresh = drawing
+	_fresh_at = _next_at
 	queue_redraw()
 
 
@@ -330,7 +332,8 @@ func point_to(at: Vector2) -> bool:
 		var corner := _rect(hover)
 		_spot = Vector2(hover) + Vector2(at.x - corner.position.x, corner.end.y - at.y) / corner.size
 		_take_aim()
-	if _fresh and not _fresh.cells().has(hover):
+	if _fresh and (not _fresh.cells().has(hover) or rooms.layout_of(index).drawings.has(_fresh)
+			and at.distance_to(_fresh_at) > settings.fresh_reach and _drafts.is_eraser(_fresh, at)):   # it went for the eraser
 		_fresh = null
 	elif _fresh and ghost:
 		queue_redraw()

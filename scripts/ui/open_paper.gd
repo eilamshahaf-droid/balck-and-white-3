@@ -3,7 +3,8 @@ extends Node
 ## Which building of the city has its paper open: one at a time, beside the house and never on it, with an
 ## edge that points at it. That is the one under the hand (or under whose pin the hand is); with the hand on
 ## nothing the one City Hall wants back, then the office where the Fixer waits for orders, then the last where
-## something happened. Everything else is a pin on its roof. While a paper that the player opened
+## something happened. Everything else is a pin on its roof. That one is never on the sign of a man who can be
+## lifted, on another house's sign or on the roof of the headquarters: with no side free it stays folded. While a paper that the player opened
 ## lies on the desk (DeskFrame.is_open) there is none.
 
 signal changed
@@ -24,7 +25,11 @@ var building: Node3D
 ## Because the hand is there, and not for want of anything better.
 var by_hand := false
 
-var _lies := Rect2()   # where the open paper lies
+var _lies := Rect2()   # where the open paper lies,
+var _room := Vector2.ZERO   # and how large it is; zero while nobody has asked for a place
+var _blocked := false  # it would lie on something it must not
+var _free_for := 0.0   # seconds it wouldn't any more
+var _timer := 0.0
 var _last: Node3D
 var _next: Node3D
 var _since := 0.0
@@ -43,6 +48,7 @@ func _process(delta: float) -> void:
 	if under == building:
 		_since = 0.0
 		_set_by_hand(here)
+		_look(delta)
 		return
 	if under != _next:
 		_next = under
@@ -52,13 +58,16 @@ func _process(delta: float) -> void:
 		return
 	building = under
 	_lies = Rect2()
+	# Those come with a paper beside them; whether there is room for it has to be known before.
+	_room = S.open_guess if under and (under == appeals.building() or districts.is_key(districts.index_of(under))) else Vector2.ZERO
+	_blocked = not here and _is_in_the_way()
 	by_hand = here
 	changed.emit()
 
 
 ## Does the paper of `house` lie open.
 func is_at(house: Node3D) -> bool:
-	return house != null and house == building and not frame.is_open()
+	return house != null and house == building and (by_hand or not _blocked) and not frame.is_open()
 
 
 ## Where the paper of `house` lies, `room` large: beside it, on the side with the most room.
@@ -68,7 +77,10 @@ func place(house: Node3D, room: Vector2) -> Rect2:
 	if not box.has_area():
 		return Rect2(Vector2(S.frame_edge, S.frame_top), room)
 	box = box.intersection(screen)
+	if house == building:
+		_room = room
 	var middle := box.get_center() - room / 2.0
+	var kept_off := _kept_off(house)
 	var best := Rect2()
 	var least := INF
 	for at: Vector2 in [Vector2(box.position.x - S.open_gap - room.x, middle.y), Vector2(box.end.x + S.open_gap, middle.y),
@@ -78,12 +90,44 @@ func place(house: Node3D, room: Vector2) -> Rect2:
 		for other: Rect2 in [frame.mission.get_global_rect() if frame.mission.visible else Rect2(), frame.outline.clear
 				if frame.outline.clear.get_center().distance_to(box.get_center()) > 40.0 else Rect2(), frame.mission.said.taken()]:
 			off += _shared(r, other) * 2.0
+		for other in kept_off:
+			off += _shared(r, other) * 3.0
 		if off < least:
 			least = off
 			best = r
 	if house == building:
 		_lies = best
 	return best
+
+
+## Whatever a paper that opens by itself beside `house` must leave to be seen and touched.
+func _kept_off(house: Node3D) -> Array[Rect2]:
+	var out := frame.signs.taken()
+	out.append_array(frame.flags.cards_but(house))
+	if house != districts.start_building():
+		out.append(marks.roof_of(districts.start_building()))
+	return out
+
+
+## Would the paper of `building` lie on one of these, wherever it lay.
+func _is_in_the_way() -> bool:
+	if building == null or _room == Vector2.ZERO:
+		return false
+	var r := place(building, _room)
+	return _kept_off(building).any(func(other: Rect2) -> bool: return r.intersects(other))
+
+
+## Fold it as soon as something it must not hide comes under it, and open it again once that has been gone a while.
+func _look(delta: float) -> void:
+	_timer -= delta
+	if by_hand or _timer > 0.0:
+		return
+	_timer = S.refresh
+	var was := _blocked
+	_free_for = 0.0 if _is_in_the_way() else _free_for + S.refresh
+	_blocked = _free_for < S.open_free_for if was else _free_for <= 0.0
+	if _blocked != was:
+		changed.emit()
 
 
 ## The edge of open paper `r` that points at `house`, in the colour of the paper.

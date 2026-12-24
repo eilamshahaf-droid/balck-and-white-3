@@ -1,0 +1,107 @@
+class_name SurprisePapers
+extends Control
+## While an inspector hangs from the hand: a scrap at every office door he could be set down at (Surprise),
+## with that door ajar on it and what there is to gain, and under the one he is near a yellow tag that says
+## so in full, with a yellow line round the office. Nothing else in the city changes, as throwing him
+## stays the first thing one does.
+
+## He is near enough to a door: the tag there is the one open paper.
+signal opened
+
+const S: SurpriseSettings = preload("res://data/surprise.tres")
+const U: UiSettings = preload("res://data/ui.tres")
+const AJAR := 0.35
+const WIDE := 1.0
+
+@export var surprise: Surprise
+@export var marks: WorldMarks
+@export var camera: Camera3D
+@export var frame: DeskFrame
+
+var _near: Node3D
+
+
+## A red door in `r`: `open` of the way (0 to 1), its leaf swinging out to the left.
+static func draw_door(on: CanvasItem, r: Rect2, open: float) -> void:
+	on.draw_rect(r, S.inside if open > 0.0 else S.leaf)
+	on.draw_rect(r, U.ink, false, 2.0)
+	var wide := r.size.x * cos(minf(open * 2.6, PI * 0.8))
+	var low := r.size.y * 0.1 * minf(open * 2.0, 1.0)
+	var leaf := PackedVector2Array([r.position, r.position + Vector2(wide, low), Vector2(r.position.x + wide, r.end.y + low),
+			Vector2(r.position.x, r.end.y)])
+	on.draw_colored_polygon(leaf, S.leaf)
+	leaf.append(leaf[0])
+	on.draw_polyline(leaf, U.ink, 2.0, true)
+	on.draw_circle(r.position + Vector2(wide * 0.8, r.size.y * 0.55 + low * 0.8), 2.5, S.knob, true, -1.0, true)
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	surprise.changed.connect(func() -> void:
+		set_process(not surprise.offices().is_empty())
+		_near = null
+		queue_redraw())
+	set_process(false)
+
+
+## Is he near a door.
+func is_open() -> bool:
+	return _near != null
+
+
+## The hand keeps what it holds.
+func put_away() -> void:
+	pass
+
+
+func _process(_delta: float) -> void:
+	var before := _near
+	_near = surprise.near()
+	if _near and before == null:
+		opened.emit()
+	queue_redraw()
+
+
+func _draw() -> void:
+	for office in surprise.offices():
+		var door := BuildingBox.door_of(office)
+		if camera.is_position_behind(door) or EdgeLabel.is_out(camera, office.global_position):
+			continue
+		var at := camera.unproject_position(door)
+		if office == _near:
+			_draw_line(office)
+			_draw_tag(at)
+		else:
+			_draw_scrap(at)
+
+
+func _draw_line(office: Node3D) -> void:
+	var hull := marks.outline_of(office)
+	if not hull.is_empty():
+		draw_polyline(hull, U.ink, U.mark_width + 4.0, true)
+		draw_polyline(hull, U.yellow, U.mark_width, true)
+
+
+func _draw_scrap(door: Vector2) -> void:
+	var r := frame.inside(Rect2(door + Vector2(-S.scrap.x / 2.0, S.under_door), S.scrap), Vector2.INF)
+	Ink.tie(self, Vector2(door.x, r.position.y), door)
+	Ink.paper(self, r, U.tape_color, U.kraft_edge)
+	var picture := Rect2(r.position + Vector2(14.0, (r.size.y - S.door_drawn.y) / 2.0 - 2.0), S.door_drawn)
+	draw_door(self, picture, AJAR)
+	var x := picture.end.x + 12.0
+	draw_string(get_theme_font(&"font", &"Number"), Vector2(x, r.position.y + 24.0), S.gain, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 19, U.ink)
+	draw_string(get_theme_font(&"font", &"Label"), Vector2(x, r.position.y + 44.0), S.gain_words, HORIZONTAL_ALIGNMENT_LEFT,
+			-1.0, 17, U.ink)
+
+
+func _draw_tag(door: Vector2) -> void:
+	var r := frame.inside(Rect2(door + Vector2(-S.tag_room.x / 2.0, S.under_door + 6.0), S.tag_room), Vector2.INF)
+	Ink.tie(self, Vector2(clampf(door.x, r.position.x, r.end.x), r.position.y), door)
+	Ink.paper(self, r, U.yellow)
+	draw_rect(r, U.ink, false, 2.5)
+	var at := r.position + Vector2(16.0, 32.0)
+	draw_string(get_theme_font(&"font", &"Heading"), at, S.tag_title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 23, U.ink)
+	for k in S.tag_words.size():
+		draw_string(get_theme_font(&"font", &"Label"), at + Vector2(0.0, 24.0 * (k + 1)), S.tag_words[k], HORIZONTAL_ALIGNMENT_LEFT,
+				-1.0, 17, U.ink)

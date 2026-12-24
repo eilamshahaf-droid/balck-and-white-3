@@ -9,7 +9,7 @@ extends Node
 ## other), the Fixer's card, City Hall's tape, the strip over it, what its block wants, what its office holds.
 ##
 ## The desk holds one open paper: what the hand opened last (the answers to City Hall, a building's
-## tags or the Fixer's cards, the plot's cards, the help, the man on the hand (FavourPapers), the yawn (YawnPapers), the petition). Opening one puts the
+## tags or the Fixer's cards, the plot's cards, the help, the man on the hand (FavourPapers), an inspector before an office door (SurprisePapers), the yawn (YawnPapers), the petition). Opening one puts the
 ## others away, and while one is open everything pinned to buildings is folded or a pin. While none is, one
 ## building in the city has its own paper open (OpenPaper).
 
@@ -28,6 +28,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var breaches: Breaches
 @export var bars: TakeoverBars
 @export var flags: NeedFlags
+@export var signs: InspectorSigns
 @export var appeal_label: AppealLabel
 @export var answers: AppealAnswers
 @export var plots: PlotPapers
@@ -37,6 +38,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var outline: JoinOutline
 @export var open: OpenPaper
 @export var favour: FavourPapers
+@export var surprise: SurprisePapers
 @export var yawn: YawnPapers
 @export var shrine_hand: ShrineHand
 
@@ -46,7 +48,7 @@ var _open := false
 func _ready() -> void:
 	tools.opened.connect(_put_away_but.bind(tools))
 	open.changed.connect(turned.emit)
-	for paper: Control in [answers, plots, help, favour, yawn]:
+	for paper: Control in [answers, plots, help, favour, yawn, surprise]:
 		paper.connect(&"opened", _put_away_but.bind(paper))
 
 
@@ -63,7 +65,8 @@ func is_open() -> bool:
 
 ## Did the player open one with a click or a key: the petition, which comes by itself, waits.
 func is_taken() -> bool:
-	return tools.is_open() or answers.visible or plots.is_open() or help.is_open() or favour.is_open() or yawn.is_open()
+	return tools.is_open() or answers.visible or plots.is_open() or help.is_open() or favour.is_open() or yawn.is_open() \
+			or surprise.is_open()
 
 
 ## Where the short line `words` lies that a label over `roof` folds to while a paper is open.
@@ -81,7 +84,7 @@ static func draw_fold(on: Control, r: Rect2, words: String, roof: Vector2, hot :
 
 
 func _put_away_but(paper: Node) -> void:
-	for other: Node in [tools, answers, plots, help, favour, yawn]:
+	for other: Node in [tools, answers, plots, help, favour, yawn, surprise]:
 		if other != paper:
 			other.call(&"put_away")
 

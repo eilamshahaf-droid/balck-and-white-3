@@ -44,7 +44,7 @@ var _timer := 0.0
 
 func _ready() -> void:
 	districts.block_changed.connect(_on_block_changed)
-	breaches.part_filled.connect(_on_part_filled)
+	breaches.part_filled.connect(sign_another)
 	districts.building_joined.connect(_keep_price)
 
 
@@ -347,9 +347,9 @@ func _on_block_changed(block: int, _state: Districts.State) -> void:
 		_drop(block)
 
 
-## Somebody in the block of `office` heard that the Fixer had a word: one more house signs, whatever
-## the others want. Not where they are yours and only the office is missing.
-func _on_part_filled(office: Node3D, part: int) -> void:
+## Somebody in the block of `office` heard of something there: one more house signs, whatever the others
+## want. Not where they are yours and only the office is missing. `part` of the Fixer's bar was full, or 0.
+func sign_another(office: Node3D, part := 0) -> void:
 	var block := districts.block_of(districts.index_of(office))
 	if districts.is_partly_yours(block):
 		return
@@ -359,6 +359,15 @@ func _on_part_filled(office: Node3D, part: int) -> void:
 			_done.erase(index)
 			districts.join(index)
 			return
+
+
+## How many houses would sign there for the rest of the Fixer's bar.
+func would_sign(office: Node3D) -> int:
+	var block := districts.block_of(districts.index_of(office))
+	if districts.is_partly_yours(block):
+		return 0
+	return mini(breaches.wishes.settings.bar_parts - breaches.parts_full(office),
+			districts.block_members(block).size() - districts.joined_in(block))
 
 
 ## What a saved city keeps of this (Saving).

@@ -255,6 +255,8 @@ func _on_paper_clicked(what: Node3D) -> void:
 		editor.open_cellar()
 	elif EdgeLabel.is_out(hand.rig.get_viewport().get_camera_3d(), what.global_position):
 		hand.rig.fly_to(what.global_position, false)
+	elif petition.tooltip.is_at(hand.get_viewport().get_mouse_position()):
+		_on_house_paper(what)
 	elif wish_cards.block_at(hand.get_viewport().get_mouse_position()) >= 0:
 		petition.open_for(wish_cards.block_at(hand.get_viewport().get_mouse_position()))
 	elif _answers_appeal(what):
@@ -268,6 +270,14 @@ func _on_paper_clicked(what: Node3D) -> void:
 		_on_building_clicked({"collider": what}, hand.get_viewport().get_mouse_position())
 	else:
 		hand.rig.fly_to(what.global_position, false)
+
+
+## The tag beside `building` was clicked: that is a click on the house.
+func _on_house_paper(building: Node3D) -> void:
+	if districts.plans(districts.index_of(building)):
+		hand.own_building_clicked.emit(building)
+	else:
+		_on_building_clicked({"collider": building}, hand.get_viewport().get_mouse_position())
 
 
 ## Is what is open now, over another building than `building`, on the screen over `r`.

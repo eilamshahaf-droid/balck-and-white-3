@@ -6,7 +6,6 @@ extends RefCounted
 ## player takes); meta "block" is the map unit it stands in (a block or a run of one),
 ## which Districts counts for the block bonus.
 
-const DoorScript := preload("res://scripts/door.gd")
 const TreeScript := preload("res://scripts/swaying_tree.gd")
 const BuildingVisual := preload("res://scripts/building_visual.gd")
 
@@ -180,7 +179,8 @@ func _building(p: CityPlan.Building, layer: int) -> StaticBody3D:
 	_city.add_child(body)
 	# The door stands on the street, not on the building, so it stays put when a decree
 	# raises the building.
-	var door: Node3D = DoorScript.new()
+	var door := Door.new()
+	body.set_meta(&"door", door)
 	door.build(material(Color(0.3, 0.2, 0.14)))
 	_city.add_child(door)
 	door.transform = body.transform * Transform3D(Basis(Vector3.UP, PI),

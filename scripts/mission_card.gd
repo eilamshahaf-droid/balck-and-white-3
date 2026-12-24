@@ -19,6 +19,7 @@ const GRANT := 12   # City Hall takes applications: said once
 const FAVOUR := 13  # somebody waits in the cellar: said for a while, and what he says at the end
 const YAWN := 15    # the Secretary asks who yawned (Yawns)
 const GIFT := 14    # somebody left a house (Shrine): until the player looked inside
+const IDLE := 16   # a Fixer has nothing to do: where he would be of use, said once
 const S: DistrictSettings = preload("res://data/districts.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
 
@@ -37,6 +38,7 @@ signal gift_asked
 @export var wishes: Wishes
 @export var grants: Grants
 @export var favour: Favour
+@export var surprise: Surprise
 @export var shrine: Shrine
 @export var yawns: Yawns
 @export var help: WishHelp
@@ -64,6 +66,9 @@ var _task := ""           # the step now, as it stands in the settings
 var _parts: Array = []    # which of its parts are done
 var _hint := Label.new()
 var _link := LinkButton.new()   # "Show me"
+var _uses := VBoxContainer.new()   # what full papers are good for
+var _sign_row: HBoxContainer       # one: a neighbour's signature
+var _grant_link: LinkButton        # and the other
 var _about: Node3D        # the house the step is about
 var _fitting := -1        # the ordinary house of yours that has most of its rooms
 var _is_out := false      # and it is out of sight
@@ -80,6 +85,9 @@ var _shop := false        # a building with its mail room, a home and a shop
 var _shops := false       # and one more of each
 var _chose := false       # a block to win over, one way or the other
 var _threw := false       # an inspector thrown
+var _surprise := Surprise.S.told_seconds   # seconds the slip still has for the other thing to do with him
+var _idle := 0.0          # seconds a Fixer has had no orders; -1 once that was said
+var _idle_at: Node3D      # the office to send him to
 var _was_appeal := false  # City Hall's first appeal is on
 var _appealed := false    # and over
 var _furnished := false   # a room in a house of a block that was won
@@ -164,6 +172,8 @@ func _ready() -> void:
 		elif _waits < 0 or not help.go(_waits):
 			show_asked.emit(_about))
 	box.add_child(_link)
+	_make_uses()
+	box.add_child(_uses)
 	_bar.theme_type_variation = &"InkBar"
 	_bar.max_value = 1.0
 	_bar.show_percentage = false
@@ -171,6 +181,34 @@ func _ready() -> void:
 	box.add_child(_bar)
 	box.add_child(_row)
 	box.add_child(_ways)
+
+
+func _make_uses() -> void:
+	_uses.add_theme_constant_override(&"separation", 2)
+	_uses.visible = false
+	_sign_row = _use(S.mission_use_sign, S.mission_use_sign_price % roundi(Pull.S.form_paperwork), func() -> void:
+		way_asked.emit(districts.buildings[districts.office_of(_can_sign())]))
+	_grant_link = _use("", S.mission_use_grant_price % [roundi(Grants.S.paperwork), roundi(Grants.S.money)],
+			grants.apply).get_child(0)
+
+
+## A row with a link and its price.
+func _use(words: String, price: String, does: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var link := LinkButton.new()
+	link.text = words
+	link.theme_type_variation = &"SlipLink"
+	link.underline = LinkButton.UNDERLINE_MODE_ALWAYS
+	link.focus_mode = Control.FOCUS_NONE
+	link.pressed.connect(does)
+	row.add_child(link)
+	var costs := IconLabel.new()
+	costs.theme_type_variation = &"SlipText"
+	costs.text = price
+	costs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(costs)
+	_uses.add_child(row)
+	return row
 
 
 func _draw() -> void:
@@ -206,6 +244,7 @@ func _process(delta: float) -> void:
 	_shop = _shop or not best.slice(0, FIRST_FIT).has(false)
 	_shops = _shops or not best.has(false)
 	var won := districts.settled_count()
+	var idle := _is_idle()
 	visible = not districts.is_won()
 	if not visible:
 		return
@@ -217,6 +256,9 @@ func _process(delta: float) -> void:
 		_show(0, S.mission_answered, "", 0.0)
 	elif not _threw and not inspectors.out.is_empty():
 		_show(0, S.mission_inspector, S.mission_inspector_hint, 0.0)
+	elif _surprise > 0.0 and surprise.can_be_told():
+		_surprise -= UI.refresh
+		_show(0, S.mission_inspector, S.mission_surprise_hint, 0.0)
 	elif _open_office() >= 0:
 		_open_for[_open_office()] = _open_for.get(_open_office(), 0.0) + UI.refresh
 		_show(0, S.mission_open % districts.key_name(_open_office()), (S.mission_open_hint if population.missionary_count > 0
@@ -234,6 +276,10 @@ func _process(delta: float) -> void:
 		_show(3, S.mission_more, "", _share(best.slice(FIRST_FIT)), best.slice(FIRST_FIT))
 	elif not _chose:
 		_show(4, S.mission_choose, S.mission_choose_hint, 0.0)
+	elif idle:
+		var n := pull.would_sign(_idle_at)
+		_show(IDLE, S.mission_idle, S.mission_idle_hint % [UI.number_word(n).to_lower(), "" if n == 1 else "s",
+				districts.key_name(districts.index_of(_idle_at))], 0.0)
 	elif won == 0:
 		_show(WIN, S.mission_win, _full_line(), 0.0)
 		_ways.refresh([pull.won_share(), _forced()], [pull.reached_share(), _forced(true)], _block_size())
@@ -254,7 +300,7 @@ func _process(delta: float) -> void:
 	elif favour.urged_left > 0.0 and not favour.is_out():
 		_show(FAVOUR, S.mission_favour if favour.is_waiting() else S.mission_favour_after, "", 0.0)
 	elif grants.urged_left > 0.0 and grants.can_apply():
-		_show(GRANT, S.mission_grant, S.mission_grant_sign if _can_sign() else S.mission_grant_hint, 0.0)
+		_show(GRANT, S.mission_grant, "", 0.0)
 	elif not wishes.all.is_empty() and _wishes > 0.0:
 		_wishes -= UI.refresh
 		var n := wishes.all.size()
@@ -281,12 +327,53 @@ func _process(delta: float) -> void:
 	_row.visible = _item in [BLOCKS, WISHES]
 	_show_ways()
 	_offer_to_show()
-	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, WISHES, PLOT, GRANT, FAVOUR, GIFT, YAWN]
+	_show_uses()
+	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, WISHES, PLOT, GRANT, FAVOUR, GIFT, YAWN, IDLE]
 
 
-## A house would sign now for the papers there are.
-func _can_sign() -> bool:
-	return pull.targets.any(func(block: int) -> bool: return pull.why_not_form(block) == "")
+## The block where a house would sign now for the papers there are, or -1.
+func _can_sign() -> int:
+	for block in pull.targets:
+		if pull.why_not_form(block) == "":
+			return block
+	return -1
+
+
+func _show_uses() -> void:
+	var on := _item == GRANT and not _aside
+	var signs := on and _can_sign() >= 0
+	if on == _uses.visible and signs == _sign_row.visible:
+		return
+	_uses.visible = on
+	_sign_row.visible = signs
+	_grant_link.text = S.mission_use_grant[int(signs)]
+	reset_size.call_deferred()
+
+
+## Has a Fixer been without orders for a while, though there is an office for him (`_idle_at`): the one that
+## wants a word, or where the most houses would sign. Once, and never again after he was sent.
+func _is_idle() -> bool:
+	if _idle < 0.0 or not economy.in_city:
+		return false
+	_idle_at = null
+	var most := 0
+	if population.agent_count > breaches.targets().size():
+		for index in districts.keys:
+			var office := districts.buildings[index]
+			if breaches.why_not(office) != "" or breaches.has_fixer(office):
+				continue
+			var wish := wishes.of(districts.block_of(index))
+			var n := pull.would_sign(office)
+			if n > 0 and wish and not wish.is_true and wish.kind.sort == WishKind.Sort.WORD:
+				n += WishSettings.WORD_FIRST
+			if n > most:
+				most = n
+				_idle_at = office
+	if _idle_at == null or _idle > S.mission_idle_after + S.mission_idle_seconds:
+		_idle = -1.0 if _idle > S.mission_idle_after else 0.0
+		return false
+	_idle += UI.refresh
+	return _idle > S.mission_idle_after
 
 
 func _has_one_left(block: int) -> bool:
@@ -351,6 +438,10 @@ func _house_to_show() -> Node3D:
 		S.mission_second: return districts.buildings[_second_at] if _second_at >= 0 else null
 	if _item == GIFT:
 		return shrine.house()
+	if _item == IDLE:
+		return _idle_at
+	if _item == GRANT:
+		return null
 	if _item == PLOT and _near_plot(districts.settled_count()) >= 0:
 		return districts.buildings[districts.office_of(_near_plot(districts.settled_count()))]
 	if _waits >= 0 and _item == WISHES:
@@ -575,8 +666,8 @@ func _forced(soon := false) -> float:
 ## in square brackets those that are `done` are struck through.
 func _show(item: int, title: String, hint: String, value: float, done: Array = []) -> void:
 	if _task != title:
-		if title != S.mission_answered and (item == 0 or _item == 0 and not _threw or _item == SECOND and not _second_done \
-				or _item == TWO and not _two_done or _item in [BLOCKS, WISHES, PLOT, GRANT, FAVOUR, GIFT]):   # put off, not done
+		if title == S.mission_idle or title != S.mission_answered and (item == 0 or _item == 0 and not _threw or _item == SECOND and not _second_done \
+				or _item == TWO and not _two_done or _item in [BLOCKS, WISHES, PLOT, GRANT, FAVOUR, GIFT, IDLE]):   # put off, not done
 			_done.text = ""
 		elif _task != "":
 			_done.text = _task.replace("[", "").replace("]", "")
@@ -655,7 +746,7 @@ func to_save() -> Dictionary:
 			"signed": _signed,
 			"shop": _shop, "shops": _shops, "chose": _chose, "threw": _threw,
 			"appeal": _was_appeal, "appealed": _appealed, "furnished": _furnished, "second": _second,
-			"news": _news, "told_reps": _told_reps, "told_goal": _told_goal, "told_dearer": _told_dearer, "two": _two, "wishes": _wishes, "plot": _plot}
+			"news": _news, "told_reps": _told_reps, "told_goal": _told_goal, "told_dearer": _told_dearer, "two": _two, "wishes": _wishes, "plot": _plot, "surprise": _surprise, "idle": _idle}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -679,3 +770,5 @@ func from_save(saved: Dictionary) -> void:
 	_two = saved.get("two", _two)
 	_wishes = saved.get("wishes", _wishes)
 	_plot = saved.get("plot", _plot)
+	_surprise = saved.get("surprise", _surprise)
+	_idle = saved.get("idle", _idle)

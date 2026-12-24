@@ -254,6 +254,14 @@ func borders_open(block: int) -> bool:
 	return false
 
 
+## Can somebody of yours, or an inspector on your hand, be brought to office `index` for its neighbours to
+## hear of: a shut one beside a block that counts, where you hold nothing yet.
+func can_be_visited(index: int) -> bool:
+	var block := block_of(index)
+	return is_key(index) and not is_key_open(index) and state_of(block) == State.CLOSED \
+			and borders_open(block) and not is_partly_yours(block)
+
+
 ## The closed blocks that can be won now and lie on the shortest way to closed `block`, which can't.
 func blocks_before(block: int) -> Array[int]:
 	var found: Array[int] = []

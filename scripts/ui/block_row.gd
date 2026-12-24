@@ -2,7 +2,7 @@ class_name BlockRow
 extends Control
 ## The one picture of the whole district (the UI brief for it): a slot for every block that
 ## must be won. Free ones fill it from the left, crooked, in colours; taken ones from the
-## right, straight gold; the clerk's head in a red ring lies on one that City Hall wants back. On
+## right, straight gold; one that City Hall wants back is tied with its red tape. On
 ## the number strip, on Continue, and on the certificate with the last office's key at its end.
 
 ## A click on slot `slot`.
@@ -147,10 +147,7 @@ func _draw() -> void:
 			draw_rect(r, Color(S.note_paper, 0.55))
 			_dash(r)
 		if k == _tied_slot():
-			var half := size.y / 2.0
-			draw_circle(r.get_center(), half, S.note_paper, true, -1.0, true)
-			draw_texture_rect(S.heads[0], Rect2(r.get_center() - Vector2.ONE * half * 0.75, Vector2.ONE * half * 1.5), false)
-			draw_circle(r.get_center(), half - 1.0, S.red, false, 2.0, true)
+			_tie_up(r)
 	if shows_key:
 		UiIcon.draw_on(self, UiIcon.Kind.KEY, Rect2(slots * step, 0.0, size.x - slots * step, size.y))
 
@@ -172,6 +169,17 @@ func _draw_taken(r: Rect2) -> void:
 	draw_line(r.position + Vector2(2.0, 3.0), Vector2(r.end.x - 2.0, r.position.y + 3.0),
 			Color(1.0, 0.97, 0.82, 0.85), 2.0)
 	draw_rect(r, S.taken_edge, false, 1.4)
+
+
+## City Hall's tape round flag `r`, with a bow.
+func _tie_up(r: Rect2) -> void:
+	var wide := tall * S.row_tape
+	var mid := r.get_center()
+	draw_rect(Rect2(r.position.x - 2.0, mid.y - wide / 2.0, r.size.x + 4.0, wide), S.red)
+	draw_rect(Rect2(mid.x - wide / 2.0, r.position.y - 2.0, wide, r.size.y + 4.0), S.red)
+	for side: float in [-1.0, 1.0]:
+		var loop := PackedVector2Array([mid, mid + Vector2(side * 0.3, -0.75) * tall, mid + Vector2(side * 0.68, -0.42) * tall])
+		draw_colored_polygon(loop, S.red)
 
 
 func _dash(r: Rect2) -> void:

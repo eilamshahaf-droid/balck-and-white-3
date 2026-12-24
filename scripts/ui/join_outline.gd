@@ -17,7 +17,8 @@ const S: UiSettings = preload("res://data/ui.tres")
 ## The house on the screen with a little room round it; empty while there is none.
 var clear := Rect2()
 
-var _paper := Rect2()   # that says how long
+var _paper := Rect2()   # that says how long,
+var _is_left := false   # and on which side
 var _seen := Transform3D()
 var _timer := 0.0
 
@@ -89,7 +90,11 @@ func _find() -> void:
 	var fits := func(r: Rect2) -> bool:
 		return r.position.x > S.frame_edge and r.end.x < frame.forms.clear_to(r.position.y, r.end.y) - S.frame_edge \
 				and not frame.is_covered(r, strip.building) and not frame.is_on_paper(r.grow(S.frame_gap))
-	_paper = right if fits.call(right) or not fits.call(left) else left
+	var sides: Array = [left, right] if _is_left else [right, left]   # it stays where it is as long as it can
+	var good: Array = sides.filter(fits)
+	var free: Array = good.filter(func(r: Rect2) -> bool: return not frame.signs.would_cover(r))
+	_paper = free[0] if not free.is_empty() else good[0] if not good.is_empty() else right
+	_is_left = _paper == left
 	_paper.position.y = clampf(_paper.position.y, frame.top_over(_paper), maxf(size.y - S.edge_foot - room.y, 0.0))
 	_paper.position.x = clampf(_paper.position.x, S.frame_edge, maxf(size.x - S.frame_edge - room.x, 0.0))
 

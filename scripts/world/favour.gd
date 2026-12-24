@@ -107,7 +107,7 @@ func gone() -> void:
 func offices() -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	for index in districts.keys:
-		if _can_go(index):
+		if districts.can_be_visited(index):
 			out.append(districts.buildings[index])
 	return out
 
@@ -118,19 +118,12 @@ func office_for(building: Node3D) -> Node3D:
 	if index < 0:
 		return null
 	var key := districts.office_of(districts.block_of(index))
-	return districts.buildings[key] if _can_go(key) else null
+	return districts.buildings[key] if districts.can_be_visited(key) else null
 
 
 ## Did he do his favour in `block`.
 func was_in(block: int) -> bool:
 	return office != null and state in [State.LEAVING, State.GONE] and districts.block_of(districts.index_of(office)) == block
-
-
-func _can_go(key: int) -> bool:
-	var block := districts.block_of(key)
-	return districts.is_key(key) and not districts.is_key_open(key) \
-			and districts.state_of(block) == Districts.State.CLOSED \
-			and districts.borders_open(block) and not districts.is_partly_yours(block)
 
 
 func _is_wanted() -> bool:

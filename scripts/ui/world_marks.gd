@@ -92,6 +92,19 @@ func bounds_of(building: Node3D) -> Rect2:
 	return box
 
 
+## What the roof of `building` takes of the screen; empty when part of it is behind the camera.
+func roof_of(building: Node3D) -> Rect2:
+	var half := BuildingBox.size_of(building) / 2.0
+	var box := Rect2()
+	for corner: Vector3 in [Vector3(-half.x, half.y, -half.z), Vector3(half.x, half.y, -half.z), half, Vector3(-half.x, half.y, half.z)]:
+		var there := building.global_transform * corner
+		if camera.is_position_behind(there):
+			return Rect2()
+		var at := camera.unproject_position(there)
+		box = Rect2(at, Vector2.ZERO) if box == Rect2() else box.expand(at)
+	return box
+
+
 ## The outline of `building`'s box on screen, a little off its walls; the first point
 ## again at the end. Empty when part of it is behind the camera.
 func outline_of(building: Node3D) -> PackedVector2Array:

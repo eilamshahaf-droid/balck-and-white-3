@@ -3,7 +3,8 @@ extends Control
 ## What the man with the favour (Favour) says in the city: a kraft tag beside the hatch he looks out
 ## of, which like himself opens the headquarters on its cellar; and once he hangs from the hand a yellow
 ## one with the office he would go to and what he does there. Meanwhile the city's other papers are out of
-## sight: a click sets him down, a right click or Esc has him wait in the cellar again.
+## sight: a click sets him down, a right click or Esc has him wait in the cellar again. While City Hall is at the
+## door of the headquarters only his hat looks out.
 
 ## He was taken along.
 signal opened
@@ -32,11 +33,13 @@ const CLICK := 8.0                     # a right button that moved farther turne
 @export var frame: DeskFrame
 @export var editor: RoomEditor
 @export var mission: MissionCard
+@export var inspectors: Inspectors
 
 var _quiet: QuietDesk
 var _shown := Rect2()   # where the tag lies now
 var _right_at := Vector2.INF
 var _clock := 0.0       # seconds since the hatch began to open
+var _duck := 0.0        # 1 when only his hat is to be seen
 var _mouse := Vector2.ZERO
 var _sway := 0.0        # how far he hangs aside, in radians
 
@@ -98,6 +101,7 @@ func _on_changed() -> void:
 	else:
 		_quiet.speak(F.hushes)
 	set_process(out or favour.is_waiting())
+	z_index = 0 if out else -1   # in his hatch he is under everything else that is said there
 	queue_redraw()
 	if favour.state != Favour.State.CARRIED:
 		return
@@ -116,6 +120,7 @@ func _process(delta: float) -> void:
 	var back := clampf((_mouse.x - mouse.x) / maxf(delta, 0.001) * F.sway, -F.sway_most, F.sway_most)
 	_sway = lerpf(_sway, back, 1.0 - exp(-8.0 * delta))
 	_mouse = mouse
+	_duck = move_toward(_duck, 1.0 if _hides() else 0.0, delta / F.ducks)
 	queue_redraw()
 
 
@@ -136,6 +141,13 @@ func _on_carried_to(building: Node3D) -> void:
 	if favour.state == Favour.State.CARRIED and not favour.do_at(building):
 		_sway = F.sway_most   # he shakes his head, all of him
 		Sfx.ui(get_tree(), &"error")
+
+
+## Is an inspector at the headquarters' door, or nearly.
+func _hides() -> bool:
+	var home := districts.start_building()
+	return favour.is_waiting() and inspectors.out.any(func(i: Inspector) -> bool:
+		return i.building == home and (i.arrived or i.global_position.distance_to(man.global_position) < F.ducks_from))
 
 
 ## Is screen point `at` on him looking out of the hatch, or on his tag.
@@ -171,7 +183,8 @@ func _draw() -> void:
 	elif not frame.is_taken() and not frame.is_covered(Rect2(foot - Vector2.ONE * tall / 2.0, Vector2.ONE * tall),
 			districts.start_building()):
 		_draw_hatch(foot, tall)
-		_write(F.hatch_words, F.hatch_words.size(), S.envelope_paper.lightened(0.18), foot + Vector2(0.0, -tall * 0.75), tall)
+		if _duck <= 0.0:
+			_write(F.hatch_words, F.hatch_words.size(), S.envelope_paper.lightened(0.18), foot + Vector2(0.0, -tall * 0.75), tall)
 
 
 ## By his hat from the glove's finger.
@@ -197,7 +210,7 @@ func _draw_hatch(foot: Vector2, tall: float) -> void:
 	draw_polyline(HOLE, S.ink, 2.5, true)
 	draw_set_transform(Vector2.ZERO)
 	var up := smoothstep(F.rises_from, F.rises_from + F.rises, _clock)
-	_draw_man(Vector2(0.0, lerpf(1.02, 0.25, up) * tall), tall, 0.0, Transform2D(0.0, foot))
+	_draw_man(Vector2(0.0, lerpf(1.02, lerpf(0.25, F.ducks_to, _duck), up) * tall), tall, 0.0, Transform2D(0.0, foot))
 	draw_set_transform(foot, 0.0, Vector2.ONE * u)
 	for side: float in [-1.0, 1.0]:
 		var hinge := [Vector2(HOLE[0].x * side, HOLE[0].y), Vector2(HOLE[3].x * side, 0.0)]

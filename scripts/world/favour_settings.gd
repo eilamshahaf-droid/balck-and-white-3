@@ -41,6 +41,10 @@ extends Resource
 @export var opens := 0.64
 @export var rises_from := 1.0
 @export var rises := 0.35
+## How long he takes to duck, how far down he then is (in his heights), and from how near an inspector (metres).
+@export var ducks := 0.2
+@export var ducks_to := 0.7
+@export var ducks_from := 14.0
 ## How far the doors fall back, in radians.
 @export var falls_back := 2.5
 @export var wood := Color("8a5a34")

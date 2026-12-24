@@ -3,6 +3,19 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.32.0 (2026-12-24): let him inspect them
+- **A second thing to do with an inspector.** Once a block is won, lift one: the doors of closed offices beside a block of yours stand ajar. Set him down there (don't throw him). He looks at his list, shrugs and goes in: "Surprise inspection." The blinds come down one after the other, they are busy with him from then on, and one house of that block signs. Once for each office; the clerk of an appeal isn't that easily led.
+- **A tag is its house.** A click on the tag beside a house does what a click on the house does, and never reaches the one behind. In place of "Click it" its yellow foot says what opens: "Win them over...", "Plan it".
+- **Papers full for the first time:** "Sign for a neighbour 100, or ask for a grant 150 -> $200", and each can be clicked.
+- **A block City Hall wants back** has its flag in the strip tied with the same red tape as its house. The hat in a ring is gone.
+- **PLAN US carries the house's number** on a gold plate and stands behind the house in front, on a longer stick, when that hides its roof.
+- **Great moments have one place**, the upper middle, under the money row: the banner of the first block hangs there, and a grant's envelope waits until it is gone.
+- **A Fixer without orders** for ten seconds: the slip says once at which office he would win the most houses, or who wants a word with him.
+- **Nothing hides the men at your door.** The paper that is open by itself never lies on the sign of somebody who can be lifted, on another house's sign or on the headquarters' roof; with no side free it folds to one line. The man in the hatch ducks while City Hall is at the door. "joins in 34 s" takes the other side of its house, and the tag of the dial hangs under the dial.
+- A house that asks for you says only what it lacks: "Their Barber Shop needs 4 workers. Build homes here." The eraser of a drawing you have just put down works at once.
+- The bot: free 26 to 32 minutes, taking 30; second district 32 to 38 both ways, as before. It does not use the surprise inspection.
+- How to try it: win a block, then lift an inspector and look for doors that stand open.
+
 ## Trial 0.31.0 (2026-12-24): a place for every paper
 - **People speak in one place.** Whatever anybody says stands at the bottom in the middle, with a face and a name, one line at a time, for as long as it takes to read; a small speech mark shows who it was. In the planner too. The help moved to the lower right.
 - **One paper is open in the whole city**, beside the house under your hand and never on it, with an edge that points there. Everything else is a pin on a roof: what an office holds, the Fixer, a wish, "taken back in 1:14", "Would you do ours?". With the hand on nothing the most urgent one is open: City Hall's appeal, then a Fixer who waits for orders.

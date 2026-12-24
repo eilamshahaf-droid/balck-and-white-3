@@ -5,13 +5,13 @@ extends Control
 ## and a line across the ring is where one more comes: its hat drops in then. What raises the eye
 ## says on its own slip what that brings (`warning`). A scrap under it says
 ## when the next one sets out. Until the exposure has risen once there is only the scrap. Under
-## the hand a tag says it in words, and the way to lower it hangs under the scrap (BuryButton)
+## the hand a tag under the scrap says it in words, and under that hangs the way to lower it (BuryButton)
 ## for as long as the hand is on either.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const I: InspectorSettings = preload("res://data/inspectors.tres")
 const SEGMENTS := 48
-const TAG_GAP := 20.0   # from the tag to the ring
+const TAG_GAP := 12.0   # from the scrap to the tag, and from that to the button
 const REACH := 14.0     # round the button and up to the ring: the hand's way from one to the other
 
 @export var faith: Faith
@@ -51,7 +51,6 @@ func _ready() -> void:
 	_bury.faith = faith
 	_bury.dial = self
 	add_child(_bury)
-	_bury.position = Vector2(S.dial_size - S.bury_size.x, S.dial_size + S.dial_scrap.y + 18.0)
 
 
 ## The ring and its scrap, not the corners between them.
@@ -63,8 +62,14 @@ func _has_point(at: Vector2) -> bool:
 func _offer(on: bool) -> void:
 	if on == _bury.visible:
 		return
+	_say(on or inspectors.districts.has_closed() and _is_on_ring(get_global_mouse_position()))
 	_bury.visible = on
 	Pointer.ask(self, on)
+
+
+## Where what the hand is told begins: under the scrap, and under the tag.
+func _foot() -> float:
+	return _tag.position.y + _tag.size.y if _tag.visible else _scrap().end.y
 
 
 ## Is the hand on the ring, or on the button and the way there.
@@ -83,7 +88,7 @@ func _is_on_ring(at: Vector2) -> bool:
 func whole_rect() -> Rect2:
 	var scrap := _scrap()
 	return Rect2(global_position + Vector2(minf(scrap.position.x, 0.0), 0.0),
-			Vector2(maxf(scrap.size.x, S.dial_size), _bury.position.y + _bury.size.y if _bury.visible else scrap.end.y))
+			Vector2(maxf(scrap.size.x, S.dial_size), _bury.position.y + _bury.size.y if _bury.visible else _foot()))
 
 
 ## The scrap with the clock: under the dial, or in its place while there is none.
@@ -134,10 +139,10 @@ func _process(delta: float) -> void:
 			_drop = 1.0
 		_hats = inspectors.at_once()
 		queue_redraw()
-	_say(inspectors.districts.has_closed() and _is_on_ring(get_global_mouse_position()))
+	_say(_bury.visible or inspectors.districts.has_closed() and _is_on_ring(get_global_mouse_position()))
 
 
-## The tag beside the dial while the hand is on it.
+## The tag under the dial while the hand is on it.
 func _say(on: bool) -> void:
 	_tag.visible = on
 	if not on:
@@ -151,7 +156,8 @@ func _say(on: bool) -> void:
 	if _tag.text != words:
 		_tag.text = words
 		_tag.reset_size()
-	_tag.position = Vector2(-_tag.size.x - TAG_GAP, S.dial_size / 2.0 - _tag.size.y / 2.0 + 20.0)
+	_tag.position = Vector2(S.dial_size - _tag.size.x, _scrap().end.y + TAG_GAP)
+	_bury.position = Vector2(S.dial_size - S.bury_size.x, _foot() + TAG_GAP)
 
 
 ## What `more` exposure would bring from then on, in words; "" for nothing new.

@@ -1,6 +1,6 @@
 class_name HeardNames
 extends Control
-## The Fixer filled a part of his bar, and somebody in that block heard of it: the name of who
+## The Fixer filled a part of his bar, or an inspector inspects his own office (Surprise), and somebody in that block heard of it: the name of who
 ## signs now hangs on a scrap under City Hall's card (KeyCases), below the mark, with a tick, and then
 ## flies to their line on the petition, or to their house while that is not open.
 
@@ -39,10 +39,15 @@ func _on_heard(index: int, part: int) -> void:
 	flight.house = districts.buildings[index]
 	flight.block = districts.block_of(index)
 	var office := districts.buildings[districts.office_of(flight.block)]
-	flight.from = cases.mark_at(office, part)
+	if part == 0:   # it came out of the door
+		flight.from = Vector2.INF if EdgeLabel.is_out(camera, office.global_position) \
+				else camera.unproject_position(BuildingBox.door_of(office))
+	else:
+		flight.from = cases.mark_at(office, part)
 	if flight.from == Vector2.INF:   # out of sight
 		return
-	flight.from.y = cases.card_of(office).end.y   # nothing on the card is covered
+	if part > 0:
+		flight.from.y = cases.card_of(office).end.y   # nothing on the card is covered
 	var who := population.head_of(flight.house)
 	flight.words = S.petition_office if index == districts.office_of(flight.block) \
 			else who.full_name() if who else S.petition_nobody

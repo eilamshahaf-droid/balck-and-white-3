@@ -12,11 +12,13 @@ signal applied
 signal approved(count: int)
 
 const S: GrantSettings = preload("res://data/grants.tres")
+const WAITS := 0.001   # seconds left of one that is here and waits for its turn
 
 @export var districts: Districts
 @export var economy: Economy
 @export var treasury: Treasury
 @export var faith: Faith
+@export var party: BlockParty
 
 var is_open := false
 ## Seconds until the envelope comes; 0 while nothing was sent.
@@ -37,8 +39,8 @@ func _physics_process(delta: float) -> void:
 			treasury.add_money(S.money / S.coins)
 			_coins -= 1
 	if left > 0.0:
-		left -= delta
-		if left <= 0.0:
+		left = maxf(left - delta, WAITS)
+		if left <= WAITS and not (party.is_on() and economy.in_city):   # one great thing after another
 			_arrive()
 		return
 	var is_full := faith.belief_pool >= Economy.S.paperwork_cap - 0.5

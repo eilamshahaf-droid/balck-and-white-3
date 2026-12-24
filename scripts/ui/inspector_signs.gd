@@ -207,7 +207,7 @@ func _draw_name(inspector: Inspector) -> void:
 	var words := inspector.I.disguise_name
 	var head := camera.unproject_position(inspector.global_position + HEAD)
 	var tape := _name_of(inspector)
-	draw_line(Vector2(head.x, tape.end.y), head, Color.WHITE, 3.0)
+	draw_line(Vector2(clampf(head.x, tape.position.x, tape.end.x), minf(tape.end.y, maxf(head.y, tape.position.y))), head, Color.WHITE, 3.0)
 	Ink.paper(self, tape, S.yellow if hand.hovered == inspector else S.tape_color, S.ink)
 	draw_texture_rect(S.moustache, Rect2(tape.position + Vector2(9.0, (tape.size.y - S.moustache_size.y) / 2.0),
 			S.moustache_size), false)
@@ -220,7 +220,7 @@ func _name_of(inspector: Inspector) -> Rect2:
 	var wide := get_theme_font(&"font", &"Number").get_string_size(inspector.I.disguise_name, HORIZONTAL_ALIGNMENT_LEFT,
 			-1.0, 16).x + S.moustache_size.x + 28.0
 	var head := camera.unproject_position(inspector.global_position + HEAD)
-	return Rect2(head - Vector2(wide / 2.0, S.alert_above + S.scrap_height + 14.0), Vector2(wide, S.scrap_height + 4.0))
+	return frame.outline.off(Rect2(head - Vector2(wide / 2.0, S.alert_above + S.scrap_height + 14.0), Vector2(wide, S.scrap_height + 4.0)))
 
 
 func _drop_hat(inspector: Inspector, was: Inspector.Wear) -> void:
@@ -305,6 +305,22 @@ func sign_of(inspector: Inspector) -> Rect2:
 ## The foot of the sign over him, on the screen.
 func _foot_of(inspector: Inspector) -> Vector2:
 	return camera.unproject_position(inspector.global_position + HEAD) - Vector2(0.0, S.alert_above)
+
+
+## Where the signs of those who can be lifted are on the screen.
+func taken() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for r: Rect2 in _spots.values():
+		out.append(Rect2(r.position, S.alert_grab))
+	return out
+
+
+## Would the sign over somebody stand on `r`, if nothing had moved it.
+func would_cover(r: Rect2) -> bool:
+	for inspector: Inspector in _spots:
+		if is_instance_valid(inspector) and Rect2(_foot_of(inspector) - Vector2(S.alert_size.x / 2.0, S.alert_size.y), S.alert_grab).intersects(r):
+			return true
+	return false
 
 
 ## Signs that would lie on each other stand side by side, each next one half a sign higher.

@@ -48,6 +48,7 @@ static var wanted := false
 @export var wishes: Wishes
 @export var grants: Grants
 @export var favour: Favour
+@export var surprise: Surprise
 @export var shrine: Shrine
 @export var yawns: Yawns
 
@@ -122,7 +123,7 @@ func state() -> Dictionary:
 		"pull": pull.to_save(), "events": events.to_save(), "treasury": treasury.to_save(), "faith": faith.to_save(),
 		"population": population.to_save(), "campaigns": campaigns.to_save(),
 		"breaches": breaches.to_save(), "inspectors": inspectors.to_save(), "appeals": appeals.to_save(),
-		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "farewell": farewell.to_save(), "stamps": stamps.to_save(), "plots": plots.to_save(), "tapes": tapes.to_save(), "seals": seals.to_save(), "wishes": wishes.to_save(), "grants": grants.to_save(), "favour": favour.to_save(), "shrine": shrine.to_save(), "yawns": yawns.to_save(),
+		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "farewell": farewell.to_save(), "stamps": stamps.to_save(), "plots": plots.to_save(), "tapes": tapes.to_save(), "seals": seals.to_save(), "wishes": wishes.to_save(), "grants": grants.to_save(), "favour": favour.to_save(), "surprise": surprise.to_save(), "shrine": shrine.to_save(), "yawns": yawns.to_save(),
 		"played": played,
 	}
 
@@ -159,6 +160,7 @@ func restore(saved: Dictionary) -> void:
 	events.from_save(saved.events)
 	grants.from_save(saved.get("grants", {}))
 	favour.from_save(saved.get("favour", {}))
+	surprise.from_save(saved.get("surprise", {}))
 	yawns.from_save(saved.get("yawns", {}))
 	stamps.from_save(saved.get("stamps", {}))
 	farewell.from_save(saved.get("farewell", false))

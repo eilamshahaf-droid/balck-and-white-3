@@ -1,0 +1,46 @@
+class_name SurpriseSettings
+extends Resource
+## An inspector set down at the door of a closed office inspects that (Surprise): how near, how long,
+## what is said, and how the doors, the blinds and the papers about it look.
+
+## So near to the door the hand has to be (metres).
+@export var reach := 9.0
+## He looks at his list, shrugs and goes in: in so many seconds.
+@export var goes_in := 1.5
+@export var tick := 0.1
+## Not before so many blocks are won; with the first inspector after that the slip speaks of it for so long.
+@export var from_blocks := 1
+@export var told_seconds := 25.0
+
+@export_group("Words")
+@export var line := "Surprise inspection."
+@export var gain := "+1"
+@export var gain_words := "signature"
+@export var tag_title := "Set him down here"
+@export var tag_words: Array[String] = ["They'll be busy with him.", "One house signs."]
+## Over the house that signs.
+@export_multiline var seen_note := "They saw who\nwent in there."
+## What the tag of such an office says for good.
+@export var used_words := "Being inspected"
+
+@export_group("On the street")
+@export var ajar := 0.5     # radians the door stands open while he is on the hand,
+@export var wide := 1.6     # and while he is near
+@export var list_size := Vector3(0.5, 0.62, 0.05)
+@export var shrugs := 0.22   # metres
+## The blinds come down one after the other, all of them within so many seconds.
+@export var blind_step := 0.15
+@export var blinds_within := 4.0
+@export var blind_color := Color("cfc3a4")
+@export var card_size := Vector3(1.1, 0.6, 0.06)
+@export var card_up := 1.5
+@export var card_tilt := 0.09
+
+@export_group("Papers")
+@export var scrap := Vector2(150, 54)
+@export var under_door := 16.0
+@export var tag_room := Vector2(262, 92)
+@export var door_drawn := Vector2(28, 42)
+@export var leaf := Color("8f1f22")
+@export var inside := Color("ffe9a0")
+@export var knob := Color("e0ad3c")

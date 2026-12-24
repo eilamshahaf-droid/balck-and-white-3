@@ -77,6 +77,8 @@ extends Resource
 @export var mission_choose_hint := "Click an office with a red sign."
 @export var mission_inspector := "An inspector. Throw him!"
 @export var mission_inspector_hint := "Nobody comes over while he looks around."
+## Once, after the first block: the other thing to do with him (Surprise).
+@export var mission_surprise_hint := "Or let him inspect them."
 @export var mission_win := "Two ways to win a block. Or both, on two blocks."
 ## After the first block won, freed or taken (its houses): the first room there.
 @export var mission_asked := "One of them asks you in. Plan it."
@@ -139,10 +141,17 @@ extends Resource
 @export var mission_plot_seconds := 120.0
 ## The homes win one block and could win two; it goes when a house of each joined within so many
 ## seconds, or after a while, which starts again when the second is chosen.
-@export var mission_grant := "Your papers are full"
-@export var mission_grant_hint := "City Hall takes applications."
-## And when a house waits for a signature: the other thing they are good for.
-@export var mission_grant_sign := "Sign for a neighbour, or ask for a grant."
+## The papers are full for the first time: what they are good for, each a link with its price beside it.
+@export var mission_grant := "Papers full."
+@export var mission_use_sign := "Sign for a neighbour"
+@export var mission_use_sign_price := "{paper}%d, or"
+@export var mission_use_grant: Array[String] = ["Ask for a grant", "ask for a grant"]   # alone, and after that
+@export var mission_use_grant_price := "{paper}%d {arrow} $%d"
+## A Fixer without orders for so many seconds hears once, for so many, where he would be of most use.
+@export var mission_idle := "The Fixer is reading the paper."
+@export var mission_idle_hint := "He could sign %s house%s at the %s."
+@export var mission_idle_after := 10.0
+@export var mission_idle_seconds := 25.0
 @export var mission_favour := "Somebody is waiting in your cellar."
 @export var mission_favour_after := "\"Next time I need an office.\nThis one.\""
 ## The house somebody left you (Shrine), until the player was in it.

@@ -70,6 +70,19 @@ func covers(r: Rect2, building: Node3D) -> bool:
 			and _hot_card(camera.unproject_position(_foot_of(_hot))).intersects(r)
 
 
+## Where the signs of all buildings but `one` are on the screen.
+func cards_but(one: Node3D) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for building: Node3D in _lacks:
+		var top := _foot_of(building)
+		if building != one and not camera.is_position_behind(top):
+			var foot := camera.unproject_position(top)
+			var card := _card_of(building, foot)
+			if card.has_area():
+				out.append(Rect2(card.position + foot, card.size))
+	return out
+
+
 ## The building whose sign is at `at`, or null: the one under the hand is bigger, and first.
 func _building_at(at: Vector2) -> Node3D:
 	if is_instance_valid(_hot) and _lacks.has(_hot):
@@ -130,6 +143,8 @@ func _card_of(building: Node3D, foot: Vector2) -> Rect2:
 		var folded := frame.fold(_fold_words(building), foot)
 		return Rect2(folded.position - foot, folded.size)
 	var r := Rect2(Vector2(-S.picket_card.x / 2.0, -S.picket_stick - 6.0), S.picket_card)
+	if _lacks[building] == Economy.Lack.ROOMS:
+		r = Rect2(Vector2(-S.picket_plan.x / 2.0, -S.picket_stick - 6.0 - _hidden_by(building, foot)), S.picket_plan)
 	if _is_asking(building):
 		var card := _sign_size(building)
 		r = Rect2(Vector2(-card.x / 2.0, -card.y - S.ask_up), card)
@@ -161,7 +176,7 @@ func _fold_words(building: Node3D) -> String:
 			return " ".join(economy.missing_pictures(index).map(func(kind: UiIcon.Kind) -> String:
 				return "{no_%s}" % IconText.PICTURES.find_key(kind)))
 		Economy.Lack.ROOMS:
-			return S.picket_empty
+			return S.picket_plan_fold % districts.number_of(index)
 	return S.picket_closed
 
 
@@ -222,14 +237,15 @@ func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
 	draw_set_transform(foot, deg_to_rad(S.picket_tilt))
 	var card := _card_of(building, foot)
 	var head := Vector2(card.get_center().x, card.position.y + 6.0)
-	draw_line(Vector2.ZERO, head, S.kraft_edge, 7.0, true)
-	draw_line(Vector2.ZERO, head, S.picket_wood, 5.0, true)
+	var stands := Vector2(0.0, -_hidden_by(building, foot) if lack == Economy.Lack.ROOMS else 0.0)   # behind that one
+	draw_line(stands, head, S.kraft_edge, 7.0, true)
+	draw_line(stands, head, S.picket_wood, 5.0, true)
 	Ink.paper(self, card, S.picket_paper, S.ink)
 	var middle := card.get_center()
 	match lack:
 		Economy.Lack.NEEDS: _draw_needs(card, building)
 		Economy.Lack.WORKERS: _draw_short(card, districts.index_of(building))
-		Economy.Lack.ROOMS: _write(middle + Vector2(0.0, 6.0), S.picket_empty)
+		Economy.Lack.ROOMS: _draw_plan(middle, districts.index_of(building))
 		BUILDERS: _draw_built(card, districts.index_of(building))
 		_:
 			_write(middle - Vector2(0.0, 3.0), S.picket_closed)
@@ -267,12 +283,31 @@ func _draw_hot(foot: Vector2, building: Node3D) -> void:
 		var board := _sign_size(building)
 		_draw_asking(Rect2(Vector2(card.get_center().x - board.x / 2.0, maxf(card.position.y - board.y + S.ask_over, 0.0)),
 				board), S.yellow, building)
+	elif _lacks[building] == Economy.Lack.ROOMS:
+		_draw_plan(Vector2(card.get_center().x, card.position.y + 20.0), districts.index_of(building))
 	else:
-		_write(Vector2(card.get_center().x, card.position.y + 26.0),
-				S.picket_empty if _lacks[building] == Economy.Lack.ROOMS else (S.picket_rooms % _pair(pencil.built_in(
+		_write(Vector2(card.get_center().x, card.position.y + 26.0), (S.picket_rooms % _pair(pencil.built_in(
 				districts.index_of(building))) if _lacks[building] == BUILDERS else S.picket_look))
 	HousePicture.draw(self, Rect2(card.position + Vector2(14.0, 38.0), S.house_on_sign),
 			rooms.layout_of(districts.index_of(building)))
+
+
+## Which house it is that wants to be planned, round `middle`.
+func _draw_plan(middle: Vector2, index: int) -> void:
+	var wide := _font.get_string_size(S.picket_empty, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.picket_font).x
+	var all := S.plate_size.x + S.frame_gap + wide
+	HousePlate.draw_on(self, Rect2(middle - Vector2(all, S.plate_size.y) / 2.0, S.plate_size), str(districts.number_of(index)))
+	_write(middle + Vector2((all - wide) / 2.0, 6.0), S.picket_empty)
+
+
+## How far over its `foot` the house in front of `building` hides the roof: the stick is so much longer.
+func _hidden_by(building: Node3D, foot: Vector2) -> float:
+	var ray := PhysicsRayQueryParameters3D.create(camera.global_position, _foot_of(building) + Vector3.UP * 0.5, 1)
+	var hit := camera.get_world_3d().direct_space_state.intersect_ray(ray)
+	var front := BuildingBox.building_of(hit.collider) if hit else null
+	if front == null or front == building:
+		return 0.0
+	return clampf(foot.y - frame.outline.marks.bounds_of(front).position.y, 0.0, S.picket_reach)
 
 
 func _write(at: Vector2, words: String) -> void:

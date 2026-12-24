@@ -275,6 +275,12 @@ func end_shift(inspector: Inspector) -> void:
 	shift_over.emit(inspector)
 
 
+## He is somebody else's from now on (Surprise).
+func lose(inspector: Inspector) -> void:
+	out.erase(inspector)
+	inspector.remove_from_group("god_grabbable")
+
+
 ## Everybody out turns round and goes to the office that gave up, to hear why.
 func _call_off() -> void:
 	_waiting.clear()
@@ -285,8 +291,7 @@ func _call_off() -> void:
 
 
 func _let_go(inspector: Inspector, office: Node3D, sits: float) -> void:
-	out.erase(inspector)
-	inspector.remove_from_group("god_grabbable")
+	lose(inspector)
 	inspector.go_home(city, BuildingBox.door_of(office) if office else inspector.global_position, sits)
 
 

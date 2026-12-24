@@ -100,10 +100,15 @@ func point_to(drawing: BuildingLayout.Piece, at: Vector2) -> bool:
 	hot = drawing
 	on_eraser = false
 	if hot:
-		var r := _eraser_rect(hot)
-		var least := (Vector2.ONE * settings.eraser_reach - r.size).max(Vector2.ZERO) / 2.0
-		on_eraser = r.grow_individual(least.x, least.y, least.x, least.y).has_point(at)
+		on_eraser = is_eraser(hot, at)
 	return hot != before or on_eraser != rubbing
+
+
+## Is the eraser of `drawing` at `at`.
+func is_eraser(drawing: BuildingLayout.Piece, at: Vector2) -> bool:
+	var r := _eraser_rect(drawing)
+	var least := (Vector2.ONE * settings.eraser_reach - r.size).max(Vector2.ZERO) / 2.0
+	return r.grow_individual(least.x, least.y, least.x, least.y).has_point(at)
 
 
 ## The eraser lies in the upper right corner of every drawing, larger in the one under the hand.

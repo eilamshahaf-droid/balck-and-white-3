@@ -1,0 +1,141 @@
+class_name Surprise
+extends Node
+## The other thing to do with an inspector in the hand: set him down (not throw him) at the door of a
+## closed office beside a block that counts for you. He looks at his list, shrugs and inspects his own
+## people. Those are busy with him from then on, and one house of that block signs at once, whatever it
+## wants or the pull is. Once for each office, and not before
+## the first block is won, as the first inspectors are there to be thrown. The clerk of an appeal knows better.
+
+## The hand lifted somebody who could be set down at one of the `offices()`, or let go of him.
+signal changed
+## He goes in at the door of `office`,
+signal goes_in(office: Node3D)
+## and is inside.
+signal went_in(office: Node3D)
+
+const S: SurpriseSettings = preload("res://data/surprise.tres")
+
+@export var districts: Districts
+@export var inspectors: Inspectors
+@export var pull: Pull
+@export var hand: GodHand
+
+## The offices where one is.
+var used: Array[int] = []
+
+var _going: Dictionary[int, float] = {}   # an office he is walking into -> seconds until he is in
+var _doors: Array[Node3D] = []             # those that can be had, while one is on the hand
+var _timer := 0.0
+
+
+func _ready() -> void:
+	hand.lifted.connect(_on_lifted)
+	hand.released.connect(_on_released)
+	set_physics_process(false)
+
+
+func _physics_process(delta: float) -> void:
+	_timer -= delta
+	if _timer > 0.0:
+		return
+	_timer = S.tick
+	for key: int in _going.keys():
+		_going[key] -= S.tick
+		if _going[key] <= 0.0:
+			_going.erase(key)
+			_get_in(key)
+	set_physics_process(not _going.is_empty())
+
+
+## The offices where the one on the hand can be set down; empty while there is none.
+func offices() -> Array[Node3D]:
+	return _doors
+
+
+## The one of them he would go into now, or null.
+func near() -> Node3D:
+	if _doors.is_empty():
+		return null
+	if _doors.has(hand.pointed_part):
+		return hand.pointed_part
+	var best: Node3D = null
+	var least := S.reach
+	for office in _doors:
+		var far := BuildingBox.door_of(office).distance_to(hand.over())
+		if far < least:
+			least = far
+			best = office
+	return best
+
+
+func is_used(key: int) -> bool:
+	return used.has(key)
+
+
+## Is he still on his way in there.
+func is_going(key: int) -> bool:
+	return _going.has(key)
+
+
+## Has the player an inspector to spend and an office for him: worth a line on the slip.
+func can_be_told() -> bool:
+	return not inspectors.out.is_empty() and used.is_empty() and Array(districts.keys).any(_can_go)
+
+
+## Send `inspector` into `office`.
+func let_in(inspector: Inspector, office: Node3D) -> void:
+	var key := districts.index_of(office)
+	used.append(key)
+	_going[key] = S.goes_in
+	var voice := Voice.of(inspector)
+	inspectors.lose(inspector)
+	inspector.go_in(BuildingBox.door_of(office), office.global_basis.z.normalized(), S)
+	Voice.say_as(self, voice, S.line, Voice.When.NOW)
+	set_physics_process(true)
+	goes_in.emit(office)
+
+
+func _on_lifted(body: Node3D) -> void:
+	if not body is Inspector or not inspectors.out.has(body):
+		return
+	_doors.clear()
+	for key in districts.keys:
+		if _can_go(key):
+			_doors.append(districts.buildings[key])
+	if not _doors.is_empty():
+		changed.emit()
+
+
+func _on_released(body: Node3D, speed: float) -> void:
+	if _doors.is_empty():
+		return
+	var office := near() if speed <= 0.0 else null
+	_doors.clear()
+	if office:
+		let_in(body as Inspector, office)
+	changed.emit()
+
+
+func _can_go(key: int) -> bool:
+	return districts.settled_count() >= S.from_blocks and not used.has(key) and districts.can_be_visited(key)
+
+
+## He is in, and next door they take heart.
+func _get_in(key: int) -> void:
+	var office := districts.buildings[key]
+	went_in.emit(office)
+	if districts.state_of(districts.block_of(key)) == Districts.State.CLOSED:
+		pull.sign_another(office)
+
+
+## What a saved city keeps of this (Saving).
+func to_save() -> Dictionary:
+	return {"used": used, "going": _going}
+
+
+## Back to a saved city: after Pull.
+func from_save(saved: Dictionary) -> void:
+	used.assign(saved.get("used", []))
+	_going.assign(saved.get("going", {}))
+	set_physics_process(not _going.is_empty())
+	changed.emit()

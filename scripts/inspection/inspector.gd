@@ -199,6 +199,27 @@ func wake_up() -> void:
 	_pull_hat(false)
 
 
+## Before the door at `door` he looks at his list, shrugs and walks `inward` through it.
+func go_in(door: Vector3, inward: Vector3, how: SurpriseSettings) -> void:
+	_goes_home = true
+	_state = State.SITTING
+	_rest = INF
+	freeze = true
+	_fetch_hat()
+	global_position = door
+	rotation = Vector3(0.0, atan2(-inward.x, -inward.z), 0.0)   # to whoever set him down
+	var list := _part(how.list_size, Vector3(0.0, 1.25, 0.42), InspectorLooks.paint(Color.WHITE))
+	list.rotation.x = -0.5
+	var part := how.goes_in / 6.0
+	var tween := create_tween()
+	tween.tween_interval(part * 2.0)
+	tween.tween_property(_body, ^"position:y", how.shrugs, part * 0.5)
+	tween.tween_property(_body, ^"position:y", 0.0, part * 0.5)
+	tween.tween_callback(func() -> void: rotation.y += PI)
+	tween.tween_property(self, ^"global_position", door + inward * (BuildingBox.PAVEMENT + BODY.x * 2.0), part * 3.0)
+	tween.tween_callback(queue_free)
+
+
 ## His hat, to be left on the street: the one that flew off or the one on his head.
 func lose_hat() -> LostThing:
 	if _hat_off == null:
