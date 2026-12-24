@@ -18,6 +18,8 @@ uniform float contrast = 1.04;
 uniform vec3 wash_color : source_color = vec3(1.0, 0.93, 0.82);
 uniform float wash = 0.1;
 
+// What hangs here stays sharp all the same: its middle, and its radius in pixels.
+uniform vec3 sharp_spot = vec3(0.0);
 // While the city stands still its colour runs out: 0 = none of it, 1 = all.
 uniform float drain = 0.0;
 uniform float drained_saturation = 0.45;
@@ -32,6 +34,7 @@ void fragment() {
 	vec2 uv = SCREEN_UV;
 	vec3 c = textureLod(screen_tex, uv, 0.0).rgb;
 	float tilt = tilt_blur * smoothstep(tilt_width * 0.5, tilt_width * 0.5 + 0.35, abs(uv.y - tilt_center));
+	tilt *= smoothstep(1.0, 1.4, length((uv - sharp_spot.xy) / px) / max(sharp_spot.z, 0.001));
 	if (tilt > 0.1) {
 		// Golden-angle disc of 16 taps.
 		vec3 acc = c;

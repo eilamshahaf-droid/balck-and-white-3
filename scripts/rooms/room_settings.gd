@@ -41,6 +41,8 @@ extends Resource
 @export var pencil_most := 12
 @export var pencil_gap := 1.0
 @export var pencil_look := 0.2
+## A room taken in the hand, or put down from it, holds the line up for so many seconds.
+@export var pencil_holds := 10.0
 @export var pencil_money := "$%d/$%d"
 @export var pencil_paper := "%d/%d{paper}"
 ## From so many settled blocks on an empty house can have another's plan (HousePlan).

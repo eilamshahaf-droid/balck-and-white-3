@@ -173,7 +173,6 @@ func open(building: Node3D) -> void:
 	_offer()
 	_hold(null)
 	_view.greet()
-	_view.tells_gap = districts.is_gift(_index) and shrine.is_news
 	if districts.is_gift(_index):
 		shrine.look_in()
 	_show(true)
@@ -439,8 +438,13 @@ func _rub_out() -> void:
 
 
 func _click(cell: Vector2i) -> void:
-	if _view.is_resting() or cell.x < 0 or _view.slide(cell.y < 0):
+	if _view.is_resting() or cell.x < 0:
 		return
+	if cell.y < 0:
+		if _view.slide(true):   # only its top was to be seen
+			return
+	else:
+		_view.slide(false)   # and the click counts for what lies under it now
 	if _view.draft_under():
 		if _view.is_on_eraser() or _view.taking_out:
 			_rub_out()

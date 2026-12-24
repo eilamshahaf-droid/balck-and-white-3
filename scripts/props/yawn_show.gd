@@ -9,6 +9,7 @@ const SHADER: Shader = preload("res://shaders/night.gdshader")
 const YAWN := "res://assets/models/plots/yawn.glb"
 const YAWN_WIDE := "res://assets/models/plots/yawn_wide.glb"
 const NIGHT := "res://assets/models/plots/shrine_night.glb"
+const MOON_WIDE := 6.5                               # metres from its middle to its edge, and a little more
 const PRIORITY := Material.RENDER_PRIORITY_MAX - 1   # over the depth of field, under what hangs there
 
 @export var yawns: Yawns
@@ -177,12 +178,19 @@ func _show_ball() -> void:
 func _hang() -> void:
 	_sky.visible = _down > 0.0
 	if not _sky.visible:
+		ArtStyle.keep_sharp(Vector2.ZERO, 0.0)
 		return
 	_sky.global_basis = _to_camera(0.0)
 	var shape := S.moon((yawns.clock - S.night_at) / S.sleeps if yawns.state == Yawns.State.NIGHT else 1.0)
 	for k in _moons.size():
 		_moons[k].visible = k == shape
 		_moons[k].position.y = _height(S.moon_at, 0.0)
+	var middle := _moons[0].global_position
+	if camera.is_position_behind(middle):
+		ArtStyle.keep_sharp(Vector2.ZERO, 0.0)
+	else:   # the blur of the model town lies over its face otherwise
+		var at := camera.unproject_position(middle)
+		ArtStyle.keep_sharp(at, at.distance_to(camera.unproject_position(middle + camera.global_basis.x * MOON_WIDE * S.moon_size)))
 	for k in _stars.size():
 		var place := S.star(k)
 		_stars[k].position = Vector3(place.x, _height(S.moon_at + place.y, 0.12 * (k + 1)), 0.0)

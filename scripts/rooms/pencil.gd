@@ -3,7 +3,7 @@ extends Node
 ## Rooms put down before there is money for them: they stand in the building as a drawing
 ## (BuildingLayout.drawings) and take their places, and are built by themselves, one at a time:
 ## the next is whichever can be paid soonest, so a dear one never stops the cheap ones, or the
-## one the player chose. While they hold a room in the hand nothing is built. One line for all
+## one the player chose. For a moment after they took a room in the hand, or put one down, nothing is built. One line for all
 ## your buildings. The player takes a drawing away for nothing. The rooms of a whole house that repeats
 ## another's plan (HousePlan) wait in the same line, but its builders never spend the last money.
 
@@ -36,20 +36,29 @@ var line: Array[Plan] = []
 var saving_for: Plan
 ## The player knows how: they have put a room down in pencil before.
 var has_drawn := false
-## The hand holds a room: the money is for that one.
-var hand_full := false
+## The hand holds a room: for a moment the money is for that one.
+var hand_full := false:
+	set(value):
+		hand_full = value
+		_held = rooms.settings.pencil_holds if value else 0.0
 
 var _houses: Dictionary[int, int] = {}   # building the builders are at -> how many rooms it will have
 var _rest := 0.0   # seconds until it looks again
+var _held := 0.0   # seconds the room in the hand still holds the line up
+var _is_building := false
 
 
 func _ready() -> void:
 	districts.building_lost.connect(_on_building_lost)
+	rooms.placed.connect(func(_index: int, _piece: BuildingLayout.Piece) -> void:
+		if hand_full and not _is_building:   # there may be another one of it
+			_held = rooms.settings.pencil_holds)
 
 
 func _physics_process(delta: float) -> void:
 	_rest -= delta
-	if _rest > 0.0 or line.is_empty() or hand_full:
+	_held -= delta
+	if _rest > 0.0 or line.is_empty() or _held > 0.0:
 		return
 	_rest = rooms.settings.pencil_look
 	var cost := price()
@@ -169,11 +178,6 @@ func place_of(drawing: BuildingLayout.Piece) -> int:
 func price(plan := next()) -> Vector2:
 	var kind := plan.drawing.kind
 	return Vector2(rooms.money_of(kind), rooms.paperwork_of(kind))
-
-
-## The next one could be paid, but the hand is full.
-func waits_for_hand() -> bool:
-	return hand_full and wait().seconds <= 0.0
 
 
 ## What `plan` still waits for.

@@ -876,6 +876,8 @@ extends Resource
 @export var plate_size := Vector2(38, 30)
 @export var plate_font := 22
 @export var form_slide := 9.0
+## The list closes up again so many seconds after the hand left it.
+@export var form_still := 1.0
 ## The yellow edge of the one under the hand (pixels).
 @export var form_edge := 4.0
 

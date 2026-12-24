@@ -4,7 +4,8 @@ extends CanvasLayer
 ## desk is cleared but for the row of blocks, the lights go out from the top floor down, the
 ## clerk comes out, drops his keys, and the sign in the window is turned over. Then City Hall's
 ## certificate, the Secretary's word on it, and Next district, Keep playing or New game. A click skips to the
-## certificate. The city is never stopped. It waits until the player is back in the city, and
+## certificate. The city is never stopped. It waits until the player is back in the city and has no paper open
+## (somebody knocks meanwhile, and after a while comes in), and
 ## a city filed before the certificate was read shows it when it opens again.
 
 const F: FarewellSettings = preload("res://data/farewell.tres")
@@ -29,10 +30,14 @@ enum Part { NONE, WAITS, SHOW, CERTIFICATE }
 @export var screens: StageScreens
 @export var stamps: Stamps
 @export var appeals: Appeals
+@export var editor: RoomEditor
+@export var frame: DeskFrame
 
 var _part := Part.NONE
 var _read := false        # the certificate was on the desk, and put away
 var _wait := 0.0
+var _knocks := 0.0        # seconds he has been at the door
+var _knock := Label.new()
 var _clock := 0.0         # seconds since the last block's tune
 var _show: Tween
 var _root := Control.new()
@@ -54,6 +59,13 @@ func _ready() -> void:
 	_root.visible = false
 	_root.draw.connect(_draw_strings)
 	add_child(_root)
+	_knock.theme = THEME
+	_knock.theme_type_variation = &"HintTape"
+	_knock.text = F.knock_words
+	_knock.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, F.knock_edge)
+	_knock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_knock.visible = false
+	add_child(_knock)
 	districts.block_changed.connect(_on_block_changed)
 	set_process(false)
 
@@ -77,14 +89,29 @@ func _process(delta: float) -> void:
 	_clock += delta
 	match _part:
 		Part.WAITS:
-			if economy.in_city and not screens.is_open() and appeals.parting == null:
-				_wait -= delta
-				if _wait <= 0.0:
-					begin()
+			_wait_for_player(delta)
 		Part.SHOW:
 			_place_sign()
 		_:
 			set_process(false)
+
+
+## Whoever is in a house or reads something should see the end: City Hall knocks, and comes in after a while.
+func _wait_for_player(delta: float) -> void:
+	if screens.is_open() or appeals.parting:
+		return
+	var is_busy := not economy.in_city or frame.is_open()
+	_knock.visible = is_busy
+	if is_busy:
+		_knocks += delta
+		if _knocks < F.knocks_for:
+			return
+		editor.close()
+		_wait = 0.0
+	_wait -= delta
+	if _wait <= 0.0:
+		_knock.visible = false
+		begin()
 
 
 ## A press is no press on the city while the office gives up: it goes on to the certificate.

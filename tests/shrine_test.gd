@@ -65,10 +65,10 @@ func _test_coming() -> void:
 	_check(_shrine.is_here() and _shrine.house() == _districts.buildings[gift], "after the first somebody left you a house")
 	_check(not _districts.is_yours(gift) and _districts.plans(gift), "it is nobody's, and you plan it")
 	var layout := _rooms.layout_of(gift)
-	_check(layout.columns == 5 and layout.rows == 4 and layout.pieces.size() == 1 and layout.pieces[0].kind.id == &"shrine",
-			"five wide and four high, with the Shrine in it")
-	_check(not _rooms.remove(gift, layout.pieces[0].cells()[0]), "which can't be taken out")
-	_check(layout.is_free(layout.pieces[0].origin + _shrine.S.gap), "it leaves room for a mail room")
+	_check(layout.columns == 5 and layout.rows == 4 and layout.pieces.size() == 3 and layout.pieces[0].kind.id == &"shrine",
+			"five wide and four high, with the Shrine in it, a mail room and a home")
+	_check(layout.pieces.all(func(p: BuildingLayout.Piece) -> bool: return not _rooms.remove(gift, p.cells()[0])),
+			"which came with it and can't be taken out")
 	_check(not _rooms.offers(gift, _kind(&"corner")) and not _rooms.offers(gift, _kind(&"office"))
 			and _rooms.offers(gift, _kind(&"small_apartment")), "homes go in, no shop and no office")
 	_check(not (_main.get_node("Decrees") as Decrees).issue(&"floors", _shrine.house()), "nor a floor on top")
@@ -79,14 +79,12 @@ func _test_coming() -> void:
 ## D3, W2.2.
 func _test_candles() -> void:
 	await _frames(60)
-	_check(not _shrine.is_lit and _shrine.a_minute == 0.0, "nobody lights a candle in an empty house")
-	_check(_rooms.place_anywhere(_districts.gift, _kind(&"mail")) and _rooms.place_anywhere(_districts.gift, _kind(&"small_apartment")),
-			"a mail room and a home")
+	_check(_shrine.is_lit and _shrine.a_minute == 2.0, "whoever came with it lights the first candle at once")
+	_check(_rooms.place_anywhere(_districts.gift, _kind(&"small_apartment")), "a home more")
 	await _frames(60 * 10)
-	_check(not _shrine.is_lit, "nor while they are moving in")
+	_check(_shrine.a_minute == 2.0, "lights none while they are moving in")
 	await _frames(60 * 90)
-	var home := _rooms.layout_of(_districts.gift).pieces.filter(func(p: BuildingLayout.Piece) -> bool: return p.kind.residents > 0)
-	_check(_shrine.is_lit and _shrine.a_minute == home[0].living, "a full home lights a candle a minute each (%d)" % _shrine.a_minute)
+	_check(_shrine.a_minute == 4.0, "and then one a minute each")
 	_shrine.candles = 0.0
 	await _frames(60 * 60)
 	_check(absf(_shrine.candles - _shrine.a_minute) < 0.2, "a minute later there are as many")

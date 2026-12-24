@@ -18,8 +18,8 @@ extends Resource
 @export_group("Inside")
 @export var columns := 5
 @export var stairs := PackedInt32Array([4, 4, 4, 4])
-## The room that was in it when it came, and stays.
-@export var tenant: HouseTenant
+## The rooms that were in it when it came, and stay; the first is what the house is for.
+@export var tenants: Array[HouseTenant] = []
 ## What sorts of room go in there.
 @export var sorts: Array[RoomKind.Sort] = [RoomKind.Sort.HOME, RoomKind.Sort.UTILITY]
 

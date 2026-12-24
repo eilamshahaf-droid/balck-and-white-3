@@ -31,6 +31,7 @@ var _taped: TapeSlip             # the one about the tape they left, or null
 var _asleep: SleepSlip           # the one about all who sleep, or null
 var _closed := {}   # a form that says its case is closed -> seconds it still does
 var _timer := 0.0
+var _still := 0.0   # seconds none of them moves up yet
 var _sent := 0   # forms so far: only the first says what to do
 var _shown: PinkSlip       # the one whose click the camera followed, or null
 var _went := Vector3.ZERO   # to there
@@ -144,6 +145,7 @@ func _process(delta: float) -> void:
 		_refresh()
 	var w := 1.0 - exp(-S.form_slide * delta)
 	var y := _top()
+	_still = S.form_still if _is_under_hand() else _still - delta
 	var lowest := get_viewport_rect().size.y - S.dial_margin   # those with no room left wait
 	for n in range(_forms.size() - 1, -1, -1):
 		var form := _forms[n]
@@ -153,6 +155,8 @@ func _process(delta: float) -> void:
 	for form in _forms:
 		if not form.visible:
 			continue
+		if _still > 0.0 and form.position.x < 0.0:   # where one has gone a gap stays
+			y = maxf(y, form.position.y)
 		var away := form.leaving or y + form.size.y > lowest
 		var goal := Vector2(S.dial_margin if away else -S.form_width - S.dial_margin, y)
 		form.position = form.position.lerp(goal, w)
@@ -207,12 +211,26 @@ func _refresh() -> void:
 		else:
 			_taped.leaving = true
 			_taped = null
+	if _still > 0.0:
+		return
 	_forms.sort_custom(func(a: PinkSlip, b: PinkSlip) -> bool: return _order(a) < _order(b))
 	var first := true
 	for form in _forms:
 		if not _closed.has(form) and not form.leaving and form.visible:
 			form.fold(not first and form is AuditForm)   # the one about neighbours has one thing to try
 			first = false
+
+
+## Is the hand among the papers: then none of them moves up or folds, so that a click goes where it was aimed.
+func _is_under_hand() -> bool:
+	var at := get_local_mouse_position()
+	if at.x < -S.form_width - S.dial_margin:
+		return false
+	var end := 0.0
+	for form in _forms:
+		if form.visible and form.position.x < 0.0:
+			end = maxf(end, form.position.y + form.size.y)
+	return at.y >= _top() and at.y <= end
 
 
 static func _order(form: PinkSlip) -> float:

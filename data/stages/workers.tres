@@ -10,13 +10,25 @@ kind = &"shrine"
 label = "The Shrine"
 words = "It has only just found you."
 
+[sub_resource type="Resource" id="shrine_mail"]
+script = ExtResource("3")
+kind = &"mail"
+at = Vector2i(1, 1)
+words = "We came with it."
+
+[sub_resource type="Resource" id="shrine_flat"]
+script = ExtResource("3")
+kind = &"small_apartment"
+at = Vector2i(0, 2)
+words = "We came with it."
+
 [sub_resource type="Resource" id="chest"]
 script = ExtResource("2")
 title = "The Shrine"
 middle = Vector2(116, 53.5)
 angle_degrees = 90.0
 box = Vector3(14.2, 15.2, 8.4)
-tenant = SubResource("shrine")
+tenants = Array[ExtResource("3")]([SubResource("shrine"), SubResource("shrine_mail"), SubResource("shrine_flat")])
 
 [resource]
 script = ExtResource("1")

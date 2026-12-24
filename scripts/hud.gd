@@ -295,11 +295,6 @@ func envelope_at() -> Vector2:
 	return _grant.get_global_rect().get_center() if _grant.visible else Vector2.INF
 
 
-## Where the holiday pay's slip hangs now; empty when it doesn't.
-func pay_rect() -> Rect2:
-	return _pay.get_global_rect() if _pay.visible else Rect2()
-
-
 ## A click on slot `slot` of the row: that block, or the one that is being won now.
 func _fly_to_slot(slot: int) -> void:
 	var block := _row.block_of(slot, districts)

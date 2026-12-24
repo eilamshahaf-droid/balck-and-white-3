@@ -3,6 +3,17 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.30.1 (2026-12-24): nothing moves under your hand
+- **A card in your hand no longer holds up your drawings.** For ten seconds after you took it, or put a room down, nothing else is built; then the next drawing goes up as usual. "Card down!" is gone.
+- **You see the end.** When the last block falls while you are in a house or reading something, somebody is at the door with keys. He waits until you come out, twenty seconds at most. And with one house to go the slip says "One more house."
+- **The list of visitors keeps still while your hand is on it**: where one has gone a gap stays, and no card folds. A click on a house that slides back from its cellar counts for the room you clicked.
+- **Zooming out stays with the town**: from far away the camera looks at its middle, and it no longer goes so far that there is mostly meadow.
+- **A copied house finds another place for its mail room** when the stairs are in the way.
+- **Somebody lives in the Shrine's house already**: a mail room and a small apartment came with it, and the first candle burns at once. The slip only shows you the house.
+- The Fixer's card moves aside for whatever hangs from the strip. No office holds up its card before you have looked into the Shrine. The moon over a yawn is sharp, on purple threads.
+- The bot: free 28 minutes, taking 32; second district 36 to 42, with seven to nine yawns.
+- How to try it: pencil two rooms in, keep a card in your hand and count to ten.
+
 ## Trial 0.30.0 (2026-12-24): somebody left you a house
 All of this is in the second district.
 - **The Shrine.** The morning after the first block is won, an old chest of drawers as high as a house stands in the open yard beside the headquarters, with a note: "Free to a good god." Its drawers slide open and years of letters fall out. City Hall's note on them: "Addressee unknown." It belongs to nobody, so no inspector ever comes there. In it is a statue with a shut hand, and room for homes, a mail room and a laundry, but for no shop and no office.

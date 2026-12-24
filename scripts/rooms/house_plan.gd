@@ -123,13 +123,33 @@ static func _repeat(from: int, index: int, rooms: Rooms, economy: Economy) -> Ho
 		if rooms.why_not_stand(index, kind, piece.origin) != "":
 			plan.blocked.append(piece)
 			continue
-		plan.layout.draw_in(kind, piece.origin)
-		plan.money += rooms.money_of(kind)
-		plan.paperwork += rooms.paperwork_of(kind)
+		plan._take_in(kind, piece.origin, rooms)
+	for piece: BuildingLayout.Piece in plan.blocked.duplicate():   # the mail room is as good elsewhere
+		var place := plan._place_for(piece.kind, index, rooms)
+		if piece.kind.sort == RoomKind.Sort.UTILITY and place.x >= 0:
+			plan.blocked.erase(piece)
+			plan._take_in(piece.kind, place, rooms)
+	plan.layout.drawings.sort_custom(_goes_up_before)
 	var kinds: Array[RoomKind] = []
 	kinds.assign((plan.layout.pieces + plan.layout.drawings).map(func(p: BuildingLayout.Piece) -> RoomKind: return p.kind))
 	plan.sum = economy.sum_with(index, kinds)
 	return plan
+
+
+func _take_in(kind: RoomKind, origin: Vector2i, rooms: Rooms) -> void:
+	layout.draw_in(kind, origin)
+	money += rooms.money_of(kind)
+	paperwork += rooms.paperwork_of(kind)
+
+
+## The first place in building `index` where nothing of this plan stands, from the top down: (-1, -1) for none.
+func _place_for(kind: RoomKind, index: int, rooms: Rooms) -> Vector2i:
+	for y in range(layout.rows - 1, -1, -1):
+		for x in layout.columns:
+			var origin := Vector2i(x, y)
+			if layout.fits(kind, origin) and rooms.why_not_stand(index, kind, origin) == "":
+				return origin
+	return Vector2i(-1, -1)
 
 
 static func _goes_up_before(a: BuildingLayout.Piece, b: BuildingLayout.Piece) -> bool:

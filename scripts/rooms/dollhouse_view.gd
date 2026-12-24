@@ -34,8 +34,6 @@ var hover := Vector2i(-1, -1)
 var ghost: RoomKind
 ## The hand is taking rooms out.
 var taking_out := false
-## The gap in the Shrine is pointed out (the first time somebody looks in).
-var tells_gap := false
 
 ## Where the corner of the room in the hand would go with a click now, and the rooms it would
 ## take the place of.
@@ -581,11 +579,8 @@ func _draw() -> void:
 		_draw_ghost(layout)
 	elif _fresh == null and hover.x >= 0:
 		_draw_hover(layout)
-	if tells_gap and ghost == null and not taking_out and layout.is_free(SHRINE.gap):
-		_trace([SHRINE.gap], U.good)
-		_draw_note(_slot(SHRINE.gap + Vector2i(0, 1)), [SHRINE.gap_words])   # over the place, off the statue
 	if _speaker and ghost == null and not taking_out:
-		_draw_answer(_box(_speaker.cells()))
+		_draw_answer(_speaker)
 	if _fresh and _tick_left > 0.0:
 		draw_texture_rect(settings.placed_texture, Rect2(_box(_fresh.cells()).get_center()
 				- Vector2.ONE * settings.placed_size / 2.0, Vector2.ONE * settings.placed_size), false)
@@ -850,7 +845,7 @@ func _hot_strip(r: Rect2, title: String, more: String) -> void:
 
 
 func _name_of(piece: BuildingLayout.Piece) -> String:
-	var who := rooms.tenant_of(index) if piece.tenant else null
+	var who := rooms.tenant_in(index, piece)
 	return who.label if who and who.label != "" else piece.kind.title
 
 
@@ -956,7 +951,7 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		about.position.x += sin(_shaking * TAU * 3.0) * _shaking * settings.shake_px
 		for piece: BuildingLayout.Piece in stay:
 			if piece.tenant:
-				_draw_answer(_box(piece.cells()), about.position.x - _box(cells).position.x)
+				_draw_answer(piece, about.position.x - _box(cells).position.x)
 				return
 		_draw_note(about, ["%s: %s" % [ghost.title, why]])
 		return
@@ -1026,7 +1021,7 @@ func _draw_hover(layout: BuildingLayout) -> void:
 	_trace(piece.cells(), U.yellow)
 	if taking_out:
 		if piece.tenant:
-			_draw_answer(_box(piece.cells()))
+			_draw_answer(piece)
 		else:
 			_draw_hot_strip(piece.kind, piece.origin, _name_of(piece), _back_of(piece))
 		return
@@ -1083,9 +1078,10 @@ func _draw_note(about: Rect2, lines: Array[String]) -> void:
 
 
 ## What the tenants say to somebody who tries to take their room, by hand on a scrap over
-## `about` (under it on the top floor), `off` to the side while it shakes.
-func _draw_answer(about: Rect2, off := 0.0) -> void:
-	var who := rooms.tenant_of(index)
+## it (under it on the top floor), `off` to the side while it shakes. `whose` room it is.
+func _draw_answer(whose: BuildingLayout.Piece, off := 0.0) -> void:
+	var about := _box(whose.cells())
+	var who := rooms.tenant_in(index, whose)
 	var letters := settings.tenant_font
 	var card := Rect2(Vector2.ZERO, Vector2(_pen.get_string_size(who.words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, letters).x,
 			letters) + settings.tenant_pad * 2.0)

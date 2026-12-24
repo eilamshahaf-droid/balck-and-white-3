@@ -189,7 +189,7 @@ func why_not_swap(index: int, kind: RoomKind, origin: Vector2i) -> String:
 ## Why another room can't take the place of `piece` in building `index`; "" when it can.
 func why_not_leave(index: int, piece: BuildingLayout.Piece) -> String:
 	if piece.tenant:
-		return tenant_of(index).words
+		return tenant_in(index, piece).words
 	if not piece.units.is_empty():
 		return "its %s is out" % ("Fixer" if piece.kind.fixers > 0 else "Rep")
 	return ""
@@ -519,9 +519,27 @@ func _announce(kinds: Array[RoomKind]) -> void:
 		kinds_opened.emit()
 
 
-## Who had a room in building `index` before you, or null.
+## Who had a room in building `index` before you, or null; the first of them, if there are more.
 func tenant_of(index: int) -> HouseTenant:
-	return StageProfile.now().gift_house.tenant if districts.is_gift(index) else StageProfile.now().tenants.get(index)
+	return null if _tenants_of(index).is_empty() else _tenants_of(index)[0]
+
+
+## Whose room `piece` of building `index` is; null when it is yours.
+func tenant_in(index: int, piece: BuildingLayout.Piece) -> HouseTenant:
+	for who in _tenants_of(index):
+		if piece.tenant and piece.origin == who.at:
+			return who
+	return null
+
+
+func _tenants_of(index: int) -> Array[HouseTenant]:
+	var profile := StageProfile.now()
+	if districts.is_gift(index):
+		return profile.gift_house.tenants
+	var out: Array[HouseTenant] = []
+	if profile.tenants.has(index):
+		out.append(profile.tenants[index])
+	return out
 
 
 ## The paper is off a floor of building `index`: the room behind it is yours, for nothing more.
@@ -536,13 +554,12 @@ func _on_seal_opened(index: int, seal: FloorSeal, _torn: bool) -> void:
 
 ## A building that signs over or asks you in may have tenants who stay.
 func _let_tenants_stay(index: int) -> void:
-	var who := tenant_of(index)
-	if who == null or not layout_of(index).pieces.is_empty():
+	if not layout_of(index).pieces.is_empty():
 		return
-	var kind := settings.kind(who.kind)
-	var piece := layout_of(index).add(kind, who.at)
-	piece.tenant = true
-	piece.moved_in = 1.0
+	for who in _tenants_of(index):
+		var piece := layout_of(index).add(settings.kind(who.kind), who.at)
+		piece.tenant = true
+		piece.moved_in = 1.0
 
 
 func _on_building_changed(index: int, yours: bool) -> void:

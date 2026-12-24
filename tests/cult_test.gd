@@ -320,9 +320,9 @@ func _test_pencil() -> void:
 	pencil.saving_for = null
 	pencil.hand_full = true
 	pencil._physics_process(5.0)
-	_check(pencil.line.size() == 2, "nor anything while a room is in the hand")
+	_check(pencil.line.size() == 2, "nor anything for a moment after a room was taken in the hand")
+	pencil._physics_process(6.0)
 	pencil.hand_full = false
-	pencil._physics_process(5.0)
 	_check(_rooms.layout_of(i).has_open(&"mail") and is_equal_approx(_treasury.money, 95.0 - mail.money)
 			and pencil.place_of(second) < 0, "without it the dear one lets the cheap one past")
 	pencil._physics_process(5.0)

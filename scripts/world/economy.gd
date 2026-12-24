@@ -349,7 +349,7 @@ func missing_in(index: int) -> PackedStringArray:
 		out.append("%d{missing_skilled}missing: build better homes here" % short_skilled)
 	elif short > 0:
 		out.append("%d worker%s missing: build homes here" % [short, "" if short == 1 else "s"])
-	if layout.is_untouched():
+	if layout.is_untouched() and not districts.is_gift(index):
 		out.append("Nothing built here yet")
 	return out
 

@@ -238,6 +238,8 @@ func _process(delta: float) -> void:
 	elif won == 0:
 		_show(WIN, S.mission_win, _full_line(), 0.0)
 		_ways.refresh([pull.won_share(), _forced()], [pull.reached_share(), _forced(true)], _block_size())
+	elif won == StageProfile.now().blocks_to_win - 1 and pull.targets.any(_has_one_left):
+		_show(BLOCKS, S.mission_last_house, "", 0.0)
 	elif yawns.asks_left > 0.0:
 		_show(YAWN, S.mission_yawn, "", 0.0)
 	elif shrine.is_news and shrine.is_here():
@@ -281,6 +283,10 @@ func _process(delta: float) -> void:
 	_show_ways()
 	_offer_to_show()
 	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, WISHES, PLOT, GRANT, FAVOUR, GIFT, YAWN]
+
+
+func _has_one_left(block: int) -> bool:
+	return districts.block_members(block).size() - districts.joined_in(block) == 1
 
 
 ## The Secretary was touched: what is on the slip, and once that is said, news.

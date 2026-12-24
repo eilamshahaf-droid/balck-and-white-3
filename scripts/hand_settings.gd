@@ -20,7 +20,7 @@ extends Resource
 @export var zoom_step := 1.15               # per wheel notch
 @export var zoom_drag_sensitivity := 0.01   # both buttons + mouse, per pixel
 @export var distance_min := 8.0
-@export var distance_max := 450.0
+@export var distance_max := 290.0
 ## What is nearer the camera than this share of its distance is cut off. Any smaller, and
 ## from high up the streets flicker through the ground a few centimetres under them.
 @export var near_share := 0.012
@@ -33,6 +33,7 @@ extends Resource
 @export var fly_distance_least := 45.0      # to a building, however near the camera was: never into it
 @export var fly_distance_object := 20.0
 @export var bounds_margin := 60.0           # how far past the city edge the camera may go
+@export var bounds_free := 120.0            # from farther away that shrinks, to the middle of the town at distance_max
 @export var fade_radius := 1.4              # how wide a tube between camera and hand clears buildings
 @export_range(0.0, 1.0) var fade_amount := 0.6   # how see-through a faded building gets
 @export_range(0.0, 1.0) var fade_shown := 0.9    # and one that hides the last office as it gives up

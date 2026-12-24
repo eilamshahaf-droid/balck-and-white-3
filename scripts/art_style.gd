@@ -224,6 +224,12 @@ func _push_screen_params() -> void:
 	_screen_mat.set_shader_parameter("drained_light", S.drained_light)
 
 
+## Keep what is `wide` pixels round `at` on the screen sharp; 0 for nothing.
+func keep_sharp(at: Vector2, wide: float) -> void:
+	var share := at / get_viewport().get_visible_rect().size
+	_screen_mat.set_shader_parameter("sharp_spot", Vector3(share.x, share.y, wide * get_viewport().get_screen_transform().get_scale().x))
+
+
 ## The higher the god looks from, the more the city looks like a miniature.
 func _update_tilt_shift() -> void:
 	var cam := get_viewport().get_camera_3d()

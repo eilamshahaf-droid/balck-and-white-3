@@ -126,7 +126,7 @@ func card_of(building: Node3D) -> Rect2:
 	if building == _held and camera.global_transform == _seen:
 		return Rect2(_held_foot - Vector2(0.0, tall), Vector2(S.case_width, tall))
 	at.x = clampf(at.x, S.case_gap, forms.clear_to(at.y, at.y + tall) - S.case_width - S.case_gap)
-	return _clear_of_pay(Rect2(at, Vector2(S.case_width, tall)))
+	return _clear_of_strip(Rect2(at, Vector2(S.case_width, tall)))
 
 
 func _is_folded(building: Node3D) -> bool:
@@ -144,11 +144,14 @@ func _building_at(at: Vector2) -> Node3D:
 	return null
 
 
-## `r`, moved to the right of the holiday pay's slip where it would lie on it.
-func _clear_of_pay(r: Rect2) -> Rect2:
-	var pay := hud.pay_rect()
-	if pay.has_area() and r.intersects(pay):
-		r.position.x = pay.end.x + S.case_gap
+## `r`, moved to the right of the scraps that hang from the strip where it would lie on them, or under them.
+func _clear_of_strip(r: Rect2) -> Rect2:
+	var hanging := hud.hanging()
+	if not hanging.has_area() or not r.intersects(hanging):
+		return r
+	r.position.x = hanging.end.x + S.case_gap
+	if r.end.x > forms.clear_to(r.position.y, r.end.y) - S.case_gap:
+		r.position = Vector2(hanging.end.x - r.size.x, hanging.end.y + S.case_gap)
 	return r
 
 
@@ -327,7 +330,7 @@ func _label_rect(building: Node3D, line: String) -> Rect2:
 	if r.end.y > roof.y:
 		return Rect2()
 	r.position.x = minf(r.position.x, forms.clear_to(r.position.y, r.end.y) - wide - S.case_gap)
-	return _clear_of_pay(r)
+	return _clear_of_strip(r)
 
 
 func _draw_label(building: Node3D, line: String) -> void:

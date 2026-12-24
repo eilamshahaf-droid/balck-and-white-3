@@ -169,7 +169,7 @@ func _draw() -> void:
 	_seen = camera.global_transform
 	_shown.clear()
 	_in_sight.clear()
-	if not mission.asks_for_block():
+	if not mission.asks_for_block() or mission.shrine.is_news and mission.shrine.is_here():   # that house first
 		return
 	for office in _by_size():
 		var building := districts.buildings[office]

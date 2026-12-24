@@ -289,7 +289,9 @@ func _update_ground_drag() -> void:
 func _clamp_targets() -> void:
 	target_pitch = clampf(target_pitch, deg_to_rad(S.pitch_min_deg), deg_to_rad(S.pitch_max_deg))
 	target_distance = clampf(target_distance, S.distance_min, S.distance_max)
-	var limit: Vector2 = city.half_size + Vector2.ONE * S.bounds_margin
+	# From far away it looks at the middle of the town, whatever was under the cursor on the way there.
+	var loose := 1.0 - smoothstep(S.bounds_free, S.distance_max, target_distance)
+	var limit: Vector2 = (city.half_size + Vector2.ONE * S.bounds_margin) * loose
 	target_pivot.x = clampf(target_pivot.x, -limit.x, limit.x)
 	target_pivot.z = clampf(target_pivot.z, -limit.y, limit.y)
 	target_pivot.y = clampf(target_pivot.y, 0.0, 300.0)

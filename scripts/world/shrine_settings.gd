@@ -28,9 +28,6 @@ extends Resource
 @export var rate_words := "{candle}%d/min"
 ## On the building's tag, when somebody lights candles there.
 @export var tag_words := "{candle}%d a minute"
-## In the planner, the first time: the place in the middle of the Shrine, and what it is good for.
-@export var gap := Vector2i(1, 1)
-@export var gap_words := "Over the hand there is room for a mail room."
 
 @export_group("On the strip")
 @export var strip_rate := "+%d/min"
@@ -111,7 +108,7 @@ extends Resource
 @export var hangs_from := 60.0
 @export var comes_down := 0.9
 @export var pulled_up := 0.8
-@export var thread := Color(1.0, 1.0, 1.0, 0.85)
+@export var thread := Color(0.353, 0.322, 0.565, 0.9)
 
 @export_group("It is catching")
 ## After so many seconds the first neighbour yawns, then the next so much later, from the middle outwards.
