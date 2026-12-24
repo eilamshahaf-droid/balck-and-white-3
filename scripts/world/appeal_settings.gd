@@ -48,6 +48,15 @@ extends Resource
 @export var label_stops := "he stops at %s"
 @export var label_late := "The clerk is too late."
 @export var green := Color("bfe0c4")
+## With that house out of sight City Hall's card turns over (NoSlip): seconds before, for the turn and as a photograph, which
+## is so high with so much under it, and what the card says.
+@export var no_waits := 0.45
+@export var no_turns := 0.3
+@export var no_stays := 2.0
+@export var no_tall := 214.0
+@export var no_foot := 34.0
+@export var no_title := "Appeal"
+@export var no_line := "withdrawn"
 @export var said_words := "{pull} They said no."
 @export var said_size := Vector2(180.0, 40.0)
 ## Under the bar: what is missing, or that it only takes the people who are moving in.

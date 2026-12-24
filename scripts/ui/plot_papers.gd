@@ -365,7 +365,8 @@ func _draw_sign(lawn: PlotLawn, words: String) -> void:
 			or frame.is_quiet(districts.buildings[districts.office_of(plots.all[lawn.k].block)]):
 		return
 	var foot := camera.unproject_position(lawn.global_position)
-	var room := s.asks_card if lawn == _over else HandSign.line_size(self, words)   # one line until the hand is there
+	var is_far := camera.global_position.distance_to(lawn.global_position) > U.ask_words_until
+	var room := s.asks_card if lawn == _over else U.ask_small if is_far else HandSign.line_size(self, words)   # one line until the hand is there
 	var card := Rect2(camera.unproject_position(top) - Vector2(room.x / 2.0, room.y), room)
 	card.position.y = minf(card.position.y, foot.y - room.y - 24.0)   # from far away the post still shows
 	card = frame.posts.clear(card)
@@ -378,6 +379,9 @@ func _draw_sign(lawn: PlotLawn, words: String) -> void:
 	var post := Vector2(card.get_center().x, card.end.y - 4.0)
 	draw_line(foot, post, U.kraft_edge, 9.0, true)
 	draw_line(foot, post, U.picket_wood, 7.0, true)
+	if lawn != _over and is_far:
+		HandSign.draw(self, card, U.note_paper.lightened(0.6), U.ask_mark, roundi(card.size.y * 0.8), lawn.k * 2)
+		return
 	if lawn != _over:
 		HandSign.draw_line_on(self, card, words, false)
 		return

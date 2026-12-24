@@ -767,8 +767,9 @@ favour = NodePath("../../../Favour")
 tools = NodePath("../../../HandTools")
 hand = NodePath("../../../GodHand")
 
-[node name="Tooltip" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("surprise", "shrine", "menus", "scraps", "frame", "held", "districts", "economy", "pull", "camera", "hand", "note", "forms", "campaigns", "breaches", "rooms", "line")]
+[node name="Tooltip" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("sills", "surprise", "shrine", "menus", "scraps", "frame", "held", "districts", "economy", "pull", "camera", "hand", "note", "forms", "campaigns", "breaches", "rooms", "line")]
 script = ExtResource("22_tooltip")
+sills = NodePath("../../../Sills")
 surprise = NodePath("../../../Surprise")
 shrine = NodePath("../../../Shrine")
 menus = NodePath("../../../BuildingMenus")
@@ -834,8 +835,9 @@ hand = NodePath("../../../GodHand")
 frame = NodePath("../Frame")
 answers = NodePath("../AppealAnswers")
 
-[node name="WayHome" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("districts", "camera", "hand", "frame", "appeal")]
+[node name="WayHome" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("plan", "districts", "camera", "hand", "frame", "appeal")]
 script = ExtResource("100_home")
+plan = NodePath("../PlanEdge")
 districts = NodePath("../../../Districts")
 camera = NodePath("../../../CameraRig/Camera3D")
 hand = NodePath("../../../GodHand")
@@ -919,8 +921,9 @@ cases = NodePath("../Cases")
 petition = NodePath("../Petition")
 camera = NodePath("../../../CameraRig/Camera3D")
 
-[node name="AuditForms" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("yawns", "tapes", "pull", "dial", "inspectors", "districts", "faith", "rig")]
+[node name="AuditForms" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("appeals", "yawns", "tapes", "pull", "dial", "inspectors", "districts", "faith", "rig")]
 script = ExtResource("91_forms")
+appeals = NodePath("../../../Appeals")
 yawns = NodePath("../../../Yawns")
 tapes = NodePath("../../../Tapes")
 pull = NodePath("../../../Pull")
@@ -1152,8 +1155,9 @@ districts = NodePath("../../../Districts")
 bars = NodePath("../Bars")
 frame = NodePath("../Frame")
 
-[node name="Windows" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("sills", "things", "hand", "frame", "menus")]
+[node name="Windows" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("state_props", "sills", "things", "hand", "frame", "menus")]
 script = ExtResource("sill_view")
+state_props = NodePath("../../../StateProps")
 sills = NodePath("../../../Sills")
 things = NodePath("../../../SillThings")
 hand = NodePath("../../../GodHand")

@@ -31,6 +31,11 @@ static func pop(from: Node, spot: Vector3, line: String, look := Look.PLAIN) -> 
 	layer.add_child(note)
 
 
+## How long a scrap with `words` is there: long enough to be read.
+static func life_of(words: String) -> float:
+	return S.float_seconds + words.length() * S.float_per_letter
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -38,8 +43,7 @@ func _ready() -> void:
 		autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		custom_minimum_size.x = S.float_widest
 	reset_size()
-	# Long enough to be read.
-	_life = S.float_seconds + text.length() * S.float_per_letter
+	_life = life_of(text)
 	_follow()
 
 

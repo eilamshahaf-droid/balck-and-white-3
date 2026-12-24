@@ -21,6 +21,7 @@ var _s: CityPropsSettings
 var _pools := {}      # [PropKind, Vector2i chunk] -> Pool
 var _dressed := {}    # building (Node3D) -> Array[Pool] it has props in
 var _bare := {}       # buildings the camera looks through (used as a set)
+var _rolled: Dictionary[Node3D, float] = {}   # building -> how far the banner on its front is up
 
 
 ## One kind of prop in one chunk of town.
@@ -135,6 +136,16 @@ func _on_windows(building: Node3D, size: Vector3, kind: PropKind, chance: float,
 					_add(building, kind, frame * wall, touched)
 
 
+## The banner on the front of `building` rolls up, by `share`, or down again.
+func roll_up(building: Node3D, share: float) -> void:
+	if share > 0.0:
+		_rolled[building] = share
+	else:
+		_rolled.erase(building)
+	if districts.wears_yours(districts.index_of(building)):
+		_on_roof_moved(building, 0.001)
+
+
 func _banner(building: Node3D, size: Vector3, touched: Dictionary, drop := 0.0) -> void:
 	# On the line between the first two bays, where no window prop or facade
 	# stripe sits; down from just under the roof.
@@ -144,7 +155,10 @@ func _banner(building: Node3D, size: Vector3, touched: Dictionary, drop := 0.0) 
 	var top := size.y / 2.0 - drop - _s.banner_drop - model.size.y
 	for side: float in [-1.0, 1.0]:
 		var facing := Basis(Vector3.UP, 0.0 if side > 0.0 else PI)
-		var at := Transform3D(facing, Vector3(x, top, side * size.z / 2.0))
+		var left: float = 1.0 - _rolled.get(building, 0.0) if side < 0.0 else 1.0
+		if left < 0.05:
+			continue
+		var at := Transform3D(facing.scaled(Vector3(1.0, left, 1.0)), Vector3(x, top + model.size.y * (1.0 - left), side * size.z / 2.0))
 		_add(building, _s.banner, building.global_transform * at * model.against_wall(), touched)
 
 

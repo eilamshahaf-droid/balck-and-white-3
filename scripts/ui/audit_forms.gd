@@ -19,6 +19,7 @@ const I: InspectorSettings = preload("res://data/inspectors.tres")
 @export var dial: ExposureDial
 @export var tapes: Tapes
 @export var yawns: Yawns
+@export var appeals: Appeals
 
 ## These are the room editor's.
 var planner := false
@@ -44,6 +45,19 @@ func _ready() -> void:
 	inspectors.sent_home.connect(_on_sent_home)
 	tapes.taped.connect(func(_index: int, _piece: BuildingLayout.Piece) -> void: _tell_tape())
 	set_process(false)
+	if not planner:
+		appeals.answered.connect(func(house: Node3D, how: Appeals.How) -> void:
+			if how == Appeals.How.HOMES:
+				_tell_no.call_deferred(house))
+
+
+## The neighbours of `house` said no to City Hall, and nobody sees it.
+func _tell_no(house: Node3D) -> void:
+	if not dial.is_visible_in_tree() or not EdgeLabel.is_out(rig.get_viewport().get_camera_3d(), house.global_position):
+		return
+	var slip := NoSlip.new(house, districts.number_of(districts.index_of(house)), rig)
+	slip.pressed.connect(func() -> void: _show(slip, house.global_position))
+	_take_in(slip)
 
 
 func _on_sent(inspector: Inspector, _from: Node3D) -> void:

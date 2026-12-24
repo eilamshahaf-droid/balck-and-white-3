@@ -5,7 +5,8 @@ extends Node
 ## nothing the one City Hall wants back, then the office where the Fixer waits for orders, then the last where
 ## something happened. Everything else is a pin on its roof. That one is never on the sign of a man who can be
 ## lifted, on another house's sign or on the roof of the headquarters: with no side free it stays folded. While a paper that the player opened
-## lies on the desk (DeskFrame.is_open) there is none.
+## lies on the desk (DeskFrame.is_open) there is none. Nor when the hand has just let somebody go, so that he can be seen
+## fly or walk: the house the hand rests on then opens nothing until the hand was on another one or on a sign.
 
 signal changed
 
@@ -34,9 +35,17 @@ var _timer := 0.0
 var _last: Node3D
 var _next: Node3D
 var _since := 0.0
+var _is_hushed := false     # the hand let somebody go
+var _hushed: Node3D         # and rests on this house, or on nothing
+var _hushed_for := 0.0
+var _fixer_waited: Node3D   # the office where he did then
 
 
 func _ready() -> void:
+	hand.released.connect(_hush.unbind(2))
+	hand.carried_to.connect(_hush.unbind(1))
+	hand.building_clicked.connect(_speak.unbind(2))
+	hand.own_building_clicked.connect(_speak.unbind(2))
 	districts.house_asked.connect(func(index: int) -> void: _last = districts.buildings[index])
 	wishes.granted.connect(func(block: int) -> void: _last = districts.buildings[districts.office_of(block)])
 
@@ -45,8 +54,12 @@ func _process(delta: float) -> void:
 	var under := _under_hand()
 	if under and frame.surprise.hides(under):
 		under = null
-	var here := under != null
-	if under == null:
+	if _is_hushed:
+		_listen(under, delta)
+	var here := under != null and not _is_hushed
+	if _is_hushed:
+		under = null
+	elif under == null:
 		under = _waiting()
 	if under == building:
 		_since = 0.0
@@ -67,6 +80,38 @@ func _process(delta: float) -> void:
 	_blocked = not here and _is_in_the_way()
 	by_hand = here
 	changed.emit()
+
+
+## Whom the hand let go comes first.
+func _hush() -> void:
+	_is_hushed = true
+	_hushed = null
+	_hushed_for = 0.0
+	_fixer_waited = cases.waiting()
+	building = null
+	_next = null
+	_since = 0.0
+	_lies = Rect2()
+	_set_by_hand(false)
+	changed.emit()
+
+
+func _speak() -> void:
+	_is_hushed = false
+
+
+## Has the hand, which is on `under` now, asked for something new, or the Fixer. While it still swings after a
+## throw it hasn't.
+func _listen(under: Node3D, delta: float) -> void:
+	_hushed_for += delta
+	if _hushed_for < S.open_swings:
+		_hushed = under
+	elif under == null:
+		_hushed = null   # it left that house: coming back is asking
+	elif under != _hushed or hand.paper_at(marks.get_local_mouse_position()):
+		_speak()
+	if cases.waiting() and cases.waiting() != _fixer_waited:
+		_speak()
 
 
 ## Does the paper of `house` lie open.
@@ -114,6 +159,7 @@ func place(house: Node3D, room: Vector2) -> Rect2:
 ## Whatever a paper that opens by itself beside `house` must leave to be seen and touched.
 func _kept_off(house: Node3D) -> Array[Rect2]:
 	var out := frame.signs.taken()
+	out.append(frame.favour.tag())
 	out.append_array(frame.flags.cards_but(house))
 	if house != districts.start_building():
 		out.append(marks.roof_of(districts.start_building()))

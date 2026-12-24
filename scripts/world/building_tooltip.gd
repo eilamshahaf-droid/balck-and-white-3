@@ -5,7 +5,8 @@ extends IconLabel
 ## pictures where it can: on one of yours who lives and works there, what it brings in and
 ## what it is missing, under a small picture of the house; on a neighbour how to have it next; on a closed block its office and
 ## the pull, with a picture of what City Hall holds there. What a bar over the roof already shows it leaves out.
-## A click on it is one on its building, and its yellow foot says what that opens.
+## A click on it is one on its building, and its yellow foot says what that opens. Beside that a house of yours has the
+## button for its windows, where the district has them (Sills).
 
 ## The hand is over another building now; null: none, or something else has the word.
 signal pointed(building: Node3D)
@@ -30,6 +31,7 @@ const UI: UiSettings = preload("res://data/ui.tres")
 @export var scraps: TapeScraps
 @export var shrine: Shrine
 @export var surprise: Surprise
+@export var sills: Sills
 
 var _over: Node3D
 var _layout: BuildingLayout   # of the house of yours under the hand
@@ -81,12 +83,35 @@ func _process(delta: float) -> void:
 	if _foot != "":
 		custom_minimum_size.x = maxf(custom_minimum_size.x, IconText.width(_foot, get_theme_font(&"font"), PayButton.TEXT_SIZE) \
 				+ get_theme_stylebox(&"normal").get_minimum_size().x + 30.0)
+		if building and sills.is_open(i):
+			custom_minimum_size.x = maxf(custom_minimum_size.x, UI.cuff_two_wide)
 	if text != words:
 		text = words
 		reset_size()
 		queue_redraw()
 	visible = true
 	_hang()
+
+
+## Is the button for the windows at `at` on the screen.
+func is_on_windows(at: Vector2) -> bool:
+	return is_at(at) and _has_windows() and _foot_part(true).has_point(at - position)
+
+
+func _has_windows() -> bool:
+	return _foot != "" and sills.is_open(districts.index_of(_over))
+
+
+## Where the yellow button is, or that for the windows.
+func _foot_part(windows: bool) -> Rect2:
+	var paper := get_theme_stylebox(&"normal")
+	var all := Rect2(paper.get_margin(SIDE_LEFT), size.y - paper.get_margin(SIDE_BOTTOM) - UI.cuff_foot, size.x - paper.get_minimum_size().x, UI.cuff_foot)
+	if not _has_windows():
+		return all
+	all.size.x = (all.size.x - UI.frame_gap) / 2.0
+	if windows:
+		all.position.x += all.size.x + UI.frame_gap
+	return all
 
 
 ## Does it lie at `at` on the screen, for a building.
@@ -119,8 +144,12 @@ func _draw() -> void:
 		_draw_way(districts.buildings[_first])
 	var paper := get_theme_stylebox(&"normal")
 	if _foot != "":
-		PayButton.draw(self, Rect2(paper.get_margin(SIDE_LEFT), size.y - paper.get_margin(SIDE_BOTTOM) - UI.cuff_foot,
-				size.x - paper.get_minimum_size().x, UI.cuff_foot), _foot, true, is_at(get_viewport().get_mouse_position()))
+		var mouse := get_viewport().get_mouse_position()
+		PayButton.draw(self, _foot_part(false), _foot, true, is_at(mouse) and not is_on_windows(mouse))
+		if _has_windows():
+			PayButton.draw(self, _foot_part(true), sills.settings.tag, true, is_on_windows(mouse), UI.tape_color)
+			if not sills.is_known:
+				_draw_new(_foot_part(true))
 	var under := Vector2(paper.get_margin(SIDE_LEFT) + 2.0, paper.get_margin(SIDE_TOP)
 			+ get_theme_font(&"font").get_height(get_theme_font_size(&"font_size")) + 6.0)
 	if _layout:
@@ -133,6 +162,16 @@ func _draw() -> void:
 		if not districts.is_key_open(_held):
 			held.draw_tape(self, Rect2(room.position + Vector2(-UI.held_over, room.size.y - UI.held_tape - 6.0),
 					Vector2(room.size.x + UI.held_over * 2.0, UI.held_tape)))
+
+
+## "new" on a scrap over the corner of button `r`.
+func _draw_new(r: Rect2) -> void:
+	var font := get_theme_font(&"font", &"Number")
+	var wide := font.get_string_size(sills.settings.tag_new, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 14.0
+	draw_set_transform(Vector2(r.end.x - wide * 0.4, r.position.y - 4.0), deg_to_rad(5.0))
+	Ink.paper(self, Rect2(-wide / 2.0, -11.0, wide, 22.0), UI.note_paper)
+	draw_string(font, Vector2(-wide / 2.0 + 7.0, 5.0), sills.settings.tag_new, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, UI.ink)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## A string from the tag to the office it names, while that is on the screen.

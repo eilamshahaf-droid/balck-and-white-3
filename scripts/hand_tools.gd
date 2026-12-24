@@ -317,7 +317,9 @@ func _send_rep_to(building: Node3D) -> void:
 
 ## The tag beside `building` was clicked: that is a click on the house.
 func _on_house_paper(building: Node3D) -> void:
-	if districts.plans(districts.index_of(building)):
+	if petition.tooltip.is_on_windows(hand.get_viewport().get_mouse_position()):
+		menus.choose(&"sills", building)
+	elif districts.plans(districts.index_of(building)):
 		hand.own_building_clicked.emit(building)
 	else:
 		_on_building_clicked({"collider": building}, hand.get_viewport().get_mouse_position())

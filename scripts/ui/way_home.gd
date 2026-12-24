@@ -1,7 +1,7 @@
 class_name WayHome
 extends Control
 ## The way back to town: when no building of it is on the screen a kraft tag at the edge says
-## where the headquarters is, and a click on it flies there.
+## where the headquarters is, and a click on it flies there. The house that waits to be planned (PlanEdge) comes first.
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -10,6 +10,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var hand: GodHand
 @export var frame: DeskFrame
 @export var appeal: AppealLabel
+@export var plan: PlanEdge
 
 var _timer := 0.0
 var _seen := Transform3D()
@@ -29,7 +30,7 @@ func _process(delta: float) -> void:
 	_timer -= delta
 	if _timer <= 0.0:
 		_timer = S.home_refresh
-		visible = not districts.buildings.is_empty() and not appeal.is_far() and districts.buildings.all(_is_out)
+		visible = not districts.buildings.is_empty() and not appeal.is_far() and not plan.is_up() and districts.buildings.all(_is_out)
 		queue_redraw()
 	elif visible and camera.global_transform != _seen:
 		queue_redraw()

@@ -392,6 +392,8 @@ func _on_secretary_asked() -> void:
 	if districts.is_won():
 		_task = ""   # there is no step any more
 	var line := _task.replace("[", "").replace("]", "")
+	if _item == BLOCKS and _task == StageProfile.now().goal:   # that is on the slip
+		line = S.mission_so_far % UI.number_word(StageProfile.now().blocks_to_win - districts.settled_count()).capitalize()
 	if _task != "" and quiet.is_asking():   # in full: the player asked
 		_said = _task
 		news.tell("%s %s" % [line if line.ends_with(".") else line + ".", _hint.text], Voice.When.NOW)

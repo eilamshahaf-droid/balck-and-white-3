@@ -40,12 +40,12 @@ func _ready() -> void:
 	pencil.built.connect(func(i: int, piece: BuildingLayout.Piece, _drawing: BuildingLayout.Piece) -> void:
 		_over(districts.buildings[i], "+ %s" % piece.kind.title, FloatingNote.Look.GAIN))
 	tapes.complained.connect(func(b: Node3D) -> void: _over(b, I.tape_complaint))
-	campaigns.taken.connect(func(b: Node3D) -> void: _over(b, "Joined you!", FloatingNote.Look.GAIN))
+	campaigns.taken.connect(_over_soon.bind(UI.note_taken))
 	districts.building_joined.connect(_on_building_joined)
 	pull.heard_a_word.connect(func(i: int, part: int) -> void:
 		_heard = i
 		if part > 0:
-			_over(districts.buildings[i], UI.heard_note, FloatingNote.Look.GAIN)
+			_over_soon(districts.buildings[i], UI.heard_note)
 		else:   # after the blinds and the name
 			get_tree().create_timer(Surprise.S.seen_after, false).timeout.connect(
 					_over.bind(districts.buildings[i], Surprise.S.seen_note, FloatingNote.Look.GAIN)))
@@ -91,11 +91,17 @@ func _on_rank_changed(r: Resident, old: Resident.Rank, new: Resident.Rank) -> vo
 ## A house signed. One that waited for its wish waves; the last of a block has the banner for it.
 func _on_building_joined(index: int) -> void:
 	if _heard != index:
-		_over(districts.buildings[index], "They came over!", FloatingNote.Look.GAIN)
+		_over_soon(districts.buildings[index], UI.note_joined)
 	_heard = -1
 	var block := districts.block_of(index)
 	if wishes.is_glad(block) and districts.joined_in(block) < districts.block_members(block).size() and not FloatingNote.quiet:
 		GladWave.at(districts.buildings[index], districts.joined_in(block) == wishes.anyway(block) + 1)
+
+
+## Once the house has been seen by itself for a moment.
+func _over_soon(building: Node3D, line: String) -> void:
+	if not FloatingNote.quiet:
+		get_tree().create_timer(UI.join_alone, false).timeout.connect(_over.bind(building, line, FloatingNote.Look.GAIN))
 
 
 func _over(building: Node3D, line: String, look := FloatingNote.Look.PLAIN) -> void:

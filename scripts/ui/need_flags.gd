@@ -9,7 +9,7 @@ extends Control
 ## and shows the house, and a click opens its rooms. A house of a free block that asked for you
 ## has a written sign over the neighbour on its roof (Askers) until a room stands in it: one of
 ## its own if it has a character (HouseTenant). That opens by itself when no other paper does, or on its
-## own sign, and is folded to one line of handwriting otherwise. Where builders repeat a plan (Pencil) it says
+## own sign, and is folded to one line of handwriting otherwise, from far to a small picture. Where builders repeat a plan (Pencil) it says
 ## how many rooms are up, and what the next one waits for. While a paper is open on the desk a
 ## sign is folded to one short line (DeskFrame).
 
@@ -134,12 +134,17 @@ func _is_folded(building: Node3D) -> bool:
 
 
 func _should_fold(building: Node3D) -> bool:
-	return frame.is_open() or _lacks[building] == Economy.Lack.NEEDS and not frame.open.is_at(building) or _is_asking(building) and not (frame.open.is_at(building) and not frame.open.by_hand)
+	return frame.is_open() or _lacks[building] == Economy.Lack.NEEDS and not frame.open.is_at(building) or _is_asking(building) and (_is_far(building) or not (frame.open.is_at(building) and not frame.open.by_hand))
 
 
 ## Can the words on its sign be read from here.
 func _is_near(building: Node3D) -> bool:
 	return camera.global_position.distance_to(building.global_position) < S.sign_words_until
+
+
+## So far away the signs of neighbours would lie on each other: a question is only its picture.
+func _is_far(building: Node3D) -> bool:
+	return camera.global_position.distance_to(building.global_position) > S.ask_words_until
 
 
 ## Where its sign stands: on the roof, or over the head of the neighbour who holds it.
@@ -161,7 +166,7 @@ func _card_alone(building: Node3D, foot: Vector2) -> Rect2:
 		if not get_rect().has_point(foot):
 			return Rect2()
 		if _is_asking(building):
-			var line := frame.open.pin(foot, HandSign.line_size(self, _asks_with(building)))
+			var line := frame.open.pin(foot, S.ask_small if _is_far(building) else HandSign.line_size(self, _asks_with(building)))
 			return Rect2(line.position - foot, line.size)
 		var folded := frame.fold(_fold_words(building), foot)
 		return Rect2(folded.position - foot, folded.size)
@@ -254,7 +259,10 @@ func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
 		r.position += foot
 		if _is_asking(building):
 			DeskFrame.tie(self, r, foot)
-			HandSign.draw_line_on(self, r, _asks_with(building), building == frame.open.building)
+			if _is_far(building):
+				_draw_asking_small(r, building)
+			else:
+				HandSign.draw_line_on(self, r, _asks_with(building), building == frame.open.building)
 		else:
 			DeskFrame.draw_fold(self, r, _fold_words(building), foot)
 		return
@@ -294,6 +302,14 @@ func _draw_asking(card: Rect2, paper: Color, building: Node3D) -> void:
 		draw_texture_rect(host.sign_near, card, false)
 		return
 	HandSign.draw(self, card, paper, _asks_with(building), S.ask_font, districts.index_of(building))
+
+
+func _draw_asking_small(r: Rect2, building: Node3D) -> void:
+	var host := _host_of(building)
+	if host:
+		draw_texture_rect(host.sign_near, r, false)
+	else:
+		HandSign.draw(self, r, S.note_paper.lightened(0.6), S.ask_mark, roundi(r.size.y * 0.8), districts.index_of(building))
 
 
 ## The card of the sign under the hand, which stands at `foot`, on the post there; beside the sign of a man who walks past, on

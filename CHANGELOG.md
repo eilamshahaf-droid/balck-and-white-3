@@ -3,6 +3,17 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.38.0 (2026-12-24): under the windows
+- **Second district: flower boxes, air conditioners and cameras under your windows.** "Windows" on the tag of a house of yours turns the camera to its front. Press on a window and sweep: one hops into place under every window your hand passes, each with its own click, a little higher than the last. The same thing again takes them off, for all the money. Flowers add to what the house pulls, air conditioners to what its shops earn, and with cameras City Hall asks for less: one per cent each, up to ten. More may hang. The rest is for love.
+- **The cameras are dolls' eyes**, and they turn after every inspector who comes past.
+- "Like one of these?" brings along what hangs under the windows, paid last.
+- No house there has anything under its windows unless you hung it.
+- **When your hand lets somebody go, nothing opens over him.** The house your hand rests on stays quiet until the hand was somewhere else. The same with a house that joins: first the house, then "They came over!", then the next one's time.
+- **From far away a handwritten sign is only its picture**, so that neighbours' signs don't lie on each other.
+- **"They said no." while you look elsewhere:** City Hall's pink card turns over and is a photograph of the house. A click goes there.
+- The Secretary says how many blocks are still to go, not what the minutes say already. The headquarters' tag no longer lies on the words of the man in the hatch.
+- How to try it: "Start in the second district", rest the hand on your house, "Windows", and sweep.
+
 ## Trial 0.37.1 (2026-12-24): what you hear
 The Sound Designer listened to the films of the feel round; these are the twelve changes.
 - **The yawn starts in silence.** The music and the city stop in mid-bar when you let it go, and go on from the same note seven seconds later.

@@ -4,8 +4,8 @@ extends Control
 ## (JoinOutline), tied to its roof: the next one signing over in an open block, an office the Fixer opened,
 ## the next one to come over in the block the homes pull at. It says how long that still takes or what it
 ## waits for, after a push pin for every Rep at the door; under the god's hand, where that counts, it is yellow. Where two would
-## overlap the one farther from the hand goes. "send a Rep to it" is a button that does it. A line at the office of the block being won counts who
-## has joined for a moment after each, and while nobody is joining says what the pull lacks; the office of the
+## overlap the one farther from the hand goes. "send a Rep to it" is a button that does it. While nobody is joining
+## a line at the office of the block being won counts who has and says what the pull lacks; the office of the
 ## closed block under the hand says its name, not where a card says what they want (WishCards). In the
 ## block City Hall appeals for (Appeals) there are none, and none lies over the building it wants.
 
@@ -44,7 +44,6 @@ class Strip:
 var needed: Strip
 
 var _strips: Array[Strip] = []
-var _news: Dictionary[int, float] = {}   # block -> seconds its count still shows after somebody joined
 var _papers: Array[Rect2] = []   # where they are drawn now
 var _asks: Dictionary[Node3D, Rect2] = {}   # and those of them that want a Rep
 var _timer := 0.0
@@ -59,15 +58,11 @@ func _ready() -> void:
 	hand.papers.append(asking_at)
 	hand.shields.append(func(at: Vector2) -> bool:
 		return asking_at(at) == null and _papers.any(func(r: Rect2) -> bool: return r.has_point(at)))
-	districts.building_joined.connect(func(index: int) -> void:
-		_news[districts.block_of(index)] = S.strip_news_seconds
-		_timer = 0.0)
+	districts.building_joined.connect(func(_index: int) -> void: _timer = 0.0)
 
 
 func _process(delta: float) -> void:
 	_timer -= delta
-	for block in _news:
-		_news[block] -= delta
 	if _timer <= 0.0:
 		_timer = S.refresh
 		_read()
@@ -169,8 +164,6 @@ func _read_pull(block: int) -> void:
 		strip.line = S.strip_watched if inspectors.is_watching() \
 				else S.strip_joining % ceili((1.0 - strip.share) * pull.join_seconds(block))
 		_strips.append(strip)
-		if next != office and says and _news.get(block, 0.0) > 0.0:
-			_strips.append(_count_at(office, S.strip_joined % counted))
 	elif says:
 		counted.append(pull.words(block))
 		_strips.append(_count_at(office, S.strip_waiting % counted))

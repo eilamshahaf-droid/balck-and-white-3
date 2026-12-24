@@ -3,12 +3,14 @@ extends Node
 ## Shows what hangs under the windows (Sills). Each hops onto the wall as it is hung, one after another
 ## however fast the hand went by, with a click that climbs in a sweep (`begin_sweep`), and falls off when it is taken. A house
 ## has a MultiMesh for each model on it, a child of the building, so that they go where it goes. The red dot of a
-## camera shines through the god's night, and SillEyes turns the cameras.
+## camera shines through the god's night, and SillEyes turns the cameras. While the player is at a house (SillView)
+## there are two nails under each free window.
 
 const Sfx := preload("res://scripts/sfx.gd")
 const HIDDEN := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 const NAME := ^"SillThings"
 const DOT := "dot"   # on a camera
+const NAILS := "nails"
 
 @export var sills: Sills
 @export var yawns: Yawns
@@ -29,6 +31,11 @@ var _dot := StandardMaterial3D.new()
 var _moves: Array[Move] = []
 var _number := 0
 var _free_in := 0.0   # seconds until the next may set off
+var _nailed := -1       # the house with nails
+var _glint := INF       # seconds since they last glinted
+var _tipped := Vector2i(-1, -1)   # what a press there would take off,
+var _tip := 0.0                   # and how far it has tipped, 0 to 1
+var _brass := StandardMaterial3D.new()
 
 @onready var _s := sills.settings
 
@@ -41,6 +48,7 @@ func _ready() -> void:
 		if things:
 			things.visible = not on)
 	_dot.albedo_color = _s.dot
+	_brass.albedo_color = _s.nail_color
 	yawns.changed.connect(_light_dots)
 	set_process(false)
 
@@ -48,6 +56,69 @@ func _ready() -> void:
 ## The next click is the lowest again.
 func begin_sweep() -> void:
 	_number = 0
+
+
+## Nails on house `index`, or with -1 none any more.
+func show_nails(index: int) -> void:
+	if _nailed >= 0 and index != _nailed:
+		tip_at(Vector2i(-1, -1))
+		_put_back()
+		var old := sills.districts.buildings[_nailed].get_node_or_null(NAME)
+		if old and old.has_node(NAILS):
+			old.get_node(NAILS).free()
+	_nailed = index
+	_glint = INF
+	_lay_nails()
+
+
+## They glint, from one side of the house to the other.
+func glint() -> void:
+	_glint = 0.0
+	set_process(true)
+
+
+func _lay_nails() -> void:
+	if _nailed < 0:
+		return
+	var many := _many(_nailed, NAILS, NAILS)
+	for f in sills.front(_nailed).size():
+		for n: int in sills.front(_nailed)[f].size():
+			var window := Vector2i(n, f)
+			var is_free := sills.kind_at(_nailed, window) == null and sills.has_place(_nailed, window)
+			var wave := (_glint - _s.glint_spread * n / sills.front(_nailed)[f].size()) / _s.glint_seconds
+			var big := _s.nail * (1.0 + _s.glint * sin(clampf(wave, 0.0, 1.0) * PI)) if is_finite(wave) else _s.nail
+			for side in 2:
+				var at := Vector3(_s.nail_at.x * (side * 2 - 1), _s.nail_at.y, _s.nail_at.z)
+				many.set_instance_transform(_number_of(_nailed, window) * 2 + side, sills.place(_nailed, window)
+						* Transform3D(Basis.from_scale(Vector3(big, big, big * 0.6)), at) if is_free else HIDDEN)
+
+
+## What hangs under `window` of that house tips on one nail; (-1, -1) for nothing.
+func tip_at(window: Vector2i) -> void:
+	if window != _tipped:
+		_put_back()
+		_tipped = window
+		_tip = 0.0
+		set_process(true)
+
+
+## It hangs straight again.
+func _put_back() -> void:
+	if _tipped.x >= 0 and _nailed >= 0 and sills.kind_at(_nailed, _tipped) and not _is_moving(_nailed, _tipped):
+		_put(_nailed, _tipped, sills.kind_at(_nailed, _tipped), Transform3D.IDENTITY)
+
+
+func _is_moving(index: int, window: Vector2i) -> bool:
+	return _moves.any(func(m: Move) -> bool: return m.index == index and m.window == window)
+
+
+func _tip_more(delta: float) -> void:
+	if _tipped.x < 0 or _tip >= 1.0 or sills.kind_at(_nailed, _tipped) == null or _is_moving(_nailed, _tipped):
+		return
+	_tip = minf(_tip + delta / _s.tip_seconds, 1.0)
+	var turned := Basis(Vector3.BACK, -deg_to_rad(_s.tip) * _tip)
+	var nail := Vector3(-_s.nail_at.x, _s.nail_at.y, 0.0)
+	_put(_nailed, _tipped, sills.kind_at(_nailed, _tipped), Transform3D(turned, nail - turned * nail))
 
 
 ## Drawn after the night, so that it doesn't darken them.
@@ -61,7 +132,7 @@ func _light_dots() -> void:
 
 ## The camera under `window` looks along `turned` (SillEyes); not while it hops or falls.
 func turn(index: int, window: Vector2i, turned: Basis) -> void:
-	if not _moves.any(func(m: Move) -> bool: return m.index == index and m.window == window):
+	if not _is_moving(index, window) and not (index == _nailed and window == _tipped):
 		_put(index, window, sills.kind_at(index, window), Transform3D(turned, _s.eyes_round - turned * _s.eyes_round))
 
 
@@ -75,6 +146,8 @@ func _on_turned(index: int, window: Vector2i, kind: SillKind) -> void:
 			_start(index, window, other, true)
 	if kind:
 		_start(index, window, kind, false)
+	if index == _nailed:
+		_lay_nails()
 
 
 func _start(index: int, window: Vector2i, kind: SillKind, is_off: bool) -> void:
@@ -103,21 +176,26 @@ func _process(delta: float) -> void:
 			Sfx.ui(get_tree(), &"sill_off" if move.is_off else _s.click(move.number))
 		_put(move.index, move.window, move.kind, _off_at(move) if move.is_off else _on_at(move))
 	_moves = _moves.filter(func(m: Move) -> bool: return m.clock < (_s.fall if m.is_off else _s.hop))
-	if _moves.is_empty() and _free_in <= 0.0:
+	if _glint < _s.glint_seconds + _s.glint_spread:
+		_glint += delta
+		_lay_nails()
+	_tip_more(delta)
+	if _moves.is_empty() and _free_in <= 0.0 and _nailed < 0:
 		set_process(false)
 
 
-## On its way in: from before the wall and over the window, growing, with one squash as it lands.
+## On its way in: up from the window's edge, growing, down on it with a squash, and still.
 func _on_at(move: Move) -> Transform3D:
-	var done := clampf(move.clock / _s.hop, 0.0, 1.0)
-	if done >= 1.0:
+	var t := move.clock
+	if t >= _s.hop:
 		return Transform3D.IDENTITY
-	var way := minf(done / 0.6, 1.0)
-	var left := 1.0 - way * way
-	var flat := sin(maxf(done - 0.6, 0.0) / 0.4 * PI) * _s.hop_squash
-	var big := lerpf(_s.hop_small, 1.0, way)
+	var rises := clampf(t / _s.hop_up, 0.0, 1.0)
+	var falls := clampf((t - _s.hop_up) / (_s.hop_down - _s.hop_up), 0.0, 1.0)
+	var off := rises * (1.0 - falls * falls)
+	var flat := sin(clampf((t - _s.hop_down * 0.85) / (_s.hop - _s.hop_down * 0.85), 0.0, 1.0) * PI) * _s.hop_squash
+	var big := lerpf(_s.hop_small, 1.0, rises)
 	return Transform3D(Basis.from_scale(Vector3(big * (1.0 + flat), big * (1.0 - flat), big)),
-			Vector3(0.0, _s.hop_from.y * left, _s.hop_from.x * left))
+			Vector3(0.0, _s.hop_high.x * off, _s.hop_high.y * off))
 
 
 func _off_at(move: Move) -> Transform3D:
@@ -144,6 +222,8 @@ func _build(index: int) -> void:
 		old.free()
 	for window in sills.windows_of(index):
 		_put(index, window, sills.kind_at(index, window), Transform3D.IDENTITY)
+	if index == _nailed:
+		_lay_nails()
 
 
 ## `kind` under `window`, moved by `by` from where it belongs.
@@ -185,11 +265,11 @@ func _many(index: int, file: String, part: String) -> MultiMesh:
 		one.name = part
 		one.multimesh = MultiMesh.new()
 		one.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		one.multimesh.mesh = SillModels.mesh(file, part)
-		one.multimesh.instance_count = _number_of(index, Vector2i(0, sills.front(index).size()))
+		one.multimesh.mesh = SharedMeshes.unit_sphere(8, 4) if part == NAILS else SillModels.mesh(file, part)
+		one.multimesh.instance_count = _number_of(index, Vector2i(0, sills.front(index).size())) * (2 if part == NAILS else 1)
 		for k in one.multimesh.instance_count:
 			one.multimesh.set_instance_transform(k, HIDDEN)
-		one.material_override = SillModels.paint() if part == file else _dot
+		one.material_override = _brass if part == NAILS else SillModels.paint() if part == file else _dot
 		one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		things.add_child(one)
 	return one.multimesh

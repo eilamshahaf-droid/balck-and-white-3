@@ -35,8 +35,7 @@ var _said_no := -1      # the house that said no, once it has its photograph
 var _in := 0.0          # how far it has slid in, 0 to 1
 var _going: Tween
 var _timer := 0.0
-var _view := SubViewport.new()
-var _camera := Camera3D.new()
+var _view: HousePhoto
 
 @onready var _hand: Font = get_theme_font(&"font", &"Handwriting")
 @onready var _type: Font = get_theme_font(&"font", &"Label")
@@ -47,13 +46,8 @@ func _ready() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	visible = false
 	size = S.last_size
-	_view.size = Vector2i(_picture().size * S.last_sharp)
-	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	_view.positional_shadow_atlas_size = 0
+	_view = HousePhoto.new(_picture().size)
 	add_child(_view)
-	_camera.cull_mask &= ~ArtStyle.SCREEN_LAYER   # the blur over the player's own view is no business of this one
-	_camera.fov = S.last_fov
-	_view.add_child(_camera)
 	set_process(false)
 	districts.building_joined.connect(_on_over)
 	districts.building_changed.connect(func(index: int, yours: bool) -> void:
@@ -132,7 +126,7 @@ func _put_down(index: int) -> void:
 	_index = index
 	_is_final = districts.settled_count() + 1 == StageProfile.now().blocks_to_win
 	_is_done = false
-	_aim(districts.buildings[index])
+	_view.aim(districts.buildings[index], rig)
 	visible = true
 	_view.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	_slide(1.0, Tween.EASE_OUT)
@@ -170,20 +164,6 @@ func _slide(to: float, how: Tween.EaseType) -> void:
 	_going.tween_property(self, ^"_in", to, S.last_slide).set_trans(Tween.TRANS_CUBIC).set_ease(how)
 
 
-## From the side the player last looked from, if the house can be seen from there.
-func _aim(building: Node3D) -> void:
-	var tall := BuildingBox.size_of(building)
-	var spots: Array[Vector3] = [building.to_global(Vector3(0.0, tall.y / 2.0, 0.0)),
-			building.to_global(Vector3(0.0, 0.0, -tall.z / 2.0 - 0.5))]
-	var yaws: Array[float] = []
-	for k in S.last_turns:
-		yaws.append(rig.yaw + TAU * k / S.last_turns)
-	var away := tall.length() * S.last_away
-	var view := rig.best_view(spots, building.global_position, away, yaws, [deg_to_rad(S.last_pitch)])
-	var back := Vector3(sin(view.x) * cos(view.y), sin(view.y), cos(view.x) * cos(view.y))
-	_camera.look_at_from_position(building.global_position + back * away, building.global_position)
-
-
 func _picture() -> Rect2:
 	var edge := S.last_edge
 	return Rect2(edge, edge, S.last_size.x - edge * 2.0, S.last_size.y - S.last_foot - edge)
@@ -196,9 +176,7 @@ func _draw() -> void:
 	var r := Ink.button(self, Rect2(Vector2.ZERO, size), UI.yellow if _is_under() else UI.picket_paper, _is_under())
 	var picture := _picture()
 	picture.position += r.position
-	draw_texture_rect(_view.get_texture(), picture, false)
-	_draw_ring(picture)
-	draw_rect(picture, UI.ink, false, 1.5)
+	_view.draw_on(self, picture, districts.buildings[_index], 1.0 if _is_done else 1.0 - clampf(_left / S.last_before, 0.0, 1.0))
 	var foot := picture.end.y
 	var is_no := _is_done and _index == _said_no
 	var words := S.last_final if _is_final else S.last_words % PayScrap.clock(_left)
@@ -213,16 +191,3 @@ func _write(font: Font, words: String, y: float, font_size: int, color: Color) -
 
 func _is_under() -> bool:
 	return Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position())
-
-
-## The bar round the house, as in the city.
-func _draw_ring(picture: Rect2) -> void:
-	var building := districts.buildings[_index]
-	var line := HouseLine.of(_camera, building)
-	if line.is_empty():
-		return
-	for k in line.points.size():
-		line.points[k] = picture.position + line.points[k] / S.last_sharp
-	line.draw(self, UI.note_paper, UI.join_line * 0.6, UI.line_thin)
-	var share := 1.0 if _is_done else 1.0 - clampf(_left / S.last_before, 0.0, 1.0)
-	line.draw(self, UI.freedom, UI.join_line * 0.4, UI.line_thin, share)

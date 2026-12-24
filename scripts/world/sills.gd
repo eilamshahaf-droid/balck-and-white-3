@@ -3,8 +3,8 @@ extends Node
 ## What hangs under the front windows of your houses (Eilam's own idea): flower boxes, air conditioners and
 ## cameras, one under each window over the ground floor, hung with a sweep of the hand (SillView). Each adds a
 ## little to its house, ten of a kind at most count.
-## Taking one off gives all its money back, and hanging another there costs only the difference. Houses come bare
-## (the city's own window units go, `CityProps.strip`), and one City Hall takes back loses them. A house that
+## Taking one off gives all its money back, and hanging another there costs only the difference. No front there has any of the
+## city's own window things (`CityProps.strip`), so houses come bare, and one City Hall takes back loses them. A house that
 ## repeats a plan gets that house's things too, last of all (`follow`). Only where the district has them (`StageProfile.sills`). SillThings shows them.
 
 ## `kind` hangs under `window` (its number in its floor, the floor) of house `index` now, or doesn't any more (null).
@@ -23,6 +23,8 @@ const BuildingVisual := preload("res://scripts/building_visual.gd")
 var settings: SillSettings = load("res://data/sills.tres")
 ## Did the player ever look there.
 var is_known := false
+## Did they read that no more than ten count.
+var knows_most := false
 ## The builders are hanging it, not the hand.
 var is_by_builders := false
 
@@ -40,11 +42,9 @@ func _ready() -> void:
 	set_physics_process(false)
 	if not StageProfile.now().sills:
 		return
-	districts.building_changed.connect(func(index: int, _yours: bool) -> void: _clear(index))
-	districts.house_asked.connect(_clear)
 	await city_props.dressed
-	for building in districts.planned_buildings():
-		_clear(districts.index_of(building))
+	for building in districts.buildings:   # else nobody can tell whose they are
+		city_props.strip(building)
 
 
 ## Can things be hung on house `index`.
@@ -204,11 +204,6 @@ func _on_grown(index: int, drop: float) -> void:
 	reset.emit(index)
 
 
-## A house of yours has only what you hung there.
-func _clear(index: int) -> void:
-	city_props.strip(districts.buildings[index], is_open(index))
-
-
 func _drop(index: int) -> void:
 	_to_come.erase(index)
 	if _houses.erase(index):
@@ -218,11 +213,12 @@ func _drop(index: int) -> void:
 # --- Saving ---
 
 func to_save() -> Dictionary:
-	return {"known": is_known, "houses": _in_words(_houses), "to_come": _in_words(_to_come)}
+	return {"known": is_known, "most": knows_most, "houses": _in_words(_houses), "to_come": _in_words(_to_come)}
 
 
 func from_save(saved: Dictionary) -> void:
 	is_known = saved.get("known", false)
+	knows_most = saved.get("most", false)
 	_houses = _from_words(saved.get("houses", {}))
 	_to_come = _from_words(saved.get("to_come", {}))
 	set_physics_process(not _to_come.is_empty())

@@ -126,14 +126,9 @@ func cover(building: Node3D, from: float, to: float) -> void:
 	covered.emit(building)
 
 
-## Nothing of the city's hangs under the windows of `building` any more, or again.
-func strip(building: Node3D, on: bool) -> void:
-	if on == is_stripped(building):
-		return
-	if on:
-		_stripped[building] = true
-	else:
-		_stripped.erase(building)
+## Nothing of the city's hangs under the windows of `building` any more.
+func strip(building: Node3D) -> void:
+	_stripped[building] = true
 	_hang(building)
 	covered.emit(building)
 

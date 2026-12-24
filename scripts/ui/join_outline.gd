@@ -6,7 +6,8 @@ extends Control
 ## long it takes (what signing for it costs is on the petition). No other paper lies on that house
 ## (`clear`), and those near it fold to pins (`is_near`). Where the hand hurries it the paper is a button: the hand
 ## on it holds that house's door, and so does the hand a little beside the house (Campaigns.beside).
-## When a house comes over its line closes and springs open round it, which is seen from anywhere.
+## When a house comes over its line closes and springs open round it, which is seen from anywhere. The next one waits until
+## that is over, and its paper until the scrap over that house has been read.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const Sfx := preload("res://scripts/sfx.gd")
@@ -28,6 +29,8 @@ var _timer := 0.0
 var _over: Node3D         # the house that just came over,
 var _open := 0.0          # and how far its line has sprung open
 var _springs: Tween
+var _alone := 0.0         # seconds the next one still waits, and its paper
+var _paper_waits := 0.0
 
 
 func _ready() -> void:
@@ -37,11 +40,14 @@ func _ready() -> void:
 	hand.shields.append(func(at: Vector2) -> bool:
 		return clear.has_area() and _paper.has_point(at) and not frame.is_taken() and not is_on_button(at))
 	bars.districts.building_joined.connect(_on_building_joined)
+	bars.campaigns.taken.connect(_leave_alone.unbind(1))
 
 
 func _process(delta: float) -> void:
 	bars.campaigns.beside = _beside()
 	_timer -= delta
+	_alone -= delta
+	_paper_waits -= delta
 	if _timer > 0.0 and camera.global_transform == _seen:
 		return
 	_timer = S.refresh
@@ -57,6 +63,7 @@ func _on_building_joined(index: int) -> void:
 	if Sfx.muted:   # the way back into a saved city
 		return
 	_timer = minf(_timer, 0.05)   # once the bars know the next house
+	_leave_alone()
 	_over = bars.districts.buildings[index]
 	if _springs:
 		_springs.kill()
@@ -65,6 +72,12 @@ func _on_building_joined(index: int) -> void:
 		_open = share
 		queue_redraw(), 0.0, 1.0, S.join_springs).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_springs.tween_callback(func() -> void: _over = null)
+
+
+func _leave_alone() -> void:
+	if not Sfx.muted:
+		_alone = S.join_alone
+		_paper_waits = S.join_alone + FloatingNote.life_of(S.note_joined)
 
 
 ## Is the screen place `at` on the paper of a house that the hand hurries.
@@ -126,7 +139,7 @@ func _find() -> void:
 	_paper = Rect2()
 	_line = HouseLine.new()
 	var strip := bars.needed
-	if strip == null or not is_instance_valid(strip.building):
+	if strip == null or not is_instance_valid(strip.building) or _alone > 0.0:
 		return
 	var box := marks.bounds_of(strip.building)
 	if not get_rect().intersects(box) or box.size.x > size.x * S.join_too_wide:   # or the camera is right before it
@@ -134,6 +147,8 @@ func _find() -> void:
 	_line = HouseLine.of(camera, strip.building, hand.rig.faded_rids())
 	var is_behind := _line.hidden_share() > S.line_hidden
 	clear = (_line.seen_bounds() if is_behind else box).grow(S.join_line)
+	if _paper_waits > 0.0:
+		return
 	var words := _words(strip)
 	var wide := 0.0
 	for line in words:
@@ -186,7 +201,7 @@ func _draw() -> void:
 	_line.draw(self, S.ink, S.join_line + 3.0, S.line_thin + 2.0)
 	_line.draw(self, S.note_paper, S.join_line, S.line_thin)
 	_line.draw(self, S.freedom, S.join_line - S.join_edge * 2.0, S.line_thin, strip.share)
-	if frame.is_taken() or frame.is_under_sign(_paper):
+	if not _paper.has_area() or frame.is_taken() or frame.is_under_sign(_paper):
 		return
 	var face := _paper
 	if strip.by_hand:

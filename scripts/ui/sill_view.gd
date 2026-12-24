@@ -1,9 +1,10 @@
 class_name SillView
 extends Control
-## The front of a house of yours, straight on, and what can hang under its windows: three things at the lower
-## edge, one of them in the hand. A press on a window and a sweep hangs it under every window the hand passes; if the
-## first one has it already the sweep takes them off instead. Without the money for the next the sweep is over.
-## The city goes on. "Done", a right click or Esc goes back to where the camera was.
+## The front of a house of yours, straight on, and what can hang under its windows: three cards at the lower
+## edge, one of them in the hand. Two nails under a window say that something can (SillThings). A press there and a
+## sweep hangs it under every window the hand passes; if the first one has it already, which tips under the hand, the
+## sweep takes them off instead. Without the money for the next the sweep is over. The city goes on, the rest of the
+## desk and the banner on the front are out of the way. "Back", a right click or Esc goes back to where the camera was.
 
 signal opened
 
@@ -16,6 +17,7 @@ const STEP := 6.0   # pixels: so close together the way of the hand is looked at
 @export var hand: GodHand
 @export var frame: DeskFrame
 @export var menus: BuildingMenus
+@export var state_props: StateProps
 
 ## The house, or -1.
 var house := -1
@@ -32,11 +34,13 @@ var _back := []                # the camera before: pivot, yaw, pitch, distance
 var _wide := 0.0               # and its lens
 var _lens: Tween
 var _shakes := 0.0             # seconds the price still says no
+var _full_for := 0.0           # and the card that the rest is for love
+var _rolled := 0.0             # how far the banner is up
+var _roll: Tween
 var _pictures: SillPictures
 
 @onready var _s := sills.settings
 @onready var _rig: GodCamera = hand.rig
-@onready var _head: Font = get_theme_font(&"font", &"Heading")
 @onready var _body: Font = get_theme_font(&"font", &"Label")
 @onready var _number: Font = get_theme_font(&"font", &"Number")
 
@@ -77,7 +81,10 @@ func open(building: Node3D) -> void:
 	_rig.look_through_to(building)
 	_face(building)
 	opened.emit()
-	_quiet.hush([self, frame.strip], _s.hushes)
+	_quiet.hush([self, frame.strip, frame.forms.dial], _s.hushes)
+	_roll_banner(building, 1.0)
+	things.show_nails(index)
+	things.glint()
 	visible = true
 	set_process(true)
 	Sfx.ui(get_tree(), &"open")
@@ -86,6 +93,8 @@ func open(building: Node3D) -> void:
 func put_away() -> void:
 	if not is_open():
 		return
+	_roll_banner(sills.districts.buildings[house], 0.0)
+	things.show_nails(-1)
 	house = -1
 	_is_sweeping = false
 	visible = false
@@ -93,12 +102,21 @@ func put_away() -> void:
 	_quiet.speak(_s.hushes)
 	_rig.look_through_to(null)
 	_rig.clear_before = 0.0
-	hand.floats = GodHand.FLOATS
+	hand.visible = true
 	_rig.least_pitch = deg_to_rad(_rig.S.pitch_min_deg)
 	_turn_lens(_wide)
 	_rig.fly_to(_back[0], false, _back[3])
 	_rig.turn_to(Vector2(_back[1], _back[2]))
 	Sfx.ui(get_tree(), &"close")
+
+
+func _roll_banner(building: Node3D, to: float) -> void:
+	if _roll:
+		_roll.kill()
+	_roll = create_tween()
+	_roll.tween_method(func(share: float) -> void:
+		_rolled = share
+		state_props.roll_up(building, share), _rolled, to, _s.rolls).set_trans(Tween.TRANS_SINE)
 
 
 func _turn_lens(to: float) -> void:
@@ -118,7 +136,7 @@ func _face(building: Node3D) -> void:
 	var middle := building.global_position + Vector3.DOWN * away * half * 2.0 * _s.up
 	_rig.least_pitch = deg_to_rad(_s.pitch)
 	_rig.clear_before = box.z / 2.0 + _s.clear
-	hand.floats = _s.glove
+	hand.visible = false   # it would lie flat on the wall: a pointing one is drawn
 	_turn_lens(_s.lens)
 	_rig.fly_to(Vector3(middle.x, maxf(middle.y, 0.0), middle.z), false, away)
 	_rig.turn_to(Vector2(atan2(front.x, front.z), deg_to_rad(_s.pitch)))
@@ -126,7 +144,9 @@ func _face(building: Node3D) -> void:
 
 func _process(delta: float) -> void:
 	_shakes = maxf(_shakes - delta, 0.0)
+	_full_for -= delta
 	_over = _window_at(get_local_mouse_position())
+	things.tip_at(_over if _over.x >= 0 and not _is_sweeping and sills.kind_at(house, _over) == kind else Vector2i(-1, -1))
 	queue_redraw()
 
 
@@ -155,12 +175,13 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _press(at: Vector2) -> void:
-	if _done_rect().has_point(at):
+	if _back_rect().has_point(at):
 		put_away()
 		return
 	for k in _s.kinds.size():
 		if _card_rect(k).has_point(at):
 			kind = _s.kinds[k]
+			things.glint()
 			Sfx.ui(get_tree(), &"choose")
 			return
 	_is_sweeping = true
@@ -188,7 +209,13 @@ func _pass(window: Vector2i) -> void:
 	if _takes_off:
 		if sills.kind_at(house, window) == kind:
 			sills.take_off(house, window)
-	elif sills.kind_at(house, window) != kind and not sills.hang(house, window, kind):
+	elif sills.kind_at(house, window) == kind:
+		return
+	elif sills.hang(house, window, kind):
+		if sills.count(house, kind) > kind.most and not sills.knows_most:
+			sills.knows_most = true
+			_full_for = _s.full_seconds
+	else:
 		_is_sweeping = false
 		_shakes = U.early_shakes
 		frame.strip.nod(Hud.Item.MONEY)
@@ -226,13 +253,18 @@ func _window_at(at: Vector2) -> Vector2i:
 func _draw() -> void:
 	if not is_open():
 		return
-	if _over.x >= 0:
+	var mouse := get_local_mouse_position()
+	if _over.x >= 0 and not _is_sweeping:
 		_draw_window(_over)
 	for k in _s.kinds.size():
 		_draw_card(k)
-	var at := _done_rect()
-	var face := Ink.button(self, at, U.tape_color, at.has_point(get_local_mouse_position()))
-	draw_string(_number, face.position + Vector2(0.0, 31.0), _s.done, HORIZONTAL_ALIGNMENT_CENTER, face.size.x, 20, U.ink)
+	var at := _back_rect()
+	var face := Ink.button(self, at, U.tape_color, at.has_point(mouse))
+	draw_string(_body, face.position + Vector2(0.0, 29.0), _s.back, HORIZONTAL_ALIGNMENT_CENTER, face.size.x, 20, U.ink)
+	FavourPapers.draw_glove(self, mouse, deg_to_rad(_s.glove_turned), _s.glove_high)
+	var picture := _pictures.picture(kind)
+	if picture and not _is_sweeping:
+		draw_texture_rect(picture, Rect2(mouse + _s.in_hand_at - Vector2.ONE * _s.in_hand / 2.0, Vector2.ONE * _s.in_hand), false)
 
 
 func _draw_window(window: Vector2i) -> void:
@@ -247,33 +279,42 @@ func _draw_window(window: Vector2i) -> void:
 	draw_polyline(line, U.yellow, 3.0, true)
 
 
+## The thing, its price, what the house has of it, and a square for each that counts.
 func _draw_card(k: int) -> void:
 	var one := _s.kinds[k]
 	var r := _card_rect(k)
 	var is_held := one == kind
-	var hot := r.has_point(get_local_mouse_position()) and not _is_sweeping
-	var face := Ink.button(self, r, U.yellow if is_held else U.tape_color, hot)
-	var photo := Rect2(face.position + Vector2(10.0, 10.0), Vector2.ONE * _s.picture)
+	var is_dear := not sills.treasury.can_afford(one.price)
+	var face := Ink.button(self, r, U.button_off if is_dear else U.yellow if is_held else U.tape_color,
+			r.has_point(get_local_mouse_position()) and not _is_sweeping)
 	var picture := _pictures.picture(one)
 	if picture:
-		draw_texture_rect(picture, photo, false)
-	var x := photo.end.x + 10.0
-	var title := one.title.split(" ")
-	for n in title.size():
-		draw_string(_head, Vector2(x, face.position.y + 28.0 + 20.0 * n), title[n], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, U.ink)
+		draw_texture_rect(picture, Rect2(face.position + Vector2(8.0, 6.0), Vector2.ONE * _s.picture), false,
+				Color(1.0, 1.0, 1.0, 0.6) if is_dear else Color.WHITE)
+	var right := face.end.x - 12.0
 	var shift := EarlyClick.shake(U.early_shakes - _shakes) if is_held and _shakes > 0.0 else 0.0
-	var dear := not sills.treasury.can_afford(one.price)
-	draw_string(_number, Vector2(x + shift, face.position.y + 78.0), "$%d" % roundi(one.price), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20,
-			Color(U.ink, 0.45) if dear else U.ink)
-	var share := roundi(sills.share(house, one) * 100.0)
-	draw_string(_body, Vector2(photo.position.x, face.end.y - 11.0), one.gives % share, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16,
-			U.ink if share else Color(U.ink, 0.55))
-	if is_held and sills.count(house, one) > one.most:
-		var words := one.gives % share + _s.full
-		var wide := _body.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 20.0
-		var note := Rect2(Vector2(r.get_center().x - wide / 2.0, r.position.y - 38.0), Vector2(wide, 28.0))
-		Ink.paper(self, note, U.tape_color, U.kraft_edge)
-		draw_string(_body, note.position + Vector2(10.0, 20.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, U.ink)
+	IconText.draw_back(self, Vector2(right + shift, face.position.y + 28.0), "$%d" % roundi(one.price), _number, 20, U.ink)
+	var count := sills.count(house, one)
+	IconText.draw_back(self, Vector2(right, face.position.y + 58.0), one.gives % roundi(sills.share(house, one) * 100.0), _number, 18,
+			U.ink if count else Color(U.ink, 0.55))
+	var foot := face.end.y - 20.0
+	if is_held and _full_for > 0.0:
+		draw_string(_body, Vector2(face.position.x, foot + 10.0), _s.full, HORIZONTAL_ALIGNMENT_CENTER, face.size.x, 16, U.ink)
+		return
+	var x := face.position.x + (face.size.x - _s.square_step * one.most - _s.heart * 2.0) / 2.0
+	for n in one.most:
+		draw_rect(Rect2(Vector2(x + _s.square_step * n, foot), Vector2.ONE * _s.square), U.ink, n < count, -1.0 if n < count else 1.5)
+	if count >= one.most:
+		_draw_heart(Vector2(x + _s.square_step * one.most + _s.heart, foot + _s.square * 0.5))
+
+
+func _draw_heart(at: Vector2) -> void:
+	var line := PackedVector2Array()
+	for k in 25:
+		var a := TAU * k / 24.0
+		line.append(at + Vector2(16.0 * sin(a) ** 3, -(13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a))) * _s.heart / 16.0)
+	draw_colored_polygon(line.slice(0, 24), U.yellow.lightened(0.2))
+	draw_polyline(line, U.ink, 2.0, true)
 
 
 func _card_rect(k: int) -> Rect2:
@@ -282,6 +323,5 @@ func _card_rect(k: int) -> Rect2:
 	return Rect2(Vector2((size.x - wide) / 2.0 + k * (_s.card.x + _s.card_gap), size.y - _s.card_up - _s.card.y), _s.card)
 
 
-func _done_rect() -> Rect2:
-	var last := _card_rect(_s.kinds.size() - 1)
-	return Rect2(Vector2(last.end.x + _s.card_gap * 2.0, last.end.y - _s.done_size.y), _s.done_size)
+func _back_rect() -> Rect2:
+	return Rect2(size - _s.back_size - Vector2.ONE * _s.card_up, _s.back_size)

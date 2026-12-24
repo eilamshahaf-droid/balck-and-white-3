@@ -9,17 +9,15 @@ script = ExtResource("2")
 [sub_resource type="Resource" id="air"]
 script = ExtResource("2")
 id = &"air"
-title = "Air conditioner"
 price = 20.0
-gives = "+%d%% shop money"
+gives = "{coin} +%d%%"
 files = PackedStringArray("air")
 
 [sub_resource type="Resource" id="cameras"]
 script = ExtResource("2")
 id = &"cameras"
-title = "Camera"
 price = 25.0
-gives = "%d%% less asked"
+gives = "{paper} -%d%%"
 files = PackedStringArray("camera")
 
 [resource]

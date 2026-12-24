@@ -374,6 +374,7 @@ extends Resource
 @export var cuff_plan := "Plan it"
 @export var cuff_opens := "%s..."
 @export var cuff_foot := 30.0
+@export var cuff_two_wide := 268.0   # with two buttons there
 ## On the neighbours in line to sign, with the hand within so many pixels of one.
 @export var cuff_line := "In line\n{pull} for all"
 @export var cuff_line_reach := 26.0
@@ -562,6 +563,8 @@ extends Resource
 ## hand goes from the house to its paper or to nothing.
 @export var open_after := 0.08
 @export var open_keeps := 0.45
+## Seconds the hand may still swing over other houses after it let somebody go.
+@export var open_swings := 0.7
 ## Taken for the size of a paper that wasn't drawn yet, and how long (seconds) its place has to be free before
 ## it opens there again.
 @export var open_guess := Vector2(236, 104)
@@ -617,7 +620,6 @@ extends Resource
 @export var strip_joining := "joins in %d s"
 @export var strip_watched := "waiting: inspector watching"
 @export var strip_joined := "%d of %d joined"
-@export var strip_news_seconds := 3.0
 @export var strip_waiting := "%d of %d joined, {pull}%s"
 ## With two blocks being won, of the one that has none of the pull now.
 @export var strip_turn := "%d of %d joined, waits its turn"
@@ -784,6 +786,10 @@ extends Resource
 ## than its picture, and how much of the sign's foot lies over the hands.
 @export var sign_near := Vector2(256, 160)
 @export var sign_words_until := 120.0
+## Folded and from farther than that a question shows only its picture: this large, or this instead of a picture.
+@export var ask_words_until := 170.0
+@export var ask_small := Vector2(48, 40)
+@export var ask_mark := "?"
 @export var sign_grip := 0.09
 ## On the sign of a house with something missing, under the hand.
 @export var picket_look := "LOOK INSIDE"
@@ -807,6 +813,10 @@ extends Resource
 ## Notes that rise from the city: seconds on screen (and more for every letter), the last
 ## of them fading, pixels a second they rise, and where a long one wraps.
 @export var float_seconds := 1.5
+## A house that came over is alone for so long, before the scrap says so.
+@export var join_alone := 1.5
+@export var note_joined := "They came over!"
+@export var note_taken := "Joined you!"
 @export var float_per_letter := 0.04
 @export var float_fade := 0.5
 @export var float_rise := 26.0

@@ -102,7 +102,7 @@ func _own_items(building: Node3D, i: int) -> Array[Dictionary]:
 		out.append(_tag(&"floors", "+%d Floor" % D.floors_per_decree, WORK, _why_not_floors(building),
 				decrees.price(&"floors", building)))
 	if sills.is_open(i):
-		out.append(_tag(&"sills", sills.settings.tag if sills.is_known else sills.settings.tag_new, SILLS, "", sills.settings.tag_note))
+		out.append(_tag(&"sills", sills.settings.tag, SILLS, "", sills.settings.tag_note))
 	return out
 
 

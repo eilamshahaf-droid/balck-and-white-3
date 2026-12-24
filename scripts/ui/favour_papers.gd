@@ -90,6 +90,11 @@ func is_open() -> bool:
 	return favour.is_out()
 
 
+## Where his words lie while he waits in his hatch.
+func tag() -> Rect2:
+	return _shown if favour.is_waiting() else Rect2()
+
+
 func put_away() -> void:
 	favour.put_back()
 
