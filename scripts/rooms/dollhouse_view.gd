@@ -60,7 +60,9 @@ var _open := {}   # places the room in the hand could cover (used as a set)
 var _swaps := {}   # and those it could take from other rooms
 var _note_box := StyleBoxFlat.new()
 var _shaking := 0.0   # 1 when a click was refused, back to 0: the reason shakes
-var _waving := 0.0    # 1 when the tenants begin to wave, back to 0
+var _tenants := PegPeople.Manner.new()   # what they are doing
+var _doing: Tween
+var _speaker: BuildingLayout.Piece   # whose words stand over their room
 
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
 @onready var _body: Font = get_theme_font(&"font", &"Label")
@@ -164,14 +166,54 @@ func give_way() -> void:
 
 ## The tenants who stay wave.
 func wave() -> void:
-	create_tween().tween_method(func(left: float) -> void:
-		_waving = left
-		queue_redraw(), 1.0, 0.0, settings.wave_seconds)
+	_stand_still()
+	_doing = create_tween()
+	_add_wave()
+
+
+func _add_wave() -> void:
+	_doing.tween_method(func(far: float) -> void:
+		_tenants.wave = far
+		queue_redraw(), 0.0, 1.0, settings.wave_seconds)
+
+
+func _stand_still() -> void:
+	if _doing:
+		_doing.kill()
+	_speaker = null
+	_tenants.wave = 0.0
+	_tenants.away = 0.0
+	_tenants.one = false
+
+
+## The first time in a house that asked you in: its people turn round, one of them waves, and
+## what they have to say stands over them a while.
+func _meet(host: BuildingLayout.Piece) -> void:
+	host.greeted = true
+	_stand_still()
+	_tenants.away = 1.0
+	_tenants.one = true
+	_doing = create_tween()
+	_doing.tween_interval(settings.back_seconds)
+	_doing.tween_method(func(left: float) -> void:
+		_tenants.away = left
+		queue_redraw(), 1.0, 0.0, settings.turn_seconds)
+	_doing.tween_callback(func() -> void: _speaker = host)
+	_add_wave()
+	_doing.tween_interval(settings.greet_seconds - settings.wave_seconds)
+	_doing.tween_callback(func() -> void:
+		_speaker = null
+		queue_redraw())
 
 
 ## The planner was opened on this house: what waves waves, what swings swings.
 func greet() -> void:
-	wave()
+	var hosts := rooms.layout_of(index).pieces.filter(func(p: BuildingLayout.Piece) -> bool:
+		return p.tenant and not p.greeted and rooms.tenant_of(index).has_sign())
+	if hosts.is_empty():
+		wave()
+	else:
+		_meet(hosts[0])
 	_slid = 0.0
 	_is_up = false
 	if rooms.layout_of(index).cellar > 0:
@@ -469,6 +511,8 @@ func _draw() -> void:
 		_draw_ghost(layout)
 	elif _fresh == null and hover.x >= 0:
 		_draw_hover(layout)
+	if _speaker and ghost == null and not taking_out:
+		_draw_answer(_box(_speaker.cells()))
 	if _fresh and _tick_left > 0.0:
 		draw_texture_rect(settings.placed_texture, Rect2(_box(_fresh.cells()).get_center()
 				- Vector2.ONE * settings.placed_size / 2.0, Vector2.ONE * settings.placed_size), false)
@@ -590,7 +634,7 @@ func _draw_tapes(layout: BuildingLayout) -> void:
 func _draw_people(layout: BuildingLayout) -> void:
 	for piece in layout.pieces:
 		if not away.has(piece) and not _drafts.is_rising(piece) and piece.taped <= 0.0:
-			PegPeople.draw_room(self, piece, _place_of_people, settings, pictures.people_of(piece.kind), 1.0 - _waving)
+			PegPeople.draw_room(self, piece, _place_of_people, settings, pictures.people_of(piece.kind), _tenants)
 	_draw_first_people(layout)
 
 

@@ -150,7 +150,7 @@ func _photo(piece: BuildingLayout.Piece, k: int, count: int, lift: float, far: f
 	if picture == null:
 		for cell in piece.cells():
 			draw_rect(place.call(cell), piece.kind.color)
-	PegPeople.draw_room(self, piece, place, settings, pictures.people_of(piece.kind), 0.0, lies)
+	PegPeople.draw_room(self, piece, place, settings, pictures.people_of(piece.kind), null, lies)
 	draw_set_transform(Vector2.ZERO)
 
 

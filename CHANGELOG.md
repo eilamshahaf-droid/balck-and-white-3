@@ -3,6 +3,9 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial, next
+- **The house that asks says hello.** The first time you open it its people stand with their backs to you, turn round, and one of them says why they stay, for three seconds. The owner of a shop or office there is always in now; there used to be only a dashed peg.
+
 ## Trial 0.22.0 (2026-12-24): red tape
 - **An inspector who had his look round shuts a room as he leaves.** Two strips of City Hall's red tape go over the shop or office that brings the most in that house, and it stands still. A home only where nothing earns; the people who were there before you complain, and he leaves theirs alone.
 - **Pull it off.** The loose end waves over the roof with a scrap on it: which room, and what it doesn't bring ("shut -$1.0/s"). One pull or a click anywhere on it and all of the tape is in your hand; let go and it flutters away. In the planner a click tears it off the room.

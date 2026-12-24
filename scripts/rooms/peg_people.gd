@@ -8,6 +8,12 @@ extends RefCounted
 ## The rows of the sheet of pictures: level 1, level 2 (a hat) and the tenants who were here first.
 enum Row { PLAIN, HAT, OLD }
 
+## What the tenants are doing.
+class Manner:
+	var wave := 0.0       # 0 to 1 while they wave
+	var away := 0.0       # 1 with their backs to you, 0 when they have turned round
+	var one := false      # only the first of them waves
+
 
 ## The people `piece` has room for: x is 1 when somebody is there, y is their level.
 static func seats_of(piece: BuildingLayout.Piece) -> Array[Vector2i]:
@@ -18,15 +24,17 @@ static func seats_of(piece: BuildingLayout.Piece) -> Array[Vector2i]:
 		out.append(Vector2i(int(k < piece.working - piece.skilled), 1))
 	for k in piece.kind.skilled_workers:
 		out.append(Vector2i(int(k < piece.skilled), 2))
+	if piece.tenant:
+		out[0].x = 1   # whoever's room it is is in, even when nobody helps out
 	return out
 
 
 ## Everybody in `piece`; `rect_of` says where a place of the building is. They stand at the
 ## `marks` of its design (RoomDesign.people, x in places), or without them spread over its
-## floors. `wave` goes from 0 to 1 while the tenants wave; `base` is how `on` is turned already
+## floors. `manner` is what tenants do; `base` is how `on` is turned already
 ## (a photograph lies crooked).
 static func draw_room(on: CanvasItem, piece: BuildingLayout.Piece, rect_of: Callable, s: DollhouseSettings,
-		marks: Array[Vector2] = [], wave := 0.0, base := Transform2D.IDENTITY) -> void:
+		marks: Array[Vector2] = [], manner: Manner = null, base := Transform2D.IDENTITY) -> void:
 	var seats := seats_of(piece)
 	if marks.size() >= seats.size():
 		for k in seats.size():
@@ -35,7 +43,7 @@ static func draw_room(on: CanvasItem, piece: BuildingLayout.Piece, rect_of: Call
 			var beside := Vector2i(floori(marks[k].x) + 1, int(marks[k].y))
 			var across := minf(fposmod(marks[k].x, 1.0), 1.0 if beside in piece.kind.cells else 1.0 - s.peg_wall)
 			var foot := Vector2(r.position.x + r.size.x * across, r.end.y - s.slab_width)
-			_draw_one(on, foot, r.size.y * s.peg_height, seats[k], hash(piece.origin) + k, k, s, piece.tenant, wave,
+			_draw_one(on, foot, r.size.y * s.peg_height, seats[k], hash(piece.origin) + k, k, s, manner if piece.tenant else null,
 					Color.TRANSPARENT, base)
 		return
 	var floors: Dictionary[int, Rect2] = {}   # of the room
@@ -49,7 +57,7 @@ static func draw_room(on: CanvasItem, piece: BuildingLayout.Piece, rect_of: Call
 		for k in count:
 			var share := lerpf(s.peg_ends, 1.0 - s.peg_ends, float(k) / (count - 1)) if count > 1 else 0.5
 			_draw_one(on, Vector2(r.position.x + r.size.x * share, r.end.y - s.slab_width - (first + k) % 3),
-					r.size.y * s.peg_height, seats[first + k], hash(piece.origin) + first + k, first + k, s, piece.tenant, wave,
+					r.size.y * s.peg_height, seats[first + k], hash(piece.origin) + first + k, first + k, s, manner if piece.tenant else null,
 					Color.TRANSPARENT, base)
 		first += count
 
@@ -68,7 +76,7 @@ static func draw(on: CanvasItem, r: Rect2, seats: Array[Vector2i], spot: int, s:
 	for k in count:
 		var x := r.get_center().x + aside + (k - (count - 1) / 2.0) * step
 		var foot := Vector2(x, r.end.y - s.slab_width - (seat + k) % 3)
-		_draw_one(on, foot, tall, seats[k], seat + k, k, s, false, 0.0, pale)
+		_draw_one(on, foot, tall, seats[k], seat + k, k, s, null, pale)
 
 
 ## `color` as it is seen through the pale wall: `pale.a` of the way to it.
@@ -79,7 +87,7 @@ static func toward(color: Color, pale: Color) -> Color:
 ## One of them, number `n` in the room, standing at `foot`; `look` picks the clothes. The
 ## tenants wave one a little after the other: a peg has no arms, so he rocks on his feet.
 static func _draw_one(on: CanvasItem, foot: Vector2, tall: float, who: Vector2i, look: int, n: int,
-		s: DollhouseSettings, old: bool, wave: float, pale := Color.TRANSPARENT,
+		s: DollhouseSettings, manner: Manner, pale := Color.TRANSPARENT,
 		base := Transform2D.IDENTITY) -> void:
 	var one := s.peg_sheet.get_size() / Vector2(s.peg_people + 1, Row.size())
 	var size := one * tall / (one.y * s.peg_filled)
@@ -89,10 +97,17 @@ static func _draw_one(on: CanvasItem, foot: Vector2, tall: float, who: Vector2i,
 		var wide := tall * s.peg_width
 		on.draw_set_transform_matrix(base * Transform2D(0.0, Vector2(1.0, 0.3), 0.0, foot))
 		on.draw_circle(Vector2.ZERO, wide * 0.75, s.shadow)
-	var mine := clampf((wave - n * s.wave_gap) / (1.0 - s.wave_gap * 3.0), 0.0, 1.0)
-	on.draw_set_transform_matrix(base * Transform2D(sin(mine * TAU * s.waves) * s.wave_tilt if old else 0.0, foot))
-	var row := Row.OLD if old else (Row.HAT if who.y > 1 else Row.PLAIN)
+	var lean := 0.0
+	var side := 1.0   # how wide he looks while he turns
+	if manner:
+		var mine := clampf((manner.wave - n * s.wave_gap) / (1.0 - s.wave_gap * 3.0), 0.0, 1.0)
+		lean = 0.0 if manner.one and n > 0 else sin(mine * TAU * s.waves) * s.wave_tilt
+		side = maxf(absf(cos(manner.away * PI)), 0.15)
+	on.draw_set_transform_matrix(base * Transform2D(lean, Vector2(side, 1.0), 0.0, foot))
+	var row := Row.OLD if manner else (Row.HAT if who.y > 1 else Row.PLAIN)
 	on.draw_texture_rect_region(s.peg_sheet,
 			Rect2(-Vector2(size.x / 2.0, size.y * s.peg_foot), size),
 			Rect2(one * Vector2(column, row), one), Color(1, 1, 1, 1.0 - pale.a))
+	if manner and manner.away > 0.5 and who.x > 0:
+		on.draw_circle(Vector2(0.0, -tall * s.back_at), tall * s.back_wide, s.back_color, true, -1.0, true)
 	on.draw_set_transform_matrix(base)

@@ -205,6 +205,15 @@ extends Resource
 @export var wave_gap := 0.12
 ## How far one leans over when he waves.
 @export var wave_tilt := 0.13
+## The first time you open a house that asked you in they stand with their backs to you: for how
+## long, how long the turn takes, the back of a head (its middle over the feet and its half width,
+## in heights), and how long what they say stands there.
+@export var back_seconds := 0.45
+@export var turn_seconds := 0.7
+@export var back_at := 0.83
+@export var back_wide := 0.115
+@export var back_color := Color("e9e4d8")
+@export var greet_seconds := 3.0
 ## What they say when somebody tries to take their room: letters, room around them, tilt.
 @export var tenant_font := 30
 @export var tenant_pad := Vector2(14.0, 5.0)
