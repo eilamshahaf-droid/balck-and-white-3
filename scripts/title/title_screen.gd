@@ -40,6 +40,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Sfx.watch_buttons(get_tree())
 	_build()
+	HeadStart.begin(get_tree(), GAME)
 
 
 func _unhandled_input(event: InputEvent) -> void:

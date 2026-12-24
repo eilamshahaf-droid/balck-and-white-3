@@ -68,6 +68,7 @@ extends Resource
 @export var loading_title := "Processing..."
 @export var loading_from := "FROM THE SECRETARY"
 @export var loading_time := "Processing time: 6 to 8 weeks"
+@export var loading_fetches := "The furniture is on its way: %d%%"
 ## One at random. Only what is true in the game today.
 @export var loading_tips := PackedStringArray([
 	"Inspectors can be picked up. They do not like it, but they cannot file a complaint about something that has no form.",
@@ -88,6 +89,15 @@ extends Resource
 @export var loading_slice := 40
 @export var loading_frames := 6
 @export var loading_fade := 0.2
+
+@export_group("A head start")
+## While the player is at the title (HeadStart): a file only the later pack has, the seconds between
+## two looks at how much of that is here and before it is asked for again when it didn't come, and
+## those after which the game's files are loaded.
+@export_file var later_file := "res://assets/models/meshy/ac_window.glb"
+@export var later_look := 0.1
+@export var later_again := 3.0
+@export var head_start_after := 0.5
 
 @export_group("Look")
 @export var backdrop: Texture2D

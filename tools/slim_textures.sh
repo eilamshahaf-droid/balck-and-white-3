@@ -9,6 +9,12 @@ for import in assets/models/artist_furniture/*.webp.import assets/models/artist_
 	[ -f "$import" ] || continue
 	sed -i 's/^compress\/mode=0$/compress\/mode=1/; s/^compress\/lossy_quality=.*/compress\/lossy_quality=0.85/' "$import"
 done
+# The bumps of the furniture are seen from further off than its colours: half as large.
+for import in assets/models/artist_furniture/*_nrm.webp.import assets/models/artist_furniture/*_normal.webp.import \
+		assets/models/artist_furniture/*_rgh.webp.import; do
+	[ -f "$import" ] || continue
+	sed -i 's/^process\/size_limit=0$/process\/size_limit=512/' "$import"
+done
 # The papers and floors of the rooms and the people in them are seen from afar: smaller copies
 # keep them from shimmering.
 for import in assets/textures/room_finishes/*.import assets/ui/pegs.webp.import; do
@@ -16,8 +22,13 @@ for import in assets/textures/room_finishes/*.import assets/ui/pegs.webp.import;
 	sed -i 's/^compress\/mode=0$/compress\/mode=1/; s/^compress\/lossy_quality=.*/compress\/lossy_quality=0.85/; s/^mipmaps\/generate=false$/mipmaps\/generate=true/' "$import"
 done
 
-# This is the one script of the branch that the publishing workflow runs, so the trial's
-# first version is built from here too (once, and only there).
+# This is the one script of the branch that the publishing workflow runs, so what the browser fetches
+# later (HeadStart) is packed from here, and the trial's first version built (once, and only there).
 if [ -n "$GITHUB_ACTIONS" ]; then
+	"$HOME/godot/godot" --headless --path . --import > /dev/null 2>&1
+	mkdir -p out
+	touch out/.gdignore   # not a part of the game being exported beside it
+	"$HOME/godot/godot" --headless --path . -s tools/pack_later.gd -- out/later.pck
+	[ -s out/later.pck ] || exit 1
 	timeout 600 tools/export_first_trial.sh > /dev/null 2>&1 || echo "The first version of the trial was not built."
 fi

@@ -1,14 +1,15 @@
 class_name LoadingScreen
 extends CanvasLayer
 ## City Hall's card while a scene is made ready: "Processing...", twelve boxes and a tip
-## from the Secretary. The boxes are honest: the first ones are the files the scene needs,
-## loaded one after another, then the scene built, then its first pictures drawn. The web
+## from the Secretary. The boxes are honest: the first ones are what the browser still fetches
+## (HeadStart), then the files the scene needs, loaded one after another, then the scene built, then its first pictures drawn. The web
 ## build has no threads, so the loading itself is cut into pieces between frames.
 
 const THEME: Theme = preload("res://data/ui_theme.tres")
 const LAYER := 100
 const BOXES := 12
 const LAST := 2   # boxes left for building the scene and drawing it
+const FETCHED := 5   # and at the front for what is fetched, when it isn't here yet
 ## Whatever goes on building itself over the scene's first frames is in this group until it
 ## is done, and the card stays up that long.
 const STILL_BUILDING := &"still_building"
@@ -19,6 +20,7 @@ var _slide := 0.0   # seconds it takes to come in from the right
 var _ticks := 0
 var _desk := Control.new()
 var _row := Control.new()
+var _time: Label
 var _files: Array[Resource] = []   # held until the scene holds them
 
 
@@ -46,23 +48,29 @@ func _run() -> void:
 		comes.tween_property(_desk, ^"position:x", 0.0, _slide).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 		await comes.finished
 	await _drawn(2)
-	var needed := ResourceLoader.get_dependencies(_path)
+	var fetched := 0
+	while HeadStart.is_waiting(tree):
+		fetched = FETCHED
+		_time.text = _s.loading_fetches % roundi(HeadStart.share(tree) * 100.0)
+		_tick(floori(HeadStart.share(tree) * FETCHED))
+		await _drawn(1)
+	_time.text = _s.loading_time
+	HeadStart.leave_it(tree)
+	var needed := files_of(_path)
 	var since := Time.get_ticks_msec()
 	for i in needed.size():
-		# "uid://...::type::res://...", or the path alone.
-		var file := needed[i].get_slice("::", 2) if needed[i].contains("::") else needed[i]
-		_files.append(load(file))
-		_tick(floori(float((BOXES - LAST) * (i + 1)) / needed.size()))
+		_files.append(load(needed[i]))
+		_tick(fetched + floori(float((BOXES - LAST - fetched) * (i + 1)) / needed.size()))
 		if Time.get_ticks_msec() - since >= _s.loading_slice:
 			await _drawn(1)
 			since = Time.get_ticks_msec()
 	await _drawn(1)
 	var before := tree.current_scene
+	# Nobody sees the scene behind the card: it is drawn once it stands.
+	tree.root.disable_3d = true
 	tree.change_scene_to_file(_path)
 	while tree.current_scene == null or tree.current_scene == before:
 		await tree.process_frame
-	# Nobody sees the scene behind the card: it is drawn once it stands.
-	tree.root.disable_3d = true
 	while tree.get_first_node_in_group(STILL_BUILDING):
 		await tree.process_frame
 	tree.root.disable_3d = false
@@ -79,6 +87,15 @@ func _run() -> void:
 	var fade := create_tween()
 	fade.tween_property(_desk, ^"modulate:a", 0.0, _s.loading_fade)
 	fade.tween_callback(queue_free)
+
+
+## What the scene at `path` needs, in the order it names it.
+static func files_of(path: String) -> PackedStringArray:
+	var files := PackedStringArray()
+	for needed in ResourceLoader.get_dependencies(path):
+		# "uid://...::type::res://...", or the path alone.
+		files.append(needed.get_slice("::", 2) if needed.contains("::") else needed)
+	return files
 
 
 ## Wait for `frames` pictures.
@@ -124,9 +141,9 @@ func _build() -> void:
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.custom_minimum_size.x = _s.loading_card.x - left - 40.0
 	tip.text = _s.loading_tips[randi() % _s.loading_tips.size()]
-	var time := _label(card, _s.loading_time, &"FormHint", Vector2(left, _s.loading_card.y - 42.0))
-	time.size.x = _s.loading_card.x - left - 40.0
-	time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_time = _label(card, _s.loading_time, &"FormHint", Vector2(left, _s.loading_card.y - 42.0))
+	_time.size.x = _s.loading_card.x - left - 40.0
+	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
 func _label(parent: Control, text: String, look: StringName, at: Vector2) -> Label:
