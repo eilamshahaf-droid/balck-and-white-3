@@ -88,6 +88,7 @@ var _arc_mat := StandardMaterial3D.new()
 var _outline_mat := StandardMaterial3D.new()
 
 var _press := Press.NONE
+var _press_frame := 0    # which one it came in
 var _press_time := 0.0
 var _press_pos := Vector2.ZERO
 var _press_hit := {}
@@ -334,6 +335,7 @@ func _take_by_sign(at: Vector2) -> bool:
 		return false
 	_press_yours = null
 	_press_time = _time()
+	_press_frame = Engine.get_process_frames()
 	_press_pos = at
 	_grab(who)
 	_by_sign = true
@@ -363,6 +365,7 @@ func _on_press(event: InputEventMouseButton) -> void:
 		return
 	_press_yours = yours
 	_press_time = _time()
+	_press_frame = Engine.get_process_frames()
 	_press_pos = event.position
 	_press_hit = hit
 	_press_paper = paper
@@ -450,7 +453,9 @@ func _update_press() -> void:
 		_press = Press.NONE  # both buttons = camera zoom
 		return
 	var moved := get_viewport().get_mouse_position().distance_to(_press_pos) > S.drag_threshold_px
-	var long := _time() - _press_time > S.tap_max_time
+	# Where the game runs slowly a quick click lasts a frame or two, however long those take.
+	var may_hold := Engine.get_process_frames() - _press_frame >= S.hold_frames
+	var long := may_hold and _time() - _press_time > S.tap_max_time
 	if _press == Press.PENDING_OBJECT and (moved or long):
 		if is_instance_valid(_press_target):
 			_grab(_press_target)
@@ -460,7 +465,8 @@ func _update_press() -> void:
 		rig.begin_ground_drag(_press_pos)
 		_press = Press.DRAG_GROUND
 		_press_yours = null
-	elif _press == Press.PENDING_GROUND and _time() - _press_time > S.wheel_hold_time and not _press_hit.is_empty():
+	elif _press == Press.PENDING_GROUND and may_hold and not _press_hit.is_empty() \
+			and _time() - _press_time > S.wheel_hold_time:
 		# Holding still: the hand rests on the spot and asks what to do there.
 		_press = Press.NONE
 		_press_yours = null

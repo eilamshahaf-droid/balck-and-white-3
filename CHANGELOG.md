@@ -17,6 +17,7 @@ Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-
 - The row of blocks ends in a dashed key: the last office gives up. H says "Any building" and "Your house".
 - From the UI designer's list: cards of what City Hall holds hang beside each other, the appeal's label stops under the slip, the Mall is less bright.
 - Fixed: an error when the last pencilled room was built while its bar was still drawn.
+- Fixed: on a slow computer a quick click counted as holding the button, and opened the tags instead of the rooms.
 - The bot has its first piece on a lawn between minute 13 and 19 (0.18.0: none at all when it won by freedom), and wins the district in 24 to 28 minutes free and 32 taking.
 - Try it: put a Secret Office and a mail room in pencil at the headquarters, then click one of them.
 
