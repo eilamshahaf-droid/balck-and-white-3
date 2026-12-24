@@ -45,7 +45,10 @@ func _process(delta: float) -> void:
 		return
 	_timer = S.refresh
 	_seen = camera.global_transform
+	var before := [clear, _paper]
 	_find()
+	if before != [clear, _paper]:
+		frame.turned.emit()   # what made way for it looks again where it may lie
 	queue_redraw()
 
 
