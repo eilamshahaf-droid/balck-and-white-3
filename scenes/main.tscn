@@ -911,12 +911,11 @@ cases = NodePath("../Cases")
 petition = NodePath("../Petition")
 camera = NodePath("../../../CameraRig/Camera3D")
 
-[node name="AuditForms" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("yawns", "tapes", "pull", "leavings", "dial", "inspectors", "districts", "faith", "rig")]
+[node name="AuditForms" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("yawns", "tapes", "pull", "dial", "inspectors", "districts", "faith", "rig")]
 script = ExtResource("91_forms")
 yawns = NodePath("../../../Yawns")
 tapes = NodePath("../../../Tapes")
 pull = NodePath("../../../Pull")
-leavings = NodePath("../../../Leavings")
 inspectors = NodePath("../../../Inspectors")
 districts = NodePath("../../../Districts")
 faith = NodePath("../../../Faith")
@@ -945,8 +944,9 @@ faith = NodePath("../Faith")
 hand = NodePath("../GodHand")
 treasury = NodePath("../Treasury")
 
-[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("campaigns", "yawns", "shrine", "favour", "wish_cards", "appeals", "tapes", "pencil", "rooms", "menus", "districts", "economy", "treasury", "faith", "pull", "inspectors", "leavings", "mission", "rig")]
+[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("population", "campaigns", "yawns", "shrine", "favour", "wish_cards", "appeals", "tapes", "pencil", "rooms", "menus", "districts", "economy", "treasury", "faith", "pull", "inspectors", "mission", "rig")]
 script = ExtResource("74_editor")
+population = NodePath("../Population")
 campaigns = NodePath("../Campaigns")
 yawns = NodePath("../Yawns")
 shrine = NodePath("../Shrine")
@@ -954,7 +954,6 @@ favour = NodePath("../Favour")
 wish_cards = NodePath("../HUD/Desk/Wishes")
 appeals = NodePath("../Appeals")
 tapes = NodePath("../Tapes")
-leavings = NodePath("../Leavings")
 pencil = NodePath("../Pencil")
 mission = NodePath("../HUD/Desk/Mission")
 pull = NodePath("../Pull")

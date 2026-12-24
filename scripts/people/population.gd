@@ -105,6 +105,13 @@ func head_of(building: Node3D) -> Resident:
 	return people[0] if not people.is_empty() else null
 
 
+## Everybody of the family that speaks for `building`.
+func family_of(building: Node3D) -> Array[Resident]:
+	var out: Array[Resident] = []
+	out.assign(_by_home.get(building, []))
+	return out
+
+
 ## The resident whose body stands nearest `p` on the ground, within `radius`; null if none.
 func resident_near(p: Vector3, radius: float) -> Resident:
 	return _street.resident_near(p, radius)

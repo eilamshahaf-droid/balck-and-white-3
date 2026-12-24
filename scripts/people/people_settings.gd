@@ -62,9 +62,39 @@ extends Resource
 @export_group("Names")
 @export var first_names: PackedStringArray = []
 @export var last_names: PackedStringArray = []
+## How the ones who were in a house before you are spoken to.
+@export var addresses := PackedStringArray(["Mr.", "Mrs."])
+
+@export_group("On their tape in the planner")
+@export var no_work := "Looking for work."
+@export var no_room := "Waiting for a room."
+@export var not_moving := "Not moving."
+@export var came_with_it := "Came with the house."
+@export var lights_candles := "Lights the candles."
+## Of a Rep, the Fixer or the Secretary.
+@export var of_yours := "Your %s."
+@export var name_font := 22
+@export var line_font := 17
+@export var name_pad := Vector2(10, 6)
+## Pixels over the head, and how wide at least somebody can be pointed at.
+@export var name_over := 6.0
+@export var name_reach := 20.0
 
 @export_group("Debug card")
 ## With B on, the card shows whoever stands within this many metres of the cursor.
 @export var card_pick_radius := 4.0
 ## Seconds between redraws of the lines to family, home and work.
 @export var card_refresh := 0.1
+
+
+## The names somebody gets by a number of his own (accessors, see UnitSettings).
+func first_name(n: int) -> String:
+	return first_names[absi(n) % first_names.size()]
+
+
+func last_name(n: int) -> String:
+	return last_names[absi(n) % last_names.size()]
+
+
+func address(n: int) -> String:
+	return addresses[absi(n) % addresses.size()]

@@ -36,6 +36,8 @@ enum Ground { ANY, ON, OFF }
 @export var skilled_workers := 0
 @export var makes_money := 0.0
 @export var makes_paperwork := 0.0
+## What somebody who works here does, before the number of the house.
+@export var job := ""
 ## Units it trains and keeps for as long as it is open.
 @export var reps := 0
 @export var fixers := 0

@@ -71,6 +71,11 @@ extends Resource
 @export var disguise_shirts: Array[Color] = [Color("58a9dc"), Color("6aa84f"), Color("e8833a"), Color("7d5fb2")]
 ## Under the hand, typed: neighbours write by hand.
 @export var disguise_name := "Mr. Normal, neighbour"
+## Clicked, his moustache slips so far (metres, radians) and hangs there so long; held so long, it falls.
+@export var slips_to := Vector3(0.12, -0.26, 0.06)
+@export var slips_lean := 0.8
+@export var slips_seconds := 0.5
+@export var mask_holds := 0.3
 ## A pink sheet falls out of his case every so many seconds of walking, of this size (metres),
 ## and lies there so long.
 @export var sheet_every := 3.5
@@ -176,6 +181,7 @@ extends Resource
 @export var form_costs := "Nobody joins now."
 @export var form_looks := "looks around"
 ## The one about all who pass for neighbours.
-@export var neighbour_one := "1 neighbour"
-@export var neighbours := "%d neighbours"
-@export var neighbours_link := "Follow the pink paper."
+@export var neighbour_one := "One neighbour is a fake."
+@export var neighbours := "%d neighbours are fakes."
+@export var neighbour_line := "He loses pink paper."
+@export var neighbours_line := "They lose pink paper."

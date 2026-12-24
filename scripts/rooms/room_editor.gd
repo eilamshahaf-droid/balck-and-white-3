@@ -26,7 +26,6 @@ const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK or ESC stop"
 @export var campaigns: Campaigns
 @export var inspectors: Inspectors
 @export var appeals: Appeals
-@export var leavings: Leavings
 @export var tapes: Tapes
 @export var mission: MissionCard
 @export var pencil: Pencil
@@ -35,6 +34,7 @@ const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK or ESC stop"
 @export var favour: Favour
 @export var shrine: Shrine
 @export var yawns: Yawns
+@export var population: Population
 
 var _board := CuttingMat.new()
 var _leaving := CuttingMat.new()   # the empty mat, going off the city
@@ -615,6 +615,8 @@ func _build_house() -> void:
 	_view.pencil = pencil
 	_view.favour = favour
 	_view.shrine = shrine
+	_view.population = population
+	_view.papers_over = func() -> Rect2: return Rect2(_likes.covers().position - _view.position, _likes.covers().size)
 	_view.next_floor.pressed.connect(_on_floor_pressed)
 	_board.add_child(_view)
 	for step: int in [-1, 1]:
@@ -692,7 +694,6 @@ func _build_side() -> void:
 	_forms.districts = districts
 	_forms.faith = faith
 	_forms.rig = rig
-	_forms.leavings = leavings
 	_forms.tapes = tapes
 	_forms.yawns = yawns
 	_forms.asked.connect(close)

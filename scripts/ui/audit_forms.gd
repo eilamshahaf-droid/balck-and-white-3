@@ -17,7 +17,6 @@ const I: InspectorSettings = preload("res://data/inspectors.tres")
 @export var faith: Faith
 @export var rig: GodCamera
 @export var dial: ExposureDial
-@export var leavings: Leavings
 @export var tapes: Tapes
 @export var yawns: Yawns
 
@@ -202,9 +201,11 @@ func _refresh() -> void:
 	if hiding > 0 and _neighbours == null:
 		_neighbours = NeighbourSlip.new(not planner)
 		_neighbours.pressed.connect(func() -> void:
-			var sheet := leavings.nearest_sheet(rig.target_pivot)
-			if sheet != Vector3.INF:
-				_show(_neighbours, sheet))
+			var men := inspectors.out.filter(func(who: Inspector) -> bool: return who.is_hiding())
+			men.sort_custom(func(a: Inspector, b: Inspector) -> bool:
+				return a.global_position.distance_squared_to(rig.target_pivot) < b.global_position.distance_squared_to(rig.target_pivot))
+			if not men.is_empty():
+				_show(_neighbours, men[0].global_position))
 		_take_in(_neighbours)
 	for slip in _forms:
 		var form := slip as AuditForm

@@ -19,6 +19,9 @@ var pencil: Pencil
 ## Who may wait in the cellar (CellarGuest).
 var favour: Favour
 var shrine: Shrine
+var population: Population
+## What lies over the house, as a Rect2 in this control's pixels.
+var papers_over := func() -> Rect2: return Rect2()
 ## The part of the desk beside the house that is free, in this control's own pixels.
 var beside := Rect2()
 ## Where everything of the house is.
@@ -63,6 +66,7 @@ var plan: HousePlan:
 var _words := RoomWords.new()
 var _strips := FloorStrips.new(self)
 var _notes: HouseNotes
+var _names := PeopleNames.new(self)
 var _drafts: DraftPainter
 var _cellar: CellarPainter
 var _seal: SealPainter
@@ -105,6 +109,10 @@ func _ready() -> void:
 	_notes.rooms = rooms
 	_notes.body = _body
 	_notes.pen = get_theme_font(&"font", &"Handwriting")
+	_names.rooms = rooms
+	_names.population = population
+	_names.head = _head
+	_names.body = _body
 	pictures.taken.connect(func(_id: StringName) -> void: queue_redraw())
 	resized.connect(queue_redraw)
 	_drafts = DraftPainter.new(self, shape.rect, shape.slot, _number)
@@ -354,6 +362,7 @@ func point_to(at: Vector2) -> bool:
 	var is_new := _drafts.point_to(null if _fresh or hover.x < 0 or is_put_by else rooms.layout_of(index).drawing_at(hover), at)
 	is_new = _seal.point_to(index, at) or is_new
 	is_new = _cellar.guest.point_to(index, at) or is_new
+	is_new = _names.point_to(at, ghost != null or taking_out or plan != null or _speaker != null or _seal.hot != SealPainter.On.NOTHING) or is_new
 	if hover == before and aim == aimed and not is_new:
 		return false
 	queue_redraw()
@@ -495,6 +504,7 @@ func _draw_house() -> void:
 		_draw_ghost(layout)
 	elif _fresh == null and hover.x >= 0:
 		_draw_hover(layout)
+		_names.draw(papers_over.call())
 	if _speaker and ghost == null and not taking_out:
 		_notes.answer(_speaker)
 	if _fresh and _tick_left > 0.0:
@@ -627,28 +637,30 @@ func _draw_tapes(layout: BuildingLayout) -> void:
 ## Who lives in the homes and works in the rest, as clothes pegs, and dashed whoever is
 ## still missing.
 func _draw_people(layout: BuildingLayout) -> void:
+	_names.begin(index)
 	for piece in layout.pieces:
 		if not away.has(piece) and not _drafts.is_rising(piece) and piece.taped <= 0.0:
-			PegPeople.draw_room(self, piece, shape.place_of_people, settings, pictures.people_of(piece.kind), _tenants)
+			var feet := PegPeople.draw_room(self, piece, shape.place_of_people, settings, pictures.people_of(piece.kind), _tenants)
+			_names.stand(piece, feet, PegPeople.seats_of(piece), settings.peg_width)
 	_draw_first_people(layout)
 
 
-## Who lives in the places with no room, but for those at work: on a crate, two in each.
+## Who lives in the places with no room: on a crate, two in each.
 func _draw_first_people(layout: BuildingLayout) -> void:
-	var sum := economy.sum_of(index)
-	var idle := maxi(sum.plain - sum.working, 0)
+	var all := economy.sum_of(index).plain
+	var left := all
 	for y in layout.rows:
 		for x in layout.columns:
 			var cell := Vector2i(x, y)
-			if idle <= 0 or not layout.is_free(cell):
+			if left <= 0 or not layout.is_free(cell):
 				continue
-			var here := mini(idle, Economy.S.plain_per_place)
-			idle -= here
+			var here := mini(left, Economy.S.plain_per_place)
 			var seats: Array[Vector2i] = []
 			for k in here:
 				seats.append(Vector2i(1, 1))
 			var pale := Color.TRANSPARENT if _is_lit(cell) else settings.first_people_pale
-			PegPeople.draw(self, shape.rect(cell), seats, hash(cell), settings, pale)
+			_names.sit(PegPeople.draw(self, shape.rect(cell), seats, hash(cell), settings, pale), all - left, settings.peg_width)
+			left -= here
 			var r := shape.rect(cell)
 			var crate := r.size * settings.crate
 			var box := Rect2(Vector2(r.get_center().x - crate.x / 2.0, r.end.y - settings.slab_width - crate.y), crate)

@@ -25,6 +25,7 @@ var _moons: Array[MeshInstance3D] = []
 var _stars: Array[MeshInstance3D] = []
 var _aim := 0.0
 var _night := 0.0
+var _hangs_at := 0.0                 # how high the moon hangs over this night
 var _down := 0.0                     # how far moon and stars have come, 0 to 1
 
 
@@ -133,6 +134,8 @@ func _process(delta: float) -> void:
 		var aims := 1.0 if state == Yawns.State.HELD else S.offers if _is_offered() else 0.0
 		_aim = move_toward(_aim, aims, delta / S.hushes)
 		var is_night := state == Yawns.State.NIGHT
+		if is_night and _down == 0.0:
+			_hangs_at = _in_the_picture()
 		_night = move_toward(_night, 1.0 if is_night else 0.0, delta / (S.night_comes if is_night else S.night_goes))
 		_down = move_toward(_down, 1.0 if is_night else 0.0, delta / (S.comes_down if is_night else S.pulled_up))
 	if state != Yawns.State.NONE or _is_offered():
@@ -190,7 +193,7 @@ func _hang() -> void:
 	var shape := S.moon((yawns.clock - S.night_at) / S.sleeps if yawns.state == Yawns.State.NIGHT else 1.0)
 	for k in _moons.size():
 		_moons[k].visible = k == shape
-		_moons[k].position.y = _height(S.moon_at, 0.0)
+		_moons[k].position.y = _height(_hangs_at, 0.0)
 	var middle := _moons[0].global_position
 	if camera.is_position_behind(middle):
 		ArtStyle.keep_sharp(Vector2.ZERO, 0.0)
@@ -199,7 +202,18 @@ func _hang() -> void:
 		ArtStyle.keep_sharp(at, at.distance_to(camera.unproject_position(middle + camera.global_basis.x * MOON_WIDE * S.moon_size)))
 	for k in _stars.size():
 		var place := S.star(k)
-		_stars[k].position = Vector3(place.x, _height(S.moon_at + place.y, 0.12 * (k + 1)), 0.0)
+		_stars[k].position = Vector3(place.x, _height(_hangs_at + place.y, 0.12 * (k + 1)), 0.0)
+
+
+## As high as it goes with its whole face in the picture, from where the camera stands as night falls.
+func _in_the_picture() -> float:
+	var high := S.moon_at
+	while high > S.moon_least:
+		var top := Vector3(global_position.x, high + MOON_WIDE * S.moon_size, global_position.z)
+		if not camera.is_position_behind(top) and camera.unproject_position(top).y >= S.moon_under:
+			break
+		high -= 1.0
+	return high
 
 
 ## Where something is that hangs at `high`: it comes a little `later`, and swings past its place once.

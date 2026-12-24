@@ -62,6 +62,11 @@ func _ready() -> void:
 	visible = false
 
 
+## What of the house lies under them, on this board.
+func covers() -> Rect2:
+	return get_rect() if visible and _in_house else Rect2()
+
+
 ## Look again at what building `index` could be like.
 func look(index: int) -> void:
 	_index = index

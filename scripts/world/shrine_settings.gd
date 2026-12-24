@@ -115,6 +115,9 @@ extends Resource
 @export var night_patch := 5.0
 ## The moon hangs so high over the place, the stars beside it (metres to the side and up from there).
 @export var moon_at := 36.0
+## Lower where its face would be cut off: its top stays so many pixels under the picture's edge, down to so many metres.
+@export var moon_under := 64.0
+@export var moon_least := 20.0
 @export var moon_size := 1.25
 @export var stars := PackedVector2Array([Vector2(-32.0, -3.0), Vector2(-18.0, 4.0), Vector2(18.0, 5.0), Vector2(31.0, -5.0)])
 @export var star_size := 1.2

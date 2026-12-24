@@ -871,10 +871,21 @@ func _test_inspectors() -> void:
 	forms._refresh()
 	var his: AuditForm = forms._forms.filter(func(f: PinkSlip) -> bool: return f is AuditForm and f.inspector == neighbour)[0]
 	_check(forms._neighbours != null and not his.visible, "all like him share one slip")
+	neighbour.on_grabbed()
+	neighbour.put_back()
+	_live(neighbour, 0.1)
+	_check(neighbour.is_hiding(), "a click only makes his moustache slip")
 	neighbour.arrived = true
 	forms._refresh()
 	_check(forms._neighbours == null and his.visible, "and he has his own when he stands at a door")
 	_check(not neighbour.is_hiding(), "until he is at the door")
+	neighbour.on_grabbed()
+	_live(neighbour, 0.6)
+	_check(neighbour.is_unmasked and not neighbour._hat.visible, "lifted, he loses it")
+	neighbour.on_released(Vector3.ZERO)
+	_live(neighbour, 6.0)
+	_check(neighbour.is_walking() and not neighbour.is_hiding() and neighbour.wears() == Inspector.Wear.BARE,
+			"and goes on as who he is")
 	for key in _districts.keys:
 		for i in _districts.block_members(_districts.block_of(key)):
 			_districts.join(i)

@@ -32,40 +32,48 @@ static func seats_of(piece: BuildingLayout.Piece) -> Array[Vector2i]:
 ## Everybody in `piece`; `rect_of` says where a place of the building is. They stand at the
 ## `marks` of its design (RoomDesign.people, x in places), or without them spread over its
 ## floors. `manner` is what tenants do; `base` is how `on` is turned already
-## (a photograph lies crooked).
+## (a photograph lies crooked). Gives back where each has his feet, and how tall he is (z).
 static func draw_room(on: CanvasItem, piece: BuildingLayout.Piece, rect_of: Callable, s: DollhouseSettings,
-		marks: Array[Vector2] = [], manner: Manner = null, base := Transform2D.IDENTITY) -> void:
+		marks: Array[Vector2] = [], manner: Manner = null, base := Transform2D.IDENTITY) -> Array[Vector3]:
 	var seats := seats_of(piece)
-	if marks.size() >= seats.size():
-		for k in seats.size():
+	var feet := _feet_of(piece, seats.size(), rect_of, s, marks)
+	for k in seats.size():
+		_draw_one(on, Vector2(feet[k].x, feet[k].y), feet[k].z, seats[k], hash(piece.origin) + k, k, s,
+				manner if piece.tenant else null, Color.TRANSPARENT, base)
+	return feet
+
+
+static func _feet_of(piece: BuildingLayout.Piece, all: int, rect_of: Callable, s: DollhouseSettings,
+		marks: Array[Vector2]) -> Array[Vector3]:
+	var feet: Array[Vector3] = []
+	if marks.size() >= all:
+		for k in all:
 			var r: Rect2 = rect_of.call(piece.origin + Vector2i(floori(marks[k].x), int(marks[k].y)))
 			# Nobody stands against the wall at the end of the room: that would be on its edge.
 			var beside := Vector2i(floori(marks[k].x) + 1, int(marks[k].y))
 			var across := minf(fposmod(marks[k].x, 1.0), 1.0 if beside in piece.kind.cells else 1.0 - s.peg_wall)
-			var foot := Vector2(r.position.x + r.size.x * across, r.end.y - s.slab_width)
-			_draw_one(on, foot, r.size.y * s.peg_height, seats[k], hash(piece.origin) + k, k, s, manner if piece.tenant else null,
-					Color.TRANSPARENT, base)
-		return
+			feet.append(Vector3(r.position.x + r.size.x * across, r.end.y - s.slab_width, r.size.y * s.peg_height))
+		return feet
 	var floors: Dictionary[int, Rect2] = {}   # of the room
 	for cell in piece.cells():
 		var r: Rect2 = rect_of.call(cell)
 		floors[cell.y] = floors[cell.y].merge(r) if floors.has(cell.y) else r
 	var first := 0
 	for y in floors:
-		var count := mini(ceili(float(seats.size()) / floors.size()), seats.size() - first)
+		var count := mini(ceili(float(all) / floors.size()), all - first)
 		var r := floors[y]
 		for k in count:
 			var share := lerpf(s.peg_ends, 1.0 - s.peg_ends, float(k) / (count - 1)) if count > 1 else 0.5
-			_draw_one(on, Vector2(r.position.x + r.size.x * share, r.end.y - s.slab_width - (first + k) % 3),
-					r.size.y * s.peg_height, seats[first + k], hash(piece.origin) + first + k, first + k, s, manner if piece.tenant else null,
-					Color.TRANSPARENT, base)
+			feet.append(Vector3(r.position.x + r.size.x * share, r.end.y - s.slab_width - (first + k) % 3, r.size.y * s.peg_height))
 		first += count
+	return feet
 
 
 ## The people in `seats` who have no room of their own, sitting in the place `r`; `spot` keeps
-## each where he is, and they are `pale` (see `toward`).
+## each where he is, and they are `pale` (see `toward`). Gives back their feet, as `draw_room` does.
 static func draw(on: CanvasItem, r: Rect2, seats: Array[Vector2i], spot: int, s: DollhouseSettings,
-		pale: Color) -> void:
+		pale: Color) -> Array[Vector3]:
+	var feet: Array[Vector3] = []
 	var count := seats.size()
 	var tall := r.size.y * s.first_people_tall
 	var wide := tall * s.peg_width
@@ -77,6 +85,8 @@ static func draw(on: CanvasItem, r: Rect2, seats: Array[Vector2i], spot: int, s:
 		var x := r.get_center().x + aside + (k - (count - 1) / 2.0) * step
 		var foot := Vector2(x, r.end.y - s.slab_width - (seat + k) % 3)
 		_draw_one(on, foot, tall, seats[k], seat + k, k, s, null, pale)
+		feet.append(Vector3(foot.x, foot.y, tall))
+	return feet
 
 
 ## `color` as it is seen through the pale wall: `pale.a` of the way to it.

@@ -20,6 +20,8 @@ signal got_up
 signal sat_on_roof
 ## A pink sheet fell out of his case at `at` (Leavings).
 signal sheet_lost(at: Vector3)
+## His moustache fell on the street: `thing`.
+signal mask_lost(thing: LostThing)
 
 enum State { WALKING, HELD, FLYING, SITTING }
 enum Look { HAT, HELMET, NEIGHBOUR }
@@ -60,6 +62,8 @@ var flung := false
 var is_asleep := false
 ## What he learned to wear.
 var look := Look.HAT
+## One who came as a neighbour has lost his moustache.
+var is_unmasked := false
 
 var _state := State.WALKING
 var _lifted_from := Vector3.ZERO
@@ -83,6 +87,8 @@ var _stands_for := 0.0   # seconds he still looks up at the hand
 var _house: Node3D       # whose roof he sits on
 var _climb: Tween        # his way down from there
 var _looks_again := 0.0  # his age from which he would once more
+var _slip: Tween      # his moustache does
+var _held_for := 0.0
 var _hat_off: LostThing   # it flew off his head
 
 
@@ -134,7 +140,25 @@ func dress(p_look: Look) -> void:
 
 ## He passes for a neighbour until he stands at a door.
 func is_hiding() -> bool:
-	return look == Look.NEIGHBOUR and not arrived and not _goes_home and not is_asleep
+	return look == Look.NEIGHBOUR and not is_unmasked and not arrived and not _goes_home and not is_asleep
+
+
+## A click on one who passes for a neighbour: the moustache slips, and he puts it back.
+func on_tapped(_from: Vector3) -> void:
+	if not is_hiding() or _slip and _slip.is_running():
+		return
+	_slip = create_tween()
+	_slip.tween_property(_hat, ^"position", _hat_at + I.slips_to, 0.1)
+	_slip.parallel().tween_property(_hat, ^"rotation:z", I.slips_lean, 0.1)
+	_slip.tween_interval(I.slips_seconds)
+	_slip.tween_property(_hat, ^"position", _hat_at, 0.12)
+	_slip.parallel().tween_property(_hat, ^"rotation:z", 0.0, 0.12)
+
+
+## The moustache falls: it stays on the street, and everybody sees who he is.
+func _unmask() -> void:
+	is_unmasked = true
+	mask_lost.emit(lose_hat())
 
 
 ## Larger than life by `factor`, to be seen from far away (his physics stay as they are).
@@ -254,9 +278,9 @@ func go_in(door: Vector3, inward: Vector3, how: SurpriseSettings) -> void:
 	tween.tween_callback(queue_free)
 
 
-## His hat, to be left on the street: the one that flew off or the one on his head.
+## His hat, to be left on the street: the one that flew off or the one on his head; null when he has none.
 func lose_hat() -> LostThing:
-	if _hat_off == null:
+	if _hat_off == null and _hat.visible:
 		_throw_hat(Vector3.ZERO)
 	var hat := _hat_off
 	_hat_off = null
@@ -270,6 +294,10 @@ func _physics_process(delta: float) -> void:
 		return
 	age += delta
 	match _state:
+		State.HELD:
+			_held_for += delta
+			if look == Look.NEIGHBOUR and not is_unmasked and _held_for >= I.mask_holds:
+				_unmask()
 		State.WALKING:
 			_walk(delta)
 		State.FLYING:
@@ -294,6 +322,7 @@ func on_grabbed() -> void:
 	_lifted_as = _state
 	_state = State.HELD
 	arrived = false
+	_held_for = 0.0
 	freeze = false
 	if _climb:
 		_climb.kill()
@@ -304,6 +333,9 @@ func on_released(throw_velocity: Vector3) -> void:
 	var saved := look == Look.HELMET and _throws == 0
 	if saved and throw_velocity != Vector3.ZERO:
 		_dent()
+	elif look == Look.NEIGHBOUR:
+		if not is_unmasked:
+			_unmask()
 	elif throw_velocity != Vector3.ZERO and _hat_off == null:
 		_throw_hat(throw_velocity * I.hat_share + Vector3.UP * I.hat_up)
 	lie_down(I.dent_seconds if saved else I.stun_seconds * pow(1.0 - I.stun_shortens, _throws))
@@ -317,6 +349,7 @@ func put_back() -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	global_position = _lifted_from
+	on_tapped.call_deferred(_lifted_from)
 	if _lifted_as == State.WALKING:
 		freeze = true
 		head_for(_city, _goal)
@@ -474,7 +507,7 @@ func _fetch_hat() -> void:
 		create_tween().tween_property(_hat, ^"position", _hat_at + (I.hat_asleep if is_asleep else Vector3.ZERO), I.hat_back) \
 				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_hat_off = null
-	_hat.visible = true
+	_hat.visible = not is_unmasked
 
 
 ## Over his eyes, or back where it belongs.
@@ -506,7 +539,8 @@ func _part(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
 ## on his feet again when it opens.
 func to_save() -> Dictionary:
 	return {"at": Vector2(global_position.x, global_position.z), "age": age, "throws": _throws, "look": look,
-			"asked": asked, "took": took, "inspecting_left": inspecting_left, "asleep": is_asleep}
+			"asked": asked, "took": took, "inspecting_left": inspecting_left, "asleep": is_asleep,
+			"unmasked": is_unmasked}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -515,6 +549,8 @@ func from_save(saved: Dictionary) -> void:
 	_throws = saved.throws
 	if look == Look.HELMET and _throws > 0:
 		_dent()
+	is_unmasked = saved.get("unmasked", false)
+	_hat.visible = not is_unmasked
 	asked = saved.asked
 	took = saved.get("took", 0.0)
 	inspecting_left = saved.inspecting_left
