@@ -1,9 +1,10 @@
 class_name Pencil
 extends Node
 ## Rooms put down before there is money for them: they stand in the building as a drawing
-## (BuildingLayout.drawings) and take their places, and are built by themselves, first to last,
-## as soon as the first can be paid. One line for all your buildings. The player takes a
-## drawing away for nothing, or moves it to the front. The rooms of a whole house that repeats
+## (BuildingLayout.drawings) and take their places, and are built by themselves: whatever can be
+## paid now, in the order of the line, so a dear one never stops the cheap ones behind it. One
+## line for all your buildings. The player takes a drawing away for nothing, or saves for one:
+## then nothing else is built until that one is. The rooms of a whole house that repeats
 ## another's plan (HousePlan) wait in the same line, but its builders never spend the last money.
 
 ## The line, or what it waits for, changed.
@@ -29,8 +30,10 @@ class Plan:
 @export var treasury: Treasury
 @export var faith: Faith
 
-## Who waits, the next to be built first.
+## Who waits, in the order they were drawn.
 var line: Array[Plan] = []
+## The one all the money is kept for, or null.
+var saving_for: Plan
 ## The player knows how: they have put a room down in pencil before.
 var has_drawn := false
 
@@ -46,9 +49,14 @@ func _physics_process(delta: float) -> void:
 	_rest -= delta
 	if _rest > 0.0 or line.is_empty():
 		return
-	if treasury.can_afford(price().x) and faith.belief_pool >= price().y:
-		_rest = rooms.settings.pencil_gap
-		_build(line[0])
+	for plan in line:
+		if saving_for and plan != saving_for:
+			continue
+		var cost := price(plan)
+		if treasury.can_afford(cost.x) and faith.belief_pool >= cost.y:
+			_rest = rooms.settings.pencil_gap
+			_build(plan)
+			return
 
 
 ## Why `kind` can't be pencilled in at `origin` of building `index`; "" when it can.
@@ -106,9 +114,9 @@ func stop_builders(index: int) -> void:
 	_tell(index)
 
 
-## Is the first in line a room of building `index` there is no money or paperwork for.
+## Is the next one a room of building `index` there is no money or paperwork for.
 func is_short_for(index: int) -> bool:
-	return not line.is_empty() and line[0].index == index and wait().share < 1.0
+	return not line.is_empty() and next().index == index and wait().share < 1.0
 
 
 ## Take `drawing` away: it cost nothing.
@@ -123,14 +131,35 @@ func rub_out(drawing: BuildingLayout.Piece) -> void:
 	_tell(plan.index)
 
 
-## `drawing` is built next. False when it was already.
-func put_first(drawing: BuildingLayout.Piece) -> bool:
+## Keep the money for `drawing` until it is built; the same again stops that.
+func save_for(drawing: BuildingLayout.Piece) -> bool:
 	var place := place_of(drawing)
-	if place <= 0:
+	if place < 0:
 		return false
-	line.push_front(line.pop_at(place))
-	_tell(line[0].index)
+	saving_for = null if is_saving_for(drawing) else line[place]
+	_tell(line[place].index)
 	return true
+
+
+func is_saving_for(drawing: BuildingLayout.Piece) -> bool:
+	return saving_for != null and saving_for.drawing == drawing
+
+
+## The one that is built next as things stand: what is saved for, or whichever can be paid
+## soonest.
+func next() -> Plan:
+	if saving_for:
+		return saving_for
+	var best := line[0]
+	var least := wait(best).seconds
+	for k in range(1, line.size()):
+		if least <= 0.0:
+			break
+		var seconds := wait(line[k]).seconds
+		if seconds < least:
+			best = line[k]
+			least = seconds
+	return best
 
 
 ## Where in the line `drawing` is, from 0; -1 when it isn't.
@@ -141,25 +170,24 @@ func place_of(drawing: BuildingLayout.Piece) -> int:
 	return -1
 
 
-## The money and paperwork there must be for the first in line: its price, and what the builders
-## leave you.
-func price() -> Vector2:
-	var kind := line[0].drawing.kind
+## The money and paperwork there must be for `plan`: its price, and what the builders leave you.
+func price(plan := next()) -> Vector2:
+	var kind := plan.drawing.kind
 	var cost := Vector2(rooms.money_of(kind), rooms.paperwork_of(kind))
-	return cost + rooms.settings.builders_leave if line[0].by_builders else cost
+	return cost + rooms.settings.builders_leave if plan.by_builders else cost
 
 
-## What the first in line still waits for.
-func wait() -> Rooms.Wait:
-	return rooms.wait_of(price().x, price().y, economy.money_rate, economy.paperwork_rate)
+## What `plan` still waits for.
+func wait(plan := next()) -> Rooms.Wait:
+	var cost := price(plan)
+	return rooms.wait_of(cost.x, cost.y, economy.money_rate, economy.paperwork_rate)
 
 
-## "1st" for 0, and so on.
-static func ordinal(place: int) -> String:
-	var n := place + 1
-	if n % 100 in [11, 12, 13]:
-		return "%dth" % n
-	return str(n) + ["th", "st", "nd", "rd"][n % 10 if n % 10 < 4 else 0]
+## How far `plan` is, in words: "$430 of $800".
+func sum_so_far(plan: Plan) -> String:
+	var cost := price(plan)
+	return SavingBar.sum_of(faith.belief_pool, cost.y, "{paper}") if wait(plan).for_paper \
+			else SavingBar.sum_of(treasury.money, cost.x, "$")
 
 
 func _build(plan: Plan) -> void:
@@ -172,6 +200,8 @@ func _build(plan: Plan) -> void:
 
 func _drop(plan: Plan) -> void:
 	line.erase(plan)
+	if saving_for == plan:
+		saving_for = null
 	rooms.layout_of(plan.index).drawings.erase(plan.drawing)
 	if plan.by_builders and not line.any(func(p: Plan) -> bool: return p.index == plan.index and p.by_builders):
 		_houses.erase(plan.index)
@@ -195,7 +225,7 @@ func to_save() -> Dictionary:
 	for plan in line:
 		out.append({"building": plan.index, "kind": plan.drawing.kind.id, "origin": plan.drawing.origin,
 				"of": _houses[plan.index] if plan.by_builders else 0})   # of so many rooms in the house
-	return {"line": out, "drawn": has_drawn}
+	return {"line": out, "drawn": has_drawn, "saving": line.find(saving_for)}
 
 
 ## Back to a saved city, after Rooms.
@@ -210,4 +240,6 @@ func from_save(saved: Dictionary) -> void:
 			line.append(Plan.new(room.building, rooms.layout_of(room.building).draw_in(kind, room.origin), of > 0))
 			if of > 0:
 				_houses[room.building] = of
+	var kept: int = saved.get("saving", -1)
+	saving_for = line[kept] if kept >= 0 and kept < line.size() else null
 	changed.emit()

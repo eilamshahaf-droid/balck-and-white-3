@@ -2,8 +2,9 @@ class_name BlockRow
 extends Control
 ## The one picture of the whole district (the UI brief for it): a slot for every block that
 ## must be won. Free ones fill it from the left, crooked, in colours; taken ones from the
-## right, straight gold; a red ribbon ties up one that City Hall wants back. The seal at its
-## end shows which ending is certain. On the number strip, on Continue, on the certificate.
+## right, straight gold; a red ribbon ties up one that City Hall wants back. The key at its
+## end is still to be had, until a seal shows which ending is certain. On the number strip, on
+## Continue, on the certificate.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const D: DistrictSettings = preload("res://data/districts.tres")
@@ -67,7 +68,7 @@ func _slot() -> Vector2:
 
 func _get_minimum_size() -> Vector2:
 	var step := _slot().x + tall * S.row_gap
-	return Vector2(_slots() * step + (tall * 1.9 if D.free_to_win > 0 else 0.0), tall * 2.1)
+	return Vector2(_slots() * step + (tall * 2.6 if D.free_to_win > 0 else 0.0), tall * 2.1)
 
 
 func _draw() -> void:
@@ -98,7 +99,7 @@ func _draw() -> void:
 	if shows_key:
 		UiIcon.draw_on(self, UiIcon.Kind.KEY, Rect2(slots * step, 0.0, size.x - slots * step, size.y))
 	elif D.free_to_win > 0:
-		_draw_seal(Vector2(slots * step + tall * 0.95, size.y / 2.0))
+		_draw_seal(Vector2(slots * step + tall * 1.3, size.y / 2.0))
 
 
 func _draw_free(r: Rect2, k: int) -> void:
@@ -127,7 +128,20 @@ func _dash(r: Rect2) -> void:
 		draw_dashed_line(corners[k], corners[(k + 1) % 4], S.ink, 1.5, 3.5)
 
 
-## Empty until one side has enough: the coloured seal of Freedom, or the gold one of Control.
+## The key of the last office that gives up, still to be had.
+func _dash_key(mid: Vector2) -> void:
+	var r := tall * 0.5
+	var bow := mid - Vector2(tall * 0.75, 0.0)
+	for k in 7:
+		draw_arc(bow, r, TAU * (k + 0.2) / 7.0, TAU * (k + 0.85) / 7.0, 4, S.ink, 2.0, true)
+	var tip := bow + Vector2(tall * 2.0, 0.0)
+	draw_dashed_line(bow + Vector2(r + 1.0, 0.0), tip, S.ink, 2.0, 4.0)
+	for back: float in [0.0, 0.5]:
+		var top := tip - Vector2(tall * back + 1.0, 0.0)
+		draw_line(top, top + Vector2(0.0, tall * 0.5), S.ink, 2.0)
+
+
+## A dashed key until one side has enough: then the coloured seal of Freedom, or the gold one of Control.
 func _draw_seal(mid: Vector2) -> void:
 	var r := tall * 0.95
 	if _free >= D.free_to_win:
@@ -141,8 +155,7 @@ func _draw_seal(mid: Vector2) -> void:
 			draw_rect(Rect2(-Vector2.ONE * r * 0.8, Vector2.ONE * r * 1.6), S.taken_gold.darkened(0.2))
 		draw_set_transform(Vector2.ZERO)
 	else:
-		for k in 9:
-			draw_arc(mid, r * 0.8, TAU * k / 9.0, TAU * (k + 0.55) / 9.0, 4, S.ink, 1.5, true)
+		_dash_key(mid)
 		return
 	draw_circle(mid, r * 0.62, S.taken_gold, true, -1.0, true)
 	draw_circle(mid, r * 0.62, S.taken_edge, false, 1.2, true)

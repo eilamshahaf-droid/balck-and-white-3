@@ -2,10 +2,10 @@ class_name RoomTotals
 extends Control
 ## The index card in the room editor: who lives and works in this building and what it brings
 ## a second; under the line what the Committee has. With a room in the hand, or one about to
-## be taken out, each number shows what it would become. At its foot, what is being saved up
+## be taken out, each number shows what it would become. At its foot, what the player saves up
 ## for (SavingBar).
 
-## Show the house `index`, where the first room in the line is.
+## Show the house `index`, where the room that is saved for is.
 signal asked(index: int)
 
 const U: UiSettings = preload("res://data/ui.tres")
@@ -38,8 +38,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_saving.on_tape = false
 	_saving.pencil = pencil
-	_saving.treasury = treasury
-	_saving.faith = faith
 	_saving.asked.connect(asked.emit)
 	_saving.position = Vector2(settings.card_left - SavingBar.PAD, _own_height() - 10.0)
 	add_child(_saving)

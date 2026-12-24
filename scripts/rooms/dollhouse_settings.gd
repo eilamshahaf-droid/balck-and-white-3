@@ -78,23 +78,37 @@ extends Resource
 @export var pencil_name := Color("8c9290")
 ## On a card when no more rooms can wait.
 @export var line_full := "line full"
-@export var pencil_hint := "Click to erase it"
+## On its ticket: the sum at which it builds itself; under the hand what a click does (the
+## price, for a room wide enough); on the one that is saved for; and when it was just paid.
+@export var ticket_at_sum := "at %s"
+@export var ticket_save := "save up"
+@export var ticket_save_sum := "%s: save up"
+@export var ticket_saving := "saving"
+@export var ticket_saving_sum := "saving %s"
+@export var ticket_stop := "stop saving"
+@export var ticket_paid := "paid"
+## The eraser in its corner under the hand: its picture, how wide, how far from the corner, how
+## large at least the place a click finds it, and the word on the wood.
+@export var eraser: Texture2D
+@export var eraser_wide := 40.0
+@export var eraser_share := 0.25   # of the place at most
+@export var eraser_inset := Vector2(4, 6)
+@export var eraser_reach := 44.0
+@export var eraser_hint := "Rub it out"
 ## The pointer, when a click would pencil a room in.
 @export var pencil_degrees := 48.0
 @export var draft_tape := Vector2(42, 17)
 @export var draft_tape_inset := Vector2(4, 12)   # off the corner, so the name on the wood above stays free
 @export var draft_tape_color := Color(0.925, 0.89, 0.71, 0.8)
 @export var draft_tape_degrees := 38.0
-## The ticket with its place in the line: where in the room, its size, how large at least the
-## place a click finds it.
+## The ticket: where in the room, and its least size.
 @export var ticket_at := Vector2(34, 8)
 @export var ticket_size := Vector2(50, 26)
 @export var ticket_degrees := -3.0
-@export var ticket_reach := 44.0
 ## Paid: the seconds the colour takes from the floor to the ceiling, and how far the ticket falls.
 @export var rise_seconds := 0.8
 @export var rise_drop := 60.0
-## The part of those seconds in which its ticket falls off; then the others move up.
+## The part of those seconds in which its ticket falls off.
 @export var rise_ticket := 0.35
 
 @export_group("The next floor")

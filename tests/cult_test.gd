@@ -282,12 +282,14 @@ func _test_pencil() -> void:
 	var second := pencil.draw(i, mail, _rooms.first_place(i, mail))
 	pencil._physics_process(5.0)
 	_check(pencil.line.size() == 2 and _rooms.layout_of(i).piece_at(spot) == null, "nothing is built before it is paid")
-	_check(not pencil.put_first(first), "the first is first already")
-	_check(pencil.put_first(second) and pencil.place_of(second) == 0, "a ticket moves its room to the front")
-	_treasury.money = 105.0
+	_check(pencil.save_for(first) and pencil.next().drawing == first, "a ticket keeps the money for its room")
+	_treasury.money = 95.0
 	pencil._physics_process(5.0)
-	_check(_rooms.layout_of(i).has_open(&"mail") and is_equal_approx(_treasury.money, 105.0 - mail.money),
-			"the first is built when the money is there")
+	_check(pencil.line.size() == 2, "and then nothing else is built")
+	pencil.save_for(first)
+	pencil._physics_process(5.0)
+	_check(_rooms.layout_of(i).has_open(&"mail") and is_equal_approx(_treasury.money, 95.0 - mail.money)
+			and pencil.place_of(second) < 0, "without it the dear one lets the cheap one past")
 	pencil._physics_process(5.0)
 	_check(pencil.line.size() == 1, "the next waits for its own")
 	_treasury.money = flat.money + mail.money
@@ -300,7 +302,6 @@ func _test_pencil() -> void:
 	_check(pencil.draw(asked, flat, _rooms.first_place(asked, flat)) != null, "a house that asks can be planned in pencil")
 	_districts.lose(asked)
 	_check(pencil.line.is_empty() and _rooms.layout_of(asked).drawings.is_empty(), "taken back it loses its drawings")
-	_check(Pencil.ordinal(0) == "1st" and Pencil.ordinal(2) == "3rd" and Pencil.ordinal(10) == "11th", "ordinals")
 
 
 func _test_tenants() -> void:
@@ -709,11 +710,21 @@ func _test_inspectors() -> void:
 	_check(helmet._hat.visible and helmet._down < 1.0, "a helmet takes the first throw")
 	_live(helmet, 2.0)
 	helmet.on_grabbed()
+	helmet.put_back()
+	_check(helmet.throws() == 1 and helmet.is_walking() and helmet.wears() == Inspector.Wear.DENTED,
+			"a quick click on his sign puts him back and is no throw")
+	helmet.on_grabbed()
 	helmet.on_released(Vector3.UP)
 	_check(not helmet._hat.visible and helmet._down > 2.0, "and flies off at the second")
 	var neighbour := _inspectors.send_to(_districts.buildings[plain], Inspector.Look.NEIGHBOUR)
 	_check(neighbour.is_hiding(), "one passes for a neighbour")
+	var forms: AuditForms = _main.get_node("HUD/Desk/AuditForms")
+	forms._refresh()
+	var his: AuditForm = forms._forms.filter(func(f: PinkSlip) -> bool: return f is AuditForm and f.inspector == neighbour)[0]
+	_check(forms._neighbours != null and not his.visible, "all like him share one slip")
 	neighbour.arrived = true
+	forms._refresh()
+	_check(forms._neighbours == null and his.visible, "and he has his own when he stands at a door")
 	_check(not neighbour.is_hiding(), "until he is at the door")
 	for key in _districts.keys:
 		for i in _districts.block_members(_districts.block_of(key)):
@@ -786,8 +797,8 @@ func _test_holiday_pay() -> void:
 	_check(_economy.pay_left == INF, "and nobody notices while the player is in the planner")
 	_economy.in_city = true
 	_run(_economy, 1.0)
-	_check(is_equal_approx(_economy.pay_left, 120.0), "then City Hall gives two minutes")
-	_run(_economy, 119.0)
+	_check(is_equal_approx(_economy.pay_left, Economy.S.notice_seconds), "then City Hall gives a few minutes")
+	_run(_economy, Economy.S.notice_seconds - 1.0)
 	_check(_economy.is_paying() and is_equal_approx(_economy.money_rate, 1.5), "for which nothing changes")
 	_run(_economy, 2.0)
 	_check(not _economy.is_paying() and is_equal_approx(_economy.money_rate, -0.2), "and the headquarters pays its own bills")

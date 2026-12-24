@@ -74,7 +74,7 @@ var pointed_part: Node3D = null
 ## click uses the tool instead of tapping. Dragging still moves the city.
 var carrying_tool := false
 ## Whose sign is at a place on the screen (Vector2 -> Node3D or null): grabbing the sign grabs
-## whoever is under it. Set by whoever draws the signs (WorldMarks).
+## whoever is under it. Set by whoever draws the signs (InspectorSigns).
 var handle_at := Callable()
 ## Papers that stand for a building or an inspector (Vector2 on the screen -> Node3D or null): a press on one
 ## is a press on that. Whoever draws them adds how to find them.
@@ -93,6 +93,7 @@ var _press_pos := Vector2.ZERO
 var _press_hit := {}
 var _press_target: Node3D = null
 var _press_paper: Node3D = null   # the building whose paper was pressed
+var _by_sign := false   # what the hand holds it took by his sign
 var _press_yours: Node3D = null   # the building of yours that was pressed: a click opens it
 var _only_drags := false          # the press may drag the city, but its click does nothing
 var _surface := Vector3.ZERO
@@ -324,6 +325,21 @@ func _finish_gesture() -> void:
 
 # --- Press handling: drag the city, pick up, tap, or fly ---
 
+## The hand has whoever's sign is under the press, whatever is behind it. False without one.
+func _take_by_sign(at: Vector2) -> bool:
+	if carrying_tool or get_tree().paused or not handle_at.is_valid():
+		return false
+	var who: Node3D = handle_at.call(at)
+	if who == null:
+		return false
+	_press_yours = null
+	_press_time = _time()
+	_press_pos = at
+	_grab(who)
+	_by_sign = true
+	return true
+
+
 ## The press that comes now put something away: it may drag the city but clicks on nothing.
 func only_drag() -> void:
 	_only_drags = true
@@ -331,6 +347,8 @@ func only_drag() -> void:
 
 func _on_press(event: InputEventMouseButton) -> void:
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		return
+	if _take_by_sign(event.position):
 		return
 	var hit := _raycast_mouse()
 	var paper := paper_at(event.position)
@@ -389,9 +407,18 @@ func _on_release() -> void:
 		Press.DRAG_GROUND:
 			rig.end_ground_drag()
 		Press.HOLDING:
-			_release()
+			if _by_sign and _is_tap():
+				_put_back()
+			else:
+				_release()
 	_press = Press.NONE
 	_only_drags = false
+
+
+## Is the press so far no more than a click.
+func _is_tap() -> bool:
+	return _time() - _press_time <= S.tap_max_time \
+			and get_viewport().get_mouse_position().distance_to(_press_pos) <= S.drag_threshold_px
 
 
 func _click_building() -> void:
@@ -444,6 +471,7 @@ func _update_press() -> void:
 
 func _grab(obj: Node3D) -> void:
 	held = obj
+	_by_sign = false
 	_press = Press.HOLDING
 	Sfx.play(get_tree(), obj.global_position, Sfx.surface_of(obj), 0.5)
 	if held is RigidBody3D:
@@ -490,6 +518,19 @@ func _release(allow_throw := true) -> void:
 	var body := held
 	held = null
 	released.emit(body, v.length())
+
+
+## A click on his sign: up and down again, and that is no throw.
+func _put_back() -> void:
+	var who := held as Inspector
+	if who == null:
+		_release(false)
+		return
+	who.gravity_scale = 1.0
+	who.angular_damp = 0.0
+	held = null
+	who.put_back()
+	tapped.emit(who)
 
 
 func _throw_velocity() -> Vector3:

@@ -5,9 +5,10 @@ extends PanelContainer
 ## all upkeep, and what can be kept once it is nearly full; the pull of the homes; the Reps;
 ## the row of blocks (BlockRow). The last three drop onto it (StripSlot) once the player has
 ## to do with them. Each says what it is on a yellow note under the hand. The
-## exposure has its own dial (ExposureDial). What the money is saved up for (SavingBar) and the holiday pay
-## (PayScrap) hang under the money. What is paid shows in red over the rate for a
-## moment, "-$120".
+## exposure has its own dial (ExposureDial). While the player saves up for a room the money, or
+## the paperwork if that is what it waits for, reads "$430 of $800" with a bar, and which room
+## that is hangs under it (SavingBar), beside the holiday pay (PayScrap). What is paid shows in
+## red over the rate for a moment, "-$120".
 
 const S: UiSettings = preload("res://data/ui.tres")
 
@@ -23,7 +24,7 @@ enum Item { PAPERWORK, MONEY, PULL, REPS, BLOCKS }
 @export var training: Training
 @export var inspectors: Inspectors
 @export var pencil: Pencil
-@export var menus: BuildingMenus
+@export var rig: GodCamera
 
 var _timer := 0.0
 var _numbers: Array[Label] = []
@@ -33,10 +34,13 @@ var _row := BlockRow.new()
 var _next := IconLabel.new()            # after the pull: what the next house asks
 var _to_go := Label.new()               # after the blocks: how many of those needed
 var _items: Array[StripSlot] = []
+var _spill := Spill.new()
+var _spill_in := PackedFloat32Array([0.0, 0.0])   # seconds until the next falls off a full number
 var _red := 0.0                         # seconds the paperwork is still red
 var _words := Label.new()               # what the thing under the hand is
 var _pay := PayScrap.new()              # the holiday pay, hanging under the money
-var _saving := SavingBar.new()          # what the money is for, in the same place
+var _saving := SavingBar.new()          # what the player saves for, in the same place
+var _gauges: Array[Control] = []         # paperwork and money: how far that is
 var _spent: Array[Label] = []           # paperwork and money: the amount just paid
 var _spent_sum := PackedFloat32Array([0.0, 0.0])
 var _spent_left := PackedFloat32Array([0.0, 0.0])
@@ -71,6 +75,15 @@ func _ready() -> void:
 			spent.visible = false
 			rate.add_child(spent)
 			_spent.append(spent)
+			var gauge := Control.new()
+			gauge.custom_minimum_size.x = S.saving_bar.x
+			gauge.visible = false
+			gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			gauge.draw.connect(func() -> void:
+				if pencil.saving_for:
+					SavingBar.draw_gauge(gauge, Vector2(0.0, gauge.size.y / 2.0), pencil.wait().share))
+			item.add_child(gauge)
+			_gauges.append(gauge)
 			var cap := Label.new()
 			cap.theme_type_variation = &"Rate"
 			cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -94,13 +107,12 @@ func _ready() -> void:
 	_words.top_level = true
 	_words.visible = false
 	add_child(_words)
+	add_child(_spill)
 	_pay.economy = economy
 	add_child(_pay)
 	_saving.top_level = true
 	_saving.pencil = pencil
-	_saving.treasury = treasury
-	_saving.faith = faith
-	_saving.asked.connect(func(index: int) -> void: menus.rooms_requested.emit(districts.buildings[index]))
+	_saving.asked.connect(func(index: int) -> void: rig.fly_to(districts.buildings[index].global_position, false))
 	add_child(_saving)
 	faith.spent.connect(func(amount: float, _use: StringName) -> void:
 		_show_spent(amount, Item.PAPERWORK))
@@ -179,6 +191,7 @@ func _process(delta: float) -> void:
 	_show_cap(Item.PAPERWORK, Economy.S.paperwork_cap, faith.belief_pool, economy.paperwork_rate)
 	_show(Item.MONEY, "$%d" % floori(treasury.money), PayScrap.money_a_second(economy.money_rate), economy.money_rate)
 	_show_cap(Item.MONEY, Economy.S.money_cap, treasury.money, economy.money_rate)
+	_show_saving()
 	_show(Item.PULL, "%d" % roundi(economy.points), "", 0.0)
 	_next.text = _next_line()
 	_next.visible = _next.text != ""
@@ -194,7 +207,7 @@ func _process(delta: float) -> void:
 		_dearer = 0.0
 	_explain()
 	_saving.refresh()
-	var under := Vector2(maxf(_rates[Item.MONEY].global_position.x + S.pay_shift, S.pay_left), S.strip_position.y + size.y)
+	var under := Vector2(maxf(_numbers[Item.MONEY].get_global_rect().end.x + S.number_gap + S.pay_shift, S.pay_left), S.strip_position.y + size.y)
 	_saving.global_position = under + Vector2(0.0, S.pay_string)
 	_pay.refresh(under + (Vector2(_saving.size.x + S.saving_gap, 0.0) if _saving.visible else Vector2.ZERO))
 
@@ -265,13 +278,38 @@ func _show(i: Item, number: String, rate: String, trend: float) -> void:
 				else (&"RateDown" if trend < 0.0 else &"Rate")
 
 
-## What can be kept of item `i`; red when it is full and what comes in is lost.
+## What can be kept of item `i` once it is nearly full. Full, and what comes in is lost: no rate,
+## the word in red, and now and then one falls off the strip.
 func _show_cap(i: Item, cap: float, have: float, trend: float) -> void:
-	var line := "of %d" % roundi(cap) if have >= cap * S.cap_from else ""
+	var full := have >= cap - 0.5 and trend > 0.0
+	var line := S.full_word if full else ("of %d" % roundi(cap) if have >= cap * S.cap_from else "")
 	if _caps[i].text != line:
 		_caps[i].text = line
-	var full := have >= cap - 0.5 and trend > 0.0
-	_caps[i].theme_type_variation = &"RateDown" if full else &"Rate"
+		_caps[i].theme_type_variation = &"FullTag" if full else &"Rate"
+	_rates[i].visible = not full
+	if not full:
+		return
+	_spill_in[i] -= S.refresh
+	if _spill_in[i] <= 0.0:
+		_spill_in[i] = S.spill_every
+		var kind := UiIcon.Kind.PAPERWORK if i == Item.PAPERWORK else UiIcon.Kind.MONEY
+		_spill.drop(kind, Vector2(counter_of(kind).x, S.strip_position.y + size.y - S.spill_size.y / 2.0))
+
+
+## What the player saves for takes the place of the rate and of what can be kept.
+func _show_saving() -> void:
+	var saving := pencil.saving_for != null
+	var for_paper := saving and pencil.wait().for_paper
+	for i: Item in [Item.PAPERWORK, Item.MONEY]:
+		var on := saving and for_paper == (i == Item.PAPERWORK)
+		_gauges[i].visible = on
+		if on:
+			_rates[i].visible = false
+			var cost := pencil.price()
+			_numbers[i].text = SavingBar.sum_of(faith.belief_pool, cost.y, "") if for_paper \
+					else SavingBar.sum_of(treasury.money, cost.x, "$")
+			_caps[i].text = ""
+			_gauges[i].queue_redraw()
 
 
 ## `amount` was paid out of item `i`; what is paid while it still shows adds up.

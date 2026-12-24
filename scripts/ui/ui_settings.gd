@@ -49,6 +49,15 @@ extends Resource
 @export var pin_texture: Texture2D
 ## What can be kept shows from this share of it on.
 @export var cap_from := 0.8
+## In place of the rate when no more can be kept; as long as it is, one falls off the strip
+## every so many seconds: its size, how it falls (pixels a second), for how long.
+@export var full_word := "FULL"
+@export var spill_every := 2.0
+@export var spill_size := Vector2(24, 24)
+@export var spill_aside := 45.0
+@export var spill_spin := 4.0
+@export var spill_speed_up := 420.0
+@export var spill_seconds := 0.9
 ## What each thing on the strip is, under the hand: paperwork, money, pull, Reps.
 @export var strip_words: Array[String] = ["Paperwork, from offices. You can keep %d.",
 		"Money, from shops. You can keep $%d.", "Pull: who lives in your homes, on the block you are winning over.",
@@ -126,9 +135,9 @@ extends Resource
 @export var help_ruled := Color(0.55, 0.68, 0.88, 0.45)
 @export var help_rule := 28.0
 @export var help_title := "YOUR HAND CAN"
-@export var help_heads: Array[String] = ["Throw him", "Click a building", "Click your house", "Stay close"]
-@export var help_lines: Array[String] = ["inspectors, as far\nas you can", "and choose what\nhappens there",
-		"its rooms. Hold it:\na floor more", "and work goes\ntwice as fast"]
+@export var help_heads: Array[String] = ["Throw him", "Any building", "Your house", "Stay close"]
+@export var help_lines: Array[String] = ["inspectors, as far\nas you can", "click, then choose\nwhat happens",
+		"click: its rooms\nhold: a floor more", "and work goes\ntwice as fast"]
 @export var help_tags: Array[String] = ["Rooms", "Send", "+ Floor"]
 ## A key and what it does, by turns.
 @export var help_keys: Array[String] = ["drag", "move the city", "wheel", "zoom", "SPACE", "pause", "ESC", "menu"]
@@ -186,11 +195,11 @@ extends Resource
 @export var pay_left := 404.0
 
 @export_group("What the money is saved up for")
-## The first room in the line (SavingBar): how high the scrap is, the room for its shape and for
-## the picture of a sheet, the bar, and the words for money that isn't coming in.
-@export var saving_height := 48.0
-@export var saving_shape := 46.0
-@export var saving_paper := 26.0
+## The room the player saves for (SavingBar, Hud): the scrap that says which, and a line more on
+## the room editor's card; the bar behind the number, and the number.
+@export var saving_height := 32.0
+@export var saving_line := 26.0
+@export var saving_for := "saving for a%s %s"
 @export var saving_bar := Vector2(92, 15)
 ## Between it and City Hall's mistake beside it.
 @export var saving_gap := 14.0
@@ -624,22 +633,42 @@ extends Resource
 @export var target_texture: Texture2D
 @export var target_note := "inspected next"
 @export var target_size := Vector2(30, 44)
-## The sign over an inspector says to lift him, and is itself a handle: how large it is
-## drawn, stick and all, how much of it the hand can grab, how far over his head it stands
-## and how near the screen's edge it stops.
-@export var alert_texture: Texture2D
-## The same over the clerk who appeals.
-@export var clerk_texture: Texture2D
-@export var alert_size := Vector2(66, 100)
-@export var alert_grab := Vector2(66, 66)
+## The sign over an inspector (InspectorSigns) wears what he does, by Inspector.Wear: out in the
+## street and at a door; and the one over the clerk who appeals.
+@export var signs: Array[Texture2D] = []
+@export var signs_at_door: Array[Texture2D] = []
+@export var clerk_sign: Texture2D
+## Their heads alone, on City Hall's slips.
+@export var heads: Array[Texture2D] = []
+## The sign is a handle: how large it is drawn, stick and all, how much of it the hand can
+## grab, how far over his head it stands and how near the screen's edge it stops.
+@export var alert_size := Vector2(77, 109)
+@export var alert_grab := Vector2(77, 77)
 @export var alert_above := 4.0
 @export var alert_edge := 40.0
 ## The white ring on the ground round him: how wide in pixels, and its line.
 @export var alert_ring := 34.0
 @export var alert_ring_width := 4.0
+## What falls off a sign, how large, how fast it starts and turns (radians a second); a sign
+## falling over; how fast both get faster (pixels a second, each second) and are gone.
+@export var hat_off: Texture2D
+@export var helmet_off: Texture2D
+@export var hat_off_size := Vector2(50, 30)
+@export var hat_off_speed := Vector2(90, -260)
+@export var hat_off_turns := 7.0
+@export var sign_falls := 2.2
+@export var fall_speed_up := 900.0
+@export var fall_seconds := 0.9
+## Beside the typed name of one who passes for a neighbour.
+@export var moustache: Texture2D
+@export var moustache_size := Vector2(40, 16)
 
 @export_group("Audit forms")
 @export var form_width := 316.0
+## The head at the left.
+@export var form_face := Vector2(52, 48)
+## After a click on one the camera is where it took it while it is this near (metres).
+@export var form_shown_near := 6.0
 ## Pixels between forms, and how fast they slide.
 @export var form_gap := 8.0
 ## In the room editor: how far down the first one begins.
@@ -685,6 +714,11 @@ extends Resource
 @export var strike_seconds := 0.5
 ## Seconds after a new step before the slip folds back to one line.
 @export var collapse_seconds := 6.0
+
+
+## What is saved up for, in words: "saving for an Office".
+func saving_words(title: String) -> String:
+	return saving_for % ["n" if title[0] in "AEIOU" else "", title]
 
 
 ## What thing `i` of the number strip is.
@@ -746,3 +780,12 @@ func help_line(k: int) -> String:
 ## The colour of strip or pennant `n` of a free block.
 func free_color(n: int) -> Color:
 	return free_colors[n % free_colors.size()]
+
+
+## The sign over an inspector who wears `wear`.
+func sign_of(wear: Inspector.Wear, at_door: bool) -> Texture2D:
+	return signs_at_door[wear] if at_door else signs[wear]
+
+
+func head_of(wear: Inspector.Wear) -> Texture2D:
+	return heads[wear]

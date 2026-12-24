@@ -11,6 +11,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 
 @export var forms: AuditForms
 @export var petition: Petition
+@export var mission: MissionCard
 @export var tools: HandTools
 @export var held: HeldCards
 @export var appeals: Appeals

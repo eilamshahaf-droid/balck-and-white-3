@@ -2,16 +2,12 @@ class_name WorldMarks
 extends Control
 ## What a message on the desk points at in the city (the UI brief): the house of yours under
 ## the hand in a yellow line, or the one the Rep or Fixer in the hand would go to, the refused building
-## in a red dashed outline, and for every inspector out a sign over his head, a white ring on
-## the ground round him and a named brass tack on the roof he is after (red push pins are Reps
-## only; his way there is InspectorTrails). The sign is a handle: the hand on it lifts him. The
-## clerk who appeals has one too, with his own hat and suitcase. One who passes for a neighbour has nothing of all that
-## until he stands at the door: only, under the hand, his name, and that is typed.
+## in a red dashed outline, and a named brass tack on the roof every inspector is after (red push
+## pins are Reps only; his way there is InspectorTrails, the sign over him InspectorSigns).
 ## One Control draws them all over the city and under the paper, and draws again only
 ## while something moves.
 
 const S: UiSettings = preload("res://data/ui.tres")
-const HEAD := Vector3(0.0, 2.2, 0.0)
 
 @export var inspectors: Inspectors
 @export var districts: Districts
@@ -19,7 +15,6 @@ const HEAD := Vector3(0.0, 2.2, 0.0)
 @export var hand: GodHand
 @export var population: Population
 @export var frame: DeskFrame
-@export var appeals: Appeals
 
 var _refused: Node3D
 var _under: Node3D           # the house of yours under the hand, or where who is in it would go
@@ -31,8 +26,6 @@ var _blank := true
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hand.handle_at = _inspector_at
-	hand.papers.append(_far_inspector_at)
 
 
 ## Outline `building` as refused.
@@ -58,7 +51,7 @@ func _process(delta: float) -> void:
 	if under != _under:
 		_under = under
 		queue_redraw()
-	var busy := not inspectors.out.is_empty() or appeals.clerk != null
+	var busy := not inspectors.out.is_empty()
 	if busy or not _blank and camera.global_transform != _seen or not busy and _refused == null \
 			and _under == null and not _blank:
 		queue_redraw()
@@ -66,7 +59,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	_seen = camera.global_transform
-	_blank = inspectors.out.is_empty() and appeals.clerk == null and _refused == null and _under == null
+	_blank = inspectors.out.is_empty() and _refused == null and _under == null
 	if is_instance_valid(_under) and _under != _refused:
 		var hull := _silhouette(_under)
 		if not hull.is_empty():
@@ -77,13 +70,6 @@ func _draw() -> void:
 			_draw_tack(inspector.building)
 	if is_instance_valid(_refused):
 		_outline(_refused)
-	for inspector in inspectors.out:
-		if not inspector.is_hiding():
-			_draw_alert(inspector)
-		elif hand.hovered == inspector and inspector.is_walking():
-			_draw_name(inspector)
-	if appeals.clerk and _sign_of(appeals.clerk).has_area():   # out of sight the label on the ribbon says where
-		_draw_alert(appeals.clerk)
 
 
 ## A dashed line round `building` as it is seen now.
@@ -152,74 +138,3 @@ func _draw_tack(building: Node3D) -> void:
 			Vector2(wide, S.scrap_height)), at)
 	draw_rect(scrap, S.tape_color)
 	draw_string(body, scrap.position + Vector2(8.0, 17.0), S.target_note, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
-
-
-## The inspector whose sign is at `at` on screen, or null.
-func _inspector_at(at: Vector2) -> Node3D:
-	for inspector in inspectors.out:
-		if not inspector.is_hiding() and _has_sign_at(inspector, at):
-			return inspector
-	return appeals.clerk if appeals.clerk and _has_sign_at(appeals.clerk, at) else null
-
-
-func _has_sign_at(inspector: Inspector, at: Vector2) -> bool:
-	var r := _sign_of(inspector)
-	return r.has_area() and Rect2(r.position, S.alert_grab).has_point(at)
-
-
-## The inspector out of sight whose sign at the edge of the screen is at `at`, or null.
-func _far_inspector_at(at: Vector2) -> Node3D:
-	for inspector in inspectors.out:
-		if not inspector.is_hiding() and not _sign_of(inspector).has_area() and _edge_sign_of(inspector).has_point(at):
-			return inspector
-	return null
-
-
-## Where the sign of an inspector out of sight is: at the edge, on his side.
-func _edge_sign_of(inspector: Inspector) -> Rect2:
-	var head := inspector.global_position + HEAD
-	var at := camera.unproject_position(head)
-	if camera.is_position_behind(head):
-		at = Vector2(size.x - at.x, size.y)
-	var edge := S.alert_size / 2.0 + Vector2.ONE * S.alert_edge
-	return Rect2(at.clamp(edge, size - edge) - S.alert_size / 2.0, S.alert_size)
-
-
-## Where the sign over `inspector` stands on screen; empty when he is off it.
-func _sign_of(inspector: Inspector) -> Rect2:
-	var head := inspector.global_position + HEAD
-	if camera.is_position_behind(head):
-		return Rect2()
-	var foot := camera.unproject_position(head) - Vector2(0.0, S.alert_above)
-	return Rect2(foot - Vector2(S.alert_size.x / 2.0, S.alert_size.y), S.alert_size) \
-			if get_rect().has_point(foot) else Rect2()
-
-
-## On tape over his head, in type.
-func _draw_name(inspector: Inspector) -> void:
-	var font := get_theme_font(&"font", &"Number")
-	var wide := font.get_string_size(inspector.I.disguise_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 20.0
-	var head := camera.unproject_position(inspector.global_position + HEAD)
-	var tape := Rect2(head - Vector2(wide / 2.0, S.alert_above + S.scrap_height), Vector2(wide, S.scrap_height + 4.0))
-	draw_line(Vector2(head.x, tape.end.y), head, Color.WHITE, 3.0)
-	Ink.paper(self, tape, S.tape_color, S.ink)
-	draw_string(font, tape.position + Vector2(10.0, 19.0), inspector.I.disguise_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
-
-
-## The sign over the inspector and the ring round him; when he is off the screen only the
-## sign, at its edge. In the hand he needs none.
-func _draw_alert(inspector: Inspector) -> void:
-	if hand.held == inspector:
-		return
-	var r := _sign_of(inspector)
-	if r.has_area():
-		var feet := camera.unproject_position(inspector.global_position)
-		draw_set_transform(feet, 0.0, Vector2(1.0, maxf(absf(camera.global_basis.z.y), 0.2)))
-		draw_arc(Vector2.ZERO, S.alert_ring, 0.0, TAU, 40, Color(S.ink, 0.45), S.alert_ring_width + 2.0, true)
-		draw_arc(Vector2.ZERO, S.alert_ring, 0.0, TAU, 40, Color.WHITE, S.alert_ring_width, true)
-		draw_set_transform(Vector2.ZERO)
-	else:
-		r = _edge_sign_of(inspector)
-	if hand.hovered == inspector or _far_inspector_at(get_local_mouse_position()) == inspector:
-		draw_rect(Rect2(r.position, S.alert_grab).grow(4.0), S.yellow)
-	draw_texture_rect(S.clerk_texture if inspector == appeals.clerk else S.alert_texture, r, false)

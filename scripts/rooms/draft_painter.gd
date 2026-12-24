@@ -2,7 +2,7 @@ class_name DraftPainter
 extends RefCounted
 ## Draws the rooms that are only pencilled in on the house in the room editor (Pencil): the
 ## drawing on tracing paper, one pencil line round its whole shape, tape at its corners and a
-## ticket with its place in the line. A room just paid for gets its colour from the floor up
+## ticket with the sum it is built at; under the hand what a click does and the eraser. A room just paid for gets its colour from the floor up
 ## while tape and ticket drop off. DollhouseView writes the names on the wood.
 
 const U: UiSettings = preload("res://data/ui.tres")
@@ -11,14 +11,15 @@ const TICKET_FONT := 17
 var settings: DollhouseSettings
 var pencil: Pencil
 var drawings: PencilPictures
-## The drawing whose ticket is under the hand, or null.
+## The drawing under the hand, or null, and whether it is on its eraser.
 var hot: BuildingLayout.Piece
+var on_eraser := false
 
 var _on: CanvasItem
 var _place: Callable   # a place -> where its picture is
 var _slot: Callable    # a place -> the same with the edge of the floor under it
 var _number: Font
-var _rising := {}      # a room just built -> [its drawing, its ticket, how far, 0 to 1]
+var _rising := {}      # a room just built -> [its drawing, how far, 0 to 1]
 
 
 func _init(on: CanvasItem, place: Callable, slot: Callable, number: Font) -> void:
@@ -46,19 +47,22 @@ func draw_tickets(layout: BuildingLayout) -> void:
 		var place := pencil.place_of(drawing)
 		if place < 0:   # only shown, not in the line (HousePlan)
 			continue
-		_draw_ticket(ticket_rect(drawing), _words(drawing, place), drawing == hot and place > 0, 0.0)
+		var is_hot := drawing == hot and not on_eraser
+		_draw_ticket(drawing, _words(pencil.line[place], is_hot), is_hot, 0.0)
+		if drawing == hot:
+			_draw_eraser()
 
 
 ## Its ticket alone, on the room in the hand.
 func draw_ghost_ticket(ghost: BuildingLayout.Piece) -> void:
-	_draw_ticket(ticket_rect(ghost), Pencil.ordinal(pencil.line.size()), false, 0.0)
+	_draw_ticket(ghost, settings.ticket_at_sum % _sum(Pencil.Plan.new(-1, ghost)), false, 0.0)
 
 
-## `drawing` is the room `piece` now: the colour comes. `ticket` is what its ticket said.
+## `drawing` is the room `piece` now: the colour comes.
 func rise(piece: BuildingLayout.Piece, drawing: BuildingLayout.Piece) -> void:
-	_rising[piece] = [drawing, Pencil.ordinal(0), 0.0]
+	_rising[piece] = [drawing, 0.0]
 	var up := func(far: float) -> void:
-		_rising[piece][2] = far
+		_rising[piece][1] = far
 		_on.queue_redraw()
 	var tween := (_on as Node).create_tween()
 	tween.tween_method(up, 0.0, 1.0, settings.rise_seconds)
@@ -71,31 +75,68 @@ func is_rising(piece: BuildingLayout.Piece) -> bool:
 	return _rising.has(piece)
 
 
-## The drawing of `layout` whose ticket is at screen point `at`, or null.
-func ticket_at(layout: BuildingLayout, at: Vector2) -> BuildingLayout.Piece:
-	for drawing in layout.drawings:
-		var r := ticket_rect(drawing)
-		var least := (Vector2.ONE * settings.ticket_reach - r.size).max(Vector2.ZERO) / 2.0
-		if r.grow_individual(least.x, least.y, least.x, least.y).has_point(at):
-			return drawing
-	return null
+## The hand is over `drawing` (or null) at screen point `at`; true when that changes something.
+func point_to(drawing: BuildingLayout.Piece, at: Vector2) -> bool:
+	var before := hot
+	var rubbing := on_eraser
+	hot = drawing
+	on_eraser = false
+	if hot:
+		var r := _eraser_rect()
+		var least := (Vector2.ONE * settings.eraser_reach - r.size).max(Vector2.ZERO) / 2.0
+		on_eraser = r.grow_individual(least.x, least.y, least.x, least.y).has_point(at)
+	return hot != before or on_eraser != rubbing
+
+
+## The eraser lies in the upper right corner of the drawing under the hand.
+func _eraser_rect() -> Rect2:
+	var corner: Rect2 = _place.call(hot.origin + _top_places(hot.kind)[1])
+	var wide := minf(settings.eraser_wide, corner.size.x * settings.eraser_share)
+	return Rect2(Vector2(corner.end.x - settings.eraser_inset.x - wide, corner.position.y + settings.eraser_inset.y),
+			Vector2(wide, wide * settings.eraser.get_height() / settings.eraser.get_width()))
+
+
+func _draw_eraser() -> void:
+	var r := _eraser_rect()
+	if on_eraser:
+		_on.draw_rect(r.grow(5.0), U.yellow)
+		_on.draw_rect(r.grow(5.0), U.ink, false, 1.5)
+	_on.draw_texture_rect(settings.eraser, r, false)
 
 
 func ticket_rect(drawing: BuildingLayout.Piece) -> Rect2:
 	var corner: Rect2 = _place.call(drawing.origin + _top_places(drawing.kind)[0])
-	return Rect2(corner.position + Vector2(minf(settings.ticket_at.x, corner.size.x * 0.25), settings.ticket_at.y),
+	var left := minf(settings.ticket_at.x, corner.size.x * 0.25)
+	if drawing == hot and _top_places(drawing.kind)[0] == _top_places(drawing.kind)[1]:
+		left = 2.0   # beside the eraser in a room of one place
+	return Rect2(corner.position + Vector2(left, settings.ticket_at.y),
 			settings.ticket_size)
 
 
-## What the ticket says; with the hand on one, where every room would be after the click. While
-## the ticket of a room just paid is still falling it is the first, and the rest wait.
-func _words(drawing: BuildingLayout.Piece, place: int) -> String:
-	if _rising.values().any(func(state: Array) -> bool: return state[2] < settings.rise_ticket):
-		return Pencil.ordinal(place + 1)
-	var to := pencil.place_of(hot) if hot else 0
-	if drawing == hot and place > 0:
-		return "%s → %s" % [Pencil.ordinal(place), Pencil.ordinal(0)]
-	return Pencil.ordinal(place + 1 if place < to else place)
+## What the ticket says: the sum it waits for, or with the hand on it what a click does.
+func _words(plan: Pencil.Plan, is_hot: bool) -> String:
+	if pencil.saving_for == plan:
+		var so_far := settings.ticket_saving_sum % pencil.sum_so_far(plan)
+		return settings.ticket_stop if is_hot else (so_far if _has_room(plan.drawing, so_far, 0.0) else settings.ticket_saving)
+	if not is_hot:
+		return settings.ticket_at_sum % _sum(plan)
+	var words := settings.ticket_save_sum % _sum(plan)
+	return words if _has_room(plan.drawing, words, _eraser_rect().size.x + settings.eraser_inset.x * 2.0) else settings.ticket_save
+
+
+func _sum(plan: Pencil.Plan) -> String:
+	var cost := pencil.price(plan)
+	return "%d{paper}" % roundi(cost.y) if pencil.wait(plan).for_paper else "$%d" % roundi(cost.x)
+
+
+## Does a ticket with `words` leave `free` pixels of the room beside it.
+func _has_room(drawing: BuildingLayout.Piece, words: String, free: float) -> bool:
+	var last: Rect2 = _place.call(drawing.origin + _top_places(drawing.kind)[1])
+	return ticket_rect(drawing).position.x + _ticket_wide(words) <= last.end.x - free
+
+
+func _ticket_wide(words: String) -> float:
+	return maxf(IconText.width(words, _number, TICKET_FONT) + 14.0, settings.ticket_size.x)
 
 
 ## The first and the last place of the highest floor of `kind`.
@@ -159,27 +200,27 @@ func _draw_tape(at: Vector2, degrees: float, fallen: float) -> void:
 	_on.draw_set_transform(Vector2.ZERO)
 
 
-func _draw_ticket(r: Rect2, words: String, is_hot: bool, fallen: float) -> void:
-	var wide := _number.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TICKET_FONT).x
-	var paper := Rect2(-r.size / 2.0, r.size)
-	paper = paper.grow_individual(0.0, 0.0, maxf(wide + 18.0 - r.size.x, 0.0), 0.0)
+func _draw_ticket(drawing: BuildingLayout.Piece, words: String, is_hot: bool, fallen: float) -> void:
+	var r := ticket_rect(drawing)
+	var wide := IconText.width(words, _number, TICKET_FONT)
+	var paper := Rect2(-r.size / 2.0, Vector2(_ticket_wide(words), r.size.y))
 	var seen := 1.0 - fallen / settings.rise_drop
 	_on.draw_set_transform(r.get_center() + Vector2(0.0, fallen), deg_to_rad(settings.ticket_degrees + fallen * 0.5))
 	_on.draw_rect(Rect2(paper.position + Vector2(1.5, 2.5), paper.size), Color(settings.shadow, settings.shadow.a * seen))
 	_on.draw_rect(paper, Color(U.yellow if is_hot else Color.WHITE, seen))
 	if is_hot:
 		_on.draw_rect(paper, U.ink, false, 1.5)
-	_on.draw_string(_number, Vector2(paper.get_center().x - wide / 2.0, TICKET_FONT * 0.36), words,
-			HORIZONTAL_ALIGNMENT_LEFT, -1.0, TICKET_FONT, Color(U.ink, seen))
+	IconText.draw(_on, Vector2(paper.get_center().x - wide / 2.0, TICKET_FONT * 0.36), words, _number, TICKET_FONT,
+			Color(U.ink, seen))
 	_on.draw_set_transform(Vector2.ZERO)
 
 
 func _draw_rising(state: Array) -> void:
 	var drawing: BuildingLayout.Piece = state[0]
-	var far: float = state[2]
+	var far: float = state[1]
 	_draw_picture(drawing, far)
 	var fallen := far * far * settings.rise_drop
 	_draw_tapes(drawing, fallen)
 	if far < settings.rise_ticket:
 		var gone := far / settings.rise_ticket
-		_draw_ticket(ticket_rect(drawing), state[1], false, gone * gone * settings.rise_drop)
+		_draw_ticket(drawing, settings.ticket_paid, false, gone * gone * settings.rise_drop)

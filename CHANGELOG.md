@@ -3,6 +3,22 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.19.0 (2026-12-24): signs that wear a hat, and a pencil with an eraser
+- **The sign over an inspector wears what he wears.** From up there a man is five pixels, so the sign has his head: a hat, a helmet, the helmet cracked after one throw, bare while he lies in the street. When the hat flies off his head it falls off the sign too, and when he gives up the sign falls over. At a door he stands in a dark doorway, and you can still take him off it. The clerk has a sign of his own.
+- **The sign is the man**: press on it, or on the ring round his feet, and the hand has him, whatever stands behind. A quick click puts him back and doesn't count as a throw.
+- **City Hall's pink slips say it in sentences**: his head, "Inspector to 4", "there in 0:39", "takes 63 of your 170"; while he looks round, "Nobody joins now." "Show me" goes there and a second click brings you back. All who pass for neighbours share one slip, "4 neighbours with pink paper": click it to follow the paper. Mr. Normal's name is always there, typed, behind his moustache, and his pink sheets are twice as large.
+- **Whatever can be paid is built.** A dear room in pencil no longer stops the cheap ones behind it. Its ticket says when it comes: "at $150". A click on a drawing saves up for it: nothing else is built until it is, and the strip shows "$430 of $800" and which room. Only the pink eraser in its corner rubs it out.
+- **City Hall's mistake lasts four minutes** after somebody notices, not two.
+- **A block with a lawn is easier to win**: its houses ask three quarters of the pull, because "they'd like something on that lawn", and as soon as you could win one the slip points to it.
+- **Full is full**: a red FULL instead of the rate, and paper or buttons fall off the strip until you spend some.
+- A clerk's appeal says which house: "City Hall wants 128 Orchard St. back. Click that house."
+- What is tried out on the lawn shows its own colours. The far half of it used to vanish in the blur.
+- The row of blocks ends in a dashed key: the last office gives up. H says "Any building" and "Your house".
+- From the UI designer's list: cards of what City Hall holds hang beside each other, the appeal's label stops under the slip, the Mall is less bright.
+- Fixed: an error when the last pencilled room was built while its bar was still drawn.
+- The bot has its first piece on a lawn between minute 13 and 19 (0.18.0: none at all when it won by freedom), and wins the district in 24 to 28 minutes free and 32 taking.
+- Try it: put a Secret Office and a mail room in pencil at the headquarters, then click one of them.
+
 ## Trial 0.18.0 (2026-12-24): your own plot
 - **Two of the blocks have an empty plot, and with the block it is yours**, whichever way you won it. Until then the block's office holds it: a card with an empty lawn hangs under its roof. Afterwards a sign on the grass asks "What goes here?"
 - **Four things can stand there**: a Park (homes everywhere pull more), a Mall (every shop earns more), a Health Centre (Reps take an office faster), a School (everything that takes time takes less). One of each in the district.

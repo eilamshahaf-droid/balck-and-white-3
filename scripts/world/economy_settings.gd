@@ -31,7 +31,7 @@ extends Resource
 ## those until the pay stops (0: at once).
 @export var notice_block := 2
 @export var notice_after := 30.0
-@export var notice_seconds := 120.0
+@export var notice_seconds := 240.0
 
 ## The planner warns when a room would leave less than this coming in a second.
 @export var low_income := 1.0

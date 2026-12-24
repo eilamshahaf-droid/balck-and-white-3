@@ -32,7 +32,7 @@ extends Resource
 @export var edge_inset := 0.35
 @export var hot_color := Color(1.0, 0.89, 0.36, 0.62)
 ## How solid a piece is that is only tried out.
-@export var tried := 0.7
+@export var tried := 0.55
 @export var pop_seconds := 0.45
 
 @export_group("The visitors")

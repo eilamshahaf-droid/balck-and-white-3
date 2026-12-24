@@ -8,6 +8,7 @@ extends Node
 ## Tester's conqueror: a second office before the Fixer, two Fixers, the file buried early).
 ## --every=5 seconds between its looks at the city. --lift=0.8 the share of inspectors it
 ## carries off (each once), 0 for a player who ignores them. --seed for another run.
+## --first=2 the key building (by number) whose block it wins first, else the smallest.
 ## --answer=0 for one who lets City Hall's clerks have what they came for; else it pays them.
 ## It prints a line every two minutes, then the minute of each event (EventLog), the
 ## longest time with nothing bought, joined or started, and the share of the paperwork the
@@ -62,6 +63,7 @@ var _longest_at := 0.0
 var _paper_made := 0.0
 var _paper_taken := 0.0
 var _forms := 0
+var _first := -1   # the key building whose block it wins first; -1 for the smallest
 var _saving := false   # what it wants next is dearer than what there is
 var _judged := {}   # inspectors it has decided about
 
@@ -74,6 +76,7 @@ func _ready() -> void:
 			"minutes": _minutes = float(parts[1])
 			"every": _every = float(parts[1])
 			"lift": _lift = float(parts[1])
+			"first": _first = int(parts[1])
 			"answer": _answer = parts[1] != "0"
 			"seed": seed(int(parts[1]))
 	_main = MAIN.instantiate()
@@ -195,7 +198,8 @@ func _free_step() -> bool:
 ## How soon it goes for `block`: the smallest first, but one with a lawn when the slip says so.
 func _wish(block: int) -> int:
 	var lawn := _districts.has_plot(block) and _districts.settled_count() >= DISTRICTS.mission_plot_from
-	return _districts.block_members(block).size() - (LAWN_FIRST if lawn else 0)
+	var first := _districts.settled_count() == 0 and _first >= 0 and block == _districts.block_of(_districts.keys[_first])
+	return _districts.block_members(block).size() - (LAWN_FIRST if lawn or first else 0)
 
 
 func _take_step() -> bool:

@@ -93,8 +93,8 @@ extends Resource
 @export var mission_lost_hint := "Everything is out."
 @export var mission_lost_seconds := 25.0
 ## While only one of the two ways is going on.
-@export var mission_appeal := "City Hall appeals. Answer the clerk."
-@export var mission_appeal_hint := "Click the red ribbon."
+@export var mission_appeal := "City Hall wants %s back."
+@export var mission_appeal_hint := "Click that house."
 @export var mission_also_fixer := "Your Fixer can work on another block meanwhile."
 @export var mission_also_secret := "A Fixer from a Secret Office can open another block meanwhile."
 @export var mission_also_homes := "Your homes can win another block over meanwhile."
@@ -123,11 +123,11 @@ extends Resource
 @export var mission_second_hint := "Click the office. Give it a Secret Office."
 @export var mission_second_from := 800.0
 @export var mission_second_seconds := 120.0
-## Two blocks won, and one with an empty plot within reach (the name of its office); it goes
+## So many blocks won, and one with an empty plot within reach (the name of its office); it goes
 ## when that one is being won, or after a while (seconds).
 @export var mission_plot := "There's an empty lawn at the %s"
 @export var mission_plot_hint := "Win it and build there."
-@export var mission_plot_from := 2
+@export var mission_plot_from := 1
 @export var mission_plot_seconds := 120.0
 ## The homes win one block and could win two; it goes when they do, or after a while (seconds).
 @export var mission_two := "Win two blocks at once"

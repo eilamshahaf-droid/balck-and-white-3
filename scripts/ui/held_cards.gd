@@ -143,7 +143,7 @@ func _draw() -> void:
 	_in_sight.clear()
 	if not mission.asks_for_block():
 		return
-	for office: int in _hung:
+	for office in _by_size():
 		var building := districts.buildings[office]
 		if not _falling.has(office) and not _is_held(office):   # a city that was filed after that
 			continue
@@ -152,7 +152,7 @@ func _draw() -> void:
 		var edge := edge_of(building)
 		if edge.is_empty():
 			continue
-		var r := _card_at(edge, office)
+		var r := _aside(_card_at(edge, office))
 		if not get_rect().intersects(r) or not _falling.has(office) and (frame.is_covered(r, null) or plot_papers.covers(r)
 				or petition.visible and petition.get_rect().intersects(r)):
 			continue
@@ -161,6 +161,27 @@ func _draw() -> void:
 			continue
 		_shown[office] = r
 		_draw_card(r, edge, office, _falling.get(office, 0.0))
+
+
+## The offices with a card, the widest wall first: that one stays where it hangs.
+func _by_size() -> Array[int]:
+	var offices: Array[int] = _hung.keys()
+	if offices.size() > 1:
+		var walls := {}
+		for office in offices:
+			var edge := edge_of(districts.buildings[office])
+			walls[office] = 0.0 if edge.is_empty() else absf(edge[2].x - edge[1].x)
+		offices.sort_custom(func(a: int, b: int) -> bool: return walls[a] > walls[b])
+	return offices
+
+
+## Card `r` moved sideways off those that hang already.
+func _aside(r: Rect2) -> Rect2:
+	for card: Rect2 in _shown.values():
+		if r.intersects(card):
+			r.position.x = card.position.x - S.held_over * 2.0 - S.frame_gap - r.size.x \
+					if r.get_center().x < card.get_center().x else card.end.x + S.held_over * 2.0 + S.frame_gap
+	return r
 
 
 ## The edge of the roof over the wall that faces the camera most: its middle, and how far on
@@ -236,7 +257,8 @@ func _draw_card(r: Rect2, edge: PackedVector2Array, office: int, fallen: float) 
 	if fallen == 0.0:
 		for side: float in [0.25, 0.75]:
 			var foot := Vector2(r.position.x + r.size.x * side, r.position.y)
-			draw_line(Vector2(foot.x, edge[1].lerp(edge[2], 0.5 + (side - 0.5) * 0.5).y), foot, S.string_color, 2.0, true)
+			var from := edge[1].lerp(edge[2], 0.5 + (side - 0.5) * 0.5)
+			draw_line(from if absf(r.get_center().x - edge[0].x) > 1.0 else Vector2(foot.x, from.y), foot, S.string_color, 2.0, true)
 	var clear := Color(1.0, 1.0, 1.0, 1.0 - smoothstep(0.6, 1.0, fallen))
 	draw_set_transform(r.get_center() + drop, turn)
 	var card := Rect2(-r.size / 2.0, r.size)

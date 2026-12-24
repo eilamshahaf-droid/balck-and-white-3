@@ -47,7 +47,7 @@ extends Resource
 @export var follow_rate := 40.0
 @export var hand_scale := 1.6
 @export var tap_max_time := 0.2             # a press shorter than this, without moving, is a tap
-@export var drag_threshold_px := 6.0
+@export var drag_threshold_px := 8.0
 @export var tap_impulse := 3.0
 @export var pick_assist_px := 30.0          # least grab reach on screen; the whole drawn hand counts when it is bigger
 @export var grab_reach := 1.0                # one dial for how forgiving grabbing is, for everything

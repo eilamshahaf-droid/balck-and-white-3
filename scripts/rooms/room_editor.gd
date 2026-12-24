@@ -24,6 +24,7 @@ const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK stop   ·   ESC bac
 @export var faith: Faith
 @export var pull: Pull
 @export var inspectors: Inspectors
+@export var leavings: Leavings
 @export var mission: MissionCard
 @export var pencil: Pencil
 @export var rig: GodCamera
@@ -336,14 +337,15 @@ func _on_gui_input(event: InputEvent) -> void:
 
 
 func _click(cell: Vector2i) -> void:
-	if _view.is_resting() or cell.x < 0 and _view.ticket_under() == null:
+	if _view.is_resting() or cell.x < 0:
 		return
-	if _view.ticket_under():
-		if pencil.put_first(_view.ticket_under()):
+	if _view.draft_under():
+		if _view.is_on_eraser():
+			pencil.rub_out(_view.draft_under())
+			Sfx.ui(get_tree(), &"pencil_rub")
+		else:
+			pencil.save_for(_view.draft_under())
 			Sfx.ui(get_tree(), &"ticket")
-	elif _view.draft_under():
-		pencil.rub_out(_view.draft_under())
-		Sfx.ui(get_tree(), &"pencil_rub")
 	elif _view.taking_out:
 		var gone := rooms.remove(_index, cell)
 		Sfx.ui(get_tree(), &"room_removed" if gone else &"error")
@@ -408,7 +410,7 @@ func _on_drawing_built(index: int, piece: BuildingLayout.Piece, drawing: Buildin
 		_view.rise(piece, drawing)
 
 
-## The house of the first in line.
+## The house of the next in line.
 func _on_asked(index: int) -> void:
 	if index != _index:
 		open(districts.buildings[index])
@@ -508,10 +510,12 @@ func _build_side() -> void:
 	_board.add_child(_likes)
 	_forms.planner = true
 	_forms.inspectors = inspectors
+	_forms.pull = pull
 	_forms.districts = districts
 	_forms.faith = faith
 	_forms.rig = rig
-	_forms.asked_for.connect(func(_i: Inspector) -> void: close())
+	_forms.leavings = leavings
+	_forms.asked.connect(close)
 	_board.add_child(_forms)
 	_photos.settings = S
 	_photos.rooms = rooms

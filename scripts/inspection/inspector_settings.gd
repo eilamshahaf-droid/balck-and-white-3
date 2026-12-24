@@ -60,7 +60,7 @@ extends Resource
 ## A pink sheet falls out of his case every so many seconds of walking, of this size (metres),
 ## and lies there so long.
 @export var sheet_every := 3.5
-@export var sheet_size := Vector2(0.7, 0.95)
+@export var sheet_size := Vector2(1.4, 1.9)
 @export var sheet_stays := 14.0
 @export var sheet_falls := 0.7
 
@@ -122,16 +122,25 @@ extends Resource
 ## On his card at the edge, for so many seconds before it slides off.
 @export var closed_card := "case closed"
 @export var closed_seconds := 1.6
-@export var form_title := "INSPECTOR"
-@export var form_link := "Fly to him"
-## The number of the house stands where the # is, and the clock at the end.
-@export var form_arrives := "at # in"
-@export var form_gives_up := "after # gives up in"
-@export var form_delayed := "at #, delayed"
+## City Hall's slips. The first line: before the number of the house or the name of the office.
+@export var form_to := "Inspector to"
+@export var form_in := "Inspector at"
+## The second: before the clock.
+@export var form_arrives := "there in"
+@export var form_gives_up := "gives up in"
+@export var form_watching := "leaves in"
+@export var form_delayed := "delayed by you"
 @export var form_wants := "{paper} takes %d of your %d"
-@export var form_took := "{paper} took %d"
+@export var form_costs := "Nobody joins now."
 @export var form_advice := "He takes it at the door. Or lift him off the street."
-@export var form_hidden := "somewhere#"
-@export var form_watching := "looks round #"
+@export var form_link := "Show me"
+@export var form_back := "Go back"
+## The one about all who pass for neighbours.
+@export var neighbour_one := "1 neighbour"
+@export var neighbours := "%d neighbours"
+@export var neighbours_with := "with pink paper"
+@export var neighbour_takes := "{paper} takes %d"
+@export var neighbours_take := "{paper} take %d each"
+@export var neighbours_link := "Follow the paper"
 @export var good_color := Color(0.75, 0.9, 1.0)
 @export var bad_color := Color(1.0, 0.4, 0.35)

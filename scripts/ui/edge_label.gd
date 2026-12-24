@@ -26,7 +26,11 @@ static func place(camera: Camera3D, frame: DeskFrame, size: Vector2, point: Vect
 	var far := minf(room.x / maxf(absf(way.x), 0.001), room.y / maxf(absf(way.y), 0.001))
 	var r := Rect2(screen / 2.0 + way * far - size / 2.0, size)
 	r.position.y = clampf(r.position.y, S.edge_head, screen.y - S.edge_foot - size.y)
-	return frame.inside(r, -Vector2.ONE * screen.length())
+	r = frame.inside(r, -Vector2.ONE * screen.length())
+	var slip := frame.mission.get_global_rect()
+	if frame.mission.visible and r.intersects(slip):   # the slip says what to do about it
+		r.position.y = slip.end.y + S.frame_gap
+	return r
 
 
 ## The arrow in the round place `at`, toward `point`.

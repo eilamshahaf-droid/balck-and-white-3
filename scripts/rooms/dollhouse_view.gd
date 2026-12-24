@@ -117,12 +117,12 @@ func rise(piece: BuildingLayout.Piece, drawing: BuildingLayout.Piece) -> void:
 
 ## The pencilled room under the hand, or null.
 func draft_under() -> BuildingLayout.Piece:
-	return null if _fresh or hover.x < 0 else rooms.layout_of(index).drawing_at(hover)
-
-
-## The pencilled room whose ticket is under the hand, or null.
-func ticket_under() -> BuildingLayout.Piece:
 	return _drafts.hot
+
+
+## Is it on the eraser in its corner.
+func is_on_eraser() -> bool:
+	return _drafts.on_eraser
 
 
 ## Take the drawing of the first room before anybody asks (WarmUp).
@@ -162,7 +162,6 @@ func wave() -> void:
 func point_to(at: Vector2) -> bool:
 	var before := hover
 	var aimed := aim
-	var ticket := _drafts.hot
 	hover = cell_at(at)
 	if hover.x >= 0:
 		var house := _house()
@@ -170,8 +169,8 @@ func point_to(at: Vector2) -> bool:
 		_take_aim()
 	if _fresh and not _fresh.cells().has(hover):
 		_fresh = null
-	_drafts.hot = null if _fresh or index < 0 else _drafts.ticket_at(rooms.layout_of(index), at)
-	if hover == before and aim == aimed and _drafts.hot == ticket:
+	var is_new := _drafts.point_to(null if _fresh or hover.x < 0 else rooms.layout_of(index).drawing_at(hover), at)
+	if hover == before and aim == aimed and not is_new:
 		return false
 	queue_redraw()
 	return true
@@ -349,7 +348,7 @@ func _draw() -> void:
 	if plan:
 		_draw_blocked()
 	elif draft_under():
-		_draw_draft_hover(layout.drawing_at(hover))
+		_draw_draft_hover(draft_under())
 	elif _fresh == null and ghost:
 		_draw_ghost(layout)
 	elif _fresh == null and hover.x >= 0:
@@ -518,11 +517,11 @@ func _draw_strips(layout: BuildingLayout) -> void:
 			x += bays
 
 
-## The strip `r` under floor `row` of a pencilled room: its name in grey and its price, which
-## goes under another floor of the room where the two have no place side by side.
+## The strip `r` under floor `row` of a pencilled room: its name in grey and, while it
+## has no ticket yet that says it (HousePlan), its price, which goes under another floor of the room where the two have no place side by side.
 func _write_draft_strip(r: Rect2, draft: BuildingLayout.Piece, row: int) -> void:
 	var kind := draft.kind
-	var price := "$%d" % roundi(rooms.money_of(kind))
+	var price := "$%d" % roundi(rooms.money_of(kind)) if pencil.place_of(draft) < 0 else ""
 	var name_row := _name_row(kind)
 	var room := _strip_rect(draft.origin + Vector2i(name_row.x, name_row.y), name_row.z).size.x - PAD * 3.0
 	var price_row := name_row.y
@@ -719,12 +718,11 @@ func _draw_blocked() -> void:
 		draw_line(Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), U.ink, 3.0, true)
 
 
-## The hand is on a pencilled room; on its ticket that says it all.
+## The hand is on a pencilled room: its ticket says what a click does.
 func _draw_draft_hover(draft: BuildingLayout.Piece) -> void:
-	if _drafts.hot:
-		return
 	_trace(draft.cells(), U.yellow)
-	_draw_hot_strip(draft.kind, draft.origin, draft.kind.title, settings.pencil_hint)
+	_draw_hot_strip(draft.kind, draft.origin, draft.kind.title,
+			settings.eraser_hint if _drafts.on_eraser else economy.makes_line(index, draft.kind))
 
 
 ## What the hand is on: the room's name and work, or what taking it out gives back.

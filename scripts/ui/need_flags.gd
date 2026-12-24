@@ -240,7 +240,8 @@ func _draw_built(card: Rect2, index: int) -> void:
 	_write(card.get_center() + Vector2(0.0, -4.0 if short else 6.0), S.picket_rooms % _pair(pencil.built_in(index)))
 	if short:
 		var wait := pencil.wait()
-		var price := S.picket_next_paper % roundi(pencil.price().y) if wait.for_paper else S.picket_next % roundi(pencil.price().x)
+		var cost := pencil.price()
+		var price := S.picket_next_paper % roundi(cost.y) if wait.for_paper else S.picket_next % roundi(cost.x)
 		var wide := IconText.width(price, _font, S.picket_font)
 		IconText.draw(self, card.get_center() + Vector2(-wide / 2.0, 17.0), price, _font, S.picket_font, S.ink)
 

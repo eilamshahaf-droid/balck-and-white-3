@@ -14,6 +14,7 @@ const THICK := 0.24   # so that it lies over the street, which is a little highe
 @export var inspectors: Inspectors
 
 var _things: Array[LostThing] = []
+var _sheets: Array[Node3D] = []   # pink ones on the street now
 var _paper := StandardMaterial3D.new()
 
 
@@ -49,6 +50,8 @@ func _drop_sheet(from: Vector3) -> void:
 	sheet.material_override = _paper
 	sheet.scale = Vector3(I.sheet_size.x, 0.03, I.sheet_size.y)
 	add_child(sheet)
+	_sheets.append(sheet)
+	sheet.tree_exiting.connect(func() -> void: _sheets.erase(sheet))
 	sheet.global_position = from
 	sheet.rotation = Vector3(0.6, randf() * TAU, 0.4)
 	var down := Vector3(from.x + randf_range(-0.8, 0.8), THICK, from.z + randf_range(-0.8, 0.8))
@@ -58,6 +61,15 @@ func _drop_sheet(from: Vector3) -> void:
 	way.tween_interval(I.sheet_stays)
 	way.tween_property(sheet, ^"scale", Vector3.ONE * 0.01, I.sheet_falls)
 	way.tween_callback(sheet.queue_free)
+
+
+## Where the pink sheet nearest to `to` lies; Vector3.INF when there is none.
+func nearest_sheet(to: Vector3) -> Vector3:
+	var best := Vector3.INF
+	for sheet in _sheets:
+		if sheet.global_position.distance_to(to) < best.distance_to(to):
+			best = sheet.global_position
+	return best
 
 
 func _keep(thing: LostThing) -> void:

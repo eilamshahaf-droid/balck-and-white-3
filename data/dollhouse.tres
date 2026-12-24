@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="DollhouseSettings" load_steps=7 format=3]
 
+[ext_resource type="Texture2D" path="res://assets/ui/eraser.svg" id="eraser"]
 [ext_resource type="Script" path="res://scripts/rooms/dollhouse_settings.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/ui/placed.svg" id="2"]
 [ext_resource type="Texture2D" path="res://assets/ui/undo.svg" id="3"]
@@ -13,4 +14,5 @@ script = ExtResource("1")
 peg_sheet = ExtResource("4")
 undo_texture = ExtResource("3")
 placed_texture = ExtResource("2")
+eraser = ExtResource("eraser")
 bare_pictures = Array[Texture2D]([ExtResource("b1"), ExtResource("b2"), ExtResource("b3")])

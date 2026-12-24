@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="UiSettings" load_steps=27 format=3]
+[gd_resource type="Resource" script_class="UiSettings" load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/ui_settings.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/ui/button.png" id="2"]
@@ -26,8 +26,21 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/lock.svg" id="i_lock"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/key.svg" id="i_key"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/clock.svg" id="i_clock"]
-[ext_resource type="Texture2D" path="res://assets/ui/lift_sign.svg" id="10"]
-[ext_resource type="Texture2D" path="res://assets/ui/clerk_sign.svg" id="10_clerk"]
+[ext_resource type="Texture2D" path="res://assets/ui/city_hall/sign_hat.svg" id="ch_sign_hat"]
+[ext_resource type="Texture2D" path="res://assets/ui/city_hall/sign_helmet.svg" id="ch_sign_helmet"]
+[ext_resource type="Texture2D" path="res://assets/ui/city_hall/sign_dented.svg" id="ch_sign_dented"]
+[ext_resource type="Texture2D" path="res://assets/ui/city_hall/sign_bare.svg" id="ch_sign_bare"]
+[ext_resource type="Texture2D" path="res://assets/ui/city_hall/sign_inside.svg" id="ch_sign_inside"]
+[ext_resource type="Texture2D" path="res://assets/ui/city_hall/sign_inside_neighbour.svg" id="ch_sign_inside_neighbour"]
+[ext_resource type="Texture2D" path="res://assets/ui/city_hall/sign_clerk.svg" id="ch_sign_clerk"]
+[ext_resource type="Texture2D" path="res://assets/ui/city_hall/head_hat.svg" id="ch_head_hat"]
+[ext_resource type="Texture2D" path="res://assets/ui/city_hall/head_helmet.svg" id="ch_head_helmet"]
+[ext_resource type="Texture2D" path="res://assets/ui/city_hall/head_dented.svg" id="ch_head_dented"]
+[ext_resource type="Texture2D" path="res://assets/ui/city_hall/head_bare.svg" id="ch_head_bare"]
+[ext_resource type="Texture2D" path="res://assets/ui/city_hall/head_neighbour.svg" id="ch_head_neighbour"]
+[ext_resource type="Texture2D" path="res://assets/ui/city_hall/off_hat.svg" id="ch_off_hat"]
+[ext_resource type="Texture2D" path="res://assets/ui/city_hall/off_helmet.svg" id="ch_off_helmet"]
+[ext_resource type="Texture2D" path="res://assets/ui/city_hall/moustache.svg" id="ch_moustache"]
 [ext_resource type="Texture2D" path="res://assets/ui/glove.svg" id="11"]
 
 [resource]
@@ -38,6 +51,11 @@ tag_texture = ExtResource("6")
 target_texture = ExtResource("7")
 kraft_texture = ExtResource("8")
 icon_pictures = Array[Texture2D]([ExtResource("i_sheet"), ExtResource("2"), ExtResource("3"), ExtResource("i_pull"), ExtResource("i_person"), ExtResource("i_person_skilled"), ExtResource("i_missing"), ExtResource("i_missing_skilled"), ExtResource("i_post"), ExtResource("i_laundry"), ExtResource("i_arrow"), ExtResource("i_house"), ExtResource("i_fixer"), ExtResource("i_pencil"), ExtResource("i_tick"), ExtResource("i_hand"), ExtResource("i_eye"), ExtResource("i_lock"), ExtResource("i_key"), ExtResource("i_shut_eye"), ExtResource("i_clock")])
-alert_texture = ExtResource("10")
-clerk_texture = ExtResource("10_clerk")
+signs = Array[Texture2D]([ExtResource("ch_sign_hat"), ExtResource("ch_sign_helmet"), ExtResource("ch_sign_dented"), ExtResource("ch_sign_bare"), ExtResource("ch_sign_bare")])
+signs_at_door = Array[Texture2D]([ExtResource("ch_sign_inside"), ExtResource("ch_sign_inside"), ExtResource("ch_sign_inside"), ExtResource("ch_sign_inside"), ExtResource("ch_sign_inside_neighbour")])
+clerk_sign = ExtResource("ch_sign_clerk")
+heads = Array[Texture2D]([ExtResource("ch_head_hat"), ExtResource("ch_head_helmet"), ExtResource("ch_head_dented"), ExtResource("ch_head_bare"), ExtResource("ch_head_neighbour")])
+hat_off = ExtResource("ch_off_hat")
+helmet_off = ExtResource("ch_off_helmet")
+moustache = ExtResource("ch_moustache")
 glove_texture = ExtResource("11")

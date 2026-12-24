@@ -19,6 +19,8 @@ signal sheet_lost(at: Vector3)
 
 enum State { WALKING, HELD, FLYING, SITTING }
 enum Look { HAT, HELMET, NEIGHBOUR }
+## What is on his head at the moment, as his sign and his slip show it.
+enum Wear { HAT, HELMET, DENTED, BARE, NEIGHBOUR }
 
 const I: InspectorSettings = preload("res://data/inspectors.tres")
 const BODY := Vector3(0.6, 1.0, 0.4)
@@ -48,6 +50,8 @@ var lost := false
 var look := Look.HAT
 
 var _state := State.WALKING
+var _lifted_from := Vector3.ZERO
+var _lifted_as := State.WALKING
 var _throws := 0
 var _goes_home := false
 var _down := 0.0
@@ -211,6 +215,8 @@ func _notification(what: int) -> void:
 
 
 func on_grabbed() -> void:
+	_lifted_from = global_position
+	_lifted_as = _state
 	_state = State.HELD
 	arrived = false
 	freeze = false
@@ -227,6 +233,18 @@ func on_released(throw_velocity: Vector3) -> void:
 	thrown.emit()
 
 
+## The hand took him only for a moment: he goes on as if nothing had been.
+func put_back() -> void:
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	global_position = _lifted_from
+	if _lifted_as == State.WALKING:
+		freeze = true
+		head_for(_city, _goal)
+	else:
+		_state = State.FLYING   # he lay there already
+
+
 ## Drop where he is and stay down `seconds` once he has come to rest (the balance bot's
 ## stand-in for a throw uses it too).
 func lie_down(seconds: float) -> void:
@@ -240,6 +258,15 @@ func lie_down(seconds: float) -> void:
 ## How often the hand let go of him.
 func throws() -> int:
 	return _throws
+
+
+func wears() -> Wear:
+	if not _hat.visible:
+		return Wear.BARE
+	match look:
+		Look.HELMET: return Wear.DENTED if _throws > 0 else Wear.HELMET
+		Look.NEIGHBOUR: return Wear.NEIGHBOUR
+	return Wear.HAT
 
 
 func is_walking() -> bool:

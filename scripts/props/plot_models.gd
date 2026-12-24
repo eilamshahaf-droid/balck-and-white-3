@@ -4,7 +4,7 @@ extends RefCounted
 ## by its vertices. Stand-ins until the Artist's models are there. A piece stands round its own
 ## middle and is about 5 by 4 metres; its front is -z.
 
-const WHITE := Color("fbf6ea")
+const WHITE := Color("e2dac8")
 const RED := Color("e2533f")
 const ORANGE := Color("f0883e")
 const YELLOW := Color("f6c945")

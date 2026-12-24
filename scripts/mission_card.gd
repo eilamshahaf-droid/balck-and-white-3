@@ -149,7 +149,7 @@ func _process(delta: float) -> void:
 		return
 	if not _appealed and appeals.clerk:
 		_was_appeal = true
-		_show(0, S.mission_appeal, S.mission_appeal_hint, 0.0)
+		_show(0, S.mission_appeal % districts.name_of(districts.appealed), S.mission_appeal_hint, 0.0)
 	elif not _threw and not inspectors.out.is_empty():
 		_show(0, S.mission_inspector, S.mission_inspector_hint, 0.0)
 	elif _open_office() >= 0:

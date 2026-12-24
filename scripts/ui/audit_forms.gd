@@ -1,29 +1,37 @@
 class_name AuditForms
 extends Control
 ## The audit notices under the exposure dial: one pink form per inspector out, the one
-## who arrives first in full and the rest folded under it. A form slides in when he sets
-## out and slides away when he is paid, gives up or is gone. A click on one goes to him. The
-## room editor has a set of its own over its totals (`planner`), as it hides the city.
+## who arrives first in full and the rest folded under it, and one for all who pass for
+## neighbours. A form slides in when he sets out and slides away when he is paid, gives up or
+## is gone. A click on one goes to him, the next one back to where the player was. The room
+## editor has a set of its own over its totals (`planner`), as it hides the city.
 
-## The player wants to see `inspector`.
-signal asked_for(inspector: Inspector)
+## The player wants to see what one of them is about.
+signal asked
 
 const S: UiSettings = preload("res://data/ui.tres")
 const I: InspectorSettings = preload("res://data/inspectors.tres")
 
 @export var inspectors: Inspectors
+@export var pull: Pull
 @export var districts: Districts
 @export var faith: Faith
 @export var rig: GodCamera
 @export var dial: ExposureDial
+@export var leavings: Leavings
 
 ## These are the room editor's.
 var planner := false
 
-var _forms: Array[AuditForm] = []
+var _forms: Array[PinkSlip] = []
+var _neighbours: NeighbourSlip   # the one about them, or null
 var _closed := {}   # a form that says its case is closed -> seconds it still does
 var _timer := 0.0
 var _sent := 0   # forms so far: only the first says what to do
+var _shown: PinkSlip       # the one whose click the camera followed, or null
+var _went := Vector3.ZERO   # to there
+var _came := Vector3.ZERO   # from there,
+var _came_far := 0.0        # so far away
 
 
 func _ready() -> void:
@@ -40,9 +48,12 @@ func _on_sent(inspector: Inspector, _from: Node3D) -> void:
 			districts.name_of(i), _sent == 0 and not planner, not planner)
 	form.pressed.connect(func() -> void:
 		if is_instance_valid(inspector):
-			asked_for.emit(inspector)
-			rig.fly_to(inspector.global_position, false))
+			_show(form, inspector.global_position))
 	_sent += 1
+	_take_in(form)
+
+
+func _take_in(form: PinkSlip) -> void:
 	_forms.append(form)
 	add_child(form)
 	form.position = Vector2(0.0, _top())
@@ -50,16 +61,37 @@ func _on_sent(inspector: Inspector, _from: Node3D) -> void:
 	set_process(true)
 
 
+## `form` was clicked and is about something at `at`: go there, or back if the camera still is.
+func _show(form: PinkSlip, at: Vector3) -> void:
+	asked.emit()
+	if _is_there(form):
+		_shown = null
+		rig.fly_to(_came, false, _came_far)
+	else:
+		_shown = form
+		_came = rig.target_pivot
+		_came_far = rig.target_distance
+		_went = at
+		rig.fly_to(at, false)
+	_timer = 0.0
+
+
+func _is_there(form: PinkSlip) -> bool:
+	return _shown == form and not planner \
+			and (rig.is_flying() or rig.target_pivot.distance_to(_went) < S.form_shown_near)
+
+
 ## His case is closed: his card stays for a moment to say so.
 func _on_sent_home(inspector: Inspector) -> void:
-	for form in _forms:
-		if form.inspector == inspector:
+	for slip in _forms:
+		var form := slip as AuditForm
+		if form and form.inspector == inspector:
 			form.close_case()
 			_closed[form] = I.closed_seconds
 
 
 func _process(delta: float) -> void:
-	for form: AuditForm in _closed.keys():
+	for form: PinkSlip in _closed.keys():
 		_closed[form] -= delta
 		if _closed[form] <= 0.0:
 			_closed.erase(form)
@@ -76,6 +108,8 @@ func _process(delta: float) -> void:
 			_forms.remove_at(n)
 			form.queue_free()
 	for form in _forms:
+		if not form.visible:
+			continue
 		var away := form.leaving or y + form.size.y > lowest
 		var goal := Vector2(S.dial_margin if away else -S.form_width - S.dial_margin, y)
 		form.position = form.position.lerp(goal, w)
@@ -90,38 +124,59 @@ func clear_to(top: float, bottom: float) -> float:
 	if top < _top():
 		edge = dial.whole_rect().position.x
 	for form in _forms:
-		if form.position.y < bottom and form.position.y + form.size.y > top:
+		if form.visible and form.position.y < bottom and form.position.y + form.size.y > top:
 			edge = minf(edge, global_position.x + form.position.x)
 	return edge
 
 
 ## Every form's figures, soonest first; those whose inspector is gone start leaving.
 func _refresh() -> void:
-	for form in _forms:
-		if _closed.has(form):
+	var hiding := inspectors.out.filter(func(who: Inspector) -> bool: return who.is_hiding()).size()
+	if hiding > 0 and _neighbours == null:
+		_neighbours = NeighbourSlip.new(not planner)
+		_neighbours.pressed.connect(func() -> void:
+			var sheet := leavings.nearest_sheet(rig.target_pivot)
+			if sheet != Vector3.INF:
+				_show(_neighbours, sheet))
+		_take_in(_neighbours)
+	for slip in _forms:
+		slip.is_shown = _is_there(slip)
+		var form := slip as AuditForm
+		if form == null or _closed.has(form):
 			continue
 		form.leaving = not is_instance_valid(form.inspector) or not inspectors.out.has(form.inspector)
+		form.visible = not form.is_hiding()
 		if not form.leaving:
-			form.update(inspectors.demand_cost(), faith.belief_pool)
-	_forms.sort_custom(func(a: AuditForm, b: AuditForm) -> bool: return _order(a) < _order(b))
+			form.update(inspectors.demand_cost(), faith.belief_pool, not pull.targets.is_empty())
+	if _neighbours:
+		if hiding > 0:
+			_neighbours.update(hiding, inspectors.demand_cost())
+		else:
+			_neighbours.leaving = true
+			_neighbours = null
+	_forms.sort_custom(func(a: PinkSlip, b: PinkSlip) -> bool: return _order(a) < _order(b))
 	var first := true
 	for form in _forms:
-		if not _closed.has(form) and not form.leaving:
-			form.fold(not first)
+		if not _closed.has(form) and not form.leaving and form.visible:
+			form.fold(not first and form is AuditForm)   # the one about neighbours has one thing to try
 			first = false
 
 
-static func _order(form: AuditForm) -> float:
-	if form.leaving or not is_instance_valid(form.inspector):
+static func _order(form: PinkSlip) -> float:
+	if form.leaving:
 		return -1.0
-	return INF if form.inspector.is_hiding() else form.inspector.seconds_away()
+	if form is NeighbourSlip:
+		return INF
+	var who := (form as AuditForm).inspector
+	return who.seconds_away() if is_instance_valid(who) else -1.0
 
 
 ## Where the paper under the last form begins.
 func foot() -> float:
 	var y := _top()
 	for form in _forms:
-		y += form.size.y + S.form_gap
+		if form.visible:
+			y += form.size.y + S.form_gap
 	return y
 
 
