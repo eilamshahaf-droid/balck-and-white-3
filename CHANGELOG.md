@@ -3,10 +3,22 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
-## Trial 0.38.2 (not out yet)
+## Trial 0.39.0 (2026-12-25): the last name waits, and a head start
 The answers to Otto, who played through both districts.
+- **The last name waits.** Where your Fixer has done an order you paid for, the last name on that block's petition doesn't sign by itself any more. A sheet asks: "Let them sign" (they stay free, one asks you in) or "Take them" (all of the block is yours to build in). It costs nothing to leave it open: the pin on the last house brings it back.
+- **Whoever is first.** With both at one office its card counts both: how many neighbours are still to go, with their names, and how many of the Fixer's quarters. His orders say it before you pay. "Stop the neighbours" is there as well, not only on a neighbour's house; nobody who signed is lost by it.
+- **A new district starts with three rooms.** A Small Apartment, a Mail Room and a Small Office stand in the headquarters, where you had them in the last one. The rest of that headquarters lies there in pencil and is built in your order as money comes, after a minute (or twelve seconds after you looked in), and always after what you draw yourself. "Rub them out" takes all of it away. Who starts in the second district has the three rooms and nothing in pencil.
+- **The Fixer on his way** has a sign with a glove, an arrow and "there in 43 s". On his first long walk it adds: "Carry him: faster".
+- "Would you do ours?" is now "**A whole house for you. Furnish it?**", and a brass key hangs on every sign of that sort. From far away only the key is left.
+- A click on a lawn whose block isn't won yet says "Not yours yet."
+- "Like one of these?" never puts a plan that loses money first when there is one that doesn't.
+- In the second district the minutes ask you to choose a block as soon as somebody there would sign, not for one more flat.
+- Nobody shouts a line again before all lines of their kind were heard, and the Secretary's news go on where they stopped.
+- **To read or to press.** What only says something is torn paper without an outline ("joins in 13 s"); what you can press has a straight outline and a thick lower edge ("Send a Rep", which is a button now). "Help" is a button too: it opens the card, and any click closes it.
+- "PLAN US" no longer hangs at the edge of the screen while the house's own sign can still be seen.
 - An inspector who left the city while he hung from your hand, or whom you put back with a click, left the offices' doors open; setting the Fixer down there then used up that office's one surprise inspection. The doors close now with whoever leaves your hand.
 - "Show me" goes where the slip says: to those who heard, to the last house, to the last block. While City Hall wanted a block back it went there, whatever the slip said.
+- To try the new start: finish the first district, or "Start in the second district" on the title (three rooms, no pencil).
 
 ## Trial 0.38.1 (2026-12-25): somebody saw that
 - **Somebody saw that.** Once your first block is won, every inspector you throw opens City Hall's eye by a twentieth. Whoever walked by looks up. Carrying one off and setting him down is seen by nobody, and above two thirds of the eye a throw adds nothing: they have seen it all.

@@ -130,8 +130,7 @@ func _host_of(building: Node3D) -> HouseTenant:
 func _sign_size(building: Node3D) -> Vector2:
 	if _host_of(building):
 		return S.sign_near
-	var lines := _asks_with(building).split("\n").size() - S.ask_words.split("\n").size()
-	return S.ask_card + Vector2(S.ask_font * lines, S.ask_font * HandSign.LINE * lines)
+	return HandSign.size_of(self, _asks_with(building), S.ask_font)
 
 
 ## Is it folded: while another paper is open; an invitation, and what homes lack, until it is looked at.
@@ -194,7 +193,7 @@ func _card_alone(building: Node3D, foot: Vector2) -> Rect2:
 		if not get_rect().has_point(foot):
 			return Rect2()
 		if _is_asking(building):
-			var line := frame.open.pin(foot, S.ask_small if _is_far(building) else HandSign.line_size(self, _asks_with(building)))
+			var line := frame.open.pin(foot, S.ask_key_paper if _is_far(building) else HandSign.line_size(self, _asks_with(building)))
 			return Rect2(line.position - foot, line.size)
 		var folded := frame.fold(_fold_words(building), foot)
 		return Rect2(folded.position - foot, folded.size)
@@ -289,9 +288,10 @@ func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
 		if _is_asking(building):
 			DeskFrame.tie(self, r, foot)
 			if _is_far(building):
-				_draw_asking_small(r, building)
+				_draw_key_on(Ink.button(self, r, S.yellow if building == frame.open.building else Color.WHITE, building == frame.open.building))
 			else:
 				HandSign.draw_line_on(self, r, _asks_with(building), building == frame.open.building)
+				_hang_key(Vector2(r.end.x - 2.0, r.end.y - S.ask_key_fold * 0.45), S.ask_key_fold)
 		else:
 			DeskFrame.draw_fold(self, r, _fold_words(building), foot, r.has_point(get_local_mouse_position()), true)
 		return
@@ -324,22 +324,27 @@ func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-## "Would you do ours?" on the sign of whoever asks; those with none of their own write it by hand.
+## What is written on the sign of whoever asks, and the key of the house on its edge; those with no sign of their own write
+## it by hand.
 func _draw_asking(card: Rect2, paper: Color, building: Node3D) -> void:
 	var host := _host_of(building)
 	if host:
 		draw_texture_rect(host.sign_near, card, false)
-		return
-	HandSign.draw(self, card, paper, _asks_with(building), S.ask_font, districts.index_of(building))
-
-
-func _draw_asking_small(r: Rect2, building: Node3D) -> void:
-	var host := _host_of(building)
-	if host:   # the words under the picture would only be a scribble
-		draw_texture_rect_region(host.sign_near, r, S.ask_picture)
-		draw_rect(r, S.ink, false, 1.5)
 	else:
-		HandSign.draw(self, r, S.note_paper.lightened(0.6), S.ask_mark, roundi(r.size.y * 0.8), districts.index_of(building))
+		HandSign.draw(self, card, paper, _asks_with(building), S.ask_font, districts.index_of(building))
+	_hang_key(card.end - Vector2(S.ask_key_in, S.ask_key_tall * (0.55 if host else 0.35)), S.ask_key_tall)
+
+
+## The key of a house that is given to you, from `at` on its thread, `tall` high.
+func _hang_key(at: Vector2, tall: float) -> void:
+	var shape := S.ask_key.get_size() * (tall / S.ask_key.get_height())
+	draw_texture_rect(S.ask_key, Rect2(at - Vector2(shape.x / 2.0, 0.0), shape), false)
+
+
+## The same alone on the paper `r`.
+func _draw_key_on(r: Rect2) -> void:
+	var tall := r.size.y - 10.0
+	_hang_key(Vector2(r.get_center().x, r.position.y + 5.0), tall)
 
 
 ## The card of the sign under the hand, which stands at `foot`, on the post there; beside the sign of a man who walks past, on

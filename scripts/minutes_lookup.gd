@@ -80,6 +80,15 @@ func best_fitted() -> Array:
 	return best
 
 
+## Would somebody in a block that could be chosen now sign at once.
+func can_ask() -> bool:
+	for index in districts.keys:
+		var block := districts.block_of(index)
+		if pull.why_not(block) == "" and pull.price(block) <= economy.points:
+			return true
+	return false
+
+
 ## Where `way` to win a block (TwoWays) goes on, or the nearest office where it can begin.
 func place_for(way: int) -> Node3D:
 	if way == 0 and pull.target >= 0:

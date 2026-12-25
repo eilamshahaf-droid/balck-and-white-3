@@ -6,7 +6,7 @@ extends Control
 ## on a free part puts up the next piece, with a small tag that says what it would really give.
 ## The tag of the plot shows who comes: a square for each piece, filled by its visitors. A click
 ## on a piece keeps that tag open, with a button to take the piece out; its photograph then lies
-## in its place, with Undo, for as long as everything comes back.
+## in its place, with Undo, for as long as everything comes back. A lawn of a block that isn't won only says so.
 
 signal opened
 
@@ -40,6 +40,8 @@ var _place := NONE        # and the place on it
 var _open: PlotLawn       # whose tag is up
 var _piece := NONE        # the piece that was clicked: the tag stays, with the button for it
 var _stays := 0.0
+var _refused: PlotLawn   # a click on it is answered: not yet
+var _refuses := 0.0
 var _hot_card := NONE
 var _signs: Dictionary[PlotLawn, Rect2] = {}   # where they hang on the screen
 var _tag := Rect2()
@@ -100,8 +102,7 @@ func _lawn_at(at: Vector2) -> PlotLawn:
 	for lawn: PlotLawn in _signs:
 		if _signs[lawn].has_point(at):
 			return lawn
-	var lawn := lawns.lawn_at(at)
-	return lawn if lawn and (plots.is_open(lawn.k) or plots.all[lawn.k].kind) else null
+	return lawns.lawn_at(at)
 
 
 ## Where the signs hang now.
@@ -122,6 +123,11 @@ func covers_with_cards(r: Rect2) -> bool:
 ## A click on `lawn` (HandTools).
 func press(lawn: PlotLawn) -> void:
 	var k := lawn.k
+	if not plots.is_open(k) and plots.all[k].kind == null:
+		_refused = lawn
+		_refuses = s.not_yet_seconds
+		Sfx.ui(get_tree(), &"error")
+		return
 	if plots.asks(k):
 		_choose_for(NONE if _choosing == k else k)
 		Sfx.ui(get_tree(), &"open")
@@ -260,6 +266,7 @@ func _close_tag() -> void:
 func _process(delta: float) -> void:
 	var mouse := get_viewport().get_mouse_position()
 	var on_paper := _has_point(mouse)
+	_refuses -= delta
 	_look_after_back()
 	Pointer.ask(self, (on_paper or _back.visible and _back.is_hovered()) and economy.in_city)
 	var before := _over
@@ -347,6 +354,8 @@ func _draw() -> void:
 			_draw_sign(lawn, s.asks_wanted if wishes.wants_lawn() else s.asks)
 		elif districts.is_won() and lawn.k != _choosing and plots.is_open(lawn.k) and lawn != _over and plots.all[lawn.k].pieces.has(null):   # what is left to do
 			_draw_sign(lawn, plots.all[lawn.k].kind.title)
+	if _refuses > 0.0 and not plots.is_open(_refused.k):
+		_draw_refusal(camera.unproject_position(_refused.global_position))
 	if _choosing >= 0:
 		for n in s.kinds.size():
 			_draw_card(n)
@@ -356,6 +365,14 @@ func _draw() -> void:
 		_draw_tag(_open)
 	elif _over and plots.is_open(_over.k) and plots.all[_over.k].kind and plots.all[_over.k].pieces[_place] == null:
 		_draw_offer(_over, _place)
+
+
+## Over the lawn at `at` that belongs to somebody else.
+func _draw_refusal(at: Vector2) -> void:
+	var line := _number.get_string_size(s.not_yet, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE - 4)
+	var r := Rect2(at - Vector2(line.x / 2.0 + 16.0, 60.0), Vector2(line.x + 32.0, 36.0))
+	Ink.torn(self, r, U.tape_color)
+	draw_string(_number, r.position + Vector2(16.0, 24.0), s.not_yet, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE - 4, U.ink)
 
 
 ## "What goes here?", or whatever `words` say, on a post in the middle of the lawn.

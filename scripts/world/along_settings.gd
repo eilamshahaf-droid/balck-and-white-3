@@ -109,7 +109,7 @@ extends Resource
 @export var fixer_leaves := "You'll manage."
 @export var fixer_stays := 12.0
 ## Freedom's neighbours, on their sign.
-@export var heard_words := "We heard about\nyou. Would you\ndo ours?"
+@export var heard_words := "We heard about you.\nA whole house.\nFurnish it?"
 ## The Secretary, of the rooms that stand already (EarlyRooms).
 @export var came_early := "I came early. I remembered where things go."
 

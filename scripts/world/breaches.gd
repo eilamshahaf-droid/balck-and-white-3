@@ -55,6 +55,10 @@ var _kept := {}        # offices lost to City Hall whose bar waits for a Fixer (
 var _timer := 0.0
 
 
+## The player knows that the hand carries a Fixer faster than he walks (PeopleMarks).
+var knows_carrying := false
+
+
 func _ready() -> void:
 	population.fixer_set_down.connect(_on_fixer_set_down)
 	districts.block_changed.connect(_on_block_changed)
@@ -316,6 +320,7 @@ func _on_fixer_set_down(r: Resident, building: Node3D) -> void:
 	if why != "":
 		refused.emit(building, why)
 	elif is_instance_valid(r.body):
+		knows_carrying = true
 		_assign(r, building)
 
 
@@ -387,11 +392,12 @@ func to_save() -> Dictionary:
 	for building: Node3D in _told:
 		told[districts.index_of(building)] = _told[building]
 	return {"bars": bars, "jobs": jobs, "kept": _kept.keys().map(districts.index_of), "told": told,
-			"worked": _worked.keys().map(districts.index_of)}
+			"worked": _worked.keys().map(districts.index_of), "knows_carrying": knows_carrying}
 
 
 ## Back to a saved city: after Population, whose Fixers stand where they stood.
 func from_save(saved: Dictionary) -> void:
+	knows_carrying = saved.get("knows_carrying", false)
 	for i: int in saved.bars:
 		_bar[districts.buildings[i]] = saved.bars[i]
 	var told: Dictionary = saved.get("told", {})

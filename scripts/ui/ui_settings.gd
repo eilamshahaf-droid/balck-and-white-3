@@ -807,8 +807,14 @@ extends Resource
 @export var picket_plan_fold := "%d  PLAN US"
 ## The written sign of a house in a free block that asks for you: how far over the head of
 ## the neighbour who holds it.
-@export var ask_words := "Would you\ndo ours?"
-@export var ask_card := Vector2(132, 66)
+@export var ask_words := "A whole house\nfor you. Furnish it?"
+@export var ask_card_room := Vector2(34, 14)   # round the words
+## The key of that house hangs on the edge of its sign, so high, and so far from the corner; the same on
+## one line. It stands for a house given to you, and for nothing else.
+@export var ask_key: Texture2D = preload("res://assets/ui/brass-key.svg")
+@export var ask_key_tall := 62.0
+@export var ask_key_in := 34.0
+@export var ask_key_fold := 54.0
 @export var ask_up := 4.0
 @export var ask_font := 28
 ## Folded, on one line: its letters, and the room round them.
@@ -821,10 +827,10 @@ extends Resource
 ## than its picture, and how much of the sign's foot lies over the hands.
 @export var sign_near := Vector2(256, 160)
 @export var sign_words_until := 120.0
-## Folded and from farther than that a question shows only its picture: this large, or this instead of a picture.
+## Folded and from farther than that a house that asks shows only its key, on a paper this large. An empty lawn has
+## this mark on one so large.
 @export var ask_words_until := 170.0
-## The part of a tenant's sign (its picture, without the words) that shows then, in pixels of it.
-@export var ask_picture := Rect2(108, 14, 180, 150)
+@export var ask_key_paper := Vector2(46, 56)
 @export var ask_small := Vector2(48, 40)
 @export var ask_mark := "?"
 @export var sign_grip := 0.09
@@ -847,6 +853,13 @@ extends Resource
 @export var head_pin := 20.0
 ## A name lies this far under its owner's feet (pixels).
 @export var scrap_below := 8.0
+## The sign over a Fixer on his way to an office: glove and arrow, and under them how long he walks; over his head.
+@export var way_sign := Vector2(152, 84)
+@export var way_sign_up := 22.0
+@export var way_there := "there in %d s"
+## Beside it on his first walk that takes so many seconds, once in a game.
+@export var way_carry := "Carry him: faster"
+@export var way_carry_from := 20.0
 ## Notes that rise from the city: seconds on screen (and more for every letter), the last
 ## of them fading, pixels a second they rise, and where a long one wraps.
 @export var float_seconds := 1.5

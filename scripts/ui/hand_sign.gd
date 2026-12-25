@@ -25,6 +25,16 @@ static func draw(on: Control, card: Rect2, paper: Color, words: String, px: int,
 				Color(D.free_color(n + side), 0.92))
 
 
+## The card that `words` take, `px` high.
+static func size_of(on: Control, words: String, px: int) -> Vector2:
+	var pen := on.get_theme_font(&"font", &"Handwriting")
+	var lines := words.split("\n")
+	var wide := 0.0
+	for line in lines:
+		wide = maxf(wide, pen.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x)
+	return Vector2(wide, px * LINE * lines.size()) + S.ask_card_room
+
+
 ## The room `words` take folded to one line.
 static func line_size(on: Control, words: String) -> Vector2:
 	return on.get_theme_font(&"font", &"Handwriting").get_string_size(words.replace("\n", " "), HORIZONTAL_ALIGNMENT_LEFT, -1.0,

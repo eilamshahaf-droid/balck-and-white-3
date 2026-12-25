@@ -16,6 +16,9 @@ extends Resource
 @export var lift := 0.06
 ## Before the block is won.
 @export var reserved := "Reserved"
+## What a click on it says before that, and for how many seconds.
+@export var not_yet := "Not yours yet."
+@export var not_yet_seconds := 2.5
 @export var post := Vector2(3.4, 1.3)   # the board, metres
 @export var post_high := 2.6
 @export var post_paint := Color("f3ecd8")

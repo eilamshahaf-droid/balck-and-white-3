@@ -210,6 +210,16 @@ func can_answer() -> bool:
 	return state == State.WALKING and not on_errand and not idle
 
 
+## Seconds he still walks on his errand.
+func errand_seconds() -> float:
+	var far := 0.0
+	var from := global_position
+	for spot in _errand_route:
+		far += Vector2(spot.x - from.x, spot.z - from.z).length()
+		from = spot
+	return far / speed if on_errand else 0.0
+
+
 func end_errand() -> void:
 	if not on_errand:
 		return

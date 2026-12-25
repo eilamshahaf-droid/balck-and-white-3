@@ -253,6 +253,8 @@ func _process(delta: float) -> void:
 	_shop = _shop or not best.slice(0, FIRST_FIT).has(false)
 	_shops = _shops or not best.has(false)
 	news.has_shop = _shop
+	# Whoever has won a district knows what a house has: they ask for names as soon as somebody would sign.
+	var knows := not StageProfile.now().early_rooms.is_empty() and (_chose or _look.can_ask())
 	var won := districts.settled_count()
 	var idle := _is_idle()
 	visible = not districts.is_won()
@@ -283,9 +285,9 @@ func _process(delta: float) -> void:
 	elif not _signed:
 		var next := campaigns.next_in(districts.block_of(office))
 		_show(2, S.mission_sign, S.mission_sign_hint, campaigns.progress_of(next))
-	elif not _shop:
+	elif not _shop and not knows:
 		_show(3, S.mission_shops, S.mission_shops_hint, _share(best.slice(0, FIRST_FIT)), best.slice(0, FIRST_FIT))
-	elif not _shops:
+	elif not _shops and not knows:
 		_show(3, S.mission_more, "", _share(best.slice(FIRST_FIT)), best.slice(FIRST_FIT))
 	elif not _chose:
 		_show(4, S.mission_choose, S.mission_choose_hint, 0.0)

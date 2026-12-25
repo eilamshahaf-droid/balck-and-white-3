@@ -2,7 +2,8 @@ class_name PeopleMarks
 extends Control
 ## Marks over the people who matter out in the street: a red push pin over every Rep (it
 ## never means anything else), a scrap of tape with a name over the Fixer and the
-## Secretary, by which the hand can take them.
+## Secretary, by which the hand can take them. A Fixer on his way to an office has a sign instead: he can be lifted, and
+## when he will be there.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const U: UnitSettings = preload("res://data/units.tres")
@@ -18,6 +19,7 @@ const CHEST := 1.2
 var _marked: Array[Resident] = []
 var _names: Dictionary[Resident, Rect2] = {}   # where they lie on the screen
 var _timer := 0.0
+var _walks: Resident   # who has the words that he could be carried
 var _told: Resident
 var _tells := -1.0   # seconds that what a pin means still stands there; below 0 before the first time
 
@@ -55,6 +57,24 @@ func _look() -> void:
 			if space.intersect_ray(sight):
 				continue
 		_marked.append(r)
+	_look_for_walk()
+
+
+## Is `r` a Fixer on his way to an office.
+func _is_on_way(r: Resident) -> bool:
+	return r.rank == Resident.Rank.AGENT and r.body.on_errand and not r.body.errand_arrived
+
+
+## Once in a game, on the first long walk, his sign says that the hand is faster.
+func _look_for_walk() -> void:
+	if _walks and (not is_instance_valid(_walks.body) or not _is_on_way(_walks)):
+		_walks = null
+		breaches.knows_carrying = true
+	if _walks or breaches.knows_carrying:
+		return
+	for r in _marked:
+		if _is_on_way(r) and r.body.errand_seconds() > S.way_carry_from:
+			_walks = r
 
 
 ## Whose name is at `at`.
@@ -79,6 +99,10 @@ func _draw() -> void:
 	for r in _marked:
 		if is_instance_valid(r.body) and r.rank != Resident.Rank.MISSIONARY and _on_screen(r.body.global_position) \
 				and not frame.hanging.shows(r.body) and not hanging.has_point(camera.unproject_position(r.body.global_position)):
+			if _is_on_way(r):
+				scraps.append(_draw_way(r))
+				_names[r] = scraps[-1]
+				continue
 			scraps.append(_draw_scrap(camera.unproject_position(r.body.global_position), _title_of(r),
 					S.yellow if _asks(r) else S.tape_color, scraps))
 			_names[r] = scraps[-1]
@@ -98,6 +122,39 @@ func _draw() -> void:
 			_told = r
 		if _tells > 0.0 and r == _told:
 			_draw_told(spot)
+
+
+## The sign over a Fixer on his way, on a stick, and the ring round his feet.
+func _draw_way(r: Resident) -> Rect2:
+	var number := get_theme_font(&"font", &"Number")
+	var head := camera.unproject_position(_head(r))
+	var hot := hand.hovered == r.body
+	var card := Rect2(head - Vector2(S.way_sign.x / 2.0, S.way_sign.y + S.way_sign_up), S.way_sign)
+	card = frame.outline.off(card)
+	card.position.y = maxf(card.position.y, frame.top_over(card))
+	InspectorSigns.draw_ring_on(self, camera, r.body.global_position, hot)
+	draw_line(card.get_center(), head, S.ink, S.alert_pole + 3.0, true)
+	draw_line(card.get_center(), head, S.sign_pole, S.alert_pole, true)
+	if r == _walks:
+		var words := get_theme_font(&"font", &"Label")
+		var wide := words.get_string_size(S.way_carry, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17).x + 28.0
+		var scrap := Rect2(card.end.x + 12.0, card.position.y - 4.0, wide, 32.0)
+		if scrap.end.x > size.x - S.frame_edge:
+			scrap.position.x = card.position.x - wide - 12.0
+		Ink.torn(self, scrap, S.tape_color)
+		draw_string(words, scrap.position + Vector2(14.0, 22.0), S.way_carry, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, S.ink)
+	card = Ink.button(self, card, S.yellow if hot else Color.WHITE, hot)
+	var top := card.position.y + 6.0
+	var tall := card.size.y - 42.0
+	UiIcon.draw_on(self, UiIcon.Kind.HAND, Rect2(card.get_center().x - tall - 6.0, top, tall, tall))
+	var arrow := Vector2(card.get_center().x + tall / 2.0 + 4.0, top + 2.0)
+	draw_line(arrow, arrow + Vector2(0.0, tall - 4.0), S.ink, 4.0)
+	draw_polyline(PackedVector2Array([arrow + Vector2(-9.0, 11.0), arrow, arrow + Vector2(9.0, 11.0)]), S.ink, 4.0)
+	var strip := Rect2(card.position.x + 6.0, card.end.y - 32.0, card.size.x - 12.0, 26.0)
+	draw_rect(strip, S.tape_color)
+	draw_string(number, Vector2(strip.position.x, strip.end.y - 7.0), S.way_there % maxi(ceili(r.body.errand_seconds()), 1),
+			HORIZONTAL_ALIGNMENT_CENTER, strip.size.x, 16, S.ink)
+	return card
 
 
 ## What a pin means, beside the one at `spot`.

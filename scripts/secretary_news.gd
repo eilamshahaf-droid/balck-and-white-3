@@ -17,7 +17,7 @@ var said: SaidLine
 ## The player has a house with a shop: they know what brings money.
 var has_shop := false
 
-var _next := 0             # the next of their news
+static var _next := 0      # the next of their news; a new city goes on where the last one stopped
 var _told_paper := false   # one office is plenty before the first shop
 var _told_reps := false    # what a Rep is
 var _told_goal := false    # how many blocks it takes

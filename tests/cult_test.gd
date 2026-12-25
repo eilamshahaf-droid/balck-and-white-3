@@ -639,6 +639,7 @@ func _test_beside() -> void:
 func _test_taking() -> void:
 	print("Taking a block (8, 10, 14, 15)")
 	_test_beside()
+	_test_shouts()
 	_rich()
 	var key := _districts.keys[0]
 	var office := _districts.buildings[key]
@@ -667,6 +668,10 @@ func _test_taking() -> void:
 	_pull.aim(closed)
 	_check(_ids(office) == [&"form", &"win", &"fixer"], "with the pull there too he just goes")
 	_check(_breaches.send(office) and _pull.target == closed, "the Fixer goes there all the same, and they go on")
+	var walks := _breaches.fixer_at(office).body
+	var far := walks.errand_seconds()
+	await _frames(60)
+	_check(far > 0.0 and is_equal_approx(snappedf(far - walks.errand_seconds(), 0.5), 1.0), "his sign counts the seconds he walks (%.1f)" % far)
 	await _walk_to(_breaches.fixer_at(office).body, BuildingBox.door_of(office))
 	var exposure := _faith.exposure
 	var loud: FixerAction = null
@@ -1634,6 +1639,21 @@ func _test_word() -> void:
 
 
 ## The empty plots of the two big blocks: whose they are, what stands there, and who visits.
+## Nobody shouts what was shouted before, while there is something else to shout.
+func _test_shouts() -> void:
+	var shouts: Shouts = _main.find_children("*", "Shouts", true, false)[0]
+	var lines: Array = Shouts.S.shouts_of(&"hat")
+	var heard := {}
+	Shouts._heard.clear()
+	for k in lines.size():
+		var who := Node3D.new()
+		_main.add_child(who)
+		shouts._pick(who, lines)
+		heard[who.get_meta(&"said")[0]] = true
+		who.free()
+	_check(heard.size() == lines.size(), "every line is heard once before any comes again")
+
+
 func _test_plots() -> void:
 	var plots: Plots = _main.get_node("Plots")
 	var s := plots.settings
@@ -1644,6 +1664,9 @@ func _test_plots() -> void:
 	_rich()
 	_check(plots.all.size() == 2 and s.kinds.size() == 4, "two blocks have an empty plot, for one of four kinds")
 	_check(not plots.asks(0) and not plots.build(0, 0, park), "City Hall's plot is reserved")
+	var papers: PlotPapers = _main.get_node("HUD/Desk/Plots")
+	papers.press((_main.get_node("PlotLawns") as PlotLawns).lawns[0])
+	_check(papers._refuses > 0.0 and papers._choosing < 0, "a click on that lawn is answered: not yours yet")
 	var held: HeldCards = _main.get_node("HUD/Desk/Held")
 	_check(held.title_at(_districts.office_of(plots.all[0].block)) == HeldCards.S.held_lawn,
 			"its office shows the empty lawn")
