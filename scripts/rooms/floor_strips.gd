@@ -30,10 +30,10 @@ func draw(layout: BuildingLayout, away: Array[BuildingLayout.Piece]) -> void:
 			var piece := layout.piece_at(Vector2i(x, y))
 			if piece and away.has(piece):
 				piece = null
-			var draft := layout.drawing_at(Vector2i(x, y))
+			var draft := _draft_at(layout, Vector2i(x, y))
 			var bays := 1
 			while (piece or draft) and x + bays < layout.columns and (draft or layout.piece_at(Vector2i(x + bays, y)) == piece) \
-					and layout.drawing_at(Vector2i(x + bays, y)) == draft:
+					and _draft_at(layout, Vector2i(x + bays, y)) == draft:
 				bays += 1
 			var r := shape.strip_rect(Vector2i(x, y), bays)
 			_on.draw_rect(r, settings.pencil_wood if draft else settings.strip_wood)
@@ -47,6 +47,11 @@ func draw(layout: BuildingLayout, away: Array[BuildingLayout.Piece]) -> void:
 			elif draft:
 				_write_draft(r, draft, y - draft.origin.y)
 			x += bays
+
+
+func _draft_at(layout: BuildingLayout, cell: Vector2i) -> BuildingLayout.Piece:
+	var drawing := layout.drawing_at(cell)
+	return drawing if drawing else layout.remembered_at(cell)
 
 
 ## The strip under the room at `origin`, yellow, as long as `title` and `more` need.
@@ -96,7 +101,7 @@ func _shorter(title: String) -> String:
 ## has no ticket yet that says it (HousePlan), its price, which goes under another floor of the room where the two have no place side by side.
 func _write_draft(r: Rect2, draft: BuildingLayout.Piece, row: int) -> void:
 	var kind := draft.kind
-	var price := "$%d" % roundi(rooms.money_of(kind)) if pencil.place_of(draft) < 0 else ""
+	var price := "$%d" % roundi(rooms.money_of(kind)) if pencil.place_of(draft) < 0 and not pencil.is_old(draft) else ""
 	var its_row := name_row(kind)
 	var room := shape.strip_rect(draft.origin + Vector2i(its_row.x, its_row.y), its_row.z).size.x - PAD * 3.0
 	var price_row := its_row.y

@@ -130,24 +130,23 @@ func _check_early() -> void:
 			"the mail room where it was in the last one")
 	_check(layout.pieces.all(func(p: BuildingLayout.Piece) -> bool: return _rooms.money_back(p) == 0.0), "they give no money back")
 	_check(_economy.fitted, "so the first step is done")
-	var drawn := pencil.line.size()
-	_check(drawn > 2 and drawn == layout.drawings.size() and pencil.is_remembered(home), "the rest lies there in pencil (%d)" % drawn)
-	_check(pencil.next() == pencil.line[0] and pencil.why_not_wait() == "", "in its order, and the player's own line has room")
-	_run(pencil, 1.0)
-	_check(pencil.line.size() == drawn, "for a while nothing of it is built")
-	pencil.look_at_remembered()
-	_run(pencil, _rooms.settings.remembered_look + 0.5)
-	_check(pencil.line.size() == drawn - 1 and layout.pieces.size() == 4, "seen for a moment, the first is")
-	var own := range(_districts.buildings.size()).filter(_districts.asks)[0] as int
-	var flat := _rooms.settings.kind(&"small_apartment")
-	pencil.draw(own, flat, _rooms.first_place(own, flat))
-	_check(pencil.next().index == own, "what the player draws comes before all of it")
-	pencil.forget()
-	_check(pencil.line.size() == 1 and layout.drawings.is_empty() and layout.pieces.size() == 4, "one click rubs it out, and only that")
+	var drawn := pencil.remembered.size()
+	_check(drawn > 2 and drawn == layout.remembered.size() and pencil.is_remembered(home), "the rest lies there in thin pencil (%d)" % drawn)
+	_run(pencil, 90.0)
+	_check(pencil.line.is_empty() and layout.pieces.size() == 3, "nothing of it is built by itself")
+	var one := pencil.remembered[0].drawing
+	_check(pencil.take_up(one) and pencil.next().drawing == one, "a click has one built")
+	_run(pencil, 2.0)
+	_check(pencil.line.is_empty() and pencil.remembered.size() == drawn - 1 and layout.pieces.size() == 4, "and only that one")
+	_check(pencil.why_not(home, pencil.remembered[0].drawing.kind, pencil.remembered[0].drawing.origin) == "", "the others take no place")
+	pencil.draw(home, pencil.remembered[0].drawing.kind, pencil.remembered[0].drawing.origin)
+	_check(pencil.remembered.size() == drawn - 2, "drawn over, one is rubbed out")
 	pencil.rub_out(pencil.line[0].drawing)
+	pencil.forget()
+	_check(pencil.remembered.is_empty() and layout.remembered.is_empty() and layout.pieces.size() == 4, "one click rubs out the rest")
 	var secret := _rooms.settings.kind(&"secret")
 	pencil.remember(home, [{"kind": &"secret", "origin": _rooms.first_place(home, secret), "age": 99.0}] + last)   # and for the save
-	_check(pencil.line.size() > 2 and pencil.line[-1].drawing.kind == secret and pencil.line[0].drawing.kind.money <= 300.0,
+	_check(pencil.remembered.size() > 2 and pencil.remembered[-1].drawing.kind == secret and pencil.remembered[0].drawing.kind.money <= 300.0,
 			"the Secret Office is drawn last, however old it is")
 
 

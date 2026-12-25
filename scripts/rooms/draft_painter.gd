@@ -3,7 +3,8 @@ extends RefCounted
 ## Draws the rooms that are only pencilled in on the house in the room editor (Pencil): the
 ## drawing on tracing paper, one pencil line round its whole shape, tape at its corners and a
 ## ticket with the sum it is built at; under the hand what a click does and the eraser. A room just paid for gets its colour from the floor up
-## while tape and ticket drop off. DollhouseView writes the names on the wood.
+## while tape and ticket drop off. What is only remembered (Pencil.remembered) is thinner and has no tape. DollhouseView
+## writes the names on the wood.
 
 const U: UiSettings = preload("res://data/ui.tres")
 const TICKET_FONT := 17
@@ -34,7 +35,11 @@ func _init(on: CanvasItem, place: Callable, slot: Callable, number: Font) -> voi
 
 ## The drawings themselves: on the walls, under the names.
 func draw_pictures(layout: BuildingLayout) -> void:
-	for drawing in _seen(layout):
+	for old in _in_sight(layout.remembered):
+		_draw_picture(old, 0.0)
+		for cell in old.cells():
+			_on.draw_rect(_place.call(cell), settings.thin_paper)
+	for drawing in _in_sight(layout.drawings):
 		_draw_picture(drawing, 0.0)
 
 
@@ -43,10 +48,14 @@ func draw_tickets(layout: BuildingLayout) -> void:
 	for piece: BuildingLayout.Piece in _rising:
 		if layout.pieces.has(piece):
 			_draw_rising(_rising[piece])
-	for drawing in _seen(layout):
-		_draw_edge(drawing)
+	for old in _in_sight(layout.remembered):
+		_draw_edge(old, settings.thin_edge)
+		_draw_ticket(old, _sum(Pencil.Plan.new(-1, old)), false, 0.0)
+		_draw_eraser(old)
+	for drawing in _in_sight(layout.drawings):
+		_draw_edge(drawing, settings.pencil_edge)
 		_draw_tapes(drawing, 0.0)
-	for drawing in _seen(layout):
+	for drawing in _in_sight(layout.drawings):
 		var place := pencil.place_of(drawing)
 		if place < 0:   # only shown, not in the line (HousePlan)
 			continue
@@ -54,13 +63,12 @@ func draw_tickets(layout: BuildingLayout) -> void:
 		_draw_eraser(drawing)
 		var seconds := pencil.waits_for_hand(pencil.line[place])
 		if seconds > 0:
-			_draw_waiting(drawing, (settings.ticket_early if pencil.line[place].remembered else settings.ticket_waits) % seconds)
+			_draw_waiting(drawing, settings.ticket_waits % seconds)
 
 
-## All drawings of the house but those in the cellar while they stand rolled up.
-func _seen(layout: BuildingLayout) -> Array[BuildingLayout.Piece]:
-	return layout.drawings.filter(func(drawing: BuildingLayout.Piece) -> bool: return drawing.origin.y >= 0) \
-			if is_cellar_rolled else layout.drawings
+## All of `drawings` but those in the cellar while they stand rolled up.
+func _in_sight(all: Array[BuildingLayout.Piece]) -> Array[BuildingLayout.Piece]:
+	return all.filter(func(drawing: BuildingLayout.Piece) -> bool: return drawing.origin.y >= 0) if is_cellar_rolled else all
 
 
 ## Its ticket alone, on the room in the hand.
@@ -151,6 +159,11 @@ func _draw_waiting(drawing: BuildingLayout.Piece, words: String) -> void:
 	IconText.draw(_on, tape.position + Vector2(8.0, tape.size.y / 2.0 + TICKET_FONT * 0.36), words, _number, TICKET_FONT, U.ink)
 
 
+## Would a click on the one under the hand, which is only remembered, have it built.
+func is_taking() -> bool:
+	return hot != null and not on_eraser and pencil.is_old(hot)
+
+
 ## Would a click on the one under the hand put it first.
 func is_choosing() -> bool:
 	return hot != null and not on_eraser and pencil.place_of(hot) >= 0 \
@@ -210,9 +223,8 @@ func _draw_picture(drawing: BuildingLayout.Piece, risen: float) -> void:
 
 
 ## One line of pencil round the whole room, whatever its shape.
-func _draw_edge(drawing: BuildingLayout.Piece) -> void:
+func _draw_edge(drawing: BuildingLayout.Piece, wide: float) -> void:
 	var cells := drawing.cells()
-	var wide := settings.pencil_edge
 	for cell in cells:
 		var r: Rect2 = _slot.call(cell)
 		var corners: Array[Vector2] = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]

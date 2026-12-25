@@ -2,7 +2,7 @@ class_name EarlyRooms
 extends Node
 ## From the second district on nobody starts with an empty house: a few rooms (StageProfile.early_rooms) stand in the
 ## headquarters already and cost nothing, where the player had them in the last one if they go there, and the rest of
-## that headquarters (Carried.home) lies there in pencil (Pencil.remember).
+## that headquarters (Carried.home) lies there in thin pencil until somebody asks for it (Pencil.remember).
 
 const Sfx := preload("res://scripts/sfx.gd")
 const S: AlongSettings = preload("res://data/along.tres")

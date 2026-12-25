@@ -5,7 +5,7 @@ extends Control
 ## at. The one under the hand is yellow and lies large beside the house, as it would stand in this one, and its
 ## rooms stand there in pencil; a click sends the builders, who put them up one by one (Pencil). With a room in
 ## the hand the photographs lie beside the house, out of the way, and so does the button that stops the builders.
-## In a new headquarters that button rubs out what is remembered of the last one.
+## In a new headquarters that button rubs out what is remembered of the last one, and one over it has all of it built.
 
 ## The hand is on `plan` now (null: on none).
 signal pointed(plan: HousePlan)
@@ -34,6 +34,7 @@ var _goal := Vector2.ZERO
 var _built := Vector2i.ZERO
 var _remembered := false
 var _stop := Button.new()
+var _all := Button.new()
 var _title := Label.new()
 var _large := Control.new()   # over the papers above
 
@@ -53,8 +54,14 @@ func _ready() -> void:
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.resized.connect(queue_redraw)
 	add_child(_title)
-	_stop.theme_type_variation = &"TapeButton"
-	_stop.focus_mode = Control.FOCUS_NONE
+	for button: Button in [_all, _stop]:
+		button.theme_type_variation = &"TapeButton"
+		button.focus_mode = Control.FOCUS_NONE
+	_all.text = settings.plan_build_all
+	_all.pressed.connect(func() -> void:
+		Sfx.ui(get_tree(), &"pencil")
+		pencil.take_up_all())
+	add_child(_all)
 	_stop.pressed.connect(func() -> void:
 		if _remembered:
 			Sfx.ui(get_tree(), &"room_removed")
@@ -81,13 +88,16 @@ func look(index: int) -> void:
 	_built = pencil.built_in(index)
 	_remembered = pencil.is_remembered(index)
 	var layout := rooms.layout_of(index)
-	if _is_time() and layout.yours() <= rooms.settings.plan_begun and layout.drawings.is_empty() \
+	if _is_time() and layout.yours() <= rooms.settings.plan_begun and layout.drawings.is_empty() and not _remembered \
 			and rooms.undo_rooms(index).is_empty():   # first what was taken out can come back
 		_plans = HousePlan.all_for(index, rooms, economy)
 	_stop.visible = _built.y > 0 or _remembered
 	_stop.text = settings.plan_rub_out if _remembered else settings.plan_stop
 	_stop.reset_size()
-	_stop.position = Vector2((size.x - _stop.size.x) / 2.0, _head() + 8.0)
+	_all.visible = _remembered
+	_all.reset_size()
+	_all.position = Vector2((size.x - _all.size.x) / 2.0, _head() + 8.0)
+	_stop.position = Vector2((size.x - _stop.size.x) / 2.0, (_all.get_rect().end.y if _remembered else _head()) + 8.0)
 	_title.text = settings.plan_remembered if _remembered else settings.plan_built % [_built.x, _built.y] if _stop.visible \
 			else settings.plan_title
 	_title.size.y = _head()
@@ -135,7 +145,7 @@ func _head() -> float:
 
 ## The photographs, or only the button.
 func tall() -> float:
-	return _head() + (settings.plan_small.y + 12.0 if not _stop.visible else _stop.get_combined_minimum_size().y + 8.0)
+	return _head() + (settings.plan_small.y + 12.0 if not _stop.visible else (_stop.get_combined_minimum_size().y + 8.0) * (2.0 if _remembered else 1.0))
 
 
 func _gui_input(event: InputEvent) -> void:

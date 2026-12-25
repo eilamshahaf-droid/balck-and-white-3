@@ -487,7 +487,7 @@ func _click(cell: Vector2i) -> void:
 	if _view.draft_under():
 		if _view.is_on_eraser():
 			_rub_out()
-		elif pencil.put_next(_view.draft_under()):
+		elif pencil.take_up(_view.draft_under()) or pencil.put_next(_view.draft_under()):
 			Sfx.ui(get_tree(), &"ticket")
 	elif _view.taking_out():
 		rooms.remove(_index, cell)
@@ -544,8 +544,6 @@ func _look_at_plans() -> void:
 		return
 	_view.plan = null
 	_likes.look(_index)
-	if pencil.is_remembered(_index):
-		pencil.look_at_remembered()
 	_lay_out()
 
 

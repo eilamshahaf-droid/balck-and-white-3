@@ -80,6 +80,9 @@ extends Resource
 @export var pencil_press := 4.0
 @export var pencil_line := Color("5d6361")
 @export var pencil_edge := 3.0
+## The same for what is only remembered, and the paper over its drawing.
+@export var thin_edge := 1.5
+@export var thin_paper := Color("eef1eea6")
 @export var pencil_wood := Color("dfe4df")
 @export var pencil_name := Color("8c9290")
 ## On a card when no more rooms can wait.
@@ -88,6 +91,7 @@ extends Resource
 ## when it was just paid. Over the others under the hand: what a click does.
 @export var ticket_still := "Click: build it all the same."
 @export var ticket_choose := "Click: this one first. The rest waits."
+@export var ticket_take := "Click: build this one."
 @export var ticket_next_sum := "next, %s"
 @export var ticket_paid := "paid"
 ## The eraser in its corner under the hand: its picture, how wide, how far from the corner, how
@@ -122,7 +126,6 @@ extends Resource
 @export var ticket_size := Vector2(50, 26)
 ## Over the edge of a drawing that is paid for, while a room in the hand holds it up.
 @export var ticket_waits := "waits for your hand, %d s"
-@export var ticket_early := "built in %d s"
 @export var ticket_degrees := -3.0
 ## Paid: the seconds the colour takes from the floor to the ceiling, and how far the ticket falls.
 @export var rise_seconds := 0.4
@@ -365,7 +368,8 @@ extends Resource
 @export var plan_all_now := "all of them now"
 @export var plan_stop := "Stop the builders"
 @export var plan_built := "%d of %d rooms built"
-@export var plan_remembered := "Drawings: built\nas money comes"
+@export var plan_remembered := "Your last rooms,\nin pencil"
+@export var plan_build_all := "Build them all"
 @export var plan_rub_out := "Rub them out"
 @export var plan_stairs := "The stairs"
 ## How far the cross over a place that is taken stays off its edge.

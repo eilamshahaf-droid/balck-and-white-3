@@ -379,7 +379,7 @@ func point_to(at: Vector2) -> bool:
 	elif _fresh and ghost:
 		queue_redraw()
 	var is_put_by := hover.y < 0 and _cellar.guest.is_alone(index)
-	var is_new := _drafts.point_to(null if _fresh or hover.x < 0 or is_put_by else rooms.layout_of(index).drawing_at(hover), at)
+	var is_new := _drafts.point_to(null if _fresh or hover.x < 0 or is_put_by else _drawn_at(hover), at)
 	is_new = _seal.point_to(index, at) or is_new
 	is_new = _cellar.guest.point_to(index, at) or is_new
 	is_new = _mark.point_to(_could_go(), at) or is_new
@@ -388,6 +388,13 @@ func point_to(at: Vector2) -> bool:
 		return false
 	queue_redraw()
 	return true
+
+
+## The drawing at `cell`; one that is only remembered is out of the way of a room in the hand.
+func _drawn_at(cell: Vector2i) -> BuildingLayout.Piece:
+	var layout := rooms.layout_of(index)
+	var drawing := layout.drawing_at(cell)
+	return drawing if drawing or ghost else layout.remembered_at(cell)
 
 
 ## The rooms that a click would take the place of now; none when it can't.
@@ -415,8 +422,8 @@ func find_open() -> void:
 	_swaps.clear()
 	_origins.clear()
 	leaving = []
-	if _drafts.hot and not rooms.layout_of(index).drawings.has(_drafts.hot):
-		_drafts.hot = null   # it was built meanwhile
+	if _drafts.hot and _drawn_at(_drafts.hot.cells()[0]) != _drafts.hot:
+		_drafts.hot = null   # it was built meanwhile, or the hand took a room
 	_mark.point_to(_could_go(), _next_at)
 	queue_redraw()
 	if ghost == null:
@@ -832,7 +839,9 @@ func _draw_draft_hover(draft: BuildingLayout.Piece) -> void:
 	_notes.trace(draft.cells(), U.yellow)
 	_strips.draw_hot(draft.kind, draft.origin, draft.kind.title,
 			settings.eraser_hint if _drafts.on_eraser else economy.words.makes_line(index, draft.kind))
-	if _drafts.is_choosing():
+	if _drafts.is_taking():
+		_notes.say(shape.box(draft.cells()), [settings.ticket_take])
+	elif _drafts.is_choosing():
 		_notes.say(shape.box(draft.cells()), [settings.ticket_still if pencil.is_asking(pencil.line[pencil.place_of(draft)]) else settings.ticket_choose])
 
 

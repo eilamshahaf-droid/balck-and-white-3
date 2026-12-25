@@ -59,6 +59,8 @@ var stairs := PackedInt32Array()
 var pieces: Array[Piece] = []
 ## Rooms that are only pencilled in (Pencil): they take their places and do nothing yet.
 var drawings: Array[Piece] = []
+## Rooms of the last headquarters, in thinner pencil (Pencil.remember): they take no place, and go when one is taken.
+var remembered: Array[Piece] = []
 ## Seconds the player has had this house open.
 var looked_at := 0.0
 ## City Hall's seal on one floor, where nothing can be built, or null.
@@ -76,6 +78,14 @@ func piece_at(cell: Vector2i) -> Piece:
 ## The pencilled room covering `cell`, or null.
 func drawing_at(cell: Vector2i) -> Piece:
 	for p in drawings:
+		if p.cells().has(cell):
+			return p
+	return null
+
+
+## The room of the last headquarters drawn over `cell`, or null.
+func remembered_at(cell: Vector2i) -> Piece:
+	for p in remembered:
 		if p.cells().has(cell):
 			return p
 	return null
@@ -186,6 +196,13 @@ func draw_in(kind: RoomKind, origin: Vector2i) -> Piece:
 	return p
 
 
+## `kind` stood with its corner at `origin` in the last headquarters.
+func recall(kind: RoomKind, origin: Vector2i) -> Piece:
+	var p := _piece(kind, origin)
+	remembered.append(p)
+	return p
+
+
 func _piece(kind: RoomKind, origin: Vector2i) -> Piece:
 	var p := Piece.new()
 	p.kind = kind
@@ -243,6 +260,7 @@ func from_save(saved: Dictionary, settings: RoomSettings) -> void:
 	looked_at = saved.get("looked_at", 0.0)
 	pieces.clear()
 	drawings.clear()   # Pencil draws its own again
+	remembered.clear()
 	for room: Dictionary in saved.rooms:
 		var kind := settings.kind(room.kind)
 		if kind == null or not has_space(kind, room.origin):

@@ -39,8 +39,6 @@ const WISH_WEIGHT := 200.0     # dollars of a wish that put a block off as much 
 const FILLERS: Array[StringName] = [&"small_apartment", &"row_apartment", &"mail", &"corner",
 		&"normal_apartment", &"laundry", &"office"]
 const SHRINE_HOMES := 4
-const HQ_REP := Vector2i(0, 3)
-const HQ_SECRET := Vector2i(0, 1)
 
 var _main: Node3D
 var _districts: Districts
@@ -371,7 +369,7 @@ func _word_step() -> bool:
 
 func _take_step() -> bool:
 	var hq := _districts.headquarters
-	for wanted in HQ_TAKE:
+	for wanted in HQ_TAKE if _count_in(hq, &"mail") == 0 else ([] as Array[Array]):   # the second district begins with them
 		if _rooms.layout_of(hq).is_free(wanted[1]):
 			if _rooms.place(hq, _rooms.settings.kind(wanted[0]), wanted[1]):
 				return true
@@ -379,9 +377,9 @@ func _take_step() -> bool:
 	if _economy.money_rate < _enough():
 		return _earn_step()
 	if _count_in(hq, &"secret") == 0:
-		return _rooms.place(hq, _rooms.settings.kind(&"secret"), HQ_SECRET)
+		return _fit(hq, &"secret")
 	if _count_in(hq, &"rep_center") == 0:
-		return _rooms.place(hq, _rooms.settings.kind(&"rep_center"), HQ_REP)
+		return _fit(hq, &"rep_center")
 	if _districts.settled_count() > 0 and _economy.paperwork_rate < PAPER + PAPER_MORE * _districts.settled_count():
 		var done := _desk_step()
 		if done or _saving:
@@ -395,9 +393,24 @@ func _take_step() -> bool:
 		if i == hq or not _districts.is_office(i):
 			continue
 		for id: StringName in [&"mail", &"small_apartment", &"office", &"secret"]:
-			if _count_in(i, id) == 0 and (id != &"secret" or secrets < FIXERS):
+			if _count_in(i, id) == 0 and (id != &"secret" or secrets < FIXERS) and _rooms.has_place(i, _rooms.settings.kind(id)):
 				return _place(i, id)
 	return _earn_step()
+
+
+## The Fixer's and the Reps' rooms wherever they go; the desk makes way when there is no place.
+func _fit(hq: int, id: StringName) -> bool:
+	var kind := _rooms.settings.kind(id)
+	if not _rooms.has_place(hq, kind):
+		for piece in _rooms.layout_of(hq).pieces:
+			if piece.kind.id == &"office" or piece.kind.id == &"small_apartment" and _count_in(hq, &"office") == 0:
+				_rooms.remove(hq, piece.origin + piece.kind.cells[0])
+				return true
+		return false
+	if _treasury.money < _rooms.money_of(kind):
+		_saving = true
+		return false
+	return _rooms.place(hq, kind, _rooms.first_place(hq, kind))
 
 
 ## One more office at work, or the home (and mail room) for its people: the Fixer waits for papers.
