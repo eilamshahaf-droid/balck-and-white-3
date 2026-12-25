@@ -6,6 +6,7 @@ extends RefCounted
 
 const PENDING := 1        # the rooms are right, only people are missing
 const CHANGE := 10        # one room to put in, take out or swap
+const SEAL := 30          # City Hall's seal to open first
 const NEVER := 1 << 20
 
 ## What to do next in one house, and which of its rooms that means.
@@ -31,6 +32,11 @@ func _init(rooms: Rooms, settings: WishSettings) -> void:
 ## How far building `index` is from what `kind` asks for: 0 when it has it, NEVER when it can't.
 func gap(kind: WishKind, index: int) -> int:
 	var layout := _rooms.layout_of(index)
+	var far := _gap(kind, index, layout)
+	return far if far < NEVER or layout.seal == null else mini(_gap(kind, index, _unsealed(layout)) + SEAL, NEVER)
+
+
+func _gap(kind: WishKind, index: int, layout: BuildingLayout) -> int:
 	match kind.rule:
 		WishKind.Rule.VIEW: return _view_gap(kind, index, layout)
 		WishKind.Rule.QUIET: return _quiet_gap(index, layout)
@@ -62,6 +68,8 @@ func todo(kind: WishKind, index: int) -> Todo:
 		var other := nearest(kind)
 		return Todo.new(_settings.todo_nowhere if other < 0 else _settings.todo_elsewhere % _rooms.districts.name_of(other))
 	var layout := _rooms.layout_of(index)
+	if _gap(kind, index, layout) >= NEVER:
+		return Todo.new(_settings.todo_seal)
 	match kind.rule:
 		WishKind.Rule.VIEW: return _view_todo(kind, layout)
 		WishKind.Rule.QUIET:
@@ -72,6 +80,16 @@ func todo(kind: WishKind, index: int) -> Todo:
 	if not twins.is_empty():
 		return Todo.new(_settings.todo_swap % twins[0].kind.title, twins)
 	return _fill(layout) if layout.free_cells() > 0 else Todo.new(_settings.todo_one_more_kind)
+
+
+## `layout` as it would be with its sealed floor open.
+func _unsealed(layout: BuildingLayout) -> BuildingLayout:
+	var open := BuildingLayout.new()
+	open.columns = layout.columns
+	open.rows = layout.rows
+	open.stairs = layout.stairs
+	open.pieces = layout.pieces
+	return open
 
 
 func _fill(layout: BuildingLayout) -> Todo:

@@ -32,6 +32,7 @@ const WORD_FIRST := 100   # more than any block has houses: who wants a word wit
 @export var todo_workers := "%s needs %d more people"
 @export var todo_one_worker := "%s needs 1 more person"
 @export var todo_one_more_kind := "Fit in one more kind of room"
+@export var todo_seal := "Open the sealed floor"
 ## In a house it can't be done in.
 @export var todo_elsewhere := "Not in this house. Try %s"
 @export var todo_nowhere := "Not in this house"

@@ -118,6 +118,9 @@ func _test_alike() -> void:
 
 func _test_solver() -> void:
 	_clear()
+	_layout.seal = FloorSeal.new(0, _rooms.settings.kind(&"mail"), Vector2i.ZERO)
+	_check(_says(&"alike") == "Open the sealed floor" and _gap(&"alike") < HouseRule.NEVER, "nine places without a shop can't differ: the seal has to go")
+	_layout.seal = null
 	var wide := BuildingLayout.new()
 	wide.columns = 5
 	wide.rows = 5
