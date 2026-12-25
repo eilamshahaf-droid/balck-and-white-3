@@ -12,7 +12,8 @@ extends Control
 ## who wait for it, with the button that leads there (WishHelp). A click on the card with that wish
 ## (WishCards) opens the petition too, also of a block the homes don't pull at yet. Esc puts it away.
 ## Where houses of the player's own would lie under it on either side it is folded to the line that is signed next,
-## until the hand is on it. Once the wish is true its slip is soon only a line. Where the last name waits for the player's word the button
+## until the hand is on it. With papers to spare the button signs ahead for one whom the pull doesn't reach yet, whose name
+## stands there in pencil then. Once the wish is true its slip is soon only a line. Where the last name waits for the player's word the button
 ## asks for that (LastName).
 
 const Sfx := preload("res://scripts/sfx.gd")
@@ -72,10 +73,10 @@ func _ready() -> void:
 	tooltip.pointed.connect(_on_pointed)
 
 
-## What the button that signs for `who` says (null: nobody lives there).
-static func sign_words(who: Resident, office: bool) -> String:
+## What the button that signs for `who` says (null: nobody lives there), now or as soon as the pull is there.
+static func sign_words(who: Resident, office: bool, ahead := false) -> String:
 	var fallback := S.petition_sign_office if office else S.petition_sign_nobody
-	return S.petition_sign % (who.first_name if who and not office else fallback)
+	return (S.petition_ahead if ahead else S.petition_sign) % (who.first_name if who and not office else fallback)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -93,6 +94,9 @@ func _gui_input(event: InputEvent) -> void:
 			Part.MAIN when pull.waits_last(_block):
 				Sfx.ui(get_tree(), &"choose")
 				last_name.open_for(_block)
+			Part.MAIN when pull.can_sign_ahead(_block):
+				Sfx.ui(get_tree(), &"choose" if pull.sign_ahead(_block) else &"error")
+				_timer = 0.0
 			Part.MAIN when not pull.is_signing(_block):
 				if pull.lacks_paper(_block):
 					_early.press(func() -> bool: return pull.why_not_form(_block) == "", _sign)
@@ -356,10 +360,13 @@ func _draw_main(order: Array[int]) -> void:
 				_hot == Part.MAIN)
 	elif _form_top > 0.0 and pull.waits_last(_block):
 		PayButton.draw(self, button, S.strip_last, true, _hot == Part.MAIN)
+	elif _form_top > 0.0 and pull.is_ahead(_block):
+		PayButton.draw(self, button, S.petition_paid % roundi(pull.needed_for(_block)), false, false)
 	elif _form_top > 0.0:
+		var ahead := pull.can_sign_ahead(_block)
 		PayButton.draw(self, button, "%s {paper} %d" % [sign_words(population.head_of(
-				districts.buildings[order[_next]]), districts.is_key(order[_next])), roundi(Pull.S.form_paperwork)],
-				pull.why_not_form(_block) == "" or pull.is_signing(_block), _hot == Part.MAIN)
+				districts.buildings[order[_next]]), districts.is_key(order[_next]), ahead), roundi(Pull.S.form_paperwork)],
+				ahead or pull.why_not_form(_block) == "" or pull.is_signing(_block), _hot == Part.MAIN)
 		if pull.is_signing(_block) or pull.why_not_form(_block) == "":
 			_draw_pen(order[_next])
 
@@ -458,6 +465,8 @@ func _draw_line(k: int, index: int, joined: int) -> void:
 		elif not pull.is_signing(_block):
 			_write_back(_number, Vector2(to, y - 8.0), S.petition_time % ceili(
 					(1.0 - pull.progress_of(index)) * pull.join_seconds(_block)), 20)
+	elif k == _next and pull.is_ahead(_block):   # in pencil
+		_write(_pen, pen, _signature(k, index), S.petition_hand, S.muted)
 	elif pull.price(_block) * (k + 1) > _pull_here() and (k == joined or pull.price(_block) * k <= _pull_here()):
 		var more := pull.price(_block) * (k + 1) - _pull_here()
 		var homes := ceili(more / rooms.settings.home_points())

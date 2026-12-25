@@ -700,6 +700,8 @@ extends Resource
 @export var petition_form := 58.0
 @export var petition_button := 44.0
 @export var petition_sign := "Sign for %s"
+@export var petition_ahead := "Sign ahead for %s"
+@export var petition_paid := "Paid. Signs at {pull}%d"
 @export var petition_sign_office := "the office"
 @export var petition_sign_nobody := "them"
 @export var petition_pen := Vector2(34.0, -30.0)

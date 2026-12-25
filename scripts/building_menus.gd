@@ -74,7 +74,7 @@ func choose(id: StringName, building: Node3D) -> bool:
 		&"last": last_requested.emit(districts.block_of(i))
 		&"sign": return campaigns.put_first(i)
 		&"send": return campaigns.send(i) if office == null else campaigns.send_all(districts.index_of(office))
-		&"form": return pull.fill_form(districts.block_of(i))
+		&"form": return pull.sign_ahead(districts.block_of(i)) or pull.fill_form(districts.block_of(i))
 		&"win": return pull.aim(districts.block_of(i))
 		&"fixer", &"fixer_here": return breaches.send(office)
 		&"fixer_else": return breaches.send(breaches.other_than(office))
@@ -122,9 +122,10 @@ func _closed_items(i: int) -> Array[Dictionary]:
 			"" if aimed else _beside(block))]
 	if aimed and Pull.S.form_on:   # on any house of the block, for the one that is next
 		var next := pull.next_building(block)
+		var ahead := pull.can_sign_ahead(block)
 		out.push_front(_tag(&"form", Petition.sign_words(
-				population.head_of(districts.buildings[next]), districts.is_key(next)),
-				FREEDOM, pull.why_not_form(block), "{paper} %d" % roundi(Pull.S.form_paperwork)))
+				population.head_of(districts.buildings[next]), districts.is_key(next), ahead),
+				FREEDOM, "" if ahead else pull.why_not_form(block), "{paper} %d" % roundi(Pull.S.form_paperwork)))
 	var office := _closed_office(i)
 	var key := districts.index_of(office)
 	if districts.is_key_open(key):

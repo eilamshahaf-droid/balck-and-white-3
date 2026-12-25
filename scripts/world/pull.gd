@@ -6,7 +6,8 @@ extends Node
 ## buildings come over one at a time, the nearest to your headquarters first and the office
 ## last, each asking for more points than the one before; for paperwork the god fills in the
 ## form for the next one, and it comes at once (`fill_form`). Nobody dares while an inspector
-## is looking around at a building of yours. When all have come the block is free. The Fixer
+## is looking around at a building of yours. With the papers full the form of one whom the pull doesn't reach yet
+## can be paid ahead (`sign_ahead`): that house signs the moment it does. When all have come the block is free. The Fixer
 ## may be at work on the same block meanwhile: whichever way is done first wins it, and every part
 ## of his bar has one more house sign at once. Where half of a block waits for its wish (Wishes)
 ## the pull goes to the other block; once that is true they sign one soon after another.
@@ -45,6 +46,7 @@ var _done: Dictionary[int, float] = {}   # building -> how far it has come over,
 var _kept: Dictionary[int, float] = {}   # block -> what a building asked when the first one signed
 var _answered: Dictionary[int, bool] = {}   # blocks whose last name may be written (a set)
 var _form := -1   # the building whose form is being filled in; -1 for none
+var _ahead := -1  # the building that signs as soon as the pull reaches it, paid for; -1 for none
 var _timer := 0.0
 var _has_knocked := false
 
@@ -53,6 +55,9 @@ func _ready() -> void:
 	districts.block_changed.connect(_on_block_changed)
 	breaches.part_filled.connect(sign_another)
 	districts.building_joined.connect(_keep_price)
+	districts.building_joined.connect(func(index: int) -> void:
+		if index == _ahead:   # without its papers
+			_give_back())
 
 
 func _physics_process(delta: float) -> void:
@@ -65,6 +70,13 @@ func _physics_process(delta: float) -> void:
 	_timer = S.tick
 	if inspectors.is_watching():
 		return
+	if _ahead >= 0 and is_pulling(districts.block_of(_ahead)):
+		if asks_last(districts.block_of(_ahead)):   # that is asked for by itself
+			_give_back()
+		else:
+			_form = _ahead
+			_ahead = -1
+			return
 	# Decided for both first: a house that joins changes what its block asks, and so the shares.
 	var steps: Dictionary[int, float] = {}
 	for block in targets:
@@ -210,6 +222,8 @@ func lacks_paper(block := target) -> bool:
 
 
 func _why_not_sign(block: int) -> String:
+	if is_ahead(block):
+		return "paid, signs at %d pull" % roundi(needed_for(block))
 	if wishes.holds_back(block):
 		return "they want %s" % wishes.says(block).wanted
 	if waits_last(block):
@@ -231,6 +245,32 @@ func fill_form(block := target) -> bool:
 		_answered[block] = true
 	_form = next_building(block)
 	return true
+
+
+## Can the form for the next building of `block` be paid before the pull reaches it: only where nothing else is the
+## matter, and with papers nobody could keep more of, so that none are missed.
+func can_sign_ahead(block := target) -> bool:
+	return S.form_on and _ahead < 0 and _form < 0 and targets.has(block) and not is_pulling(block) and not asks_last(block) \
+			and not wishes.holds_back(block) and faith.belief_pool >= Economy.S.paperwork_cap - 0.5
+
+
+## Pay it: that building joins the moment there is pull enough. The papers come back when it joins without them or
+## the homes turn away.
+func sign_ahead(block := target) -> bool:
+	if not can_sign_ahead(block) or not faith.spend(S.form_paperwork, &"form"):
+		return false
+	_ahead = next_building(block)
+	return true
+
+
+## Is the next building of `block` paid for, and waits for the pull.
+func is_ahead(block := target) -> bool:
+	return _ahead >= 0 and districts.block_of(_ahead) == block
+
+
+func _give_back() -> void:
+	_ahead = -1
+	faith.give(S.form_paperwork)
 
 
 ## The glove is writing, in `block`.
@@ -379,6 +419,8 @@ func _set_targets(blocks: Array[int]) -> void:
 	_orders.clear()
 	for block in blocks:
 		_orders[block] = order_of(block)
+	if _ahead >= 0 and not blocks.has(districts.block_of(_ahead)):
+		_give_back()
 	targets_changed.emit()
 
 
@@ -431,7 +473,7 @@ func would_sign(office: Node3D) -> int:
 
 ## What a saved city keeps of this (Saving).
 func to_save() -> Dictionary:
-	return {"targets": targets, "done": _done, "form": _form, "kept": _kept, "answered": _answered.keys()}
+	return {"targets": targets, "done": _done, "form": _form, "kept": _kept, "answered": _answered.keys(), "ahead": _ahead}
 
 
 ## Back to a saved city: after Districts, whose blocks would call the pull off.
@@ -447,6 +489,7 @@ func from_save(saved: Dictionary) -> void:
 		_kept.assign(saved.kept)
 	for block: int in saved.get("answered", []):
 		_answered[block] = true
+	_ahead = saved.get("ahead", -1)
 	_form = -1
 	if saved.get("form") is int:
 		_form = saved.form

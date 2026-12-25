@@ -59,6 +59,8 @@ func _ready() -> void:
 	await _open()
 	_test_form()
 	await _open()
+	_test_ahead()
+	await _open()
 	await _test_taking()
 	await _open()
 	await _test_inspectors()
@@ -634,6 +636,36 @@ func _test_form() -> void:
 	var inspector := _inspectors.send_to(_districts.start_building())
 	inspector.arrived = true
 	_check(_pull.why_not_form() == "an inspector is watching", "nobody signs under an inspector's eyes")
+
+
+## With the papers full the next one is paid for before the pull is there.
+func _test_ahead() -> void:
+	var block := _districts.block_of(_districts.keys[0])
+	_pull.aim(block)
+	var next := _pull.next_building()
+	_economy.points = 20.0
+	_faith.belief_pool = 150.0
+	_check(not _pull.can_sign_ahead(), "nobody pays ahead while papers are short")
+	_faith.belief_pool = 200.0
+	_check(_menus.choose(&"form", _districts.buildings[next]) and is_equal_approx(_faith.belief_pool, 100.0), "full, the same button does")
+	_faith.belief_pool = 200.0
+	_check(not _pull.sign_ahead() and _pull.is_ahead(), "one at a time")
+	_run(_pull, 60.0)
+	_check(_districts.joined_in(block) == 0, "it waits for the pull")
+	_economy.points = _pull.needed_for(block)
+	_run(_pull, 1.5)
+	_check(_districts.is_joined(next) and not _pull.is_ahead(), "and with it that house signs at once")
+	_economy.points = 0.0
+	_faith.belief_pool = 200.0
+	_pull.sign_ahead()
+	var saved := _pull.to_save()
+	_pull.aim(block)
+	_check(is_equal_approx(_faith.belief_pool, 200.0) and not _pull.is_ahead(), "the homes turn away: the papers come back")
+	_pull.from_save(saved)
+	_check(_pull.is_ahead(block), "it is saved")
+	_faith.belief_pool = 0.0
+	_districts.join(_pull.next_building())
+	_check(is_equal_approx(_faith.belief_pool, 100.0), "and when somebody else has that house sign, too")
 
 
 ## The hand on "joins you in", or a little beside that house, helps it and nobody else.

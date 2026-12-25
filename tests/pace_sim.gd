@@ -87,6 +87,7 @@ var _longest_at := 0.0
 var _paper_made := 0.0
 var _paper_taken := 0.0
 var _forms := 0
+var _aheads := 0   # of these paid before the pull was there
 var _favours := 0
 var _applied := 0    # for a grant
 var _first := -1   # the key building whose block it wins first; -1 for the smallest
@@ -176,9 +177,9 @@ func _physics_process(delta: float) -> void:
 			_population.missionary_count, _population.agent_count, roundi(_faith.exposure * 100.0)])
 	if _clock >= _minutes * 60.0 or _districts.is_won():
 		_moved()
-		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d files buried; %d rooms taped; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots; %d floors opened with papers, %d torn open; blocks waited %d s for a wish; %d grants, %d favours; %d yawns for %d men" % [
+		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d ahead, %d files buried; %d rooms taped; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots; %d floors opened with papers, %d torn open; blocks waited %d s for a wish; %d grants, %d favours; %d yawns for %d men" % [
 				_districts.settled_count(), StageProfile.now().blocks_to_win, _clock / 60.0, roundi(_longest),
-				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0)), _forms, _inspectors.buried, _tapes.count,
+				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0)), _forms, _aheads, _inspectors.buried, _tapes.count,
 				_answers[Appeals.How.PAID], _answers[Appeals.How.HOMES], _losses,
 				_plots.all.reduce(func(n: int, plot: Plots.Plot) -> int: return n + plot.count(), 0),
 				_seals.filed, _torn, roundi(_waited), _applied, _favours, _yawns.count, _slept])
@@ -224,6 +225,8 @@ func _paper_step() -> void:
 	elif _way == "free" and spare >= Pull.S.form_paperwork and _pull.targets.any(
 			func(b: int) -> bool: return _pull.fill_form(b)):
 		_forms += 1
+	elif _way == "free":
+		_aheads += int(_pull.targets.any(func(b: int) -> bool: return _pull.sign_ahead(b)))
 
 
 ## A sealed floor opened, in the first house that has one: a room for no money.
