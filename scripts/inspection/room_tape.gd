@@ -188,5 +188,5 @@ static func _flat(color: Color) -> StandardMaterial3D:
 	paint.albedo_color = color
 	if color.a < 1.0:
 		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		paint.render_priority = 1
+		paint.render_priority = ArtStyle.DOF_PRIORITY + 1
 	return paint

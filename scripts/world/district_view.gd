@@ -66,7 +66,10 @@ func _process(_delta: float) -> void:
 func _build() -> void:
 	var leaf := BoxMesh.new()
 	leaf.size = Vector3(1.0, 0.12, 1.0)
-	leaf.material = _unshaded(Color.WHITE, true)
+	var gold := _unshaded(Color.WHITE, true)
+	gold.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gold.render_priority = ArtStyle.DOF_PRIORITY + 1
+	leaf.material = gold
 	_roofs.transform_format = MultiMesh.TRANSFORM_3D
 	_roofs.use_colors = true
 	_roofs.mesh = leaf
@@ -274,5 +277,5 @@ func _unshaded(color: Color, from_instances: bool) -> StandardMaterial3D:
 	m.albedo_color = color
 	if from_instances:
 		m.vertex_color_use_as_albedo = true
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH   # seen where the picture is blurred, too
 	return m

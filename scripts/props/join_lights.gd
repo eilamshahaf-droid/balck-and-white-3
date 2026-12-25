@@ -36,7 +36,7 @@ static func on_floor(building: Node3D, f: int) -> void:
 
 func _init() -> void:
 	_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
 	_paint.albedo_color = G.light_color
 	material_override = _paint
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

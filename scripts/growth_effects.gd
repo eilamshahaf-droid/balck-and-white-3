@@ -193,7 +193,7 @@ func _move_flecks(t: float) -> void:
 func _make_lights() -> void:
 	_lights = _panes.call()
 	_light_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_light_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_light_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
 	_light_paint.vertex_color_use_as_albedo = true
 	_light_node = MultiMeshInstance3D.new()
 	_light_node.multimesh = _lights
