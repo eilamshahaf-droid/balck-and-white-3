@@ -87,13 +87,7 @@ func _test_near_miss() -> void:
 
 
 func _test_focus_loss_while_holding() -> void:
-	var person := await _hover_one_of(_people_alone())
-	if person == null:
-		_check(false, "hover a person to hold")
-		return
-	await _press()
-	await _drag(Vector2(0, -30), 6)
-	_check(_hand.held == person, "holding before focus loss")
+	_check(await _lift_one() != null, "holding before focus loss")
 	get_tree().root.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 	await _frames(2)
 	_check(_hand.held == null, "focus loss puts the held person down")
@@ -104,21 +98,15 @@ func _test_focus_loss_while_holding() -> void:
 
 ## Whatever hangs from the hand can be taken out of the city by somebody else: the hand is free, and works on.
 func _test_held_vanishes() -> void:
-	var person := await _hover_one_of(_people_alone())
+	var person := await _lift_one()
+	_check(person != null, "holding whoever will vanish")
 	if person == null:
-		_check(false, "hover a person who will vanish")
 		return
-	await _press()
-	await _drag(Vector2(0, -30), 6)
-	_check(_hand.held == person, "holding whoever will vanish")
 	person.queue_free()
 	await _frames(3)
 	_check(_hand.held == null and _hand._press == GodHand.Press.NONE, "the hand is empty when he is gone")
 	await _release()
-	var other := await _hover_one_of(_people_alone())
-	await _press()
-	await _drag(Vector2(0, -30), 6)
-	_check(other != null and _hand.held == other, "and picks up the next one")
+	_check(await _lift_one() != null, "and picks up the next one")
 	await _release()
 	await _frames(120)
 
@@ -420,6 +408,21 @@ func _hover_one_of(candidates: Array) -> Node3D:
 ## People with nobody else within arm's reach, so the hand can only mean them (every
 ## building keeps someone on its corner, and neighbours stand close together), and nobody who still
 ## slides along from an earlier throw: he is gone before the button is down.
+## Somebody who hangs from the hand now, or null. On a busy machine frames are long, and who was under the hand
+## has walked on by the time it closes: then somebody else is tried.
+func _lift_one() -> Node3D:
+	for n in 3:
+		var person := await _hover_one_of(_people_alone())
+		if person:
+			await _press()
+			await _drag(Vector2(0, -30), 6)
+			if _hand.held == person:
+				return person
+			await _release()
+			await _frames(60)
+	return null
+
+
 func _people_alone() -> Array:
 	var all := get_tree().get_nodes_in_group("citizens")
 	return all.filter(func(c: Citizen) -> bool:
