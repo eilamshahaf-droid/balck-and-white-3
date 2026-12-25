@@ -46,8 +46,8 @@ func _process(delta: float) -> void:
 		under = hand.pointed_part if hand.pointed_part and districts.plans(districts.index_of(hand.pointed_part)) else null
 	if shown:
 		under = shown
-	if way.to:
-		under = way.to
+	if way.ringed:
+		under = way.ringed
 	if under != _under:
 		_under = under
 		queue_redraw()

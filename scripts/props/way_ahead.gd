@@ -3,7 +3,8 @@ extends Node3D
 ## Where whoever hangs from the hand will walk when it lets go: a Rep to the nearest house he can work on,
 ## the Fixer to the office he was sent to or is held over, or like the man from the cellar (Favour) to the nearest
 ## he can go to. Yellow dots lie on the
-## streets from under his feet to its door; WayPapers says the rest. On the headquarters he stays.
+## streets from under his feet to its door; WayPapers says the rest. On the headquarters he stays, but the house he
+## has work at keeps its ring, and so it does after he was let go until he stands on his feet.
 
 signal changed
 
@@ -18,12 +19,16 @@ const SIDES := 10
 
 ## Where he goes, or null.
 var to: Node3D
+## The house with the ring: `to`, or where he will go once he is out of the hand or away from the headquarters.
+var ringed: Node3D
 ## Every house he could go to.
 var among: Array[Node3D] = []
 
 var _dots := MultiMeshInstance3D.new()
 var _from := Vector3.INF   # where they were laid from
+var _laid: Node3D   # and where to
 var _timer := 0.0
+var _falls: Citizen   # let go, and not on his feet yet
 
 
 func _ready() -> void:
@@ -43,8 +48,12 @@ func _ready() -> void:
 	_dots.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_dots.add_to_group(&"no_toon")
 	add_child(_dots)
-	hand.lifted.connect(func(_body: Node3D) -> void: _look())
-	hand.released.connect(func(_body: Node3D, _speed: float) -> void: _look())
+	hand.lifted.connect(func(_body: Node3D) -> void:
+		_falls = null
+		_look())
+	hand.released.connect(func(body: Node3D, _speed: float) -> void:
+		_falls = body as Citizen
+		_look())
 	favour.changed.connect(_look)
 	set_process(false)
 
@@ -73,16 +82,23 @@ func is_fixer() -> bool:
 
 func _look() -> void:
 	_timer = S.refresh
-	var who := _held()
+	if not is_instance_valid(_falls) or _falls.resident == null or _falls.state == Citizen.State.WALKING:
+		_falls = null
+	var who := _falls.resident if _falls else _held()
 	var goes := favour.state == Favour.State.CARRIED or who != null and (who.preaches() or who.rank == Resident.Rank.AGENT)
 	set_process(goes)
-	var foot := hand.over()   # what the finger is on, however he swings
+	var foot := _falls.global_position if _falls else hand.over()   # what the finger is on, however he swings
 	among = ([] as Array[Node3D]) if not goes else population.work_of(who) if who else favour.offices()
 	var next: Node3D = null
-	if goes and not _is_at_home(foot):
+	if goes:
 		next = population.bound_for(who, foot, among) if who else Population.nearest_of(foot, among)
-	if next != to or next and foot.distance_to(_from) > S.way_apart:
+	ringed = null if _falls and _is_at_home(foot) else next
+	if _is_at_home(foot):
+		next = null
+	if next != _laid or next and foot.distance_to(_from) > S.way_apart:
 		_lay(foot, next)
+	if _falls:
+		next = null   # the papers are for whoever still hangs
 	if next != to:
 		to = next
 		changed.emit()
@@ -99,6 +115,7 @@ func _is_at_home(foot: Vector3) -> bool:
 
 func _lay(foot: Vector3, house: Node3D) -> void:
 	_from = foot
+	_laid = house
 	var grown := maxf(1.0, get_viewport().get_camera_3d().global_position.distance_to(foot) / S.way_near)
 	var spots := PackedVector3Array()
 	if house:

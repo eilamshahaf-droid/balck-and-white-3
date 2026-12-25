@@ -3,6 +3,14 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.45.1 (2026-12-25): the second district's first minutes
+- **Your last headquarters no longer builds itself.** Its rooms lie in the new one in thin pencil, take no money and hold up nothing. Click one and it is built; "Build them all" and "Rub them out" lie beside the house. A room of your own drawn over one rubs it out.
+- **Two neighbours say what they want as soon as you won the first block** of the second district, and both can be done with what you have by then. The others follow with the third block, as before.
+- **The house somebody works at keeps its yellow ring** from the moment he hangs from your hand, also over the headquarters, until he stands on his feet.
+- A house number that turns while its house changes hands no longer trips over itself.
+- For us: the bot that takes offices builds its Fixer's and Reps' rooms wherever they fit, so its times for the second district count again.
+- To try it: "Start in the second district", or "Next district" on the certificate (the pencil is only there if you had a headquarters before).
+
 ## Trial 0.45.0 (2026-12-25): the round that takes away
 Two players walked past half of what is on the screen. So nothing new came in, and a lot went out.
 - **One paper for all of City Hall's men.** Two or more of them are lines on one pink sheet, the soonest first. While they are all over the place the minutes hang folded on their peg, grants, decrees and news wait, and come back one after another.

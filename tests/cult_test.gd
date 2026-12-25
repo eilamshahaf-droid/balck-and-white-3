@@ -755,6 +755,14 @@ func _test_taking() -> void:
 	for i in _districts.buildings.size():
 		if _far(i, key) > _far(away, key) and _districts.office_of(_districts.block_of(i)) != i:
 			away = i
+	var ahead: WayAhead = _main.get_node("WayAhead")
+	walks.state = Citizen.State.FALLING
+	ahead._falls = walks
+	ahead._look()
+	_check(ahead.ringed == office and ahead.to == null, "let go, his office keeps its ring until he stands")
+	walks.state = Citizen.State.WALKING
+	ahead._look()
+	_check(ahead.ringed == null, "and no longer")
 	await _carry(walks, BuildingBox.door_of(_districts.buildings[away]))
 	_run(_breaches, 1.0)
 	_check(_breaches.fixer_at(office) != null and walks.on_errand and _breaches.doing_at(office) == envelope,
