@@ -324,7 +324,7 @@ func _edge_sign_of(inspector: Inspector) -> Rect2:
 	var r := Rect2(at.clamp(edge, size - edge) - S.alert_grab / 2.0, S.alert_grab)
 	if mission.visible and r.intersects(mission.get_global_rect()):
 		r.position.y = mission.foot() + S.frame_gap
-	r.position.y = maxf(r.position.y, frame.top_over(r))
+	r.position.y = maxf(minf(r.position.y, size.y - S.edge_foot - r.size.y), frame.top_over(r))   # over the strip with the keys
 	return r
 
 

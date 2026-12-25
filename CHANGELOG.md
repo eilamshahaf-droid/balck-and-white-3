@@ -3,6 +3,25 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.45.0 (2026-12-25): the round that takes away
+Two players walked past half of what is on the screen. So nothing new came in, and a lot went out.
+- **One paper for all of City Hall's men.** Two or more of them are lines on one pink sheet, the soonest first. While they are all over the place the minutes hang folded on their peg, grants, decrees and news wait, and come back one after another.
+- **A house has one sum** in the planner, and its number is its name, on a gold plate. A room comes out by the small tag on it, "x $100 back"; the button at the bottom is gone. Rooms that can't stand in this house are one low line at the end of the list.
+- **City Hall's grant** can only be asked for when there is room for the money.
+- **The strip** says what you have and what comes in, and "2 of 6 blocks". Candles are with the god's own hand, Reps are out in the street. The button "Help" becomes "?" after ten minutes.
+- **The certificate has six rings:** ink for what this city earned, the names of the others in dashes. Under the hand they say where you have one from.
+- **A Rep with nothing to do helps by himself** at the house that signs next.
+- **Set down gently the Fixer stands up at once and walks.** Only who is thrown lies there, and says for how long. While somebody hangs from your hand no paper lies in the way. While the Fixer is still walking his three jobs are one line. He jokes with every second job, and has new ones.
+- **A block too far away names the one that comes first:** "Permit Office first."
+- **Out of sight** a man's sign only shows the way. A click on it, or a drag, flies there.
+- **Key 1** goes back to the picture the city began with. Dragged from high up the ground stays under the hand, also over a taxi.
+- The School and the Health Centre show what they save, on the rooms they help.
+- In the planner "Open it" and "Tear it" are never under City Hall's slips.
+- The end of the second district: nothing but the paper answers the hand, the end of it stays in the crack, and the camera backs off over the whole district.
+- The house you are given doesn't arrive while you have a paper or a window open.
+- Tape on the ground, gold roofs and lit windows no longer vanish in the blur.
+- To try it: play on; or "Start in the second district" on the title.
+
 ## Trial 0.44.0 (2026-12-25): the last seal
 - **The second district has an ending of its own.** When City Hall gives up there, the clerk goes in with a roll of brown paper and seals the last door, from the inside. Then he knocks. One end of the paper sticks out of the crack: pull it. He thanks you, and every sealed floor of the district lets go of its paper, down the street, with the lights going on behind. Nobody pulls? There is a window.
 - **"One house comes along. Which?" shows photographs** of the three houses you worked on longest, cut open as in the planner, with their number, street, people and pull. The hand on one lifts that house in the street, a click takes it. Any other house can still be pointed at.

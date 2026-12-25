@@ -722,6 +722,11 @@ func _test_taking() -> void:
 	_check(_ids(office) == [&"form", &"win", &"fixer"], "with the pull there too he just goes")
 	_check(_breaches.send(office) and _pull.target == closed, "the Fixer goes there all the same, and they go on")
 	var walks := _breaches.fixer_at(office).body
+	walks.on_released(Vector3(8.0, 0.0, 0.0))
+	_check(walks.velocity == Vector3.ZERO and walks._spin == Vector3.ZERO, "let go by a hand that still moves he is set down")
+	walks.on_released(Vector3(18.0, 0.0, 0.0))
+	_check(walks.velocity != Vector3.ZERO and walks._spin != Vector3.ZERO, "and thrown he flies")
+	walks._stand_up()
 	var far := walks.errand_seconds()
 	await _frames(60)
 	_check(far > 0.0 and is_equal_approx(snappedf(far - walks.errand_seconds(), 0.5), 1.0), "his sign counts the seconds he walks (%.1f)" % far)

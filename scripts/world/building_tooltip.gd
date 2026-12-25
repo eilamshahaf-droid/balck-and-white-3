@@ -292,7 +292,10 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 		lines.append("Open: Reps can take it")
 	elif pull.why_not(block) != "":
 		_first = districts.first_before(block)
-		lines.append(sentence(pull.why_not(block)) + ("." if _first >= 0 else ""))
+		if _first >= 0:
+			lines.insert(0, sentence(pull.why_not(block)) + ".")
+		else:
+			lines.append(sentence(pull.why_not(block)))
 	else:
 		var ahead := pull.price_words(block)
 		lines.append("{pull}" + (pull.words(block) if ahead == "" else ahead))
