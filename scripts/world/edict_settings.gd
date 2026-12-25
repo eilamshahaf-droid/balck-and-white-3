@@ -30,6 +30,8 @@ extends Resource
 @export var out := 1.6
 @export var look_from := 42.0
 @export var look_statue := PackedFloat32Array([26.0, 28.0, 50.0])   # by its size
+## The stamps to be seen are those of the doors so near the first one.
+@export var look_doors := 22.0
 @export var look_pitches := PackedFloat32Array([38.0, 46.0, 56.0])
 
 @export_group("Statues")

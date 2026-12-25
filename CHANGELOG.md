@@ -11,6 +11,7 @@ Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-
 - **The Fixer keeps his order.** Lifted and set down anywhere, he walks back to the office he was sent to and goes on with what was paid for; over another office he goes there instead, and on the headquarters he stays. Set down before the door he walks straight in, not by way of the corner (Reps too).
 - **"Open that house"** under a line somebody says works from inside another house as well.
 - What is remembered of your last headquarters is drawn the cheapest first, the Rep Center and the Secret Office last: "I came early. Your rooms, as you had them."
+- A click on the line about the gold stamps flies to the doors nearest to the office, and not over a roof.
 - No two people who sign for one block have the same first name.
 - To try it: win blocks either way.
 

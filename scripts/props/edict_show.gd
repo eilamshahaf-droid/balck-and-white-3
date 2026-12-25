@@ -77,8 +77,10 @@ func sight_of(block: int, edict: Edicts.Edict) -> Sight:
 			for share: float in [0.3, 0.6, 0.9]:
 				spots.append(at + Vector3.UP * _s.statue_high[level - 1] * share)
 		Edicts.Edict.STAMP:
-			for house in _houses(block).slice(0, 4):
-				spots.append(BuildingBox.door_of(house) + Vector3.UP * _s.stamp_up)
+			var first := BuildingBox.door_of(ground.house)
+			for house in _houses(block):
+				if first.distance_to(BuildingBox.door_of(house)) < _s.look_doors:
+					spots.append(BuildingBox.door_of(house) + Vector3.UP * _s.stamp_up)
 		Edicts.Edict.QUEUE:
 			for k in 5:
 				spots.append(ground.place(ground.door + _s.queue_begins + k * _s.queue_step * (level + 1.0)).origin + Vector3.UP)
