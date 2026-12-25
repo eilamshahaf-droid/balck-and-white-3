@@ -50,6 +50,7 @@ var settings: FixerSettings = load("res://data/fixer.tres")
 var _jobs: Dictionary[Node3D, Job] = {}   # key building -> who is at it
 var _bar := {}         # building -> share of its bar filled, 0..1
 var _told := {}        # building -> parts of its bar somebody has signed for
+var _worked: Dictionary[Node3D, bool] = {}   # offices where an order the player paid for was done (a set)
 var _kept := {}        # offices lost to City Hall whose bar waits for a Fixer (a set)
 var _timer := 0.0
 
@@ -80,6 +81,8 @@ func _work(building: Node3D, job: Job) -> void:
 		return
 	var more := settings.progress(job.doing)
 	job.doing = null
+	if not _was_for_wish(building):
+		_worked[building] = true
 	finished.emit(building)
 	_fill(building, more)
 	if bar_of(building) >= 1.0 and has_fixer(building):   # the last house may just have signed
@@ -87,6 +90,18 @@ func _work(building: Node3D, job: Job) -> void:
 		job.fixer.body.end_errand()
 		_leave(building)
 		opened.emit(building)
+
+
+## Is the one word with them that the block of `building` wants all he did there.
+func _was_for_wish(building: Node3D) -> bool:
+	var wish := wishes.of(districts.block_of(districts.index_of(building)))
+	return wish != null and wish.kind.sort == WishKind.Sort.WORD and not wish.is_true
+
+
+## Is what the player paid a Fixer for at `building` still worth something: part of its bar is full, and
+## not for a wish or a favour alone.
+func has_worked(building: Node3D) -> bool:
+	return _worked.has(building) and bar_of(building) > 0.0
 
 
 ## `share` more of the bar of `building`; each part it fills has somebody there hear of it.
@@ -288,6 +303,7 @@ func caught(building: Node3D) -> void:
 ## The block was won: nothing left for him to do at its office.
 func _on_block_changed(block: int, state: Districts.State) -> void:
 	var office := districts.buildings[districts.office_of(block)]
+	_worked.erase(office)
 	if has_fixer(office):
 		if state == Districts.State.FREE:
 			left_alone.emit(office, fixer_at(office))
@@ -370,7 +386,8 @@ func to_save() -> Dictionary:
 	var told := {}
 	for building: Node3D in _told:
 		told[districts.index_of(building)] = _told[building]
-	return {"bars": bars, "jobs": jobs, "kept": _kept.keys().map(districts.index_of), "told": told}
+	return {"bars": bars, "jobs": jobs, "kept": _kept.keys().map(districts.index_of), "told": told,
+			"worked": _worked.keys().map(districts.index_of)}
 
 
 ## Back to a saved city: after Population, whose Fixers stand where they stood.
@@ -382,6 +399,8 @@ func from_save(saved: Dictionary) -> void:
 		_told[districts.buildings[i]] = told[i]
 	for i: int in saved.get("kept", []):
 		_kept[districts.buildings[i]] = true
+	for i: int in saved.get("worked", []):
+		_worked[districts.buildings[i]] = true
 	for i: int in saved.jobs:
 		var was: Dictionary = saved.jobs[i]
 		var building := districts.buildings[i]

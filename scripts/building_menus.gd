@@ -13,6 +13,8 @@ extends Node
 signal rooms_requested(building: Node3D)
 ## And to have a Secret Office, for a first Fixer.
 signal hire_requested
+## The last name of `block` waits: the player wants to say what becomes of it.
+signal last_requested(block: int)
 ## Or to hang something under the windows of `building`.
 signal sills_requested(building: Node3D)
 
@@ -69,6 +71,7 @@ func choose(id: StringName, building: Node3D) -> bool:
 		&"rooms": rooms_requested.emit(building)
 		&"hire": hire_requested.emit()
 		&"sills": sills_requested.emit(building)
+		&"last": last_requested.emit(districts.block_of(i))
 		&"sign": return campaigns.put_first(i)
 		&"send": return campaigns.send(i) if office == null else campaigns.send_all(districts.index_of(office))
 		&"form": return pull.fill_form(districts.block_of(i))
@@ -109,7 +112,12 @@ func _own_items(building: Node3D, i: int) -> Array[Dictionary]:
 func _closed_items(i: int) -> Array[Dictionary]:
 	var block := districts.block_of(i)
 	var aimed := pull.targets.has(block)
-	var out: Array[Dictionary] = [_tag(&"win", "Stop winning them" if aimed else "Win them over",
+	if pull.waits_last(block):
+		var asks: Array[Dictionary] = [_tag(&"last", UI.strip_last, FREEDOM, "", UI.last_note)]
+		if districts.is_key_open(districts.office_of(block)):
+			asks.append(_send_tag(districts.office_of(block)))
+		return asks
+	var out: Array[Dictionary] = [_tag(&"win", UI.stop_words if aimed else "Win them over",
 			FREEDOM, "" if aimed else pull.why_not(block), "{pull}" + pull.words(block),
 			"" if aimed else _beside(block))]
 	if aimed and Pull.S.form_on:   # on any house of the block, for the one that is next
@@ -131,7 +139,7 @@ func _closed_items(i: int) -> Array[Dictionary]:
 			out.append_array(_hire_tags(i))
 			return out
 		out.append(_tag(&"fixer", "Send the Fixer", breaches.settings.line_color, why,
-				"then Reps take it" if i == key else "to the %s" % districts.key_name(key)))
+				"then Reps take it" if i == key else "to the %s" % districts.key_name(key), _joining_too(block) if aimed else ""))
 		if why != "" and training.progress_for(Resident.Rank.AGENT) > 0.0:
 			out[-1].bar = training.progress_for(Resident.Rank.AGENT)
 	return out
@@ -189,14 +197,21 @@ func _fixer_tags(building: Node3D) -> Array[Dictionary]:
 	var other := breaches.other_than(building) if why == "" else null
 	if other:
 		out.append(_tag(&"fixer_else", "Send him to the\n%s" % districts.key_name(districts.index_of(other)),
-				breaches.settings.line_color, "", "They are already coming over"))
-	var says := "" if other else "They are already coming over"
-	if districts.was_won(districts.block_of(districts.index_of(building))):
+				breaches.settings.line_color, "", UI.coming_over))
+	var block := districts.block_of(districts.index_of(building))
+	var says := "" if other else UI.coming_over
+	if districts.was_won(block):
 		says = UI.would_be_ours
 	out.append(_tag(&"fixer_here", "Send him here anyway" if other else "Send the Fixer",
-			breaches.settings.line_color, why, says))
+			breaches.settings.line_color, why, says, _joining_too(block) if pull.targets.has(block) else ""))
 	out[-1].pale = true
 	return out
+
+
+## The neighbours sign there as well, and whoever is first has the block.
+func _joining_too(block: int) -> String:
+	var left := districts.block_members(block).size() - districts.joined_in(block)
+	return UI.joining_too % [left, "" if left == 1 else "s"]
 
 
 func _send_tag(i: int) -> Dictionary:

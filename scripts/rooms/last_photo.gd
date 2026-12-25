@@ -108,7 +108,8 @@ func _look() -> void:
 func _due() -> int:
 	for block in pull.targets:
 		var index := pull.next_building(block)
-		if index < 0 or districts.joined_in(block) + 1 < districts.block_members(block).size():
+		if index < 0 or districts.joined_in(block) + 1 < districts.block_members(block).size() \
+				or pull.asks_last(block):
 			continue
 		_left = (1.0 - pull.progress_of(index)) * pull.join_seconds(block)
 		if _left <= S.last_before and (pull.is_pulling(block) or _left <= 0.0):

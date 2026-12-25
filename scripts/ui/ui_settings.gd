@@ -155,7 +155,9 @@ extends Resource
 @export var help_click := "CLICK a building"
 @export var help_lift := "LIFT Reps and inspectors"
 @export var help_eye := "The eye: rest your hand on it to bury the file."
-@export var help_more := "H help"
+@export var help_more := "Help"
+@export var help_more_font := 16
+@export var help_gap := 8.0
 @export var help_favour := "CLICK an office   ·   RIGHT CLICK: he waits"
 ## The strip is so far from the edges of the screen, over the version.
 @export var help_edge := 28
@@ -331,7 +333,7 @@ extends Resource
 @export var tag_slots := {
 	&"rooms": 0, &"floors": 1, &"sills": 2,
 	&"sign": 0, &"send": 1,
-	&"form": 0, &"win": 1, &"fixer_else": 2, &"fixer": 3,
+	&"form": 0, &"last": 0, &"win": 1, &"fixer_else": 2, &"fixer": 3,
 }
 
 ## A tag that was chosen stays so many seconds with a tick (pixels) on it, and takes the clicks
@@ -447,9 +449,35 @@ extends Resource
 @export var would_be_ours := "It would be ours, not theirs"
 
 @export_group("Papers")
+## How ragged the ends of a torn scrap are (pixels).
+@export var torn_edge := 5.0
 @export var card := Color("f1dfb6")
 @export var pink := Color("f4c9c4")
 @export var gold := Color("e0ad3c")
+
+@export_group("The last name")
+## The sheet that asks where the Fixer works too: its size, how far down it lies and its tilt, where the two cards
+## begin, and round and between them; the picture on each, and what each does.
+@export var last_title := "The last name"
+@export var last_ways: Array[String] = ["Let them sign", "Take them"]
+@export var last_note := "sign, or be taken?"
+@export var last_size := Vector2(470, 248)
+@export var last_top := 84.0
+@export var last_tilt := -0.8
+@export var last_cards_at := 92.0
+@export var last_inset := 22.0
+@export var last_gap := 18.0
+@export var last_tile := Vector2(48, 20)
+## Seconds after it opened in which a click on it does nothing.
+@export var last_grace := 0.5
+## On the petition's last line meanwhile.
+@export var last_waits := "waits for you"
+## One name in the row of those who have signed (SignedRow).
+@export var signed_step := 22.0
+## On the Fixer's tag at a block that comes over by itself, and on what calls that off.
+@export var joining_too := "They're joining too.\n%d name%s to go."
+@export var coming_over := "They are already coming over"
+@export var stop_words := "Stop the neighbours"
 
 @export_group("Fixer's cards")
 @export var fixer_width := 320.0
@@ -471,6 +499,12 @@ extends Resource
 @export var case_width := 330.0
 @export var case_height := 116.0
 @export var case_top := 72.0
+## So much taller while the neighbours sign too, and what it says then.
+@export var case_race := 68.0
+@export var case_race_header := "WHOEVER IS FIRST"
+@export var case_neighbours := "The neighbours: %d to go"
+@export var case_neighbours_wait := "The last name waits for you"
+@export var case_fixer := "Your Fixer: %d to go"
 ## The yellow button on a card, and how much taller the card is with it.
 @export var case_button := 36.0
 @export var case_order_height := 26.0
@@ -612,7 +646,8 @@ extends Resource
 @export var strip_rest_after := 2.0
 @export var strip_rest_seconds := 6.0
 @export var strip_signing := "joins you in %d s"
-@export var strip_rep := "send a Rep to it"
+@export var strip_rep := "Send a Rep"
+@export var strip_last := "The last name"
 @export var strip_rep_comes := "a Rep is on the way"
 @export var strip_taking := "yours in %d s"
 ## With somebody there who came over by himself.
@@ -1051,6 +1086,10 @@ func way_picture(i: int) -> String:
 
 func way_title(i: int) -> String:
 	return ways_titles[i]
+
+
+func last_way(i: int) -> String:
+	return last_ways[i]
 
 
 ## What way `i` leaves you with in a block of so many `houses`.

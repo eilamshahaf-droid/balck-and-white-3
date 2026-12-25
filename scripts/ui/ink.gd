@@ -1,7 +1,7 @@
 class_name Ink
 extends RefCounted
-## Small things drawn the same way all over the desk: a sheet of paper to read, which lies flat, one to
-## press, which has a thick lower edge, and a bar that is solid for what is done and hatched for what would be added.
+## Small things drawn the same way all over the desk: a sheet of paper to read, which lies flat, a torn scrap
+## with news, one to press, which has a thick lower edge, and a bar that is solid for what is done and hatched for what would be added.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const HATCH := 6.0   # pixels between two hatching lines
@@ -10,6 +10,15 @@ const HATCH := 6.0   # pixels between two hatching lines
 static func paper(on: CanvasItem, r: Rect2, color: Color, edge := Color.TRANSPARENT) -> void:
 	on.draw_rect(r, color)
 	on.draw_rect(r, edge if edge.a > 0.0 else Color(S.ink, S.paper_edge * color.a), false, 1.5 if edge.a > 0.0 else 1.0)
+
+
+## A torn scrap with something to read on it: no straight end, no outline. Nothing happens when it is pressed.
+static func torn(on: CanvasItem, r: Rect2, color: Color) -> void:
+	var rag := S.torn_edge
+	on.draw_colored_polygon(PackedVector2Array([r.position + Vector2(-rag * 0.4, r.size.y * 0.1), r.position + Vector2(rag, 0.0),
+			Vector2(r.end.x - rag * 0.6, r.position.y + rag * 0.25), Vector2(r.end.x + rag, r.position.y + r.size.y * 0.3),
+			Vector2(r.end.x - rag * 0.2, r.position.y + r.size.y * 0.55), Vector2(r.end.x + rag * 0.5, r.end.y - rag * 0.2),
+			Vector2(r.position.x + rag * 0.5, r.end.y), Vector2(r.position.x - rag, r.position.y + r.size.y * 0.62)]), color)
 
 
 ## What a click does something with: it stands on a thick darker edge and sinks into it while it is pressed,

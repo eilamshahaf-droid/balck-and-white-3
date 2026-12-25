@@ -32,6 +32,7 @@ var _has_led := false   # one has walked past such a door, so that it is seen ea
 func _ready() -> void:
 	hand.lifted.connect(_on_lifted)
 	hand.released.connect(_on_released)
+	hand.emptied.connect(_close_doors, CONNECT_DEFERRED)   # the city may be on its way out too
 	inspectors.sent.connect(_lead_past)
 	set_physics_process(false)
 
@@ -114,10 +115,15 @@ func _on_released(body: Node3D, speed: float) -> void:
 	if _doors.is_empty():
 		return
 	var office := near() if speed <= 0.0 else null
-	_doors.clear()
-	if office:
+	_close_doors()
+	if office and body is Inspector:
 		let_in(body as Inspector, office)
-	changed.emit()
+
+
+func _close_doors() -> void:
+	if not _doors.is_empty():
+		_doors.clear()
+		changed.emit()
 
 
 ## Before the first block is won: was he set down at the door of an office of theirs all the same.

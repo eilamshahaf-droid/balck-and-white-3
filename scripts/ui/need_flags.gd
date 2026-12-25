@@ -64,6 +64,11 @@ func is_flagged(building: Node3D) -> bool:
 	return _lacks.has(building)
 
 
+## Can the sign on `building` be seen now.
+func is_seen(building: Node3D) -> bool:
+	return _lacks.has(building) and not EdgeLabel.is_out(camera, _foot_of(building))
+
+
 ## Is its sign under the hand, which says it all.
 func is_hot(building: Node3D) -> bool:
 	return building != null and building == _hot
@@ -288,7 +293,7 @@ func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
 			else:
 				HandSign.draw_line_on(self, r, _asks_with(building), building == frame.open.building)
 		else:
-			DeskFrame.draw_fold(self, r, _fold_words(building), foot)
+			DeskFrame.draw_fold(self, r, _fold_words(building), foot, r.has_point(get_local_mouse_position()), true)
 		return
 	if _is_asking(building):
 		draw_set_transform(foot, deg_to_rad(S.picket_tilt))

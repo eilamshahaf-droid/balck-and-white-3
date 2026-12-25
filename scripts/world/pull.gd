@@ -10,6 +10,8 @@ extends Node
 ## may be at work on the same block meanwhile: whichever way is done first wins it, and every part
 ## of his bar has one more house sign at once. Where half of a block waits for its wish (Wishes)
 ## the pull goes to the other block; once that is true they sign one soon after another.
+## Where an order the player paid for was done, the last name waits until they say whether it may be
+## written or the block is to be taken (`waits_last`, LastName): nobody loses a block to themselves.
 
 ## The blocks the homes pull at changed.
 signal targets_changed
@@ -41,6 +43,7 @@ var target: int:
 var _orders: Dictionary[int, Array] = {}   # target -> its buildings, the next one to join first
 var _done: Dictionary[int, float] = {}   # building -> how far it has come over, 0..1
 var _kept: Dictionary[int, float] = {}   # block -> what a building asked when the first one signed
+var _answered: Dictionary[int, bool] = {}   # blocks whose last name may be written (a set)
 var _form := -1   # the building whose form is being filled in; -1 for none
 var _timer := 0.0
 var _has_knocked := false
@@ -74,7 +77,7 @@ func _physics_process(delta: float) -> void:
 ## Building `index` comes over by `share` more; when that is all of it, it joins.
 func _go_on(index: int, share: float) -> void:
 	_done[index] = minf(progress_of(index) + share, 1.0)
-	if _done[index] < 1.0:
+	if _done[index] < 1.0 or index != _form and waits_last(districts.block_of(index)):
 		return
 	if not economy.in_city and _is_last(index):
 		if not _has_knocked:
@@ -85,6 +88,37 @@ func _go_on(index: int, share: float) -> void:
 	if index == _form:
 		_form = -1
 	districts.join(index)
+
+
+## One house of `block` is missing, and a Fixer's paid work there would be lost with its name.
+func asks_last(block: int) -> bool:
+	return not _answered.has(block) and districts.state_of(block) == Districts.State.CLOSED \
+			and not districts.is_partly_yours(block) \
+			and districts.block_members(block).size() - districts.joined_in(block) == 1 \
+			and breaches.has_worked(districts.buildings[districts.office_of(block)])
+
+
+## The last name of `block` is ready to be written and waits for the player's word.
+func waits_last(block: int) -> bool:
+	return targets.has(block) and asks_last(block) and progress_of(next_building(block)) >= 1.0
+
+
+## The block whose last name waits, or -1.
+func asking() -> int:
+	for block in targets:
+		if waits_last(block):
+			return block
+	return -1
+
+
+## The last name of `block` may be written: the block is free.
+func let_sign(block: int) -> bool:
+	if not waits_last(block):
+		return false
+	_answered[block] = true
+	if not inspectors.is_watching():   # else as soon as he has gone
+		_go_on(next_building(block), 0.0)
+	return true
 
 
 ## Is the district won once `index` joins.
@@ -108,6 +142,8 @@ func share_of(block: int, points := economy.points) -> float:
 
 ## The same once the wish of `block` is true.
 func share_once_true(block: int, points := economy.points) -> float:
+	if waits_last(block):
+		return points
 	var all := _awake(targets if targets.has(block) else _with(block), block)
 	if all.size() < 2:
 		return points
@@ -116,11 +152,11 @@ func share_once_true(block: int, points := economy.points) -> float:
 	return points if _first_of(all, points) == block else 0.0
 
 
-## Those of `blocks` that don't wait for a wish, and `but`.
+## Those of `blocks` that wait for nothing, a wish or the player's word, and `but`.
 func _awake(blocks: Array[int], but := -1) -> Array[int]:
 	var out: Array[int] = []
 	for block in blocks:
-		if block == but or not wishes.holds_back(block):
+		if block == but or not wishes.holds_back(block) and not waits_last(block):
 			out.append(block)
 	return out
 
@@ -176,6 +212,8 @@ func lacks_paper(block := target) -> bool:
 func _why_not_sign(block: int) -> String:
 	if wishes.holds_back(block):
 		return "they want %s" % wishes.says(block).wanted
+	if waits_last(block):
+		return "waits for your word"
 	if not is_pulling(block):
 		return "not enough pull yet"
 	if inspectors.is_watching():
@@ -189,6 +227,8 @@ func _why_not_sign(block: int) -> String:
 func fill_form(block := target) -> bool:
 	if not S.form_on or why_not_form(block) != "" or not faith.spend(S.form_paperwork, &"form"):
 		return false
+	if asks_last(block):
+		_answered[block] = true
 	_form = next_building(block)
 	return true
 
@@ -357,6 +397,7 @@ func _keep_price(index: int) -> void:
 
 func _on_block_changed(block: int, _state: Districts.State) -> void:
 	_kept.erase(block)
+	_answered.erase(block)
 	for i in districts.block_members(block):
 		_done.erase(i)
 	if targets.has(block):
@@ -366,10 +407,10 @@ func _on_block_changed(block: int, _state: Districts.State) -> void:
 
 
 ## Somebody in the block of `office` heard of something there: one more house signs, whatever the others
-## want. Not where they are yours and only the office is missing. `part` of the Fixer's bar was full, or 0.
+## want. Not where they are yours and only the office is missing, nor the last one once he was paid. `part` of the Fixer's bar was full, or 0.
 func sign_another(office: Node3D, part := 0) -> void:
 	var block := districts.block_of(districts.index_of(office))
-	if districts.is_partly_yours(block):
+	if districts.is_partly_yours(block) or asks_last(block):
 		return
 	for index in order_of(block):
 		if not districts.is_joined(index) and index != _form:
@@ -379,18 +420,18 @@ func sign_another(office: Node3D, part := 0) -> void:
 			return
 
 
-## How many houses would sign there for the rest of the Fixer's bar.
+## How many houses would sign there for the rest of the Fixer's bar: all but the last.
 func would_sign(office: Node3D) -> int:
 	var block := districts.block_of(districts.index_of(office))
 	if districts.is_partly_yours(block):
 		return 0
 	return mini(breaches.wishes.settings.bar_parts - breaches.parts_full(office),
-			districts.block_members(block).size() - districts.joined_in(block))
+			districts.block_members(block).size() - districts.joined_in(block) - 1)
 
 
 ## What a saved city keeps of this (Saving).
 func to_save() -> Dictionary:
-	return {"targets": targets, "done": _done, "form": _form, "kept": _kept}
+	return {"targets": targets, "done": _done, "form": _form, "kept": _kept, "answered": _answered.keys()}
 
 
 ## Back to a saved city: after Districts, whose blocks would call the pull off.
@@ -404,6 +445,8 @@ func from_save(saved: Dictionary) -> void:
 	_done.assign(saved.done)
 	if saved.has("kept"):   # else what today's price is, for a city filed before that
 		_kept.assign(saved.kept)
+	for block: int in saved.get("answered", []):
+		_answered[block] = true
 	_form = -1
 	if saved.get("form") is int:
 		_form = saved.form

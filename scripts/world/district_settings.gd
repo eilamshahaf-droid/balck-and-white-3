@@ -88,6 +88,7 @@ extends Resource
 @export var mission_furnish_hint := "Its office is yours already. The rest sign over."
 @export var mission_last := "One more block and City Hall gives up."
 @export var mission_last_house := "One more house."
+@export var mission_last_name := "The last name waits for you."
 ## The blocks still closed have written what they want (Wishes): how many are still needed, over the pictures of
 ## the wishes; it comes first for so many seconds. Then what the block being won waits for, and that they have it.
 @export var mission_wishes := "%s more, and City Hall gives up."

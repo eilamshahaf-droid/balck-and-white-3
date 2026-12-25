@@ -63,7 +63,7 @@ func _ready() -> void:
 	await _open()
 	await _test_inspectors()
 	await _open()
-	_test_surprise()
+	await _test_surprise()
 	await _open()
 	await _test_house_tag()
 	await _open()
@@ -92,6 +92,8 @@ func _ready() -> void:
 	await _test_wishes()
 	await _open()
 	await _test_word()
+	await _open()
+	await _test_last_name()
 	await _open()
 	_test_plots()
 	await _open()
@@ -674,8 +676,8 @@ func _test_taking() -> void:
 	_check(_breaches.actions_at(office).size() == 3, "the Stamp Office holds the envelope")
 	var tools: HandTools = _main.get_node("HandTools")
 	tools._on_building_clicked({"collider": office}, Vector2.ZERO)
-	_check(tools._mode == HandTools.Mode.FIXER and tools.cards.form.get("id") == &"form" \
-			and tools.cards._sign.end.y < tools.cards._rects[0].position.y, "over his orders is the button that signs")
+	_check(tools._mode == HandTools.Mode.FIXER and tools.cards.tags.map(func(one: Dictionary) -> StringName: return one.id) == [&"form", &"win"] \
+			and tools.cards._signs[1].end.y < tools.cards._rects[0].position.y, "over his orders are the buttons that sign and that stop them")
 	tools.put_away()
 	_districts._was_won[_districts.block_of(_districts.holder_of(Districts.ENVELOPE))] = 1
 	var envelope := _breaches.settings.envelope
@@ -705,6 +707,7 @@ func _test_taking() -> void:
 	var camera: Camera3D = _main.get_node("CameraRig/Camera3D")
 	var at := camera.global_transform
 	camera.look_at_from_position(office.global_position + Vector3(60.0, 60.0, 0.0), office.global_position + Vector3(300.0, 0.0, 0.0))
+	slip._threw = true   # an inspector is out, whom it would speak of first
 	slip._timer = 0.0
 	slip._process(0.0)
 	_check(slip._link.visible and slip._about == office and not slip._hint.visible, "out of sight it offers to show it")
@@ -1071,6 +1074,10 @@ func _test_surprise() -> void:
 	led.queue_free()
 	_check(surprise.can_be_told(), "after it the slip has a word on that")
 	hand.lifted.emit(inspector)
+	hand.emptied.emit()
+	await _frames(1)
+	_check(surprise.offices().is_empty(), "off the hand, however he got off it, the doors close")
+	hand.lifted.emit(inspector)
 	var office := surprise.offices()[0]
 	var block := _districts.block_of(_districts.index_of(office))
 	_check(surprise.offices().all(func(o: Node3D) -> bool:
@@ -1094,7 +1101,7 @@ func _test_surprise() -> void:
 	hand.lifted.emit(inspector)
 	_check(not surprise.offices().has(office), "once for each office")
 	hand.released.emit(inspector, 0.0)
-	_check(_pull.would_sign(office) == mini(4, _districts.block_members(block).size() - 1), "the Fixer has the others still to win")
+	_check(_pull.would_sign(office) == mini(4, _districts.block_members(block).size() - 2), "the Fixer has the others still to win, but for the last")
 
 
 ## A click on the tag beside a house is one on the house; and what the slip says of a Fixer without orders.
@@ -1119,6 +1126,12 @@ func _test_house_tag() -> void:
 	(_main.get_node("RoomEditor") as RoomEditor).close()
 	await _frames(2)
 	_economy.in_city = true
+	mission._item = MissionCard.WISHES
+	mission._task = ""
+	mission._heard = 5.0
+	mission._heard_in = _districts.block_of(_districts.keys[1])
+	_check(mission._house_to_show() == _districts.buildings[_districts.keys[1]], "\"They heard\" shows who heard")
+	mission._heard = 0.0
 	mission._idle = 0.0
 	for n in 120:
 		if mission._is_idle():
@@ -1528,6 +1541,58 @@ func _test_wishes() -> void:
 	for id in wishes.all.keys():
 		_free(_districts.keys.find(_districts.office_of(id)))
 	_check(wishes.all.is_empty(), "a block that is won wants nothing any more")
+
+
+## Where the player paid the Fixer too, the last name waits for their word.
+func _test_last_name() -> void:
+	print("The last name")
+	_rich()
+	var sheet: LastName = _main.get_node("HUD/Desk/LastName")
+	var block := _districts.block_of(_districts.keys[1])
+	var office := _districts.buildings[_districts.keys[1]]
+	var last := _to_the_last(block)
+	_breaches.do_favour(office, 0.1)
+	_check(not _pull.asks_last(block), "a favour is nothing to be lost")
+	_breaches._worked[office] = true
+	_check(_pull.asks_last(block) and _pull.would_sign(office) == 0, "an order the player paid for is")
+	_run(_pull, 200.0)
+	_check(_districts.joined_in(block) == _districts.block_members(block).size() - 1 and _pull.asking() == block,
+			"the last name waits, however long")
+	_pull.sign_another(office)
+	_check(not _districts.is_joined(last), "nor does it sign because of the Fixer")
+	_check(_ids(office) == [&"last"] and _pull.is_pulling(block) and not _pull.is_waiting(block), "its tag asks what becomes of it")
+	_check(_pull.share_once_true(_districts.block_of(_districts.keys[2])) == _economy.points, "it keeps no pull from another block")
+	await _frames(20)
+	_check(sheet.visible, "the sheet opens by itself")
+	sheet._since = 1.0
+	_press(sheet, sheet._card(LastName.Way.TAKE).get_center())
+	_check(not sheet.visible and _pull.targets.is_empty() and _breaches.bar_of(office) > 0.0
+			and _districts.joined_in(block) == _districts.block_members(block).size() - 1, "taken: the petition stops, nobody and nothing is lost")
+	_pull.aim(block)
+	_run(_pull, 1.0)
+	_check(_pull.waits_last(block), "asked again, they wait again")
+	sheet.open_for(block)
+	sheet._since = 1.0
+	_press(sheet, sheet._card(LastName.Way.SIGN).get_center())
+	_check(_districts.state_of(block) == Districts.State.FREE and not _pull.asks_last(block), "signed: the block is free")
+
+
+func _press(on: Control, at: Vector2) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = at
+	on._gui_input(click)
+
+
+## All of `block` but one have signed, and the homes pull at it with all it takes; the one that is left.
+func _to_the_last(block: int) -> int:
+	_pull.targets.append(block)
+	_pull._set_targets(_pull.targets)
+	while _districts.block_members(block).size() - _districts.joined_in(block) > 1:
+		_districts.join(_pull.next_building(block))
+	_economy.points = 5000.0
+	return _pull.next_building(block)
 
 
 ## A word with the office: every part of the Fixer's bar has one house sign, also of those who wait.

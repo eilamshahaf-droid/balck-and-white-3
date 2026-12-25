@@ -4,7 +4,8 @@ extends Control
 ## (JoinOutline), tied to its roof: the next one signing over in an open block, an office the Fixer opened,
 ## the next one to come over in the block the homes pull at. It says how long that still takes or what it
 ## waits for, after a push pin for every Rep at the door; under the god's hand, where that counts, it is yellow. Where two would
-## overlap the one farther from the hand goes. "send a Rep to it" is a button that does it. While nobody is joining
+## overlap the one farther from the hand goes. "Send a Rep" is a button that does it, and "The last name" one that
+## asks for the player's word (LastName). While nobody is joining
 ## a line at the office of the block being won counts who has and says what the pull lacks; the office of the
 ## closed block under the hand says its name, not where a card says what they want (WishCards). In the
 ## block City Hall appeals for (Appeals) there are none, and none lies over the building it wants.
@@ -18,6 +19,7 @@ class Strip:
 	var pins := 0
 	var coming_pins := 0   # Reps on their way
 	var line := ""
+	var asks := false     # it is a button
 	var by_hand := false   # the hand over it would hurry it
 	var fast := false
 	var coming := false   # it comes over by itself: a free block
@@ -45,7 +47,7 @@ var needed: Strip
 
 var _strips: Array[Strip] = []
 var _papers: Array[Rect2] = []   # where they are drawn now
-var _asks: Dictionary[Node3D, Rect2] = {}   # and those of them that want a Rep
+var _asks: Dictionary[Node3D, Rect2] = {}   # and those of them that are buttons
 var _timer := 0.0
 var _seen := Transform3D()
 var _pressed := 0.0   # seconds the button has been held on a house it hurries
@@ -88,7 +90,7 @@ func is_pressed_too_long(strip: Strip) -> bool:
 	return strip.fast and _pressed >= S.strip_rest_after and _rest_left > 0.0
 
 
-## The house whose "send a Rep to it" is at the screen place `at`.
+## The house whose button is at the screen place `at`.
 func asking_at(at: Vector2) -> Node3D:
 	for house in _asks:
 		if _asks[house].has_point(at) and is_instance_valid(house):
@@ -113,7 +115,7 @@ func _read() -> void:
 	var before := needed.building if needed else null
 	needed = null
 	for strip in _strips:
-		if strip.count_only or strip.line == S.strip_rep or not _is_on_screen(strip.building):
+		if strip.count_only or strip.asks or not _is_on_screen(strip.building):
 			continue
 		if strip.building == hand.pointed_part:
 			needed = strip
@@ -163,6 +165,9 @@ func _read_pull(block: int) -> void:
 		strip.coming = true
 		strip.line = S.strip_watched if inspectors.is_watching() \
 				else S.strip_joining % ceili((1.0 - strip.share) * pull.join_seconds(block))
+		if pull.waits_last(block):
+			strip.line = S.strip_last
+			strip.asks = true
 		_strips.append(strip)
 	elif says:
 		counted.append(pull.words(block))
@@ -199,6 +204,7 @@ func _add(index: int, line: String) -> void:
 	strip.line = line % ceili(campaigns.seconds_left(index)) if campaigns.is_at_work(index) \
 			else S.strip_watched if not districts.is_key(index) and inspectors.is_watching() \
 			else S.strip_rep_comes if strip.coming_pins > 0 else S.strip_rep
+	strip.asks = strip.line == S.strip_rep
 	_strips.append(strip)
 
 
@@ -233,17 +239,17 @@ func _draw() -> void:
 		_papers.append(r)
 		frame.posts.hang(strip.building, RoofPosts.Rank.JOINS, r)
 		var foot := frame.posts.foot_of(strip.building, RoofPosts.Rank.JOINS, strip.roof)
-		if strip.line == S.strip_rep:
+		if strip.asks:
 			_asks[strip.building] = r
-			_draw_asking(r, foot, r.has_point(mouse))
+			_draw_asking(strip.line, r, foot, r.has_point(mouse))
 		else:
 			DeskFrame.draw_fold(self, r, _words(strip), foot, strip.fast)
 
 
-func _draw_asking(r: Rect2, roof: Vector2, hot: bool) -> void:
+func _draw_asking(line: String, r: Rect2, roof: Vector2, hot: bool) -> void:
 	DeskFrame.tie(self, r, roof)
-	var face := Ink.button(self, r, S.yellow if hot else S.note_paper, hot)
-	IconText.draw(self, face.position + Vector2(8.0, S.fold_height / 2.0 + S.fold_font * 0.36), S.strip_rep,
+	var face := Ink.button(self, r, S.yellow if hot else S.tape_color, hot)
+	IconText.draw(self, face.position + Vector2(8.0, S.fold_height / 2.0 + S.fold_font * 0.36), line,
 			get_theme_font(&"font", &"Number"), S.fold_font, S.ink)
 
 

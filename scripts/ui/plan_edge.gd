@@ -50,7 +50,8 @@ func is_up() -> bool:
 
 func _look(passed: float) -> void:
 	var next := economy.next_to_plan() if economy.in_city else -1
-	var out := next >= 0 and not cases.is_in_sight(districts.buildings[next])
+	var out := next >= 0 and not cases.is_in_sight(districts.buildings[next]) \
+			and not frame.flags.is_seen(districts.buildings[next])
 	if not out or next != _house:
 		_out_for = 0.0
 	_house = next if out else -1

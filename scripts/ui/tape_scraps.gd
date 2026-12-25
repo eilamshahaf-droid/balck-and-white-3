@@ -145,7 +145,7 @@ func _draw_end(tape: RoomTape, r: Rect2) -> void:
 func _draw_scrap(tape: RoomTape, r: Rect2) -> void:
 	var loss := Tapes.loss_of(tape.piece)
 	if _is_folded(tape):
-		DeskFrame.draw_fold(self, r, HAND % loss, camera.unproject_position(tape.roof_edge()), tape.hot)
+		DeskFrame.draw_fold(self, r, HAND % loss, camera.unproject_position(tape.roof_edge()), tape.hot, true)
 		return
 	if tape.hot:
 		draw_rect(r.grow(4.0), S.yellow)

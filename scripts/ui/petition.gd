@@ -11,7 +11,8 @@ extends Control
 ## What a block wants (Wishes) lies on it as a white slip, between those who sign anyway and those
 ## who wait for it, with the button that leads there (WishHelp). A click on the card with that wish
 ## (WishCards) opens the petition too, also of a block the homes don't pull at yet. Esc puts it away.
-## Once it is true the slip is soon only a line.
+## Once it is true the slip is soon only a line. Where the last name waits for the player's word the button
+## asks for that (LastName).
 
 const Sfx := preload("res://scripts/sfx.gd")
 const S: UiSettings = preload("res://data/ui.tres")
@@ -36,6 +37,7 @@ enum Part { NONE, MAIN, WISH }
 @export var favour: Favour
 @export var help: WishHelp
 @export var cards: WishCards
+@export var last_name: LastName
 
 var _building: Node3D   # the one under the hand, or the last that was, in a block being won
 var _block := -1         # that block
@@ -86,6 +88,9 @@ func _gui_input(event: InputEvent) -> void:
 			Part.MAIN when not _is_aimed():
 				Sfx.ui(get_tree(), &"choose" if pull.aim(_block) else &"error")
 				_timer = 0.0
+			Part.MAIN when pull.waits_last(_block):
+				Sfx.ui(get_tree(), &"choose")
+				last_name.open_for(_block)
 			Part.MAIN when not pull.is_signing(_block):
 				if pull.lacks_paper(_block):
 					_early.press(func() -> bool: return pull.why_not_form(_block) == "", _sign)
@@ -313,6 +318,8 @@ func _draw() -> void:
 		var why := pull.why_not(_block)
 		PayButton.draw(self, button, S.petition_aim if why == "" else BuildingTooltip.sentence(why), why == "",
 				_hot == Part.MAIN)
+	elif _form_top > 0.0 and pull.waits_last(_block):
+		PayButton.draw(self, button, S.strip_last, true, _hot == Part.MAIN)
 	elif _form_top > 0.0:
 		PayButton.draw(self, button, "%s {paper} %d" % [sign_words(population.head_of(
 				districts.buildings[order[_next]]), districts.is_key(order[_next])), roundi(Pull.S.form_paperwork)],
@@ -412,7 +419,9 @@ func _draw_line(k: int, index: int, joined: int) -> void:
 		_draw_tick(Vector2(to - 14.0, y - 14.0))
 	elif k == _next and pull.is_pulling(_block):
 		_write(_pen, pen, _written(k, index), S.petition_hand, ink)
-		if inspectors.is_watching():
+		if pull.waits_last(_block):
+			_write_back(_body, Vector2(to, y - 8.0), S.last_waits, LINE_SIZE)
+		elif inspectors.is_watching():
 			_write_back(_body, Vector2(to, y - 8.0), S.strip_watched, LINE_SIZE)
 		elif not pull.is_signing(_block):
 			_write_back(_number, Vector2(to, y - 8.0), S.petition_time % ceili(

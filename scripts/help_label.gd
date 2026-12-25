@@ -1,8 +1,8 @@
 class_name HelpLabel
 extends Label
 ## A small strip of tape at the bottom right with the few controls that matter now. A part of it goes once
-## the player has done what it says; "H" stays, and opens the card with four pictures
-## (HelpCard). H or Esc puts the card away.
+## the player has done what it says; the button beside it stays, and opens the card with four pictures
+## (HelpCard) and closes it, as H does. Esc or a click anywhere puts it away too.
 
 signal opened
 
@@ -14,6 +14,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 
 var _timer := 0.0
 var _card := HelpCard.new()
+var _more := Button.new()
 var _left: Array[String] = [S.help_click, S.help_lift]
 
 
@@ -22,6 +23,12 @@ func _ready() -> void:
 	_card.visible = false
 	_card.top_level = true
 	add_child(_card)
+	_more.text = S.help_more
+	_more.theme_type_variation = &"TapeButton"
+	_more.add_theme_font_size_override(&"font_size", S.help_more_font)
+	_more.focus_mode = Control.FOCUS_NONE
+	_more.pressed.connect(func() -> void: show_card(not _card.visible))
+	add_child(_more)
 	tools.opened.connect(_done.bind(S.help_click))
 	hand.own_building_clicked.connect(func(_b: Node3D) -> void: _done(S.help_click))
 	hand.lifted.connect(func(body: Node3D) -> void:
@@ -37,7 +44,12 @@ func _process(delta: float) -> void:
 	if _timer <= 0.0:
 		_timer = S.refresh
 		var under := tools.cards.cases.frame.signs.taken().any(func(r: Rect2) -> bool: return r.intersects(get_global_rect()))
-		self_modulate.a = 0.0 if _card.visible or under else 1.0
+		_show(not _card.visible, not under)
+
+
+func _input(event: InputEvent) -> void:
+	if _card.visible and event is InputEventMouseButton and event.pressed and not _more.is_hovered():
+		show_card(false)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -58,11 +70,17 @@ func put_away() -> void:
 
 func show_card(on: bool) -> void:
 	_card.visible = on
-	self_modulate.a = 0.0 if on else 1.0
+	_show(not on)
 	var screen := get_viewport_rect().size
 	_card.position = Vector2((screen.x - _card.size.x) / 2.0, screen.y - _card.size.y - S.help_margin)
 	if on:
 		opened.emit()
+
+
+## The strip of tape `on`, which the open card replaces; and both while they are `free` to be seen.
+func _show(on: bool, free := true) -> void:
+	self_modulate.a = 1.0 if on and free and text != "" else 0.0
+	_more.visible = free and not favour.is_out()
 
 
 func _done(part: String) -> void:
@@ -72,8 +90,13 @@ func _done(part: String) -> void:
 
 
 func _write() -> void:
-	text = S.help_favour if favour.is_out() else " · ".join(_left + [S.help_more])
+	text = S.help_favour if favour.is_out() else " · ".join(_left)
 	reset_size()
 	# With the man on the hand it is all there is to read.
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM if favour.is_out() else Control.PRESET_BOTTOM_RIGHT,
 			Control.PRESET_MODE_MINSIZE, S.help_edge)
+	if not favour.is_out():
+		_more.reset_size()
+		position.x -= _more.size.x + S.help_gap
+		_more.position = Vector2(size.x + S.help_gap, (size.y - _more.size.y) / 2.0)
+	_show(not _card.visible)

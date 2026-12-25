@@ -76,6 +76,7 @@ var _sign_row: HBoxContainer       # one: a neighbour's signature
 var _grant_link: Button        # and the other
 var _about: Node3D        # the house the step is about
 var _is_out := false      # and it is out of sight
+var _helps := false       # the link brings what a block waits for
 var _second_at := -1      # the office of yours a second Secret Office fits into
 var _bar := ProgressBar.new()
 var _row := BlockRow.new()
@@ -107,6 +108,7 @@ var _plot := S.mission_plot_seconds       # and the one about the empty lawn
 var _wishes := S.mission_wishes_seconds   # and the one about the wishes
 var _heard := 0.0         # and the one that somebody has it
 var _heard_what := ""
+var _heard_in := -1       # which block
 var _waits := -1          # the block whose wish the slip points to
 var _second_done := false # it was trained, not put off
 var _open_for := {}       # office index -> seconds the slip has said that it is open
@@ -128,6 +130,7 @@ func _ready() -> void:
 			_glad = S.mission_answered_seconds)
 	wishes.granted.connect(func(block: int) -> void:
 		_heard = S.mission_heard_seconds
+		_heard_in = block
 		_heard_what = wishes.of(block).kind.heard.replace("\n", " "))
 	_ways.asked.connect(func(way: int) -> void: way_asked.emit(_look.place_for(way)))
 	rooms.placed.connect(func(i: int, _piece: BuildingLayout.Piece) -> void:
@@ -171,7 +174,7 @@ func _ready() -> void:
 			cellar_asked.emit()
 		elif _item == GIFT:
 			gift_asked.emit()
-		elif _waits < 0 or not help.go(_waits):
+		elif not _helps or not help.go(_waits):
 			show_asked.emit(_about))
 	box.add_child(_link)
 	_make_uses()
@@ -267,6 +270,8 @@ func _process(delta: float) -> void:
 	elif _surprise > 0.0 and surprise.can_be_told():
 		_surprise -= UI.refresh
 		_show(0, S.mission_inspector_later, S.mission_surprise_hint, 0.0)
+	elif pull.asking() >= 0:
+		_show(0, S.mission_last_name, "", 0.0)
 	elif _open_office() >= 0:
 		_open_for[_open_office()] = _open_for.get(_open_office(), 0.0) + UI.refresh
 		_show(0, S.mission_open % districts.key_name(_open_office()), (S.mission_open_hint if population.missionary_count > 0
@@ -415,9 +420,11 @@ func _house_meant() -> Node3D:
 		for index in districts.buildings.size():
 			if districts.asks(index):
 				return districts.buildings[index]
-	if _open_office() >= 0:
-		return districts.buildings[_open_office()]
-	return appeals.building() if appeals.clerk else null
+	var open := _open_office()
+	if open >= 0 and _task == S.mission_open % districts.key_name(open):
+		return districts.buildings[open]
+	var wanted := appeals.building() if appeals.clerk else null
+	return wanted if wanted and _task == S.mission_appeal % districts.name_of(districts.appealed) else null
 
 
 ## The house to be shown: that one, or where the next thing is to be done.
@@ -426,6 +433,9 @@ func _house_to_show() -> Node3D:
 		S.mission_build, S.mission_favour, S.mission_favour_after: return districts.start_building()
 		S.mission_shops, S.mission_more: return districts.buildings[_look.fitting] if _look.fitting >= 0 else null
 		S.mission_choose: return _look.place_for(0)
+		S.mission_last: return _look.last_place() if _hint.text != S.mission_wishes_hint else null   # there the photographs go to the blocks
+		S.mission_last_name: return districts.buildings[pull.next_building(pull.asking())] if pull.asking() >= 0 else null
+		S.mission_last_house: return _look.last_house()
 		S.mission_second: return districts.buildings[_second_at] if _second_at >= 0 else null
 	if _item == GIFT:
 		return shrine.house()
@@ -435,6 +445,8 @@ func _house_to_show() -> Node3D:
 		return null
 	if _item == PLOT and _is_plot_near(districts.settled_count()):
 		return districts.buildings[districts.office_of(_look.near_plot())]
+	if _item == WISHES and _heard > 0.0:
+		return districts.buildings[districts.office_of(_heard_in)]
 	if _waits >= 0 and _item == WISHES:
 		return districts.buildings[districts.office_of(_waits)]
 	return _house_meant()
@@ -445,11 +457,11 @@ func _house_to_show() -> Node3D:
 func _offer_to_show() -> void:
 	_about = _house_to_show()
 	var out := _about != null and not _item in [FAVOUR, GIFT] and EdgeLabel.is_out(camera, _about.global_position + Vector3.UP * BuildingBox.size_of(_about).y / 2.0)
-	var helps := _waits >= 0 and _item == WISHES and _heard <= 0.0 and _wishes <= 0.0
-	if helps:
+	_helps = _waits >= 0 and _item == WISHES and _heard <= 0.0 and _wishes <= 0.0
+	if _helps:
 		out = false   # the hint is what they want
-	var on := _about != null and (out or helps or _hint.text == "") and not _aside
-	_link.text = help.button(_waits) if helps and help.why_not(_waits) == "" else S.mission_gift_link if _item == GIFT else S.mission_show
+	var on := _about != null and (out or _helps or _hint.text == "") and not _aside
+	_link.text = help.button(_waits) if _helps and help.why_not(_waits) == "" else S.mission_gift_link if _item == GIFT else S.mission_show
 	if on != _link.visible or out != _is_out:
 		_is_out = out
 		_link.visible = on

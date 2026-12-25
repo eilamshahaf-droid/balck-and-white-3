@@ -20,6 +20,8 @@ const HandVisual = preload("res://scripts/hand_visual.gd")
 signal lifted(body: Node3D)
 ## The hand let go of `body`, thrown at `speed` metres a second or, with 0, put down.
 signal released(body: Node3D, speed: float)
+## What it had lifted is off it without having been let go: put back by a click, or gone from the city.
+signal emptied
 ## The left button was held still on `hit` (a raycast result: position, collider).
 signal long_pressed(hit: Dictionary, screen_pos: Vector2)
 ## A double click on a building of yours (it opens its rooms; elsewhere the camera flies).
@@ -476,6 +478,7 @@ func _grab(obj: Node3D) -> void:
 func _lose_held() -> void:
 	held = null
 	_press = Press.NONE
+	emptied.emit()
 
 
 func _hold_rigid(body: RigidBody3D) -> void:
@@ -533,6 +536,7 @@ func _put_back() -> void:
 	who.angular_damp = 0.0
 	held = null
 	who.put_back()
+	emptied.emit()
 	tapped.emit(who)
 
 

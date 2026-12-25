@@ -37,6 +37,8 @@ const RESTS := 6.0   # pixels a hand at rest still moves
 @export var answers: AppealAnswers
 ## Its two ways to win a block are buttons.
 @export var mission: MissionCard
+## What becomes of a block whose last name waits.
+@export var last_name: LastName
 ## The man in the cellar's hatch (CellarMan) opens the cellar.
 @export var editor: RoomEditor
 
@@ -66,6 +68,7 @@ func _ready() -> void:
 	hand.own_building_clicked.connect(func(b: Node3D) -> void:
 		if not _answers_appeal(b):
 			menus.choose(&"rooms", b))
+	menus.last_requested.connect(last_name.open_for)
 	hand.tapped.connect(func(body: Node3D) -> void:
 		if body is Clerk:
 			answers.open()
@@ -103,7 +106,7 @@ func _process(delta: float) -> void:
 		if _mode == Mode.BUILDING:
 			_wheel.renew(items)
 		else:
-			cards.renew(_form_of(items))
+			cards.renew(_neighbours_of(items))
 
 
 ## A hand that rests on a house of a closed block, where only homes and the Fixer do anything, is told so, once.
@@ -262,16 +265,16 @@ func _open(hit: Dictionary, at: Vector2) -> void:
 	_set_outline(building, true)
 	if breaches.has_fixer(building):
 		_mode = Mode.FIXER
-		cards.open(building, _form_of(items))
+		cards.open(building, _neighbours_of(items))
 	else:
 		_mode = Mode.BUILDING
 		_wheel.open(at, items)
 	set_process(true)
 
 
-## The tag among `items` that signs for the next house, or an empty one.
-func _form_of(items: Array[Dictionary]) -> Dictionary:
-	return items[0] if not items.is_empty() and items[0].id == &"form" else {}
+## Those of `items` that are about the neighbours, while the homes pull at them.
+func _neighbours_of(items: Array[Dictionary]) -> Array[Dictionary]:
+	return items.filter(func(tag: Dictionary) -> bool: return tag.id in [&"form", &"last"] or tag.id == &"win" and items.size() > 1)
 
 
 ## A click on a paper: a sign over a house of yours opens its rooms, the Fixer's card his orders,
@@ -282,7 +285,10 @@ func _on_paper_clicked(what: Node3D) -> void:
 	elif petition.frame.outline.is_on_button(hand.get_viewport().get_mouse_position()):
 		return   # being there is all it takes
 	elif petition.frame.bars.asking_at(hand.get_viewport().get_mouse_position()):
-		_send_rep_to(what)
+		if menus.pull.waits_last(districts.block_of(districts.index_of(what))):
+			last_name.open_for(districts.block_of(districts.index_of(what)))
+		else:
+			_send_rep_to(what)
 	elif what is PlotLawn:
 		plot_papers.press(what)
 	elif what is CellarMan:
@@ -337,14 +343,14 @@ func _choose_card() -> void:
 	if cards.press_bury():
 		return   # the orders under it can be had again
 	var action := cards.picked()
-	var signs := cards.is_on_sign()
+	var tag := cards.picked_tag()
 	var building := BuildingBox.building_of(_target.collider)
-	var why := menus.pull.why_not_form(districts.block_of(districts.index_of(building))) if signs else breaches.why_not_act(building, action)
+	var why: String = breaches.why_not_act(building, action) if tag.is_empty() else tag.note
 	_used = cards.card_under_hand()
 	_used_until = Time.get_ticks_msec() + roundi(UI.tag_used_seconds * 1000.0)
-	var done := menus.choose(&"form", building) if signs else breaches.act(building, action)
-	Sfx.ui(get_tree(), &"choose" if done else &"error")
 	_close()
+	var done := breaches.act(building, action) if tag.is_empty() else menus.choose(tag.id, building)
+	Sfx.ui(get_tree(), &"choose" if done else &"error")
 	if not done:
 		refused.emit(building, why)
 

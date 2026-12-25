@@ -3,6 +3,11 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.38.2 (not out yet)
+The answers to Otto, who played through both districts.
+- An inspector who left the city while he hung from your hand, or whom you put back with a click, left the offices' doors open; setting the Fixer down there then used up that office's one surprise inspection. The doors close now with whoever leaves your hand.
+- "Show me" goes where the slip says: to those who heard, to the last house, to the last block. While City Hall wanted a block back it went there, whatever the slip said.
+
 ## Trial 0.38.1 (2026-12-25): somebody saw that
 - **Somebody saw that.** Once your first block is won, every inspector you throw opens City Hall's eye by a twentieth. Whoever walked by looks up. Carrying one off and setting him down is seen by nobody, and above two thirds of the eye a throw adds nothing: they have seen it all.
 - A long sweep over the windows no longer sounds like a siren: after eleven steps up it wanders and gets quieter.

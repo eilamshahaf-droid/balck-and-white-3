@@ -2,7 +2,7 @@ class_name KeyCases
 extends Control
 ## City Hall's pink paper of a key building the Fixer is at. It is a pin on the roof, with him on it and how far
 ## open the office is; while it is the one open paper (OpenPaper) it is a card beside the house: its
-## name, the bar, what he is doing and, while one of his orders is under the hand (FixerCards), what that would
+## name, the bar (and while the neighbours sign as well how far they are), what he is doing and, while one of his orders is under the hand (FixerCards), what that would
 ## add. The hand on either is the hand on the building; while he waits, a click opens his orders (HandTools).
 ## One he has left has a pin with the bar alone where nothing is held; one that is open has TakeoverBars'
 ## strip. An office out of sight where he or a Rep is has its pin at the edge it lies beyond.
@@ -11,6 +11,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 
 @export var breaches: Breaches
 @export var campaigns: Campaigns
+@export var pull: Pull
 @export var districts: Districts
 @export var hand: GodHand
 @export var camera: Camera3D
@@ -116,7 +117,8 @@ func card_of(building: Node3D) -> Rect2:
 	if not _is_card(building):
 		var roof := camera.unproject_position(_top_of(building))
 		return frame.posts.at(building, RoofPosts.Rank.KEY, frame.open.pin(roof), roof)
-	return frame.open.place(building, Vector2(S.case_width, S.case_height + (S.case_order_height if _asks_for_orders(building) else 0.0)))
+	return frame.open.place(building, Vector2(S.case_width, S.case_height + (S.case_order_height if _asks_for_orders(building) else 0.0)
+			+ (S.case_race if _is_race(building) else 0.0)))
 
 
 func _top_of(building: Node3D) -> Vector3:
@@ -126,6 +128,11 @@ func _top_of(building: Node3D) -> Vector3:
 ## Has it the card, not the pin.
 func _is_card(building: Node3D) -> bool:
 	return building == in_use or breaches.has_fixer(building) and frame.open.is_at(building)
+
+
+## Do the neighbours sign there as well.
+func _is_race(building: Node3D) -> bool:
+	return pull.targets.has(districts.block_of(districts.index_of(building)))
 
 
 ## Does its card have the button for his orders.
@@ -244,7 +251,7 @@ func _draw_card(building: Node3D) -> void:
 	frame.open.draw_tip(self, r, building, S.pink)
 	var x := r.position.x + 18.0
 	var wide := r.size.x - 36.0
-	_write(Vector2(x, r.position.y + 24.0), f.case_header, &"FormHeader", 16)
+	_write(Vector2(x, r.position.y + 24.0), S.case_race_header if _is_race(building) else f.case_header, &"FormHeader", 16)
 	_write(Vector2(x, r.position.y + 53.0), districts.key_name(districts.index_of(building)), &"Heading", 25)
 	var bar := _done(building)
 	var line := ""
@@ -261,10 +268,23 @@ func _draw_card(building: Node3D) -> void:
 			line += " · " + S.strip_fast
 	elif not breaches.is_at(building):
 		line = f.case_coming
+	if _is_race(building):
+		r.position.y += S.case_race
+		_draw_neighbours(building, Vector2(x, r.position.y))
 	_draw_bar(building, Rect2(x, r.position.y + 63.0, wide, 16.0), bar, would)
 	_write(Vector2(x, r.position.y + 101.0), line, &"Label", 17)
 	if _asks_for_orders(building):
 		_draw_button(Rect2(x, r.position.y + 91.0, wide, S.case_button), f.case_orders)
+
+
+## How far the neighbours are, and over the bar under `at` how far he is.
+func _draw_neighbours(building: Node3D, at: Vector2) -> void:
+	var block := districts.block_of(districts.index_of(building))
+	var all := districts.block_members(block).size()
+	var signed := districts.joined_in(block)
+	_write(at + Vector2(0.0, 12.0), S.case_neighbours_wait if pull.waits_last(block) else S.case_neighbours % (all - signed), &"Label", 17)
+	SignedRow.draw(self, at + Vector2(0.0, 32.0), signed, all)
+	_write(at + Vector2(0.0, 56.0), S.case_fixer % (breaches.wishes.settings.bar_parts - breaches.parts_full(building)), &"Label", 17)
 
 
 func _write(at: Vector2, text: String, face: StringName, px: int) -> void:

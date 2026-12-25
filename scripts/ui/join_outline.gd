@@ -4,7 +4,7 @@ extends Control
 ## runs a line drawn over everything in the city (thin where another house stands before it), and it is the bar: white, filling between its
 ## white edges with green-blue, from the top left on. One paper stands beside the house and says how
 ## long it takes (what signing for it costs is on the petition). No other paper lies on that house
-## (`clear`), and those near it fold to pins (`is_near`). Where the hand hurries it the paper is a button: the hand
+## (`clear`), and those near it fold to pins (`is_near`). Where the hand hurries it the paper has a glove: the hand
 ## on it holds that house's door, and so does the hand a little beside the house (Campaigns.beside).
 ## When a house comes over its line closes and springs open round it, which is seen from anywhere. The next one waits until
 ## that is over, and its paper until the scrap over that house has been read.
@@ -204,14 +204,10 @@ func _draw() -> void:
 	_line.draw(self, S.freedom, S.join_line - S.join_edge * 2.0, S.line_thin, strip.share)
 	if not _paper.has_area() or frame.is_taken() or frame.is_under_sign(_paper):
 		return
-	var face := _paper
-	if strip.by_hand:
-		face = Ink.button(self, _paper, S.yellow if strip.fast else S.note_paper, strip.fast)
-	else:
-		Ink.paper(self, _paper, S.note_paper, S.kraft_edge)
+	Ink.torn(self, _paper, S.yellow if strip.fast else S.note_paper)   # being there is all it takes: nothing to press
 	var words := _words(strip)
 	for k in words.size():
-		IconText.draw(self, face.position + Vector2(12.0, 6.0 + S.join_row * (k + 0.75)), words[k], _font(), S.join_font, S.ink)
+		IconText.draw(self, _paper.position + Vector2(12.0, 6.0 + S.join_row * (k + 0.75)), words[k], _font(), S.join_font, S.ink)
 
 
 ## The line of the house that came over, whole, opening away from it and getting thin.

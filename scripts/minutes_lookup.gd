@@ -41,6 +41,20 @@ func has_one_left(block: int) -> bool:
 	return districts.block_members(block).size() - districts.joined_in(block) == 1
 
 
+## The house that is all that is missing in a block the homes pull at, or null.
+func last_house() -> Node3D:
+	for block in pull.targets:
+		if has_one_left(block):
+			return districts.buildings[pull.next_building(block)]
+	return null
+
+
+## The office of the block that will be the last one: one that only lacks its office, or where the homes go on.
+func last_place() -> Node3D:
+	var block := _lacking_office()
+	return districts.buildings[districts.office_of(block)] if block >= 0 else place_for(0)
+
+
 ## What the best of your other buildings has of its mail room, home and shop, and then of one
 ## more home and one more shop.
 func best_fitted() -> Array:
@@ -134,11 +148,16 @@ func full_line() -> String:
 
 ## A closed block that lacks nothing but its office, with nobody on the way there; "" for none.
 func again() -> String:
+	var block := _lacking_office()
+	return S.mission_again % districts.block_name(block) if block >= 0 else ""
+
+
+func _lacking_office() -> int:
 	for block in districts.block_count():
 		if districts.state_of(block) == Districts.State.CLOSED and districts.is_partly_yours(block) \
 				and not breaches.has_fixer(districts.buildings[districts.office_of(block)]):
-			return S.mission_again % districts.block_name(block)
-	return ""
+			return block
+	return -1
 
 
 ## Who has won only one way so far, and does only that now, hears of the other.
