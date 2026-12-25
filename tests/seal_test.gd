@@ -33,6 +33,8 @@ func _ready() -> void:
 	await _test_inspectors()
 	await _test_falling()
 	await _test_last_seal()
+	await _open()
+	_test_wishes()
 	StageProfile.choose(StageProfile.FIRST)
 	await _open()
 	_check(_seals.on.is_empty(), "the first district has no seals")
@@ -264,6 +266,44 @@ func _test_last_seal() -> void:
 		_check(farewell._papers != null and _seals.on.is_empty(), "all the others fall, and then there is a certificate")
 		await _frames(5)
 		_check(not is_instance_valid(last._door) and not last.visible, "his door is gone")
+
+
+## Two easy wishes with the first block won, and the others with the third.
+func _test_wishes() -> void:
+	var wishes: Wishes = _main.get_node("Wishes")
+	wishes.set_physics_process(false)
+	var begin := func() -> void:
+		wishes._timer = 0.0
+		wishes._physics_process(0.1)
+	begin.call()
+	_check(wishes.all.is_empty(), "nobody wants anything before the first block is won")
+	var hq := _districts.buildings.find(_districts.start_building())
+	for id: StringName in [&"small_apartment", &"mail"]:
+		_rooms.place_anywhere(hq, _kind(id))
+	var next: Array[int] = []
+	for block in _districts.block_count():
+		if _districts.state_of(block) == Districts.State.CLOSED and _districts.borders_open(block):
+			next.append(block)
+	for i in _districts.block_members(next[0]):
+		_districts.join(i)
+	begin.call()
+	var easy := wishes.all.keys()
+	_check(easy.size() == 2 and easy.all(_districts.borders_open), "then two that can be won next do")
+	_check(easy.all(func(block: int) -> bool: return wishes.of(block).kind.sort in [WishKind.Sort.ROOMS, WishKind.Sort.FULL_HOUSE])
+			and wishes.of(easy[0]).kind != wishes.of(easy[1]).kind, "two different things, and easy ones: %s"
+			% [easy.map(func(block: int) -> StringName: return wishes.of(block).kind.id)])
+	var saved := wishes.to_save()
+	wishes.from_save(saved)
+	_check(wishes.has_begun and wishes.all.size() == 2, "a saved city keeps them")
+	var others := range(_districts.block_count()).filter(func(block: int) -> bool:
+		return _districts.state_of(block) == Districts.State.CLOSED and not easy.has(block))
+	for block: int in others.slice(0, 2):
+		for i in _districts.block_members(block):
+			_districts.join(i)
+	begin.call()
+	var kinds := wishes.all.values().map(func(wish: Wishes.Wish) -> StringName: return wish.kind.id)
+	_check(wishes.all.size() >= 4 and kinds.all(func(id: StringName) -> bool: return kinds.count(id) == 1) and kinds.has(&"word"),
+			"with the third block the others follow, no two the same: %s" % [kinds])
 
 
 func _press(at: Vector2, down: bool) -> void:

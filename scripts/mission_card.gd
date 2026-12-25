@@ -133,6 +133,7 @@ func _ready() -> void:
 	appeals.answered.connect(func(_b: Node3D, how: Appeals.How) -> void:
 		if how == Appeals.How.HOMES and _was_appeal and not _appealed:
 			_glad = S.mission_answered_seconds)
+	wishes.written.connect(func() -> void: _wishes = S.mission_wishes_seconds)
 	wishes.granted.connect(func(block: int) -> void:
 		_heard = S.mission_heard_seconds
 		_heard_in = block

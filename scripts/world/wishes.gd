@@ -4,10 +4,12 @@ extends Node
 ## every block still closed writes one wish on its petition, all at the same moment. Half of its
 ## houses sign as before; the others only when the wish is true, and a wish that was true for a
 ## moment is true for good. One block always wants a word with its office, which is the Fixer's;
-## the others get what isn't there yet and can be had, the dearest for the smallest block. Pull
-## asks who holds back (`holds_back`); a block that is won, either way, has no wish any more.
+## the others get what isn't there yet and can be had, the dearest for the smallest block.
+## In a district with StageProfile.early_wishes so many of the blocks that can be won next write one of the
+## cheapest as soon as the first block is won. Pull asks who holds back (`holds_back`); a block that is won,
+## either way, has no wish any more.
 
-## Every closed block has written what it wants.
+## Blocks have written what they want.
 signal written
 ## What `block` wanted is there.
 signal granted(block: int)
@@ -29,6 +31,7 @@ var settings: WishSettings = load("res://data/wishes.tres")
 ## block -> what it wants.
 var all: Dictionary[int, Wish] = {}
 var has_written := false
+var has_begun := false   # the easy ones were given out
 
 var _timer := 0.0
 
@@ -48,6 +51,8 @@ func _physics_process(delta: float) -> void:
 	# Not on the signal: the block won last must have brought its room first (Rooms).
 	if not has_written and districts.settled_count() >= settings.from_blocks:
 		_write()
+	elif not has_begun and districts.has_won():
+		_write_easy()
 	for block in all:
 		_count(all[block])
 		if not all[block].is_true and _has_come_true(all[block]):
@@ -110,20 +115,43 @@ func _on_finished(building: Node3D) -> void:
 
 func _write() -> void:
 	has_written = true
-	var blocks := range(districts.block_count()).filter(func(block: int) -> bool:
-		return districts.state_of(block) == Districts.State.CLOSED and not districts.was_won(block))
-	blocks.sort_custom(func(a: int, b: int) -> bool:
-		return districts.block_members(a).size() < districts.block_members(b).size())
-	for block: int in blocks:
+	var blocks := _asked()
+	for block in blocks:
 		if not districts.has_plot(block) and breaches.bar_of(districts.buildings[districts.office_of(block)]) == 0.0:
 			_give(block, _word())
 			break
-	var kinds := settings.kinds.filter(_can_be_given)
+	_give_out(blocks, settings.kinds.filter(_can_be_given))
+
+
+## The cheapest things for the smallest of the blocks that can be won next.
+func _write_easy() -> void:
+	has_begun = true
+	var kinds := settings.kinds.filter(func(kind: WishKind) -> bool:
+		return kind.sort in [WishKind.Sort.ROOMS, WishKind.Sort.FULL_HOUSE] and _can_be_given(kind) and price_of(kind) < INF)
+	kinds.sort_custom(func(a: WishKind, b: WishKind) -> bool: return price_of(a) < price_of(b))
+	var most := StageProfile.now().early_wishes
+	_give_out(_asked().filter(districts.borders_open).slice(0, most), kinds.slice(0, most))
+
+
+## The closed blocks that want nothing yet, the smallest first.
+func _asked() -> Array[int]:
+	var blocks: Array[int] = []
+	for block in districts.block_count():
+		if districts.state_of(block) == Districts.State.CLOSED and not districts.was_won(block) and not all.has(block):
+			blocks.append(block)
+	blocks.sort_custom(func(a: int, b: int) -> bool:
+		return districts.block_members(a).size() < districts.block_members(b).size())
+	return blocks
+
+
+## One of `kinds` for each of `blocks`, the dearest for the first of them.
+func _give_out(blocks: Array[int], kinds: Array[WishKind]) -> void:
 	kinds.sort_custom(func(a: WishKind, b: WishKind) -> bool: return price_of(a) > price_of(b))
-	for block: int in blocks:
+	var before := all.size()
+	for block in blocks:
 		if not all.has(block) and not kinds.is_empty():
 			_give(block, kinds.pop_front())
-	if not all.is_empty():
+	if all.size() > before:
 		written.emit()
 
 
@@ -141,6 +169,8 @@ func _word() -> WishKind:
 
 ## Is `kind` something the player hasn't got and could have.
 func _can_be_given(kind: WishKind) -> bool:
+	if all.values().any(func(wish: Wish) -> bool: return wish.kind == kind):
+		return false
 	match kind.sort:
 		WishKind.Sort.ROOMS:
 			return not rooms.is_locked(rooms.settings.kind(kind.room)) and _open_rooms(kind.room) < kind.count
@@ -225,12 +255,13 @@ func to_save() -> Dictionary:
 	var saved := {}
 	for block in all:
 		saved[block] = {"kind": all[block].kind.id, "before": all[block].before, "true": all[block].is_true}
-	return {"written": has_written, "wishes": saved}
+	return {"written": has_written, "begun": has_begun, "wishes": saved}
 
 
 ## Back to a saved city: after Districts. One filed before there were any writes them now.
 func from_save(saved: Dictionary) -> void:
 	has_written = saved.get("written", false)
+	has_begun = saved.get("begun", districts.has_won())   # an older city goes on as it was
 	all.clear()
 	var wishes: Dictionary = saved.get("wishes", {})
 	for block: int in wishes:

@@ -63,6 +63,8 @@ static var _now: StageProfile
 ## Who has a room in a building from the moment it signs over or asks you in, and stays: by the
 ## building's index in the map.
 @export var tenants: Dictionary[int, HouseTenant] = {}
+## So many blocks want something easy from the first block won on (Wishes); the others wait for WishSettings.from_blocks.
+@export var early_wishes := 0
 ## The house somebody leaves you once the first block is won (Shrine), or none.
 @export var gift_house: GiftHouse
 
