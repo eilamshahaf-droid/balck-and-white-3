@@ -7,6 +7,9 @@ extends Node
 ## of a block that has to be asked for is never the pen's, nor any where the Fixer carries out an order. While the pen
 ## lies there nobody signs ahead of the pull. The petition (Petition) shows it and has its buttons.
 
+## It signed for house `index` by itself.
+signal signed(index: int)
+
 const S: PullSettings = preload("res://data/pull.tres")
 
 @export var pull: Pull
@@ -45,7 +48,9 @@ func _physics_process(delta: float) -> void:
 	var block := next_block()
 	if block >= 0:
 		_writes = true
-		pull.fill_form(block)
+		var index := pull.next_building(block)
+		if pull.fill_form(block):
+			signed.emit(index)
 		_writes = false
 		_full_for = 0.0
 

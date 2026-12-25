@@ -85,6 +85,7 @@ extends Resource
 ## What each thing on the strip is, under the hand: paperwork, money, pull.
 @export var strip_words: Array[String] = ["Paperwork, from offices. You can keep %d.",
 		"Money, from shops. You can keep $%d.", "Pull: who lives in your homes, on the block you are winning over."]
+@export var pull_shared := "Pull: who lives in your homes, on the blocks you are winning over."
 ## The first time the hand is on the pin of one, for so many seconds.
 @export var pin_words: Array[String] = ["A Rep works for you on a house until it signs.", "They come from a Rep Center."]
 @export var pin_seconds := 6.0
@@ -232,6 +233,7 @@ extends Resource
 ## Under a number on the strip, for so long: the room that is new, and what it takes off that.
 @export var why_words := "%s: -%.1f/s"
 @export var why_seconds := 3.0
+@export var why_signed := "Signed for %s"
 @export var pull_dearer := "next {house} at {~%d} %d, you won a block"
 @export var dearer_seconds := 8.0
 

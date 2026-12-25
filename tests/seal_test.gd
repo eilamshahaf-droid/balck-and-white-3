@@ -306,7 +306,11 @@ func _test_pen() -> void:
 	pen._physics_process(2.0)
 	_check(not pull.is_signing(block), "nor does it sign while you look at a sealed floor")
 	editor.visible = false
+	var wrote: Array[int] = []
+	pen.signed.connect(func(index: int) -> void: wrote.append(index))
+	var turn := pull.next_building(block)
 	pen._physics_process(0.1)
+	_check(wrote == [turn], "it says for whom")
 	_check(pull.is_signing(block) and faith.belief_pool == Economy.S.paperwork_cap - Pull.S.form_paperwork, "then it signs, for the same papers")
 	pull._physics_process(1.0)
 	_check(_districts.joined_in(block) == joined + 1, "and the house joins")

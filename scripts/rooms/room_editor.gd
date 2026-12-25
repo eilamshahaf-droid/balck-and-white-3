@@ -126,7 +126,7 @@ func _process(delta: float) -> void:
 		var more := 0.0
 		if change:
 			more = economy.plan(_index, change.adding, change.leaving).points - economy.plan(_index).points
-		_pull.refresh(more)
+		_pull.refresh(more, _view.ghost != null or change != null)
 		_candles.refresh(_index)
 		var ghost := _view.ghost
 		if ghost and change == null:   # no place under the hand yet

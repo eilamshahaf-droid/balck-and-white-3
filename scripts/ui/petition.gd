@@ -77,9 +77,9 @@ func _ready() -> void:
 
 
 ## What the button that signs for `who` says (null: nobody lives there).
-static func sign_words(who: Resident, office: bool) -> String:
+static func sign_words(who: Resident, office: bool, words := S.petition_sign) -> String:
 	var fallback := S.petition_sign_office if office else S.petition_sign_nobody
-	return S.petition_sign % (who.first_name if who and not office else fallback)
+	return words % (who.first_name if who and not office else fallback)
 
 
 func _gui_input(event: InputEvent) -> void:

@@ -19,6 +19,7 @@ enum Item { PAPERWORK, MONEY, PULL, BLOCKS }
 @export var faith: Faith
 @export var economy: Economy
 @export var pull: Pull
+@export var pen: Pen
 @export var wishes: Wishes
 @export var treasury: Treasury
 @export var districts: Districts
@@ -151,7 +152,9 @@ func _ready() -> void:
 		if state == Districts.State.FREE and not FloatingNote.quiet and districts.has_closed():
 			_dearer += StageProfile.now().price_step
 			_dearer_left = S.dearer_seconds)
-	menus.economy.rooms.placed.connect(_tell_why)
+	menus.economy.rooms.placed.connect(_on_placed)
+	pen.signed.connect(func(index: int) -> void:
+		_tell_why(Petition.sign_words(menus.population.head_of(districts.buildings[index]), districts.is_key(index), S.why_signed)))
 	inspectors.papers_shown.connect(func(_b: Node3D, _cost: float) -> void: _redden_paper())
 	tapes.taped.connect(func(_index: int, piece: BuildingLayout.Piece) -> void: _show_shut(piece))
 	inspectors.short_taken.connect(func(_b: Node3D, _taken: float) -> void: _redden_paper())
@@ -292,18 +295,15 @@ func _explain() -> void:
 		Item.PAPERWORK: _words.text = S.words_for(over) % roundi(Economy.S.paperwork_cap)
 		Item.MONEY: _words.text = S.words_for(over) % roundi(Economy.S.money_cap) + _pay.extra()
 		Item.BLOCKS: _words.text = _row.words_at(get_global_mouse_position(), free, districts.settled_count() - free)
-		_: _words.text = S.words_for(over) + _halves()
+		_: _words.text = S.pull_shared + _halves() if _is_shared() else S.words_for(over)
 	_write_under(over, _words.text)
 
 
-## What each of two blocks has of the pull.
+## What each of two blocks has of the pull; together they are the number on the strip.
 func _halves() -> String:
-	if not _is_shared():
-		return ""
-	var out := ""
-	for block in pull.targets:
-		out += "\n%s %d" % [districts.block_name(block), roundi(pull.share_of(block))]
-	return out
+	var first := roundi(pull.share_of(pull.targets[0]))
+	return "\n%s %d\n%s %d" % [districts.block_name(pull.targets[0]), first,
+			districts.block_name(pull.targets[1]), roundi(economy.points) - first]
 
 
 ## Do two blocks have a share of it now.
@@ -311,11 +311,16 @@ func _is_shared() -> bool:
 	return pull.targets.size() > 1 and pull.targets.all(func(b: int) -> bool: return pull.share_of(b) > 0.0)
 
 
-## A room that is new and lives on papers: the number that fell says why, for a moment.
-func _tell_why(_index: int, piece: BuildingLayout.Piece) -> void:
+## A room that is new and lives on papers.
+func _on_placed(_index: int, piece: BuildingLayout.Piece) -> void:
 	if piece.kind.upkeep_paperwork > 0.0 and not Sfx.muted:
-		_why = S.why_words % [piece.kind.title, piece.kind.upkeep_paperwork]
-		_why_left = S.why_seconds
+		_tell_why(S.why_words % [piece.kind.title, piece.kind.upkeep_paperwork])
+
+
+## The papers fell for something nobody clicked on just now: they say why, for a moment.
+func _tell_why(words: String) -> void:
+	_why = words
+	_why_left = S.why_seconds
 
 
 func _write_under(over: int, text: String) -> void:

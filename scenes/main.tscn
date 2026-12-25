@@ -738,10 +738,11 @@ inspectors = NodePath("../../../Inspectors")
 camera = NodePath("../../../CameraRig/Camera3D")
 hand = NodePath("../../../GodHand")
 
-[node name="Stats" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("frame", "last_name", "editor", "marks", "menus", "grants", "wishes", "appeals", "tapes", "pencil", "rig", "faith", "economy", "pull", "treasury", "districts", "breaches", "inspectors")]
+[node name="Stats" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("pen", "frame", "last_name", "editor", "marks", "menus", "grants", "wishes", "appeals", "tapes", "pencil", "rig", "faith", "economy", "pull", "treasury", "districts", "breaches", "inspectors")]
 offset_left = 14.0
 offset_top = 8.0
 script = ExtResource("5_hud")
+pen = NodePath("../../../Pen")
 frame = NodePath("../Frame")
 last_name = NodePath("../LastName")
 marks = NodePath("../Marks")

@@ -15,6 +15,7 @@ var inspectors: Inspectors
 var cards: WishCards   # the picture and the price of what a block waits for
 
 var _more := 0.0   # points the room in the hand would add (or take)
+var _is_change := false   # is there one, or one the hand would take out
 
 @onready var _head: Font = get_theme_font(&"font", &"FormHeader")
 @onready var _number: Font = get_theme_font(&"font", &"Number")
@@ -26,9 +27,11 @@ func _ready() -> void:
 	custom_minimum_size = settings.pull_size
 
 
-## Write it again, with `more` points for the room in the hand.
-func refresh(more: float) -> void:
+## Write it again, with `more` points for the room in the hand: with a `change` under way an arrow says what
+## that does, without one who is still moving in.
+func refresh(more: float, change: bool) -> void:
 	_more = more
+	_is_change = change
 	queue_redraw()
 
 
@@ -42,7 +45,7 @@ func _draw() -> void:
 		title = settings.pull_both if both else settings.pull_title % districts.block_name(target)
 	draw_string(_head, Vector2(left, 32.0), title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT,
 			size.x - left * 2.0, 16, U.ink)
-	var now := economy.points
+	var now := economy.points_to_be if _is_change else economy.points
 	var will := economy.points_to_be + _more
 	var sum := str(roundi(now)) if roundi(will) == roundi(now) else "%d → %d" % [roundi(now), roundi(will)]
 	IconText.draw(self, Vector2(left, 62.0), "{pull} " + sum, _number, 24, U.ink)

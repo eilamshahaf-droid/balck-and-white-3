@@ -3,6 +3,11 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Next
+- **When the pen signs by itself**, "Signed for Ari" stands under the papers for three seconds.
+- With a room in the hand the arrow on the pull's card in the planner shows only what that room does.
+- The words over the pull speak of two blocks when there are two, and their halves add up.
+
 ## Trial 0.47.2 (2026-12-25): the city hums
 - **The city has a sound of its own**, by the Sound Designer: the street far off, without the hole every few seconds and never as loud as the song.
 - **The second district's ending** has no empty seconds any more. The last seals come down like a row of dominoes, and the certificate comes as soon as the camera stands. The first six seals play their little tune at one loudness.
