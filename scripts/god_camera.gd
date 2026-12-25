@@ -12,6 +12,7 @@ const S: HandSettings = preload("res://data/hand_settings.tres")
 const LAYER_WORLD := 1
 const NEAREST := 0.05          # the near plane when right up against something
 const THROUGH_GLASS := 1.5   # a house of glass before it is worse than one spot less
+const GRIP_HIGH := 0.5         # no higher than this share of the eye's height is the grip on a roof
 const RAY_LENGTH := 3000.0
 const SHOW_LOOKS: Array[float] = [-0.75, -0.25, 0.25, 0.75]   # over the screen, from its middle to its edges
 const MIN_RAY_DOWN := 0.12      # ignore drag rays this close to the horizon: they jump wildly
@@ -40,6 +41,10 @@ var pivot := Vector3.ZERO
 var yaw := 0.0
 var pitch := 0.0
 var distance := 0.0
+
+var _opening_view := Vector2.ZERO   # the yaw and pitch of the first picture of the city, and what it looks at
+var _opening_pivot := Vector3.ZERO
+var _opening_distance := 0.0
 
 var _ground_drag := false
 var _grab_point := Vector3.ZERO
@@ -111,10 +116,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # --- API used by the hand ---
 
-## Start dragging the city from a screen point. The grip is always on the
-## street plane, even over a roof, so far-away drags stay stable.
+## Start dragging the city from a screen point. The grip is on what is there, at its own height, but on the
+## street where a roof is nearly as high as the eye: there a pixel would be a street.
 func begin_ground_drag(screen_pos: Vector2) -> void:
-	var p = _ray_plane(camera.project_ray_origin(screen_pos), camera.project_ray_normal(screen_pos), 0.0)
+	var on := _point_under(screen_pos).y
+	var p = _ray_plane(camera.project_ray_origin(screen_pos), camera.project_ray_normal(screen_pos),
+			on if on < camera.global_position.y * GRIP_HIGH else 0.0)
 	if p == null:
 		return
 	_ground_drag = true
@@ -269,6 +276,15 @@ func start_at(building: Node3D) -> void:
 		target_pivot += back * S.start_step
 		pivot = target_pivot
 		_place_camera()
+	_opening_view = Vector2(yaw, target_pitch)
+	_opening_pivot = pivot
+	_opening_distance = distance
+
+
+## Back to the first picture of the city: that way round the player knows it.
+func go_home() -> void:
+	fly_to(_opening_pivot, false, _opening_distance)
+	turn_to(_opening_view)
 
 
 ## The nearest house of the same block: the first to join.
@@ -283,12 +299,15 @@ func _neighbour_of(building: Node3D) -> Node3D:
 	return best
 
 
-## Zoom by ratio while keeping `point` fixed on screen.
+## Zoom by ratio while keeping `point` fixed on screen. On the way out it turns to the middle of the town,
+## whatever was under the cursor.
 func zoom_toward(point: Vector3, ratio: float) -> void:
 	var new_distance := clampf(target_distance * ratio, S.distance_min, S.distance_max)
 	var r := new_distance / target_distance
 	target_pivot = point + (target_pivot - point) * r
 	target_distance = new_distance
+	if r > 1.0:
+		_keep_within(1.0 - _far())
 	_flying = false
 
 
@@ -354,12 +373,20 @@ func _update_ground_drag() -> void:
 func _clamp_targets() -> void:
 	target_pitch = clampf(target_pitch, least_pitch, deg_to_rad(S.pitch_max_deg))
 	target_distance = clampf(target_distance, S.distance_min, S.distance_max)
-	# From far away it looks at the middle of the town, whatever was under the cursor on the way there.
-	var loose := 1.0 - smoothstep(S.bounds_free, S.distance_max, target_distance)
-	var limit: Vector2 = (city.half_size + Vector2.ONE * S.bounds_margin) * loose
+	_keep_within(lerpf(1.0, S.bounds_far, _far()))
+	target_pivot.y = clampf(target_pivot.y, 0.0, 300.0)
+
+
+## 0 near the town, 1 from as far away as it goes.
+func _far() -> float:
+	return smoothstep(S.bounds_free, S.distance_max, target_distance)
+
+
+## It looks at a place in the town, or a little past its edge: within this `share` of that.
+func _keep_within(share: float) -> void:
+	var limit: Vector2 = (city.half_size + Vector2.ONE * S.bounds_margin) * share
 	target_pivot.x = clampf(target_pivot.x, -limit.x, limit.x)
 	target_pivot.z = clampf(target_pivot.z, -limit.y, limit.y)
-	target_pivot.y = clampf(target_pivot.y, 0.0, 300.0)
 
 
 func _place_camera() -> void:

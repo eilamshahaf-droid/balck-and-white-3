@@ -38,6 +38,7 @@ func _ready() -> void:
 	await _test_wind()
 	await _test_wind_target_freed()
 	await _test_trees_stay_rooted()
+	await _test_drag_from_high_up()
 	await _test_pigeons()
 	await _test_wheel_focus_loss()
 	await _test_bag_squash()
@@ -363,6 +364,29 @@ func _test_trees_stay_rooted() -> void:
 	await _drag(Vector2(0, -60), 6)
 	_check(_hand.held != tree, "the hand doesn't pick up trees")
 	await _release()
+
+
+## What the hand has hold of stays under it, from as far away as the camera goes too.
+func _test_drag_from_high_up() -> void:
+	var rig: GodCamera = _main.get_node("CameraRig")
+	rig.target_distance = GodCamera.S.distance_max
+	rig.target_pitch = deg_to_rad(60.0)
+	rig.target_pivot = Vector3.ZERO
+	await get_tree().create_timer(1.0).timeout
+	_move(get_viewport().get_visible_rect().size / 2.0 + Vector2(30.0, 40.0))
+	await _physics(2)
+	var held := rig.cursor_point()
+	await _press()
+	await _drag(Vector2(160.0, 90.0), 8)
+	await _physics(5)
+	var at := get_viewport().get_mouse_position()
+	_check(rig._ground_drag and _camera.unproject_position(held).distance_to(at) < 3.0, "the spot the hand holds stays under it from high up")
+	await _release()
+	await get_tree().create_timer(0.6).timeout
+	_check(_camera.unproject_position(held).distance_to(at) < 3.0, "and after it let go")
+	rig.go_home()
+	await get_tree().create_timer(2.5).timeout
+	_check(is_equal_approx(rig.target_distance, rig._opening_distance) and absf(rig.yaw - rig._opening_view.x) < 0.02, "home is the first picture of the city")
 
 
 # --- Helpers ---

@@ -432,22 +432,9 @@ func _add_buttons() -> void:
 	fresh.theme_type_variation = &"TapeButton"
 	fresh.add_theme_font_size_override(&"font_size", 28)
 	row.add_child(fresh)
-	var left := Label.new()   # after the words, on the same tape
-	left.text = Stamps.to_go()
-	left.theme_type_variation = &"FormHint"
-	left.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	fresh.add_child(left)
-	if left.text != "":
-		fresh.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var words := fresh.get_minimum_size()
-		fresh.custom_minimum_size.x = words.x + left.get_minimum_size().x + F.stamps_to_go_gap
-		left.position.x = words.x - fresh.get_theme_stylebox(&"normal").content_margin_right + F.stamps_to_go_gap
-		left.size.y = words.y
 	fresh.pressed.connect(func() -> void:
 		if fresh.text == F.new_game:   # the won city is thrown away: not by one click
 			fresh.text = F.new_game_sure
-			fresh.alignment = HORIZONTAL_ALIGNMENT_CENTER
-			left.visible = false
 		else:
 			_leave_for(StageProfile.FIRST))
 	_follow(row, 2)

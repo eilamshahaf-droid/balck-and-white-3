@@ -74,7 +74,7 @@ extends Resource
 ## What each thing on the strip is, under the hand: paperwork, money, pull, Reps.
 @export var strip_words: Array[String] = ["Paperwork, from offices. You can keep %d.",
 		"Money, from shops. You can keep $%d.", "Pull: who lives in your homes, on the block you are winning over.",
-		"", "Reps work for you on a house until it signs. They come from a Rep Center."]
+		"", "A Rep helps the next house sign. Send two to an open office."]
 ## The first time the hand is on the pin of one, for so many seconds.
 @export var pin_words: Array[String] = ["A Rep works for you on a house until it signs.", "They come from a Rep Center."]
 @export var pin_seconds := 6.0
@@ -154,7 +154,7 @@ extends Resource
 @export_group("Help (H)")
 @export var help_click := "CLICK a building"
 @export var help_lift := "LIFT Reps and inspectors"
-@export var help_eye := "The eye sends inspectors. Bury the file under it."
+@export var help_eye := "The eye sends inspectors."
 @export var help_more := "Help"
 @export var help_more_font := 16
 @export var help_gap := 8.0

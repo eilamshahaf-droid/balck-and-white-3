@@ -10,6 +10,8 @@ extends Resource
 @export var seconds_per_place := 3.0
 ## A Rep at the door makes it this many times as fast.
 @export var rep_speed := 2.0
+## Seconds before a Rep with nothing to do sets out to help at the next house.
+@export var help_every := 3.0
 
 @export_group("Taking an office the Fixer opened")
 ## Seconds one Rep takes for the first office, for the second, and so on; the last number holds

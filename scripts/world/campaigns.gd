@@ -4,8 +4,9 @@ extends Node
 ## sign over one at a time, the nearest to its office first; the player can put another at
 ## the front ("Sign it over"). A Rep at the door halves the time. A closed block's office
 ## that the Fixer has opened is taken by the Reps at its door. The god's hand over a
-## building doubles either. The hand sets Reps down at doors; the tag "Send a Rep" sends
-## the nearest free one.
+## building doubles either. A Rep with nothing to do goes to the next house to sign over by himself and
+## helps there until it has (`_help`); he counts as free. The hand sets Reps down at doors; the tag
+## "Send a Rep" sends the nearest free one to an office.
 
 ## A Rep the hand set down at `building` has nothing to do there, and `why`.
 signal mark_refused(building: Node3D, why: String)
@@ -31,6 +32,8 @@ var beside: Node3D
 var _done: Dictionary[int, float] = {}    # building -> how much of its bar is full, 0..1
 var _next: Dictionary[int, int] = {}      # open block -> the building that signs now
 var _crews: Dictionary[int, Array] = {}   # building -> the Reps (Citizens) sent to its door
+var _helping := {}   # Reps (Citizens) who went to a house by themselves -> that house
+var _help_in := 0.0   # seconds until the next one sets out
 var _going_home := {}   # Reps (Citizens) with nothing to do where they were set down (a set)
 var _timer := 0.0
 var _told_stairs := false
@@ -51,6 +54,10 @@ func _physics_process(delta: float) -> void:
 				func(a: Variant) -> bool: return is_instance_valid(a) and (a as Citizen).on_errand)
 		if _crews[index].is_empty():
 			_crews.erase(index)
+	_help_in -= S.tick
+	if _help_in <= 0.0:
+		_help_in = S.help_every
+		_help()
 	for block in districts.block_count():
 		if districts.is_open(block):
 			_sign(block)
@@ -108,6 +115,7 @@ func put_first(index: int) -> bool:
 		return false
 	_next[block] = index
 	next_changed.emit(districts.buildings[index])
+	_help_in = 0.0
 	return true
 
 
@@ -161,9 +169,9 @@ func free_count() -> int:
 	return population.free_reps().filter(_is_free).size()
 
 
-## `r` is on his feet and at no door, or on his way home from one.
+## `r` is on his feet and at no door, on his way home from one, or helping by himself.
 func _is_free(r: Resident) -> bool:
-	return r.body.can_answer() or _going_home.has(r.body)
+	return r.body.can_answer() or _going_home.has(r.body) or _helping.has(r.body) and r.body.on_errand
 
 
 ## Reps sent to building `index`, on the way or there.
@@ -177,6 +185,29 @@ func crew_at(index: int) -> int:
 	for a: Variant in _crews.get(index, []):
 		n += int(is_instance_valid(a) and (a as Citizen).on_errand and (a as Citizen).errand_arrived)
 	return n
+
+
+## A Rep who helped at a house that isn't next any more is done there; and the nearest one with nothing
+## to do walks to a house that signs over next and has nobody at its door.
+func _help() -> void:
+	for body: Variant in _helping.keys():
+		var house: int = _helping[body]
+		if not is_instance_valid(body) or not (_crews.get(house, []) as Array).has(body):
+			_helping.erase(body)
+		elif next_in(districts.block_of(house)) != house:
+			_helping.erase(body)
+			_crews[house].erase(body)
+			(body as Citizen).end_errand()
+	for block: int in _next:
+		var index := _next[block]
+		if crew_sent(index) > 0 or districts.is_yours(index):
+			continue
+		var idle := population.free_reps().filter(func(r: Resident) -> bool: return r.body.can_answer())
+		var rep := _nearest_of(idle, districts.buildings[index].global_position)
+		if rep:
+			_put_to_work(rep, index)
+			_helping[rep.body] = index
+		return   # one at a time
 
 
 ## The next building of open block `block` signs over a little more.
@@ -263,6 +294,7 @@ func _put_to_work(r: Resident, index: int) -> void:
 	for other: int in _crews:
 		_crews[other].erase(r.body)
 	_going_home.erase(r.body)
+	_helping.erase(r.body)
 	# Lifted from this very door and set down again: the errand ended in the hand.
 	r.body.send_on_errand(_spot_outside(building), building.global_position, INF, S.missionary_line)
 	if not _crews.has(index):
@@ -280,11 +312,15 @@ func _walk_home(rep: Citizen) -> void:
 
 
 func _nearest_free(from: Vector3) -> Resident:
+	return _nearest_of(population.free_reps().filter(_is_free), from)
+
+
+func _nearest_of(reps: Array[Resident], from: Vector3) -> Resident:
 	var best: Resident = null
 	var best_d := INF
-	for r in population.free_reps():
+	for r in reps:
 		var d := r.body.global_position.distance_squared_to(from)
-		if _is_free(r) and d < best_d:
+		if d < best_d:
 			best_d = d
 			best = r
 	return best
@@ -303,7 +339,9 @@ func to_save() -> Dictionary:
 	for index in _crews:
 		crews[index] = _crews[index].filter(func(a: Variant) -> bool: return is_instance_valid(a)) \
 				.map(func(a: Citizen) -> int: return a.resident.id)
-	return {"done": _done, "next": _next, "crews": crews, "told_stairs": _told_stairs}
+	var helping := _helping.keys().filter(func(a: Variant) -> bool: return is_instance_valid(a)) \
+			.map(func(a: Citizen) -> int: return a.resident.id)
+	return {"done": _done, "next": _next, "crews": crews, "helping": helping, "told_stairs": _told_stairs}
 
 
 ## Back to a saved city: after Population, whose Reps stand where they stood.
@@ -313,5 +351,8 @@ func from_save(saved: Dictionary) -> void:
 	_next.assign(saved.next)
 	for index: int in saved.crews:
 		for id: int in saved.crews[index]:
-			if is_instance_valid(population.residents[id].body):
-				_put_to_work(population.residents[id], index)
+			var rep := population.residents[id]
+			if is_instance_valid(rep.body):
+				_put_to_work(rep, index)
+				if saved.get("helping", []).has(id):
+					_helping[rep.body] = index

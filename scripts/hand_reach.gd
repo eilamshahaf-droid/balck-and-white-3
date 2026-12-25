@@ -44,9 +44,12 @@ func pick(hit: Dictionary) -> Node3D:
 		var radius: float = bounds.size.x
 		if camera.is_position_behind(center):
 			continue
+		var large := screen_radius(camera, center, radius)
+		if large < S.least_pick_px and not obj is Inspector:
+			continue   # from high up a press beside a taxi means the city
 		# Size helps only up to the hand's own reach, so a big tree crown can't
 		# swallow the people standing under it.
-		var score := camera.unproject_position(center).distance_to(mouse) - minf(screen_radius(camera, center, radius), reach)
+		var score := camera.unproject_position(center).distance_to(mouse) - minf(large, reach)
 		if score < reach and obj is Inspector:
 			score -= reach * 4.0   # before taxis and passers-by
 		if score < best_score:

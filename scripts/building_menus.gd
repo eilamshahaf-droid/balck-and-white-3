@@ -2,7 +2,7 @@ class_name BuildingMenus
 extends Node
 ## What the tags over a building offer (HandTools draws them and reports the choice), and
 ## carrying it out. On one of yours, or one that asked you: its rooms (opens the editor) and one floor more. On a
-## neighbour of an open block: have it join next, or send a Rep to its door. On any house of a
+## neighbour of an open block: have it join next (a Rep with nothing to do walks there by himself). On any house of a
 ## closed block: aim the homes' pull at it (the one it leaves waits), sign for the next house,
 ## and as the other way to the same end send the Fixer to its office, or a Rep once he has
 ## opened it. Where half of them have come over by themselves the first tag sends him to
@@ -48,7 +48,6 @@ func items(building: Node3D) -> Array[Dictionary]:
 	var out: Array[Dictionary] = [
 		_tag(&"sign", "This One Next", FREEDOM, _why_not_next(i),
 				"in %d s" % ceili(campaigns.seconds_for(i))),
-		_send_tag(i),
 	]
 	return out if out.any(_can_be_had) else ([] as Array[Dictionary])
 
@@ -73,7 +72,7 @@ func choose(id: StringName, building: Node3D) -> bool:
 		&"sills": sills_requested.emit(building)
 		&"last": last_requested.emit(districts.block_of(i))
 		&"sign": return campaigns.put_first(i)
-		&"send": return campaigns.send(i) if office == null else campaigns.send_all(districts.index_of(office))
+		&"send": return campaigns.send_all(districts.index_of(office))
 		&"form": return pull.sign_ahead(districts.block_of(i)) or pull.fill_form(districts.block_of(i))
 		&"win": return pull.aim(districts.block_of(i))
 		&"fixer", &"fixer_here": return breaches.send(office)
@@ -215,13 +214,12 @@ func _joining_too(block: int) -> String:
 	return UI.joining_too % [left, "" if left == 1 else "s"]
 
 
+## The Reps who go to the office `i`, which the Fixer has opened.
 func _send_tag(i: int) -> Dictionary:
 	var why := campaigns.why_not(i)
 	var free := campaigns.free_count()
 	if why == "" and free == 0:
 		why = "no free Rep: fit a Rep Center"
-	if not districts.is_key(i):
-		return _tag(&"send", "Send a Rep", REP, why, "twice as fast")
 	var wanted := Campaigns.S.office_reps - campaigns.crew_sent(i)
 	if wanted <= 0:
 		why = UI.send_enough

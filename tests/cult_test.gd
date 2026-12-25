@@ -817,6 +817,13 @@ func _test_taking() -> void:
 	_check(_rooms.offers(key, _kind(&"office")), "it is an office building for you")
 	_run(_campaigns, STEP)
 	_check(_campaigns.next_in(block) >= 0, "its neighbours begin to sign over")
+	var helped := _campaigns.next_in(block)
+	_run(_campaigns, Campaigns.S.help_every + STEP)
+	_check(_campaigns.crew_sent(helped) == 1 and _campaigns.free_count() == 2, "a Rep with nothing to do goes to help there, and is free all the same")
+	var other: int = Array(_districts.block_members(block)).filter(func(i: int) -> bool: return i != helped and not _districts.is_yours(i))[0]
+	_campaigns.put_first(other)
+	_run(_campaigns, Campaigns.S.help_every + STEP)
+	_check(_campaigns.crew_sent(helped) == 0 and _campaigns.crew_sent(other) == 1, "where another is to sign first he goes to that one")
 	_check(is_equal_approx(_pull.price(), 40.0), "taking a block doesn't raise the price of freeing one")
 	_rich()
 	_check(_rooms.place_anywhere(key, _kind(&"secret")), "a taken office may have a Secret Office of its own")
@@ -1237,6 +1244,9 @@ func _test_grant() -> void:
 	_faith.belief_pool = Economy.S.paperwork_cap
 	_run(grants, 1.0)
 	_check(grants.can_apply() and grants.urged_left > 0.0, "then the first can be made, and the slip says so")
+	_treasury.money = Economy.S.money_cap - 199.0
+	_check(not grants.can_apply(), "but not while there is no room for its money")
+	_treasury.money = 0.0
 	_check(grants.apply() and is_equal_approx(_faith.belief_pool, 50.0) and not grants.can_apply(), "it takes 150 papers")
 	_faith.belief_pool = 180.0
 	_check(not grants.apply(), "one at a time")
@@ -1355,7 +1365,7 @@ func _test_tags() -> void:
 	var key := _districts.keys[1]
 	_check(_ids(_districts.start_building()) == [&"rooms", &"floors"], "the headquarters: rooms, a floor")
 	_check(_ids(_districts.buildings[key]) == [&"win", &"hire"], "a closed office: both ways")
-	_check(_ids(_districts.buildings[_plain_building()]) == [&"sign", &"send"], "a neighbour: sign it over, send a Rep")
+	_check(_ids(_districts.buildings[_plain_building()]) == [&"sign"], "a neighbour: sign it over")
 	_check(_menus.choose(&"win", _districts.buildings[key]) and _pull.target == _districts.block_of(key), "the tag aims the pull")
 
 

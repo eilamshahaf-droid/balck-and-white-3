@@ -111,12 +111,6 @@ static func all_earned(path := PATH) -> Array[Stamp]:
 	return out
 
 
-## How many there still are to earn, in words; empty with all six.
-static func to_go() -> String:
-	var left := Stamp.size() - all_earned().size()
-	return "" if left == 0 else (F.stamps_one_to_go if left == 1 else F.stamps_to_go % left)
-
-
 ## Write down what this city earned.
 func file(path := PATH) -> void:
 	before = all_earned(path)

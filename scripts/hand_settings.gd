@@ -33,7 +33,8 @@ extends Resource
 @export var fly_distance_least := 45.0      # to a building, however near the camera was: never into it
 @export var fly_distance_object := 20.0
 @export var bounds_margin := 60.0           # how far past the city edge the camera may go
-@export var bounds_free := 120.0            # from farther away that shrinks, to the middle of the town at distance_max
+@export var bounds_free := 120.0            # from farther away that shrinks,
+@export var bounds_far := 0.6               # to this share of it at distance_max; zooming out turns to the middle
 ## Shown something, the camera looks at spots so high over the street, tries so many yaws and these pitches
 ## (degrees), and counts buildings within that share of its distance as in the way.
 @export var show_spot := 1.2
@@ -72,6 +73,7 @@ extends Resource
 @export var pull_px := 40.0                 # what hangs by a loose end is off after a pull this long
 @export var tap_impulse := 3.0
 @export var pick_assist_px := 30.0          # least grab reach on screen; the whole drawn hand counts when it is bigger
+@export var least_pick_px := 8.0             # what is drawn smaller than this (its radius) has to be hit itself
 @export var grab_reach := 1.0                # one dial for how forgiving grabbing is, for everything
 @export_range(0.0, 1.0) var magnet_strength := 0.3   # how far the hand leans toward an assisted target
 @export var knock_radius := 5.0              # a tap on a wall opens a door this close

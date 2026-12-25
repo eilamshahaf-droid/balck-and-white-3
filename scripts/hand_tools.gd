@@ -158,7 +158,7 @@ func _input(event: InputEvent) -> void:
 ## The key that finds the way back.
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_1:
-		hand.rig.show_place(districts.buildings[districts.headquarters].global_position, false, districts.buildings[districts.headquarters])
+		hand.rig.go_home()
 
 
 ## A second click on what was just chosen does nothing.

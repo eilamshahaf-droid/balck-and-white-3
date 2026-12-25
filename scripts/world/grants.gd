@@ -2,8 +2,8 @@ class_name Grants
 extends Node
 ## City Hall takes applications: from the first time the drawer is full of papers a bundle of them can be
 ## sent there, and minutes later an envelope comes back with money in it. One application at a time, and
-## only one before the first block is won: more would take the papers the neighbours sign with. The slip
-## says so once, when the first can be made (`urged_left`).
+## only one before the first block is won: more would take the papers the neighbours sign with. Nor is one
+## offered while there is no room for its money. The slip says so once, when the first can be made (`urged_left`).
 
 ## The first application can be made.
 signal opened
@@ -48,13 +48,14 @@ func _physics_process(delta: float) -> void:
 		is_open = true
 		urged_left = S.urged_seconds
 		opened.emit()
-	if urged_left > 0.0 and economy.in_city:
+	if urged_left > 0.0 and economy.in_city and can_apply():
 		urged_left -= delta
 
 
 ## Can one be sent now.
 func can_apply() -> bool:
-	return is_open and left <= 0.0 and (_count == 0 or districts.settled_count() > 0) and faith.belief_pool >= S.paperwork
+	return is_open and left <= 0.0 and (_count == 0 or districts.settled_count() > 0) and faith.belief_pool >= S.paperwork \
+			and treasury.money <= Economy.S.money_cap - S.money
 
 
 ## Is money falling out of the envelope.
