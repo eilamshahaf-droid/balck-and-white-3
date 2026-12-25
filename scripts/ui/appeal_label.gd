@@ -211,7 +211,7 @@ func _draw_no(house: Node3D) -> void:
 			r.position.y = sign_.position.y - r.size.y - 6.0
 	if frame.is_covered(r, house):
 		return
-	Ink.tie(self, Vector2(at.x, r.end.y), at)
+	Ink.tie_under(self, Vector2(at.x, r.end.y), at)
 	Ink.paper(self, r, S.tape_color)
 	var font := get_theme_font(&"font", &"Label")
 	var wide := IconText.width(A.said_words, font, 20)

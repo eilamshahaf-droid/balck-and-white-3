@@ -56,14 +56,21 @@ func wants() -> int:
 func says_in_line(each: int) -> String:
 	if is_instance_valid(inspector) and inspector.arrived:
 		return I.men_looks
+	if is_instance_valid(inspector) and inspector.is_by_taxi():
+		return I.taxi_line
 	if _gives_up:
 		return I.men_gives_up
 	return "" if _wants < 0 or _wants == each else I.men_wants % _wants
 
 
+## Does he give up before he gets to the house.
+func gives_up() -> bool:
+	return _gives_up
+
+
 ## Was he thrown and lies there: he isn't coming now.
 func is_delayed() -> bool:
-	return is_instance_valid(inspector) and not inspector.arrived and not inspector.is_walking()
+	return is_instance_valid(inspector) and not inspector.arrived and not inspector.is_walking() and not inspector.is_by_taxi()
 
 
 func is_hiding() -> bool:
@@ -95,11 +102,12 @@ func update(cost: float, have: float, stops: bool) -> void:
 	if inspector.arrived:
 		left = inspector.inspecting_left
 		words = I.form_costs if _plate.number > 0 and stops else I.form_looks
+	elif inspector.is_by_taxi():
+		left = inspector.seconds_away()
+		words = I.taxi_line
 	elif inspector.is_walking():
-		var away := inspector.seconds_away()
-		var patience := inspector.patience_left()
-		left = minf(away, patience)
-		_gives_up = patience <= away
+		left = minf(inspector.seconds_away(), inspector.patience_left())
+		_gives_up = inspector.gives_up()
 		if _gives_up:
 			words = I.form_gives_up
 	_left = left

@@ -92,7 +92,7 @@ func _on_rank_changed(r: Resident, old: Resident.Rank, new: Resident.Rank) -> vo
 ## A house signed. One that waited for its wish waves; the last of a block has the banner for it.
 func _on_building_joined(index: int) -> void:
 	if _heard != index:
-		_over_soon(districts.buildings[index], UI.note_joined)
+		_over_soon(districts.buildings[index], UI.note_joined % districts.name_of(index))
 	_heard = -1
 	var block := districts.block_of(index)
 	if wishes.is_glad(block) and districts.joined_in(block) < districts.block_members(block).size() and not FloatingNote.quiet:

@@ -55,12 +55,12 @@ class Hands:
 		return plain + skilled
 
 	## Put people to work in a room of `kind`: they are gone from here and come back as who
-	## fills its jobs for anybody (`plain`) and its level-2 ones (`skilled`).
-	func staff(kind: RoomKind) -> Hands:
+	## fills its jobs for anybody (`plain`) and its level-2 ones (`skilled`), `most` of them in all.
+	func staff(kind: RoomKind, most := 1 << 30) -> Hands:
 		var jobs := Hands.new()
-		jobs.skilled = mini(kind.skilled_workers, skilled)
+		jobs.skilled = mini(kind.skilled_workers, mini(skilled, most))
 		skilled -= jobs.skilled
-		jobs.plain = mini(kind.workers, all())
+		jobs.plain = mini(kind.workers, mini(all(), most - jobs.skilled))
 		var low := mini(jobs.plain, plain)
 		plain -= low
 		skilled -= jobs.plain - low
@@ -215,8 +215,10 @@ func sum_with(index: int, kinds: Array[RoomKind], costs := true) -> Sum:
 			sum.upkeep_paperwork += kind.upkeep_paperwork
 	sum.residents = free.all()
 	sum.skilled = free.skilled
-	for kind in _by_need(kinds):
-		var staff := free.staff(kind).all()
+	var jobs := _by_need(kinds)
+	for k in jobs.size():
+		var kind := jobs[k]
+		var staff := free.staff(kind, _may_take(free, jobs, k)).all()
 		sum.working += staff
 		sum.money += kind.makes_money * staff / kind.seats()
 		sum.paperwork += kind.makes_paperwork * staff / kind.seats()
@@ -418,8 +420,11 @@ func _count(index: int) -> Sum:
 		sum.upkeep_paperwork += paper_bill_of(piece)
 	sum.residents = free.all()
 	sum.skilled = free.skilled
-	for piece in jobs:
-		var staff := free.staff(piece.kind)
+	var kinds: Array[RoomKind] = []
+	kinds.assign(jobs.map(func(piece: BuildingLayout.Piece) -> RoomKind: return piece.kind))
+	for k in jobs.size():
+		var piece := jobs[k]
+		var staff := free.staff(piece.kind, _may_take(free, kinds, k))
 		piece.working = staff.all()
 		piece.skilled = staff.skilled
 		sum.working += piece.working
@@ -436,6 +441,16 @@ func _add_sills(index: int, sum: Sum) -> void:
 	sum.points *= flowers
 	sum.points_to_be *= flowers
 	sum.money *= 1.0 + sills.share_of(index, &"air")
+
+
+## How many of those who are `free` room `k` of `kinds` may take: a shop leaves somebody for every dearer one that comes
+## after it, so that none that worked stops when a cheap one opens.
+func _may_take(free: Hands, kinds: Array[RoomKind], k: int) -> int:
+	var out := free.all()
+	if kinds[k].sort == RoomKind.Sort.SHOP:
+		for n in range(k + 1, kinds.size()):
+			out -= int(kinds[n].sort == RoomKind.Sort.SHOP and kinds[n].money > kinds[k].money)
+	return maxi(out, 0)
 
 
 ## Who gets workers first: utilities, then whatever earns the most for each worker.

@@ -3,6 +3,22 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.51.0 (2026-12-25): what lies on top gets the click
+- **A click belongs to what you see on top.** A Rep or a Fixer standing behind a paper is never tapped through it; only City Hall's men still can be caught there. And no signature is ever paid for another block than the one whose petition was open when you pressed.
+- **Papers of two offices never touch**, the one behind makes way. With the hand on such a pin its office has a yellow line round it, and its name beside it while another paper is open. All rings, sticks and strings lie under the papers.
+- **Who is who from high up**: every head has the gold plate of the house he is after. Whoever gives up on the way is grey, with a thin ring and no clock, in City Hall's list too.
+- **City Hall's grant is on offer whenever the papers are full**, with inspectors out or not.
+- **The house that fits is said by its name.** When what a block wanted of a house is there, somebody calls down: "Quiet. Finally."
+- **"The windows"** hangs beside a house in the planner when its last place is filled and its front is bare. A click goes there.
+- With both blocks you pull at waiting for a wish, the Secretary says once: "Both are waiting for you. Others aren't." The next block nods, and "Show me" flies there.
+- In the planner the photograph of a block's last house is a small strip under the house. It never lies on the plans any more.
+- A cheap shop leaves a dearer one in the same house its last worker.
+- City Hall's red tape goes over the corner of what an office holds, so that the picture can be read. Signs at the edge keep off every button.
+- Words: "Pen: signs at 200", Rep Center "$0, then -0.5 a second" of paper, "came with the seal, $0 back", "12 Mill Street came over!", "Minutes, page 4", "each takes 74 of your 200".
+- **Waiting for its simulation, switched off**: a man thrown too far to be on time waves down a taxi. `-- --taxi=1` turns it on.
+- Taxis at the kerb stand along the road, no longer across it.
+- To try it: in the second district ask two offices one behind the other what they want, then turn the wheel until the houses are small.
+
 ## Trial 0.50.0 (2026-12-25): one paper for several things
 - **City Hall's men who stand together share one card**, from near too: a head for each, the number of the house they are after under them, one glove for all. Every head is a handle, and the glove takes the first. Those at a door have their card over that house's roof. Rings that would lie on each other are one.
 - **Cards don't open by themselves any more.** A paper opens when you move the hand onto a house, not when the city moves under it, and never over a man you could lift.

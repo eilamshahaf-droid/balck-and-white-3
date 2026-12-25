@@ -73,25 +73,26 @@ func near_inspector(reach: float = S.glass_reach_px) -> Node3D:
 	for inspector in _hand.inspectors.out:
 		var at := inspector.global_position + Vector3.UP
 		var d := camera.unproject_position(at).distance_to(mouse)
-		if inspector != _hand.held and not camera.is_position_behind(at) and d < best_d:
+		if inspector != _hand.held and not inspector.is_riding() and not camera.is_position_behind(at) and d < best_d:
 			best = inspector
 			best_d = d
 	return best
 
 
 ## Whoever may be lifted (an inspector, a Rep, the Fixer) and is nearest to the hand on the screen,
-## near enough for a press to take him, or null. City Hall's men go before the player's own. One who passes for a neighbour counts while he walks (his name
+## near enough for a press to take him, or null. City Hall's men go before the player's own, who
+## don't count behind a paper (`only_theirs`). One who passes for a neighbour counts while he walks (his name
 ## lies over him then): a press on him must not take one of the player's own who stands farther off.
-func near_man(reach := S.near_miss_px) -> Node3D:
+func near_man(only_theirs := false, reach := S.near_miss_px) -> Node3D:
 	var camera := _hand.get_viewport().get_camera_3d()
 	var mouse := _hand.get_viewport().get_mouse_position()
 	var best: Node3D = null
 	var least := reach + S.own_behind_px
-	for body: Node3D in _hand.inspectors.out + _hand.population.liftable():
+	for body: Node3D in _hand.inspectors.out + (_hand.population.liftable() if not only_theirs else []):
 		var at := body.global_position + Vector3.UP
 		var far := camera.unproject_position(at).distance_to(mouse)
 		var inspector := body as Inspector
-		if far >= reach:
+		if far >= reach or inspector and inspector.is_riding():
 			continue
 		if inspector == null:
 			far += S.own_behind_px

@@ -361,10 +361,10 @@ func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
 	var card := _card_of(building, foot)
 	var head := Vector2(card.get_center().x, card.position.y + 6.0)
 	var stands := Vector2(head.x, -_hidden_by(building, foot)) if lack == Economy.Lack.ROOMS else Vector2.ZERO   # behind that one
+	var leans := Transform2D(deg_to_rad(S.picket_tilt), foot)   # what lies under all paper doesn't know how this one leans
 	if stands.length() > 1.0:   # a string over the house in front, to the roof it is about
-		Ink.tie(self, stands, Vector2.ZERO)
-	draw_line(stands, head, S.kraft_edge, 7.0, true)
-	draw_line(stands, head, S.picket_wood, 5.0, true)
+		Ink.tie_under(self, leans * stands, foot)
+	Ink.picket(self, leans * stands, leans * head)
 	Ink.button(self, card, S.picket_paper)
 	var middle := card.get_center()
 	match lack:
@@ -425,8 +425,7 @@ func _hot_card(foot: Vector2) -> Rect2:
 ## The sign under the hand: yellow, with the house on it.
 func _draw_hot(foot: Vector2, building: Node3D) -> void:
 	var card := _hot_card(foot)
-	draw_line(foot, Vector2(foot.x, card.end.y), S.kraft_edge, 7.0, true)
-	draw_line(foot, Vector2(foot.x, card.end.y), S.picket_wood, 5.0, true)
+	Ink.picket(self, foot, Vector2(foot.x, card.end.y))
 	Ink.button(self, card, S.yellow, true)
 	if _is_asking(building):
 		var board := _sign_size(building)

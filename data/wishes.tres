@@ -118,6 +118,7 @@ asks = "We'll sign for a flat\nwith a view."
 wanted = "a flat with a view"
 heard = "about\nthe view"
 once = "once somebody lives\nright at the top."
+cheer = "You can see the river!"
 picture = ExtResource("view")
 
 [sub_resource type="Resource" id="quiet"]
@@ -131,6 +132,7 @@ asks = "We'll sign for a full house\nwithout a shop."
 wanted = "somewhere quiet"
 heard = "how\nquiet it is"
 once = "once a full house\nhas no shop."
+cheer = "Quiet. Finally."
 picture = ExtResource("quiet")
 
 [sub_resource type="Resource" id="two_shops"]
@@ -144,6 +146,7 @@ asks = "We'll sign for two shops,\nnot the same."
 wanted = "two shops, not the same"
 heard = "about\nthe shops"
 once = "once one house has\ntwo different shops."
+cheer = "Two shops! Look at that."
 picture = ExtResource("two_shops")
 
 [sub_resource type="Resource" id="alike"]
@@ -158,6 +161,7 @@ asks = "We'll sign for a house with\nno two rooms alike."
 wanted = "a house with no two rooms alike"
 heard = "about\nthat house"
 once = "once a full house has\nno two rooms alike."
+cheer = "No two alike! Where do we sign?"
 picture = ExtResource("no_two_alike")
 
 [resource]

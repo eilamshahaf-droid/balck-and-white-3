@@ -1,8 +1,8 @@
 class_name Shouts
 extends Node
 ## What somebody the hand lifts, throws or sets down says, an inspector who has had enough, and Reps and Fixers
-## whose work at an office is over: said on the line
-## at the bottom (SaidLine). Never the same words twice from the same person, nor again before all of their kind were heard.
+## whose work at an office is over; and what a block calls when the house it asked for is there: said on the line at the
+## bottom (SaidLine). Never the same words twice from the same person, nor again before all of their kind were heard.
 
 const S: SaidSettings = preload("res://data/said.tres")
 const I: InspectorSettings = preload("res://data/inspectors.tres")
@@ -12,6 +12,7 @@ const I: InspectorSettings = preload("res://data/inspectors.tres")
 @export var breaches: Breaches
 @export var campaigns: Campaigns
 @export var districts: Districts
+@export var wishes: Wishes
 
 
 static var _put_down := {}   # line -> how often it was heard
@@ -28,6 +29,9 @@ func _ready() -> void:
 	campaigns.taken.connect(func(building: Node3D) -> void:
 		if districts.is_key(districts.index_of(building)):
 			Voice.say_as(self, &"rep", Voice.one_of(S.office_taken)))
+	wishes.granted.connect(func(block: int) -> void:
+		if wishes.of(block).kind.cheer != "":
+			Voice.say_as(self, &"window", wishes.of(block).kind.cheer, Voice.When.NOW))
 	inspectors.sent_home.connect(func(who: Inspector) -> void: Voice.say(who, I.home_words, Voice.When.NOW))
 	inspectors.sat_on_roof.connect(func(who: Inspector) -> void: Voice.say(who, I.roof_words, Voice.When.NOW))
 	inspectors.shift_over.connect(func(who: Inspector) -> void: Voice.say(who, I.shift_words))

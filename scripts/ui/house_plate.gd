@@ -25,12 +25,12 @@ func _draw() -> void:
 	draw_on(self, Rect2(Vector2.ZERO, size), str(number), false, letters)
 
 
-## The plate over `r` on any Control: gold with a house's number, or with a `name` on kraft.
-static func draw_on(on: Control, r: Rect2, words: String, is_name := false, large := S.plate_font) -> void:
-	on.draw_rect(r, S.help_kraft if is_name else D.roof_color)
-	on.draw_rect(r, D.number_edge_color, false, 2.0)
+## The plate over `r` on any Control: gold with a house's number, or with a `name` on kraft; grey when nothing will come of it (`gone`).
+static func draw_on(on: Control, r: Rect2, words: String, is_name := false, large := S.plate_font, gone := false) -> void:
+	on.draw_rect(r, S.gone_paper if gone else S.help_kraft if is_name else D.roof_color)
+	on.draw_rect(r, S.muted if gone else D.number_edge_color, false, 2.0)
 	var font := on.get_theme_font(&"font", &"Number")
 	var tall := 16 if is_name else large
 	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall).x
 	on.draw_string(font, Vector2(r.get_center().x - wide / 2.0, r.get_center().y + tall * 0.3), words,
-			HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall, S.ink)
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall, S.muted if gone else S.ink)

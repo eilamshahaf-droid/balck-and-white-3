@@ -55,6 +55,7 @@ var _likes := PlanPhotos.new()
 var _had_undo := false
 var _photos := TablePhotos.new()
 var _last := LastPhoto.new()
+var _windows := WindowsTag.new()
 var _back := Button.new()
 var _pointer := MatPointer.new(S)
 ## The house it was open for last, or -1.
@@ -93,7 +94,10 @@ func _ready() -> void:
 		if visible and index == _index:
 			close())
 	rooms.changed.connect(_on_rooms_changed)
-	rooms.placed.connect(func(_i: int, _p: BuildingLayout.Piece) -> void: _placed += 1)
+	rooms.placed.connect(func(index: int, piece: BuildingLayout.Piece) -> void:
+		_placed += 1
+		if visible and index == _index:
+			_windows.look(index, piece))
 	pencil.built.connect(_on_drawing_built)
 	pencil.changed.connect(_look_at_plans)
 	rooms.kinds_opened.connect(func() -> void:
@@ -187,6 +191,7 @@ func open(building: Node3D) -> void:
 	_view.greet()
 	if districts.is_gift(_index):
 		shrine.look_in()
+	_windows.put_away()
 	_show(true)
 	_opened_at = Time.get_ticks_msec()
 	Sfx.ui(get_tree(), &"open")
@@ -651,6 +656,13 @@ func _build_side() -> void:
 	_photos.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_photos.undo_pressed.connect(_on_undo)
 	_board.add_child(_photos)
+	_windows.rooms = rooms
+	_windows.sills = economy.sills
+	_windows.pressed.connect(func() -> void:
+		var house := districts.buildings[_index]
+		close()
+		menus.sills_requested.emit(house))
+	_board.add_child(_windows)
 	_last.districts = districts
 	_last.pull = pull
 	_last.campaigns = campaigns
@@ -681,7 +693,7 @@ func _lay_out() -> void:
 	if _index >= 0 and _likes.visible:
 		_likes.lie(Rect2(_view.position + _view.shape.house().position, _view.shape.house().size),
 				Vector2(_side.position.x, buttons - S.button_gap - _likes.tall()), _view.ghost != null)
-	_last.corner = Vector2(_back.position.x + _back.size.x, buttons - S.button_gap)
+	_last.foot = Vector2(_view.position.x + _view.size.x / 2.0, screen.y - S.last_up)
 	_stand_side()
 	_set_hint(_hint.text)
 	_board.queue_redraw()
@@ -707,3 +719,9 @@ func _stand_side() -> void:
 		_view.queue_redraw()
 	var foot := _side.foot() + S.margin
 	_photos.table = Rect2(_side.position.x, foot, S.card_width, buttons - foot)
+	var taken: Array[Rect2] = [Rect2(_side.position, Vector2(S.card_width, foot - S.margin - _side.position.y))]
+	if _photos.has_photos():
+		taken.append(_photos.table)
+	if _likes.visible:
+		taken.append(_likes.covers())
+	_windows.stand(_view.shape, _view.position, taken, buttons)

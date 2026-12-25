@@ -6,7 +6,7 @@ extends RefCounted
 const U: UiSettings = preload("res://data/ui.tres")
 
 var settings: DollhouseSettings
-## What it says: a room -> what comes back for it.
+## What it says: a room, and whether there is little space -> what comes back for it.
 var words: Callable
 ## The room it is on, or null, and whether the hand is on the tag itself.
 var piece: BuildingLayout.Piece
@@ -67,9 +67,8 @@ func rect() -> Rect2:
 
 ## On a room of one place there is only room for the sum.
 func _says() -> String:
-	var whole: String = words.call(piece)
 	var far := DraftPainter.top_places(piece.kind)
-	return whole if far[0] != far[1] else whole.trim_suffix(settings.take_out_back)
+	return words.call(piece, far[0] == far[1])
 
 
 func _font() -> Font:

@@ -112,7 +112,7 @@ func _ready() -> void:
 			"minutes": _minutes = float(parts[1])
 			"every": _every = float(parts[1])
 			"lift": _lift = float(parts[1])
-			"tape": _tape = float(parts[1])
+			"tape": _tape = float(parts[1])   # and `--taxi=1`, which the game reads itself (Cabs)
 			"seals": _seal_way = parts[1]
 			"open": _open_most = int(parts[1])
 			"first": _first = int(parts[1])
@@ -353,7 +353,11 @@ func _house_step(wish: WishKind) -> bool:
 			continue
 		for x in layout.columns:
 			var origin := Vector2i(x, 0 if wish.rule == WishKind.Rule.SHOPS else layout.rows - 1 - kind.cells.map(func(c: Vector2i) -> int: return c.y).max())
-			var is_free := layout.touched(kind, origin).is_empty()
+			var there := layout.touched(kind, origin)
+			var is_free := there.is_empty()
+			# a shop for another shop would never come to an end
+			if there.any(func(p: BuildingLayout.Piece) -> bool: return p.kind.sort == RoomKind.Sort.SHOP):
+				continue
 			if (_rooms.why_not_stand(index, kind, origin) if is_free else _rooms.why_not_swap(index, kind, origin)) == "":
 				if _rooms.is_too_dear(kind):
 					_saving = true

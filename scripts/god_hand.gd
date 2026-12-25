@@ -147,7 +147,7 @@ func _physics_process(delta: float) -> void:
 	if not held and carried == null and not on_paper and _press != Press.DRAG_GROUND and _point_anchor == Vector3.INF:
 		target = null if paper else _wanted(hit)   # as a press would have it
 		if target == null and not get_tree().paused:
-			target = reach.near_man()
+			target = reach.near_man(paper != null)
 
 	# Sit on the mouse ray, a little in front of the surface, so the fingertip
 	# is drawn exactly where the cursor points.
@@ -261,7 +261,7 @@ func _point_angle() -> float:
 func _by_handle(at: Vector2) -> Node3D:
 	for handle in handles:
 		var who: Node3D = handle.call(at)
-		if who:
+		if who is Inspector or who and paper_at(at) == null:   # whom you sent somewhere stands behind the papers
 			return who
 	return null
 
@@ -336,7 +336,7 @@ func _on_press(event: InputEventMouseButton) -> void:
 	_press_target = null if get_tree().paused or paper or carried else _wanted(hit)
 	_is_near_miss = false
 	if _press_target == null and not get_tree().paused and carried == null:
-		_press_target = reach.near_man()   # a near miss never drags the city
+		_press_target = reach.near_man(paper != null)   # a near miss never drags the city
 		_is_near_miss = _press_target != null
 	# Over empty sky the city can still be grabbed: the grip goes on the street plane.
 	_press = Press.PENDING_OBJECT if _press_target else Press.PENDING_GROUND
@@ -374,7 +374,7 @@ func _on_release() -> void:
 			elif not _press_hit.is_empty():
 				if is_instance_valid(_press_paper):
 					paper_clicked.emit(_press_paper)
-				elif BuildingBox.building_of(_press_hit.collider) == null and reach.near_man(S.missed_px):
+				elif BuildingBox.building_of(_press_hit.collider) == null and reach.near_man(false, S.missed_px):
 					_snatch()
 				else:
 					_knock_at_house()

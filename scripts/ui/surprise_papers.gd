@@ -121,14 +121,12 @@ func _draw() -> void:
 
 
 func _draw_line(office: Node3D) -> void:
-	var line := HouseLine.of(camera, office, surprise.hand.rig.glass.rids())
-	line.draw(self, U.ink, U.mark_width + 4.0, U.line_thin + 2.0)
-	line.draw(self, U.yellow, U.mark_width, U.line_thin)
+	HouseLine.of(camera, office, surprise.hand.rig.glass.rids()).draw_marked(self)
 
 
 func _draw_scrap(door: Vector2) -> void:
 	var r := frame.inside(Rect2(door + Vector2(-S.scrap.x / 2.0, S.under_door), S.scrap), Vector2.INF)
-	Ink.tie(self, Vector2(door.x, r.position.y), door)
+	Ink.tie_under(self, Vector2(door.x, r.position.y), door)
 	Ink.paper(self, r, U.tape_color, U.kraft_edge)
 	_write_gain(r)
 
@@ -171,14 +169,15 @@ func _draw_no(office: Node3D) -> void:
 	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.no_font).x
 	var room := Vector2(S.door_drawn.x + wide + 42.0, S.scrap.y)
 	var r := frame.inside(Rect2(at + Vector2(-room.x / 2.0, S.under_door), room), Vector2.INF)
-	Ink.tie(self, Vector2(at.x, r.position.y), at)
+	Ink.tie_under(self, Vector2(at.x, r.position.y), at)
 	Ink.torn(self, r, U.tape_color)
 	draw_door(self, Rect2(r.position + Vector2(14.0, (r.size.y - S.door_drawn.y) / 2.0), S.door_drawn), 0.0)
 	draw_string(font, Vector2(r.position.x + S.door_drawn.x + 28.0, r.get_center().y + S.no_font * 0.35), words, HORIZONTAL_ALIGNMENT_LEFT,
 			-1.0, S.no_font, U.ink)
 
 
-## Over the roof of `office`, or on the side away from its `door`: the door, the man and the glove stay to be seen.
+## Over the roof of `office`, or on the side away from its `door`: the door, the man, the glove and the signs of the others
+## stay to be seen.
 func _tag_at(office: Node3D, door: Vector2) -> Rect2:
 	var box := marks.bounds_of(office)
 	var keep := Rect2(door, Vector2.ZERO).grow(S.door_free)
@@ -187,10 +186,16 @@ func _tag_at(office: Node3D, door: Vector2) -> Rect2:
 	var right := Vector2(box.end.x + gap, left.y)
 	var sides: Array[Vector2] = [Vector2(box.get_center().x - S.tag_room.x / 2.0, box.position.y - gap - S.tag_room.y)]
 	sides.append_array([left, right] if door.x > box.get_center().x else [right, left])
+	var others := frame.signs.taken()
+	var free: Array[Rect2] = []
 	for at in sides:
 		var r := frame.inside(Rect2(at, S.tag_room), Vector2.INF)
 		if not r.intersects(keep) and r.position.distance_to(at) < gap * 2.0:
-			return r
+			if not others.any(func(other: Rect2) -> bool: return other.intersects(r)):
+				return r
+			free.append(r)
+	if not free.is_empty():
+		return free[0]
 	return frame.inside(Rect2(Vector2(door.x - S.tag_room.x / 2.0, door.y - S.door_free - gap - S.tag_room.y), S.tag_room), Vector2.INF)
 
 

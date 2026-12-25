@@ -76,7 +76,9 @@ func work_of(piece: BuildingLayout.Piece) -> String:
 	return RoomSigns.of(piece.kind, 0, 0, rooms.settings.kinds)
 
 
-## What comes back when `piece` is taken out.
-func back_of(piece: BuildingLayout.Piece) -> String:
+## What comes back when `piece` is taken out; `short` where there is only room for the sum.
+func back_of(piece: BuildingLayout.Piece, short := false) -> String:
+	if piece.found and not short:
+		return settings.take_out_found
 	var paperwork := roundi(rooms.paperwork_back(piece))
-	return "$%d%s" % [roundi(rooms.money_back(piece)), " %d{paper}" % paperwork if paperwork > 0 else ""] + settings.take_out_back
+	return "$%d%s" % [roundi(rooms.money_back(piece)), " %d{paper}" % paperwork if paperwork > 0 else ""] + ("" if short else settings.take_out_back)

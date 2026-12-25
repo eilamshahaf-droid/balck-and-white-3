@@ -28,6 +28,7 @@ func _ready() -> void:
 	_test_places()
 	_test_prices()
 	_test_shares()
+	await _test_tag()
 	await _test_sweep()
 	await _test_floor()
 	await _test_plan()
@@ -125,6 +126,49 @@ func _test_sweep() -> void:
 	_view.put_away()
 	await _frames(10)
 	_check(not _view.is_open(), "and back")
+
+
+## The room that fills the last place of a house with a bare front brings the tag that leads there.
+func _test_tag() -> void:
+	var rooms: Rooms = _main.get_node("Rooms")
+	var editor: RoomEditor = _main.get_node("RoomEditor")
+	var had: Dictionary[Vector2i, SillKind] = {}
+	for window in _sills.windows_of(_home):
+		had[window] = _sills.kind_at(_home, window)
+		_sills.take_off(_home, window)
+	editor.open(_districts.start_building())
+	var layout := rooms.layout_of(_home)
+	var before := layout.pieces.duplicate()
+	var tag: WindowsTag = editor._windows
+	_treasury.money = PLENTY * 10.0
+	var home := rooms.settings.kind(&"small_apartment")
+	_check(rooms.place_anywhere(_home, home) and layout.free_cells() > 0 and not tag.visible, "nothing is said while there is room")
+	while rooms.place_anywhere(_home, home):
+		pass
+	var office := rooms.settings.kind(&"mail")
+	var gaps := layout.free_cells()
+	for n in gaps:   # whatever is left, but the last
+		if n < gaps - 1:
+			layout.add(office, rooms.first_place(_home, office))
+	if gaps > 0:
+		var last := layout.add(office, rooms.first_place(_home, office))
+		rooms.placed.emit(_home, last)
+	await _frames(3)
+	_check(layout.free_cells() == 0 and tag.visible, "with the last place taken the tag is there")
+	layout.pieces.pop_back()
+	editor._stand_side()
+	_check(not tag.visible, "with a free place it goes")
+	tag.look(_home, before[0] if not before.is_empty() else layout.pieces[0])
+	_check(not tag.visible, "and stays away")
+	layout.add(office, rooms.first_place(_home, office))
+	tag.look(_home, layout.pieces[0])
+	tag.pressed.emit()
+	_check(not editor.visible and _view.is_open(), "a click goes to the front of the house")
+	_view.put_away()
+	layout.pieces.assign(before)
+	for window in had:
+		_sills.hang(_home, window, had[window])
+	_treasury.money = 1000.0
 
 
 func _test_floor() -> void:

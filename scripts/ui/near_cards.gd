@@ -122,7 +122,8 @@ func _new_card(men: Array) -> Card:
 		_sort(card.men)
 	for k in card.men.size():
 		var goes_on := k > 0 and card.men[k].is_asleep == card.men[k - 1].is_asleep \
-				and (card.men[k].is_asleep or card.men[k].building == card.men[k - 1].building)
+				and (card.men[k].is_asleep or card.men[k].building == card.men[k - 1].building) \
+				and card.men[k].gives_up() == card.men[k - 1].gives_up()
 		card.runs.append(0 if k == 0 else card.runs[k - 1] + int(not goes_on))
 	cards.append(card)
 	return card
@@ -169,16 +170,15 @@ func _draw_stick(on: Control, card: Card, caught: Node3D) -> void:
 		foot = _frame.posts.foot_of(card.house, RoofPosts.Rank.MAN, _camera.unproject_position(
 				card.house.global_position + Vector3.UP * BuildingBox.size_of(card.house).y / 2.0))
 	else:
-		var to := caught as Inspector if card.men.has(caught) else null
-		for man in card.men:
-			if to == null or not card.men.has(caught) and _far_from(card, man) < _far_from(card, to):
-				to = man
+		var to := caught as Inspector   # it may be a house, or anybody
+		if not card.men.has(to):
+			to = card.men[0]
+			for man in card.men:
+				if _far_from(card, man) < _far_from(card, to):
+					to = man
 		foot = HeadCards.on_ring(_camera, card.rect, _heads.foot_of(to), S.alert_ring)
 	var from := foot.clamp(card.rect.position, card.rect.end)
-	on.draw_line(from, foot, S.ink, S.alert_pole + 3.0, true)
-	on.draw_line(from, foot, S.sign_pole, S.alert_pole, true)
-	on.draw_circle(foot, S.near_dot + 1.5, S.ink, true, -1.0, true)
-	on.draw_circle(foot, S.near_dot, S.sign_pole, true, -1.0, true)
+	HeadCards.draw_pole(on, from, foot, S.alert_pole, S.near_dot)
 
 
 func _far_from(card: Card, man: Inspector) -> float:
@@ -197,11 +197,13 @@ func _draw_card(on: Control, card: Card, caught: Node3D, plate: Callable, clock:
 			on.draw_rect(cell, S.god_paper)
 		elif man == caught:
 			on.draw_rect(cell, S.yellow)
+		elif man.gives_up():
+			on.draw_rect(cell, S.gone_paper)
 		elif man.arrived:
 			on.draw_rect(cell.grow_individual(-3.0, -5.0, -3.0, 0.0), S.near_doorway)
 		if man == caught:
 			head.position.y -= S.near_rise
-		on.draw_texture_rect(S.head_of(man.wears()), head, false)
+		on.draw_texture_rect(S.head_of(man.wears()), head, false, S.gone_head if man.gives_up() else Color.WHITE)
 		if k > 0 and card.runs[k] != card.runs[k - 1]:
 			var x := cell.position.x - S.near_break / 2.0
 			on.draw_dashed_line(Vector2(x, cell.position.y + 4.0), Vector2(x, cell.end.y - 4.0), S.ink, 2.0, 4.0)
@@ -227,5 +229,5 @@ func _draw_plate(card: Card, run: int, plate: Callable, clock: String) -> void:
 	var foot := Vector2(both.get_center().x, card.rect.end.y)
 	if man.is_asleep:
 		plate.call(null, Rect2(foot - S.sleep_plate * Vector2(0.5, 0.45), S.sleep_plate), clock)
-	elif not man.arrived and not man is Clerk:
+	elif not man.arrived and not man is Clerk and not man.gives_up():
 		plate.call(man, Rect2(foot - S.plate_size * Vector2(0.5, 0.45), S.plate_size), "")

@@ -22,8 +22,10 @@ signal sat_on_roof
 signal sheet_lost(at: Vector3)
 ## His moustache fell on the street: `thing`.
 signal mask_lost(thing: LostThing)
+## He lay there, and walks on (Cabs).
+signal on_his_feet
 
-enum State { WALKING, HELD, FLYING, SITTING }
+enum State { WALKING, HELD, FLYING, SITTING, WAITING, RIDING }
 enum Look { HAT, HELMET, NEIGHBOUR }
 ## What is on his head at the moment, as his sign and his slip show it.
 enum Wear { HAT, HELMET, DENTED, BARE, NEIGHBOUR }
@@ -64,6 +66,10 @@ var is_asleep := false
 var look := Look.HAT
 ## One who came as a neighbour has lost his moustache.
 var is_unmasked := false
+## He took a taxi once: seconds until it lets him out, and where.
+var has_ridden := false
+var ride_left := 0.0
+var gets_out := Vector3.ZERO
 
 var _state := State.WALKING
 var _lifted_from := Vector3.ZERO
@@ -90,6 +96,9 @@ var _looks_again := 0.0  # his age from which he would once more
 var _slip: Tween      # his moustache does
 var _held_for := 0.0
 var _hat_off: LostThing   # it flew off his head
+var _kerb := Vector3.ZERO  # he waits for a taxi there
+var _arm: Node3D          # he waves with it
+var _wave: Tween
 
 
 func build(coat: Material, skin: Material) -> void:
@@ -199,8 +208,10 @@ func route_left() -> Array[Vector3]:
 	return _route if _state == State.WALKING else ([] as Array[Vector3])
 
 
-## Seconds of walking left to the door from where he is, were he to walk all the way.
+## Seconds left to the door from where he is, were he to walk all the way; by taxi, with that.
 func seconds_away() -> float:
+	if is_by_taxi():
+		return ride_left + I.taxi_boards + I.taxi_walks
 	var metres := 0.0
 	var from := global_position
 	from.y = 0.0
@@ -211,8 +222,86 @@ func seconds_away() -> float:
 
 
 ## Seconds until he gives up and goes home.
+## He won't make it to his door.
+func gives_up() -> bool:
+	return is_walking() and not _goes_home and patience_left() <= seconds_away()
+
+
 func patience_left() -> float:
 	return I.patience_seconds - age
+
+
+## Does he wait for a taxi, or sit in one.
+func is_by_taxi() -> bool:
+	return _state == State.WAITING or _state == State.RIDING
+
+
+func is_waiting() -> bool:
+	return _state == State.WAITING
+
+
+func is_riding() -> bool:
+	return _state == State.RIDING
+
+
+## Where the camera should go for him: in a taxi to the corner where he gets out.
+func place_to_see() -> Vector3:
+	return gets_out if _state == State.RIDING else global_position
+
+
+## He goes to `kerb` and waves down a taxi.
+func hail(kerb: Vector3) -> void:
+	_state = State.WAITING
+	_kerb = kerb
+	_arm = _part(Vector3(0.16, 0.8, 0.16), Vector3(BODY.x / 2.0, 0.4, 0.0), InspectorLooks.paint(I.coat_color))
+	var shoulder := Node3D.new()
+	shoulder.position = Vector3(0.0, 0.4 + BODY.y, 0.0)
+	_body.add_child(shoulder)
+	_arm.reparent(shoulder, false)
+	_arm = shoulder
+	_wave = create_tween().set_loops()
+	_wave.tween_property(shoulder, ^"rotation:z", -0.5, 0.18)
+	_wave.tween_property(shoulder, ^"rotation:z", 0.15, 0.18)
+
+
+## With a hop into the taxi at `at`; he is seen no more until he gets out.
+func get_in(at: Vector3) -> void:
+	_stop_waving()
+	_state = State.RIDING
+	has_ridden = true
+	collision_layer = 0
+	remove_from_group("god_grabbable")
+	var hop := create_tween()
+	hop.tween_property(self, ^"global_position", (global_position + at) / 2.0 + Vector3.UP * 1.2, I.taxi_boards * 0.4)
+	hop.tween_property(self, ^"global_position", at, I.taxi_boards * 0.4)
+	hop.tween_callback(hide)
+
+
+## What he has on his head, for the roof of the taxi; null when nothing.
+func spare_hat() -> Node3D:
+	return _hat.duplicate() if _hat.visible else null
+
+
+## Out of the taxi at `at`, and along `way` to the door, with time enough for it.
+func get_out(at: Vector3, way: Array[Vector3]) -> void:
+	show()
+	global_position = Vector3(at.x, 0.0, at.z)
+	collision_layer = 4
+	if _goes_home:   # City Hall gave up meanwhile
+		head_for(_city, _goal)
+		return
+	add_to_group("god_grabbable")
+	_route = way
+	_state = State.WALKING
+	age = minf(age, I.patience_seconds - seconds_away() - I.taxi_spare)
+	set_out.emit()
+
+
+func _stop_waving() -> void:
+	if _wave:
+		_wave.kill()
+		_wave = null
+		_arm.queue_free()
 
 
 ## Walk along the streets of `city` to `goal`, from wherever he stands now, past the place `by` if there is one.
@@ -230,6 +319,7 @@ func head_for(city: City, goal: Vector3, by := Vector3.INF) -> void:
 		_route.append(city.node_position(n))
 	_route.append(Vector3(goal.x, 0.0, goal.z) + aside)
 	arrived = false
+	_stop_waving()
 	_state = State.WALKING
 	set_out.emit()
 
@@ -241,7 +331,7 @@ func go_home(city: City, door: Vector3, sits: float) -> void:
 	_goal = door
 	aside = Vector3.ZERO
 	if sits <= 0.0:
-		if _state == State.WALKING:   # else he goes once he is on his feet
+		if _state == State.WALKING or _state == State.WAITING:   # else he goes once he is on his feet
 			head_for(city, door)
 		return
 	_state = State.SITTING
@@ -305,6 +395,8 @@ func _physics_process(delta: float) -> void:
 				_unmask()
 		State.WALKING:
 			_walk(delta)
+		State.WAITING:
+			_step_to_kerb(delta)
 		State.FLYING:
 			_fly(delta)
 		State.SITTING:
@@ -328,6 +420,7 @@ func on_grabbed() -> void:
 	_state = State.HELD
 	arrived = false
 	_held_for = 0.0
+	_stop_waving()
 	freeze = false
 	if _climb:
 		_climb.kill()
@@ -355,9 +448,11 @@ func put_back() -> void:
 	angular_velocity = Vector3.ZERO
 	global_position = _lifted_from
 	on_tapped.call_deferred(_lifted_from)
-	if _lifted_as == State.WALKING:
+	if _lifted_as == State.WALKING or _lifted_as == State.WAITING:
 		freeze = true
 		head_for(_city, _goal)
+		if _lifted_as == State.WAITING:
+			on_his_feet.emit()
 	else:
 		_state = State.FLYING   # he lay there already
 
@@ -422,6 +517,14 @@ func _walk(delta: float) -> void:
 			global_position.z + dir.z * I.speed * delta)
 
 
+func _step_to_kerb(delta: float) -> void:
+	var to := _kerb - global_position
+	to.y = 0.0
+	if to.length() > I.speed * delta:
+		rotation = Vector3(0.0, atan2(to.x, to.z), 0.0)
+		global_position += to.normalized() * I.speed * delta
+
+
 ## Thrown or dropped: once he has come to rest he lies there a moment, then gets up.
 func _fly(delta: float) -> void:
 	if global_position.y < LOST_BELOW:
@@ -479,6 +582,7 @@ func _get_up() -> void:
 	else:
 		_fetch_hat()
 		head_for(_city, _goal)
+		on_his_feet.emit()
 
 
 ## He was thrown so often that he goes home.
@@ -543,7 +647,9 @@ func _part(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
 ## What a saved city keeps of him (Saving). One who is in the air or lies on the street is
 ## on his feet again when it opens.
 func to_save() -> Dictionary:
-	return {"at": Vector2(global_position.x, global_position.z), "age": age, "throws": _throws, "look": look,
+	var at := place_to_see()   # out of a taxi he is out already
+	return {"at": Vector2(at.x, at.z), "age": age if _state != State.RIDING else minf(age, I.patience_seconds - I.taxi_walks - I.taxi_spare),
+			"ridden": has_ridden, "throws": _throws, "look": look,
 			"asked": asked, "took": took, "inspecting_left": inspecting_left, "asleep": is_asleep,
 			"unmasked": is_unmasked}
 
@@ -555,10 +661,13 @@ func from_save(saved: Dictionary) -> void:
 	if look == Look.HELMET and _throws > 0:
 		_dent()
 	is_unmasked = saved.get("unmasked", false)
+	has_ridden = saved.get("ridden", false)
 	_hat.visible = not is_unmasked
 	asked = saved.asked
 	took = saved.get("took", 0.0)
 	inspecting_left = saved.inspecting_left
 	head_for(_city, _goal)
+	if _throws > 0:
+		on_his_feet.emit()
 	if saved.get("asleep", false):
 		fall_asleep()

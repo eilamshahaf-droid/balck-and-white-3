@@ -9,12 +9,12 @@ extends Resource
 @export var rush_goes := 2.0
 ## What waited for that comes back so many seconds after it is over: the grant, then the decrees, then what the
 ## Secretary has to say.
-@export var rush_grant := 3.0
 @export var rush_decrees := 6.0
 @export var rush_news := 10.0
-## The minutes put up on their peg meanwhile: the word on their edge, and how wide that is.
-@export var minutes_word := "MINUTES"
-@export var minutes_up := 172.0
+## The minutes put up on their peg meanwhile: the words on their edge, the page being the step they are at, and how wide that is.
+@export var minutes_word := "Minutes"
+@export var minutes_page := "Minutes, page %d"
+@export var minutes_up := 186.0
 
 @export_group("Colours")
 @export var ink := Color("2b2620")
@@ -444,11 +444,9 @@ extends Resource
 @export var held_envelope := "Envelope"
 @export var held_lawn := "Lawn"
 @export var envelope_paper := Color("c79a63")
-## The red tape crosswise round it and the seal (pixels), and how far it sticks out of a card that falls.
-@export var bound_tape := 12.0
+## The seal on the red tape across its corner, at most so large.
 @export var bound_seal := 17.0
 @export var seal_color := Color("7a1719")
-@export var held_over := 6.0
 ## What is printed on the tape across the front of an office (OpenedTape).
 @export var held_tape_words := "HELD BY CITY HALL"
 @export var held_tape_font := 15
@@ -680,6 +678,8 @@ extends Resource
 ## the place one has left still means it.
 @export var post_gap := 3.0
 @export var post_near := 40.0
+## And between the pins of two offices.
+@export var post_apart := 6.0
 @export var post_trace := 0.4
 @export var strip_fast := "twice as fast"
 ## Once in a game, when the button has been held on such a house for so many seconds, for how
@@ -750,11 +750,12 @@ extends Resource
 @export var petition_ahead_more := 20.0
 ## The pen that stays (Pen): the button that leaves it, under the one that signs, and the one that takes it back; the dashed
 ## box in place of the first while it lies there, with when it signs and what it waits for.
-@export var petition_pen_leave := "Leave the pen here"
-## And on the tag that signs.
+@export var petition_pen_leave := "Pen: signs at %d {paper}"
+## And on the tag that signs, its second line.
 @export var pen_tag := "Leave the pen"
+@export var pen_when := "signs at %d {paper}"
 @export var petition_pen_take := "Sign by hand"
-@export var petition_pen_button := Vector2(214, 34)
+@export var petition_pen_button := Vector2(252, 34)
 @export var petition_pen_box := 62.0
 @export var petition_pen_words := "The pen signs when full."
 @export var petition_pen_fixer := "The pen waits for the Fixer."
@@ -804,6 +805,8 @@ extends Resource
 @export var wish_picture := 110.0
 @export var wish_small := Vector2(76, 56)
 @export var wish_gap := 10.0
+## One that nods: how far down (pixels), for how many seconds, and how often.
+@export var wish_nods := Vector3(9.0, 4.0, 5.0)
 ## Seconds between two cards when they come, and how long one pops up.
 @export var wish_step := 0.3
 @export var wish_pop := 0.3
@@ -941,7 +944,7 @@ extends Resource
 @export var float_seconds := 1.5
 ## A house that came over is alone for so long, before the scrap says so.
 @export var join_alone := 1.5
-@export var note_joined := "They came over!"
+@export var note_joined := "%s came over!"
 @export var note_taken := "Joined you!"
 @export var float_per_letter := 0.04
 @export var float_fade := 0.5
@@ -1014,6 +1017,9 @@ extends Resource
 @export var far_chevron := Vector2(8.0, 10.0)
 ## How many more are past the same edge, at its corner.
 @export var far_more := Vector2(34.0, 24.0)
+## It slides along the edge off what can be pressed, so far at a time and so often to either side.
+@export var far_step := 24.0
+@export var far_tries := 24
 @export var far_edge := 7.0
 ## The pole of a sign that stands beside another.
 @export var alert_pole := 5.0
@@ -1059,6 +1065,10 @@ extends Resource
 @export var near_dot := 4.5
 @export var near_doorway := Color("4d5566")
 @export var near_stays := 16.0
+## Whoever gives up on the way is nobody's worry: his paper, his head on it, and the ring round him.
+@export var gone_paper := Color("c9c6bf")
+@export var gone_head := Color(0.62, 0.62, 0.62, 0.75)
+@export var gone_ring := 16.0
 
 @export_group("From high up")
 ## Where a metre in the middle of the view is fewer pixels than this the player looks from high up, where a man's sign
@@ -1075,6 +1085,8 @@ extends Resource
 @export var high_near := 60.0
 ## The paper round the number of a house that waits to be planned.
 @export var high_plate := 5.0
+## The plate under a head from high up.
+@export var head_plate := Vector2(24.0, 19.0)
 ## The ring round the player's own people, the card of their Fixer and its foot.
 @export var own_ring := Color("d9a63a")
 @export var own_foot := Color("2b2320")

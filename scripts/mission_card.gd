@@ -152,7 +152,6 @@ func _ready() -> void:
 	custom_minimum_size.x = S.mission_width
 	mouse_entered.connect(_unfold)
 	_up.theme_type_variation = &"Caption"
-	_up.text = UI.minutes_word
 	_up.visible = false
 	add_child(_up)
 	var box := _box
@@ -608,6 +607,7 @@ func _put_up() -> void:
 			or hides or _up.visible and _clear_for < UI.open_free_for and not _rect_has_mouse()
 	if up != _up.visible:
 		_up.visible = up
+		_up.text = UI.minutes_page % mini(_item, BLOCKS) if _item > 0 else UI.minutes_word
 		_box.visible = not up
 		_show_ways()
 		reset_size()

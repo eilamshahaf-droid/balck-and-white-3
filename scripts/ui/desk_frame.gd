@@ -181,6 +181,12 @@ func is_on_paper(r: Rect2) -> bool:
 			or last_name.visible and last_name.get_rect().intersects(r) or edict_cards.visible and edict_cards.get_rect().intersects(r) or tools.covers(r, null) or plots.covers_with_cards(r)
 
 
+## Does `r` lie on something in the city that can be pressed.
+func is_on_button(r: Rect2) -> bool:
+	return is_on_paper(r) or outline.paper().intersects(r) or held.under(r).has_area() or appeal_label.rect().intersects(r) \
+			or flags.cards_but(null).any(func(card: Rect2) -> bool: return card.intersects(r))
+
+
 ## Is there no room for `r`, which can wait, from high up: a man, a house to be planned or City Hall's appeal is there.
 func is_crowded(r: Rect2) -> bool:
 	return is_high and (is_on_man(r) or appeal_label.rect().intersects(r) or flags.cards_but(null).any(
@@ -211,8 +217,8 @@ func is_on_man(r: Rect2) -> bool:
 
 
 ## The string from label `r` to `roof`: from the middle of the edge that faces it.
-static func tie(on: CanvasItem, r: Rect2, roof: Vector2) -> void:
+static func tie(on: Control, r: Rect2, roof: Vector2) -> void:
 	var from := Vector2(r.get_center().x, r.end.y)
 	if roof.y < r.end.y:
 		from = Vector2(r.position.x if roof.x < r.position.x else r.end.x, r.get_center().y)
-	Ink.tie(on, from, roof)
+	Ink.tie_under(on, from, roof)

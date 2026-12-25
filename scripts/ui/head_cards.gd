@@ -41,7 +41,7 @@ func place(men: Array[Inspector]) -> void:
 			card.men.append_array(other.men)
 			cards.erase(other)
 	for card in cards:
-		card.men.sort_custom(func(a: Inspector, b: Inspector) -> bool: return foot_of(a).x < foot_of(b).x)
+		_sort(card.men)
 		var middle := Vector2.ZERO
 		for man in card.men:
 			middle += foot_of(man) / card.men.size()
@@ -51,6 +51,29 @@ func place(men: Array[Inspector]) -> void:
 				others.append(other.rect)
 		card.rect = beside(middle, Vector2(S.high_head * card.men.size() + 8.0, S.high_head + S.high_foot + 4.0),
 				card.men[0].get_instance_id(), others)
+
+
+## From left to right as they stand, but those after one house together.
+func _sort(men: Array[Inspector]) -> void:
+	var first: Dictionary[Node3D, float] = {}
+	for man in men:
+		first[man.building] = minf(first.get(man.building, INF), foot_of(man).x)
+	men.sort_custom(func(a: Inspector, b: Inspector) -> bool:
+		if a.building != b.building:
+			return first[a.building] < first[b.building]
+		if has_plate(a) != has_plate(b):
+			return has_plate(a)
+		return foot_of(a).x < foot_of(b).x)
+
+
+## Does he need a plate with the house he is after: not at its door, asleep, giving up on the way, or the clerk.
+static func has_plate(man: Inspector) -> bool:
+	return not (man is Clerk or man.arrived or man.is_asleep or man.gives_up())
+
+
+## Do `a` and `b` share one plate.
+static func are_alike(a: Inspector, b: Inspector) -> bool:
+	return has_plate(a) and has_plate(b) and a.building == b.building
 
 
 ## Forget who isn't there any more.
@@ -133,11 +156,20 @@ static func flatness(camera: Camera3D) -> float:
 
 
 ## The short stick from card `r` to the ring round `foot`.
-static func draw_stick(on: CanvasItem, camera: Camera3D, r: Rect2, foot: Vector2) -> void:
+static func draw_stick(on: Control, camera: Camera3D, r: Rect2, foot: Vector2) -> void:
 	var from := foot.clamp(r.position, r.end)
 	var to := on_ring(camera, r, foot, S.high_ring)
-	on.draw_line(from, to, S.ink, S.high_pole + 3.0, true)
-	on.draw_line(from, to, S.sign_pole, S.high_pole, true)
+	draw_pole(on, from, to, S.high_pole)
+
+
+## A pole from `from` to `to`, under all paper, with a dot of radius `dot` at its foot.
+static func draw_pole(on: Control, from: Vector2, to: Vector2, wide: float, dot := 0.0) -> void:
+	UnderPaper.add(on, func(low: CanvasItem) -> void:
+		low.draw_line(from, to, S.ink, wide + 3.0, true)
+		low.draw_line(from, to, S.sign_pole, wide, true)
+		if dot > 0.0:
+			low.draw_circle(to, dot + 1.5, S.ink, true, -1.0, true)
+			low.draw_circle(to, dot, S.sign_pole, true, -1.0, true))
 
 
 ## Where the ring of `radius` round `foot` is nearest to card `r`.
@@ -146,8 +178,9 @@ static func on_ring(camera: Camera3D, r: Rect2, foot: Vector2, radius: float) ->
 	return foot + ((foot.clamp(r.position, r.end) - foot) / flat).normalized() * radius * flat
 
 
-## Card `r` with these `heads` on it: `foot` is the colour of its foot.
-static func draw_card(on: CanvasItem, r: Rect2, heads: Array[Texture2D], paper: Color, foot: Color, hot: bool) -> void:
+## Card `r` with these `heads` on it, those of `gone` grey: `foot` is the colour of its foot.
+static func draw_card(on: CanvasItem, r: Rect2, heads: Array[Texture2D], paper: Color, foot: Color, hot: bool,
+		gone: Array[int] = []) -> void:
 	if hot:
 		on.draw_rect(r.grow(5.0), S.ink)
 		on.draw_rect(r.grow(4.0), S.yellow)
@@ -155,4 +188,5 @@ static func draw_card(on: CanvasItem, r: Rect2, heads: Array[Texture2D], paper: 
 	on.draw_rect(Rect2(r.position.x, r.end.y - S.high_foot, r.size.x, S.high_foot), foot)
 	on.draw_rect(r, S.ink, false, 2.0)
 	for k in heads.size():
-		on.draw_texture_rect(heads[k], Rect2(r.position + Vector2(4.0 + S.high_head * k, 2.0), Vector2.ONE * S.high_head), false)
+		on.draw_texture_rect(heads[k], Rect2(r.position + Vector2(4.0 + S.high_head * k, 2.0), Vector2.ONE * S.high_head), false,
+				S.gone_head if gone.has(k) else Color.WHITE)

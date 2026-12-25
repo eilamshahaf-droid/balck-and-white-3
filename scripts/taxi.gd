@@ -1,11 +1,17 @@
 class_name Taxi
 extends RigidBody3D
 ## A yellow cab. Can be picked up and thrown; a tap sets off its alarm, which
-## makes people nearby turn to look.
+## makes people nearby turn to look. Parked it is a thing like others; hailed (Cabs) it drives.
+
+## It came to the end of its way.
+signal arrived
 
 const ALARM_TIME := 3.0
 const ALARM_RADIUS := 20.0
 const ALARM_LIGHT := 4.0
+const LAYER := 4   # props
+const CAB_GAINS := 14.0   # metres a second, each second
+const CAB_TURNS := 9.0
 
 ## The bulbs' two materials, shared by every cab: light -> StandardMaterial3D.
 static var _bulbs := {}
@@ -16,6 +22,10 @@ var high := 0.0
 var _lights: Array[BatchedMesh] = []
 var _lit := false
 var _alarm := 0.0
+var _way: Array[Vector3] = []   # the corners it still drives past
+var _speed := 0.0
+var _goes := 0.0                # and how fast it does at most
+var _parks := false
 
 
 func build(kind: PropKind) -> void:
@@ -46,6 +56,71 @@ func build(kind: PropKind) -> void:
 			add_child(light)
 			_lights.append(light)
 	set_process(false)
+	set_physics_process(false)
+
+
+## Does it stand on its wheels with nobody in it.
+func is_parked() -> bool:
+	return _way.is_empty() and not freeze and gravity_scale == 1.0 and linear_velocity.length() < 0.5 \
+			and global_basis.y.y > 0.95 and absf(global_position.y - high / 2.0) < 0.3
+
+
+func is_driving() -> bool:
+	return not _way.is_empty()
+
+
+## Along `way`, no faster than `speed` metres a second; at its end it parks, or stands there for whoever gets in or out.
+func drive(way: Array[Vector3], speed: float, parks: bool) -> void:
+	_way = way.duplicate()
+	_goes = speed
+	_parks = parks
+	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	freeze = true
+	_hold(false)
+	set_physics_process(true)
+
+
+## On its way nobody lifts it, and it shoves nothing aside.
+func _hold(may: bool) -> void:
+	collision_layer = LAYER if may else 0
+	if may:
+		add_to_group("god_grabbable")
+	else:
+		remove_from_group("god_grabbable")
+
+
+## Metres it still has to drive.
+func metres_left() -> float:
+	var metres := 0.0
+	var from := global_position
+	for p in _way:
+		metres += Vector2(p.x - from.x, p.z - from.z).length()
+		from = p
+	return metres
+
+
+func _physics_process(delta: float) -> void:
+	if _way.is_empty():
+		set_physics_process(false)
+		return
+	_speed = minf(move_toward(_speed, _goes, CAB_GAINS * delta), sqrt(2.0 * CAB_GAINS * metres_left()) + 0.5)
+	var step := _speed * delta
+	while step > 0.0 and not _way.is_empty():
+		var to := Vector3(_way[0].x, high / 2.0, _way[0].z)
+		var there := global_position.distance_to(to)
+		var dir := to - global_position
+		if Vector2(dir.x, dir.z).length() > 0.05:
+			rotation = Vector3(0.0, lerp_angle(rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-CAB_TURNS * delta)), 0.0)
+		global_position = global_position.move_toward(to, step)
+		if there <= step:
+			_way.pop_front()
+		step -= there
+	if _way.is_empty():
+		_speed = 0.0
+		if _parks:
+			freeze = false
+			_hold(true)
+		arrived.emit()
 
 
 ## Tapped by the hand: the alarm goes off.

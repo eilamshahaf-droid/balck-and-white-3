@@ -1,8 +1,8 @@
 class_name MenSheet
 extends PinkSlip
 ## City Hall's one pink paper about all inspectors while two or more are out (AuditForms): at the top what each
-## of them takes, under that a line for each with the house he is after and how soon, the soonest first. A
-## click on a line goes to him. The lines keep their places while the hand is on them.
+## of them takes, under that a line for each with the house he is after and how soon, the soonest first; last, grey and
+## without a clock, whoever gives up on the way. A click on a line goes to him. The lines keep their places while the hand is on them.
 
 ## A click on the line that says what `form` would.
 signal asked_about(form: AuditForm)
@@ -31,7 +31,8 @@ func update(forms: Array[AuditForm], have: float) -> void:
 		_rows.append_array(forms.filter(func(form: AuditForm) -> bool: return not _rows.has(form)))
 	else:
 		_rows = forms.duplicate()
-		_rows.sort_custom(func(a: AuditForm, b: AuditForm) -> bool: return a.seconds_left() < b.seconds_left())
+		_rows.sort_custom(func(a: AuditForm, b: AuditForm) -> bool:
+			return a.seconds_left() < b.seconds_left() if a.gives_up() == b.gives_up() else b.gives_up())
 	custom_minimum_size = Vector2(S.form_size.x, _top() + _rows.size() * S.men_line + S.men_pad)
 	size = custom_minimum_size
 	queue_redraw()
@@ -41,7 +42,7 @@ func update(forms: Array[AuditForm], have: float) -> void:
 func _each() -> int:
 	var out := -1
 	for form in _rows:
-		if form == null or form.wants() < 0:
+		if form == null or form.wants() < 0 or form.gives_up():
 			continue
 		if out >= 0 and out != form.wants():
 			return -1
@@ -90,18 +91,19 @@ func _draw() -> void:
 			draw_rect(line, S.yellow)
 		var base := line.position.y + S.men_base
 		var end := x
+		var ink := S.muted if form.gives_up() else S.ink
 		if form.house_number() > 0:
 			var plate := Rect2(Vector2(x, line.get_center().y - S.plate_size.y / 2.0), S.plate_size)
-			HousePlate.draw_on(self, plate, str(form.house_number()))
+			HousePlate.draw_on(self, plate, str(form.house_number()), false, S.plate_font, form.gives_up())
 			end = plate.end.x
 		else:
-			draw_string(words, Vector2(S.men_pad, base), form.office(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)   # a long name needs it all
+			draw_string(words, Vector2(S.men_pad, base), form.office(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, ink)   # a long name needs it all
 			end = S.men_pad + words.get_string_size(form.office(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
 		var says := form.says_in_line(each)
 		if form.count > 1:
 			says = (S.form_many % form.count + "  " + says).strip_edges()
-		IconText.draw(self, Vector2(end + 10.0, base), says, words, 16, S.ink)
-		if form.seconds_left() < INF:
+		IconText.draw(self, Vector2(end + 10.0, base), says, words, 16, ink)
+		if form.seconds_left() < INF and not form.gives_up():
 			var clock := PayScrap.clock(form.seconds_left())
 			draw_string(typed, Vector2(size.x - S.men_pad - typed.get_string_size(clock, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18).x, base),
 					clock, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, S.ink)

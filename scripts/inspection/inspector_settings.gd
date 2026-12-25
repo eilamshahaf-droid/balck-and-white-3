@@ -102,6 +102,31 @@ extends Resource
 ## Seconds he then looks around at the door, paid or not (0: he leaves at once).
 @export var inspect_seconds := 45.0
 
+@export_group("By taxi")
+## From so many blocks won on a man who was thrown so far that he wouldn't make it on foot takes a taxi,
+## once (Cabs). Off until it is decided; `-- --taxi=1` turns it on for a game.
+@export var taxi_on := false
+@export var taxi_from_blocks := 2
+## Metres a second it drives, the seconds getting in or out takes, and those he still walks from the corner to the door. He
+## has at least so many more before he gives up.
+@export var taxi_speed := 17.0
+## It is there after so many seconds, however far it stood (it drives faster then).
+@export var taxi_comes := 8.0
+@export var taxi_boards := 0.8
+@export var taxi_walks := 8.0
+@export var taxi_spare := 12.0
+## It stops so far from the middle of the street to let him out, he waits for it so far from there, and it parks so far
+## from others.
+@export var taxi_lane := 1.8
+@export var taxi_kerb := 2.6
+@export var taxi_apart := 6.0
+## He holds on to his hat on its roof: how it leans.
+@export var taxi_hat_leans := 0.15
+## What he says to it, on the slip, and when he gets out.
+@export var taxi_calls := "Taxi!"
+@export var taxi_line := "by taxi"
+@export var taxi_out: Array[String] = ["Keep the change.", "City Hall pays."]
+
 @export_group("Burying the file")
 ## Paperwork each time, and the exposure it removes.
 @export var bury_paperwork := 100.0
@@ -184,10 +209,10 @@ extends Resource
 @export var form_gives_up := "He gives up on the way."
 @export var form_wants := "{paper} takes %d of your %d"
 ## On the one paper of several men: what each takes, or in his own line; and who has been paid or looks round.
-@export var men_take := "take {paper} %d each of %d"
+@export var men_take := "each takes {paper} %d of your %d"
 @export var men_wants := "{paper} %d"
 @export var men_looks := "looks around"
-@export var men_gives_up := "gives up"
+@export var men_gives_up := "gives up on the way"
 @export var form_costs := "Nobody joins now."
 @export var form_looks := "looks around"
 ## The one about all who pass for neighbours.

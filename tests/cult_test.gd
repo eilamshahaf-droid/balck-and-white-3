@@ -75,6 +75,8 @@ func _ready() -> void:
 	await _open()
 	_test_near_cards()
 	await _open()
+	await _test_taxi()
+	await _open()
 	_test_jobs_sign()
 	await _open()
 	_test_full_house()
@@ -241,7 +243,10 @@ func _test_workers() -> void:
 	_check(is_equal_approx(_economy.sum_of(i).money, 0.9), "with two of its four workers it brings half")
 	_rooms.place_anywhere(i, _kind(&"corner"))
 	_run(_economy, 1.0)
-	_check(is_equal_approx(_economy.sum_of(i).money, 1.0), "the shop that earns the most a worker is staffed first")
+	var works := func(id: StringName) -> int: return _rooms.layout_of(i).pieces.filter(func(p: BuildingLayout.Piece) -> bool:
+		return p.kind.id == id)[0].working
+	_check(works.call(&"corner") == 1 and works.call(&"barber") == 1, "the cheaper shop earns more a worker, but leaves the barber his last one")
+	_check(is_equal_approx(_economy.plan(i).money, _economy.sum_of(i).money), "and the planner counts the same way")
 	_check(_economy.words.gain_line(i, _kind(&"mail")) == "", "one mail room is enough for a house")
 	var post: BuildingLayout.Piece = _rooms.layout_of(i).pieces.filter(func(p: BuildingLayout.Piece) -> bool:
 		return p.kind.id == &"mail")[0]
@@ -1139,6 +1144,75 @@ func _test_near_cards() -> void:
 	alone[men[1]].position.y += 100.0
 	near.clear()
 	_check(near.gather(men, alone).size() == 4 and near.cards.is_empty(), "further they don't")
+
+
+## Thrown too far to make it on foot he takes a taxi, once.
+func _test_taxi() -> void:
+	print("By taxi")
+	var cabs: Cabs = _main.get_node("Cabs")
+	_check(not cabs.is_on, "off by itself")
+	cabs.is_on = true
+	await _frames(90)   # the taxis land on their wheels
+	var man := _throw_far(Inspector.Look.HAT)
+	_check(cabs.rider() == null and man.is_walking(), "none before so many blocks are won")
+	_free(0)
+	_free(1)
+	_check(_throw_far(Inspector.Look.NEIGHBOUR).is_walking(), "nor for one who passes for a neighbour")
+	man = _throw_far(Inspector.Look.HAT)
+	_check(cabs.rider() == man and man.is_waiting() and cabs.cab().is_driving(), "thrown far he waves down a taxi")
+	var other := _throw_far(Inspector.Look.HAT)
+	_check(other.is_walking() and cabs.rider() == man, "one at a time")
+	var cab := cabs.cab()
+	man.on_grabbed()
+	cabs._physics_process(STEP)
+	_check(cabs.rider() == null and cab.is_driving(), "the hand takes him back: it parks")
+	_drive(cab, cabs, null)
+	_check(not cab.freeze and cab.is_in_group("god_grabbable"), "and is a thing like others again")
+	man.lie_down(0.0)
+	man._get_up()
+	_check(cabs.rider() == man and not man.has_ridden, "he didn't ride, so he waves again")
+	cab = cabs.cab()
+	var form := AuditForm.new(man, 1, "", false)
+	_check(form.says_in_line(0) == cabs.I.taxi_line and not form.is_delayed(), "his line says how he comes")
+	form.free()
+	_drive(cab, cabs, man, false)
+	_check(man.is_riding() and not man.is_in_group("god_grabbable") and man.collision_layer == 0, "in it nobody lifts him")
+	_check(man.to_save().ridden and man.to_save().at.distance_to(Vector2(man.gets_out.x, man.gets_out.z)) < 0.1,
+			"a city filed now has him on the corner")
+	_drive(cab, cabs, man)
+	_check(man.is_walking() and man.has_ridden and cabs.rider() == null, "at the corner he gets out")
+	_check(absf(man.seconds_away() - cabs.I.taxi_walks) < 3.0, "some seconds from the door (%.1f)" % man.seconds_away())
+	_check(man.age + man.seconds_away() < cabs.I.patience_seconds, "which he makes")
+	man.global_position = _far_from(man.building)
+	man.age = cabs.I.patience_seconds - 5.0
+	man._get_up()
+	_check(man.is_walking() and cabs.rider() == null, "thrown far again he walks, and gives up")
+	cabs.is_on = false
+
+
+## Somebody sent to the player's headquarters stands up as far from it as there is a street, short of patience.
+func _throw_far(look: Inspector.Look) -> Inspector:
+	var man := _inspectors.send_to(_districts.buildings[_hq], look)
+	man.set_physics_process(false)
+	man.global_position = _far_from(man.building)
+	man.age = InspectorSettings.new().patience_seconds - 20.0
+	man._throws = 1
+	man._get_up()
+	return man
+
+
+func _far_from(house: Node3D) -> Vector3:
+	return (_main as City).node_position((_main as City).farthest_node(house.global_position))
+
+
+## Until it stands, or `who` sits in it, or as `gets_out` is out of it.
+func _drive(cab: Taxi, cabs: Cabs, who: Inspector, gets_out := true) -> void:
+	for n in 1200:
+		if who and (who.is_riding() if not gets_out else who.is_walking()) or who == null and not cab.is_driving():
+			return
+		cab._physics_process(STEP)
+		if cabs.rider():
+			cabs._physics_process(STEP)
 
 
 ## However many houses have empty jobs, one says so for all: where filling them brings most.

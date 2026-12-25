@@ -45,7 +45,7 @@ func _process(delta: float) -> void:
 
 ## Hang it at `at`, as it stands now.
 func refresh(at: Vector2) -> void:
-	var asks := grants.can_apply() and not grants.is_paying() and (_hot or not frame.is_rush(S.rush_grant))
+	var asks := grants.can_apply() and not grants.is_paying()
 	if asks:   # the drawer is full again: the next one can go at once
 		_open_for = 0.0
 	visible = economy.in_city and (asks or grants.left > 0.0 or _open_for > 0.0)

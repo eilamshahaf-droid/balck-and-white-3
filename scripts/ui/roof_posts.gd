@@ -3,12 +3,15 @@ extends Node
 ## All that hangs over the roof of a house hangs on one post: the most urgent on top, the others below, none
 ## over another. Whoever has something there says where it would hang alone (`at`) and, as it is drawn, where it does
 ## (`begin`, `hang`); with others at the same house it goes onto the post. A board the hand is near stands still, and a click
-## on the place one has only just left still means it (`left_at`; for a man's sign the hand is wide enough itself).
+## on the place one has only just left still means it (`left_at`; for a man's sign the hand is wide enough itself). The
+## pins of two offices never touch: the one behind makes way.
 
 ## From the lowest board to the top one.
 enum Rank { RING, WANTS, HOLDS, WISH, JOINS, KEY, CLERK, MAN }
 
 const S: UiSettings = preload("res://data/ui.tres")
+## What hangs on City Hall's offices to be clicked.
+const PINS: Array[Rank] = [Rank.HOLDS, Rank.WISH, Rank.KEY]
 
 ## Where a board was until a moment ago.
 class Trace:
@@ -74,7 +77,7 @@ func at(house: Node3D, rank: Rank, alone: Rect2, roof: Vector2) -> Rect2:
 	if hung.has(rank) and _seen.get(rank) == _camera() and _is_near(hung[rank]) and (hung[rank] as Rect2).size.is_equal_approx(alone.size):
 		return hung[rank]
 	if not shares(house, rank):
-		return alone
+		return _off_others(house, alone) if PINS.has(rank) else alone
 	var sizes: Dictionary[int, Vector2] = {rank: alone.size}
 	var room := alone.size
 	for other: Rank in hung:
@@ -82,6 +85,8 @@ func at(house: Node3D, rank: Rank, alone: Rect2, roof: Vector2) -> Rect2:
 			sizes[other] = (hung[other] as Rect2).size
 			room = Vector2(maxf(room.x, sizes[other].x), room.y + sizes[other].y + S.post_gap)
 	var post := _kept_in(Rect2(roof - Vector2(room.x / 2.0, S.pin_string + room.y), room))
+	if PINS.has(rank):
+		post = _off_others(house, post)
 	var foot := post.end.y
 	for other: Rank in Rank.values():
 		if other == rank:
@@ -89,6 +94,54 @@ func at(house: Node3D, rank: Rank, alone: Rect2, roof: Vector2) -> Rect2:
 		if sizes.has(other):
 			foot -= sizes[other].y + S.post_gap
 	return Rect2(Vector2(post.get_center().x - alone.size.x / 2.0, foot - alone.size.y), alone.size)
+
+
+## `post` at `house` moved the shortest way off the pins of offices nearer to the camera.
+func _off_others(house: Node3D, post: Rect2) -> Rect2:
+	var eye := _camera().origin
+	var far := house.global_position.distance_squared_to(eye)
+	var others: Array[Rect2] = []
+	for rank in PINS:
+		var before: Dictionary = _before.get(rank, {})
+		for other: Node3D in _hung.keys() + before.keys():
+			if other != house and other.global_position.distance_squared_to(eye) < far:
+				var pin: Rect2 = _hung.get(other, {}).get(rank, before.get(other, Rect2()))
+				if pin.has_area():
+					others.append(pin.grow(S.post_apart))
+	if not _is_on(post, others):
+		return post
+	var best := post
+	var least := INF
+	for pin in others:
+		for corner: Vector2 in [Vector2(post.position.x, pin.position.y - post.size.y), Vector2(pin.position.x - post.size.x, post.position.y),
+				Vector2(pin.end.x, post.position.y)]:
+			var there := Rect2(corner, post.size)
+			var way := corner.distance_squared_to(post.position)
+			if way < least and there.position.y >= frame.top_over(there) and not _is_on(there, others):
+				least = way
+				best = there
+	return best
+
+
+static func _is_on(r: Rect2, others: Array[Rect2]) -> bool:
+	return others.any(func(other: Rect2) -> bool: return other.intersects(r))
+
+
+## The office with a pin at `there`, or null.
+func office_at(there: Vector2) -> Node3D:
+	for house in _hung:
+		for rank in PINS:
+			if (_hung[house].get(rank, Rect2()) as Rect2).has_point(there):
+				return house
+	return null
+
+
+## The top one of the pins of office `house`.
+func pin_of(house: Node3D) -> Rect2:
+	for rank: Rank in [Rank.KEY, Rank.WISH, Rank.HOLDS]:
+		if _hung.get(house, {}).has(rank):
+			return _hung[house][rank]
+	return Rect2()
 
 
 ## Does anything else hang at `house`.

@@ -30,6 +30,8 @@ enum Rule { VIEW, QUIET, SHOPS, ALIKE }
 @export_multiline var heard := ""
 ## After "The rest", on the tag of its card, in two lines.
 @export_multiline var once := ""
+## What somebody calls from the block when it comes true; "" for nobody.
+@export var cheer := ""
 ## On its button, before the price.
 @export var button := ""
 ## On its card; null for what WishCards draws itself.

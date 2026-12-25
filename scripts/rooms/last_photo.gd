@@ -1,8 +1,8 @@
 class_name LastPhoto
 extends Control
-## While the player plans, the last house of a block sends a photograph a few seconds before it comes over:
-## a live picture of it, with its ring. A click goes there; whoever stays sees it happen in the photograph,
-## which then slides off the mat. A house whose neighbours sent City Hall away (Appeals) sends one too.
+## While the player plans, the last house of a block sends a photograph a few seconds before it comes over: a strip at the
+## foot of the screen, under the house, where nothing lies that the player could be choosing from; a live picture of it, with
+## its ring. A click goes there; whoever stays sees it happen in the photograph, which then slides off the mat. A house whose neighbours sent City Hall away (Appeals) sends one too.
 
 signal asked(building: Node3D)
 
@@ -14,8 +14,8 @@ var pull: Pull
 var campaigns: Campaigns
 var appeals: Appeals
 var rig: GodCamera
-## Where its lower right corner lies.
-var corner := Vector2.ZERO
+## Where the middle of its lower edge lies.
+var foot := Vector2.ZERO
 ## Is the player in a house.
 var is_on := false:
 	set(on):
@@ -61,7 +61,7 @@ func _process(delta: float) -> void:
 		_timer = S.refresh
 		_look()
 	if visible:
-		position = corner - size + Vector2((1.0 - _in) * (size.x + S.margin * 2.0), 0.0)
+		position = foot + Vector2(-size.x / 2.0, -size.y + (1.0 - _in) * (size.y + S.last_up * 2.0))
 		queue_redraw()
 
 
@@ -167,27 +167,25 @@ func _slide(to: float, how: Tween.EaseType) -> void:
 
 func _picture() -> Rect2:
 	var edge := S.last_edge
-	return Rect2(edge, edge, S.last_size.x - edge * 2.0, S.last_size.y - S.last_foot - edge)
+	return Rect2(edge, edge, S.last_wide, S.last_size.y - edge * 2.0)
 
 
 func _draw() -> void:
 	if _index < 0:
 		return
-	draw_set_transform_matrix(Transform2D(deg_to_rad(S.last_tilt), size / 2.0) * Transform2D(0.0, -size / 2.0))
 	var r := Ink.button(self, Rect2(Vector2.ZERO, size), UI.yellow if _is_under() else UI.picket_paper, _is_under())
 	var picture := _picture()
 	picture.position += r.position
 	_view.draw_on(self, picture, districts.buildings[_index], 1.0 if _is_done else 1.0 - clampf(_left / S.last_before, 0.0, 1.0))
-	var foot := picture.end.y
+	var middle := r.get_center().y
 	var is_no := _is_done and _index == _said_no
 	var words := S.last_final if _is_final else S.last_words % PayScrap.clock(_left)
-	_write(_hand, words if not _is_done else S.last_no if is_no else S.last_done, foot + 30.0, S.last_font, UI.blue)
-	if not _is_done or is_no:
-		_write(_type, S.last_look, foot + 54.0, 16, UI.ink)
-
-
-func _write(font: Font, words: String, y: float, font_size: int, color: Color) -> void:
-	draw_string(font, Vector2(0.0, y), words, HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, color)
+	var asks := not _is_done or is_no
+	var x := picture.end.x + 10.0
+	draw_string(_hand, Vector2(x, middle - 3.0 if asks else middle + 8.0), words if not _is_done else S.last_no if is_no else S.last_done,
+			HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - 4.0, S.last_font, UI.blue)
+	if asks:
+		draw_string(_type, Vector2(x, middle + 20.0), S.last_look, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, UI.ink)
 
 
 func _is_under() -> bool:

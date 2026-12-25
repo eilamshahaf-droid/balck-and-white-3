@@ -315,7 +315,7 @@ func _draw_card(card: int) -> void:
 		return
 	var jump := sin(_jumping * TAU * 2.0) * settings.price_jump if kind == in_hand else 0.0
 	IconText.draw_back(self, Vector2(r.end.x - 10.0 + jump, top),
-			settings.given_price if given else ("{pencil}" if waits and not full else "") + "$%d" % roundi(kind.money)
+			settings.given_price % kind.upkeep_paperwork if given else ("{pencil}" if waits and not full else "") + "$%d" % roundi(kind.money)
 			+ (settings.price_paper % paperwork if paperwork > 0 else ""), _number, NAME_SIZE,
 			U.red if full or goes and (economy.runs_dry(_index, kind) or economy.leaves_little(_index, kind)) else U.ink)
 	if fresh:

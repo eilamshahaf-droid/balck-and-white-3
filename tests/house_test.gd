@@ -39,6 +39,7 @@ func _ready() -> void:
 	_test_solver()
 	await _test_given()
 	await _test_granted()
+	await _test_others()
 	print("HOUSE TEST: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -173,11 +174,40 @@ func _test_granted() -> void:
 	_fill_differently()
 	await _frames(40)
 	_check(_wishes.of(block).is_true and note.visible and note._granted == block, "the house is there, and the tick is on the wish")
+	var said: SaidLine = _main.get_node("Said")
+	_check(said._now != null and said._now.words == _kind(&"alike").cheer, "somebody calls down which wish that was")
 	_clear()
 	await _frames(30)
 	_check(_wishes.of(block).is_true, "once and for good")
 	_wishes.from_save(saved)
 	_check(_wishes.of(block).kind == _kind(&"alike") and not _wishes.of(block).is_true, "a saved city still waits for it")
+
+
+## Both blocks the homes pull at wait for their wish: the Secretary says once that others don't.
+func _test_others() -> void:
+	(_main.get_node("RoomEditor") as RoomEditor).close()
+	var pull: Pull = _main.get_node("Pull")
+	var news: SecretaryNews = (_main.get_node("HUD/Desk/Mission") as MissionCard).news
+	var open: Array[int] = []
+	for block in _wishes.all:
+		if pull.why_not(block) == "":
+			open.append(block)
+	_check(open.size() >= 3, "there are blocks to turn to (%d)" % open.size())
+	pull._set_targets(open.slice(0, 2) as Array[int])
+	_check(news._other_block() < 0, "nobody waits yet")
+	for block in pull.targets:
+		_wishes._give(block, _kind(&"quiet"))
+		while _districts.joined_in(block) < _wishes.anyway(block):
+			_districts.join(pull.next_building(block))
+	await _frames(5)
+	_check(pull.targets.all(_wishes.holds_back) and open.slice(2).has(news._other_block()), "both wait, another one wouldn't")
+	news._told_others = false
+	var saved := news.to_save()
+	news._tell_of(news._other_block())
+	_check((_main.get_node("HUD/Desk/Wishes") as WishCards)._nod_left > 0.0, "and its card nods")
+	news._told_others = true
+	news.from_save(saved)
+	_check(not news._told_others and not saved.told_others, "whether that was said is saved")
 
 
 ## Six kinds, every place taken.

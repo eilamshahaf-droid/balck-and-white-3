@@ -45,9 +45,21 @@ static func hang(on: CanvasItem, at: Vector2, down: float) -> void:
 	on.draw_line(at - Vector2(0.0, down), at, S.string_color, 2.0, true)
 
 
+## The same under all paper, for `desk`, which is drawing.
+static func tie_under(desk: Control, from: Vector2, roof: Vector2) -> void:
+	UnderPaper.add(desk, func(low: CanvasItem) -> void: tie(low, from, roof))
+
+
+## The wooden stick of a sign, from the roof at `foot` to its `head`, under all paper.
+static func picket(desk: Control, foot: Vector2, head: Vector2, wide := 5.0) -> void:
+	UnderPaper.add(desk, func(low: CanvasItem) -> void:
+		low.draw_line(foot, head, S.kraft_edge, wide + 2.0, true)
+		low.draw_line(foot, head, S.picket_wood, wide, true))
+
+
 ## The stick a pin stands on, from `r` to the `roof` under it or beside it.
-static func stick(on: CanvasItem, r: Rect2, roof: Vector2) -> void:
-	tie(on, Vector2(clampf(roof.x, r.position.x + 6.0, r.end.x - 6.0), r.end.y - 2.0 if roof.y > r.end.y else r.get_center().y), roof)
+static func stick(on: Control, r: Rect2, roof: Vector2) -> void:
+	tie_under(on, Vector2(clampf(roof.x, r.position.x + 6.0, r.end.x - 6.0), r.end.y - 2.0 if roof.y > r.end.y else r.get_center().y), roof)
 
 
 ## A bar over `r`, `done` of it (0 to 1) solid and up to `would` hatched.

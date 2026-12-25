@@ -408,8 +408,7 @@ func _draw_sign(lawn: PlotLawn, words: String, asks := false) -> void:
 	if lawn == _over:
 		_draw_rim(lawn)
 	var post := Vector2(card.get_center().x, card.end.y - 4.0)
-	draw_line(foot, post, U.kraft_edge, 9.0, true)
-	draw_line(foot, post, U.picket_wood, 7.0, true)
+	Ink.picket(self, foot, post, 7.0)
 	if is_small and not asks:
 		HandSign.draw(self, card, U.note_paper.lightened(0.6), U.ask_mark, roundi(card.size.y * 0.8), lawn.k * 2)
 		return

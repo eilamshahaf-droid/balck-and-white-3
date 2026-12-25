@@ -116,6 +116,8 @@ extends Resource
 @export var take_out_arm := 5.0
 @export var take_out_near := 5.0
 @export var take_out_back := " back"
+## And on one that came with a floor City Hall had sealed; on a room of one place only the sum.
+@export var take_out_found := "came with the seal, $0 back"
 @export var take_out_words := "Take it out"
 @export var take_out_after := 0.35
 @export var take_out_seconds := 0.12
@@ -462,10 +464,10 @@ func plan_tilt(k: int) -> float:
 ## Over the room in the hand, what a click does: it pays, it is given, or old rooms bring more than it costs.
 @export var offer_font := 20
 @export var buy_words := "Buy now, "
-@export var buy_given := "Put it here, free"
+@export var buy_given := "Put it here, $0"
 @export var buy_back := "Swap, {coin}$%d back"
 ## The price and the line of a room that is given (RoomKind.first_given).
-@export var given_price := "Free"
+@export var given_price := "$0, then −%.1f{paper}/s"
 @export var given_words := "with your Fixer"
 ## On the card of the home in the hand, while the house has not what it needs.
 @export var needs_too := "needs %s too"
@@ -493,17 +495,24 @@ func wait_text(seconds: float) -> String:
 func bare_picture(cell: Vector2i) -> Texture2D:
 	return bare_pictures[(cell.x + cell.y * 2) % bare_pictures.size()]
 
+@export_group("The way to the windows")
+## The tag (WindowsTag): how large, how far from the house, where the flower box is on it, and what it says.
+@export var windows_size := Vector2(212, 54)
+@export var windows_beside := 50.0
+@export var windows_picture := Rect2(8, 0, 62, 50)
+@export var windows_words := "The windows"
+
 @export_group("The last house's photograph")
 ## Seconds before the last house of a block comes over that its photograph lies down, and how long it stays after.
 @export var last_before := 10.0
 @export var last_stays := 3.0
 @export var last_slide := 0.35
-@export var last_size := Vector2(232, 226)
-@export var last_edge := 10.0
-## Room for the writing under the picture.
-@export var last_foot := 66.0
-@export var last_tilt := 2.5
-@export var last_font := 26
+@export var last_size := Vector2(236, 62)
+@export var last_edge := 6.0
+## How wide its picture is, how far it lies over the foot of the screen, and the writing.
+@export var last_wide := 78.0
+@export var last_up := 20.0
+@export var last_font := 23
 @export var last_words := "Last house, %s"
 @export var last_final := "The last one!"
 @export var last_done := "They're in!"

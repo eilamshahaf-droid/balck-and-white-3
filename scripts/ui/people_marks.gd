@@ -135,15 +135,19 @@ func _head(r: Resident) -> Vector3:
 	return r.body.global_position + Vector3.UP * U.mark_lift
 
 
+func _draw_rings(low: CanvasItem) -> void:
+	var caught := hand.hovered as Citizen
+	if caught and caught.resident and caught.resident.rank > Resident.Rank.BELIEVER and hand.held == null:
+		InspectorSigns.draw_ring_on(low, camera, caught.global_position, true, S.own_ring, _ring())
+	for r in _marked:
+		if _has_ring(r) and r.body != caught:
+			InspectorSigns.draw_ring_on(low, camera, r.body.global_position, false, S.own_ring, _ring())
+
+
 func _draw() -> void:
 	var scraps: Array[Rect2] = []
 	_names.clear()
-	var caught := hand.hovered as Citizen
-	if caught and caught.resident and caught.resident.rank > Resident.Rank.BELIEVER and hand.held == null:
-		InspectorSigns.draw_ring_on(self, camera, caught.global_position, true, S.own_ring, _ring())
-	for r in _marked:
-		if _has_ring(r) and r.body != caught:
-			InspectorSigns.draw_ring_on(self, camera, r.body.global_position, false, S.own_ring, _ring())
+	UnderPaper.add(self, _draw_rings)
 	var hanging := frame.hanging.rect().grow(S.pin_near)   # nothing is written under who hangs there
 	for r in _marked:
 		if is_instance_valid(r.body) and r.rank != Resident.Rank.MISSIONARY and _on_screen(r.body.global_position) \
@@ -198,8 +202,7 @@ func _draw_way(r: Resident) -> Rect2:
 	else:
 		card = frame.posts.clear(frame.outline.off(card))
 	card.position.y = maxf(card.position.y, frame.top_over(card))
-	draw_line(card.get_center(), head, S.ink, S.alert_pole + 3.0, true)
-	draw_line(card.get_center(), head, S.sign_pole, S.alert_pole, true)
+	HeadCards.draw_pole(self, card.get_center(), head, S.alert_pole)
 	if r == _walks and not frame.tools.is_open():   # his cards say that he is on his way
 		var words := get_theme_font(&"font", &"Label")
 		var wide := words.get_string_size(S.way_carry, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17).x + 28.0

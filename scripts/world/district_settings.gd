@@ -131,6 +131,11 @@ extends Resource
 @export var fixers_from := 2
 @export var desks_news := "There's work for two Fixers. Desks first."
 @export var fixers_news := "There's work for two Fixers."
+## Both blocks the homes pull at wait for their wish, and there is another one to turn to: from how far the link shows its office,
+## and how steeply down (degrees).
+@export var others_news := "Both are waiting for you. Others aren't."
+@export var others_away := 70.0
+@export var others_pitch := 52.0
 ## The pen was left in the petition for the first time (Pen).
 @export var pen_news := "When the drawer is full, I'll sign."
 ## Said once with the picture of the wheel: men are out of sight on two sides, or so many are out and not all in

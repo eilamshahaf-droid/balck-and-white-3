@@ -230,9 +230,11 @@ func _draw() -> void:
 		return
 	if _line.is_empty():
 		return
-	_line.draw(self, S.ink, S.join_line + 3.0, S.line_thin + 2.0)
-	_line.draw(self, S.note_paper, S.join_line, S.line_thin)
-	_line.draw(self, S.freedom, S.join_line - S.join_edge * 2.0, S.line_thin, strip.share)
+	var share := strip.share
+	UnderPaper.add(self, func(low: CanvasItem) -> void:
+		_line.draw(low, S.ink, S.join_line + 3.0, S.line_thin + 2.0)
+		_line.draw(low, S.note_paper, S.join_line, S.line_thin)
+		_line.draw(low, S.freedom, S.join_line - S.join_edge * 2.0, S.line_thin, share))
 	if not _paper.has_area() or frame.is_taken() or frame.is_under_sign(_paper):
 		return
 	var face := _paper

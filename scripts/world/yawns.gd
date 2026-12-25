@@ -127,7 +127,8 @@ func reached() -> Array[Inspector]:
 
 
 func _everybody() -> Array[Inspector]:
-	var men := inspectors.out.duplicate()
+	var men: Array[Inspector] = []
+	men.assign(inspectors.out.filter(func(who: Inspector) -> bool: return not who.is_riding()))
 	if appeals.clerk:
 		men.append(appeals.clerk)
 	return men

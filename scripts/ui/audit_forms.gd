@@ -68,7 +68,7 @@ func _on_sent(inspector: Inspector, _from: Node3D) -> void:
 			districts.name_of(i), not planner)
 	form.pressed.connect(func() -> void:
 		if is_instance_valid(inspector):
-			_show(form, inspector.global_position))
+			_show(form, inspector.place_to_see()))
 	_take_in(form)
 
 

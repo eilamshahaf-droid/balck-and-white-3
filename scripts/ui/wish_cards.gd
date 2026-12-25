@@ -29,6 +29,8 @@ const TEXT := 16
 var _age := INF                          # seconds since the first card came; below 0 none has
 var _unseen: Array[int] = []             # blocks whose card was not on the screen yet
 var _shown: Dictionary[int, Rect2] = {}  # block -> where its card lies, without its corner
+var _nods := -1                          # the block whose card nods,
+var _nod_left := 0.0                     # and how long it still does
 var _timer := 0.0
 var _seen := Transform3D()
 var _hot := -1
@@ -62,7 +64,8 @@ func _process(delta: float) -> void:
 		_age = 0.0
 	var hot := _under_hand()
 	_timer -= delta
-	if _timer > 0.0 and hot == _hot and camera.global_transform == _seen and _age > _all_up():
+	_nod_left = maxf(_nod_left - delta, 0.0)
+	if _timer > 0.0 and _nod_left <= 0.0 and hot == _hot and camera.global_transform == _seen and _age > _all_up():
 		return
 	_timer = S.refresh
 	_hot = hot
@@ -80,6 +83,13 @@ func _ask_for_pictures() -> void:
 		for id: StringName in [wishes.of(block).kind.room, held.kind_at(districts.office_of(block))]:
 			if held.rooms.settings.kind(id):
 				held.editor.picture_of(held.rooms.settings.kind(id))
+
+
+## The card of `block` nods a few times: here is somebody who would sign.
+func nod(block: int) -> void:
+	_nods = block
+	_nod_left = S.wish_nods.y
+	_timer = 0.0
 
 
 ## Does a card say how `block` stands: then nothing else over its office does.
@@ -129,13 +139,15 @@ func _office(block: int) -> Node3D:
 	return districts.buildings[districts.office_of(block)]
 
 
-## The block whose card, or one of whose houses, is under the hand; or -1.
+## The block whose card, or one of whose houses, is under the hand, or whose card that opened; or -1.
 func _under_hand() -> int:
 	if frame.is_taken() or not economy.in_city:
 		return -1
 	var block := block_at(get_local_mouse_position())
 	if block < 0 and hand.pointed_part and districts.index_of(hand.pointed_part) >= 0:
 		block = districts.block_of(districts.index_of(hand.pointed_part))
+	if frame.open.by_hand and frame.open.is_at(frame.open.building) and districts.is_key(districts.index_of(frame.open.building)):
+		block = districts.block_of(districts.index_of(frame.open.building))
 	return block
 
 
@@ -282,7 +294,10 @@ func _draw_card(block: int) -> void:
 	var far := EdgeLabel.is_out(camera, top)
 	var whole := S.wish_small + Vector2(S.edge_arrow * 3.0, 0.0) if far else _size_of(block)
 	# While it pops up it is drawn small as a whole.
-	draw_set_transform(r.position, 0.0, Vector2.ONE * r.size.x / whole.x)
+	var down := 0.0
+	if block == _nods and _nod_left > 0.0:
+		down = absf(sin(_nod_left / S.wish_nods.y * PI * S.wish_nods.z)) * S.wish_nods.x
+	draw_set_transform(r.position + Vector2(0.0, down), 0.0, Vector2.ONE * r.size.x / whole.x)
 	var card := Rect2(Vector2.ZERO, whole)
 	var wish := wishes.of(block)
 	card = Ink.button(self, card, S.yellow if block == _hot else S.note_paper.lightened(0.5), block == _hot)
@@ -355,7 +370,6 @@ func _draw_prize(office: int, zoom: float) -> void:
 	Ink.paper(self, r, S.note_paper.lightened(0.5), S.ink)
 	var picture := Rect2(r.position + Vector2.ONE * 4.0, Vector2(r.size.x - 8.0, r.size.y - 26.0))
 	held.draw_held(self, office, picture)
-	HeldCards.draw_bound(self, picture)
 	draw_string(_body, Vector2(r.position.x, r.end.y - 6.0), S.wish_prize_word, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, TEXT, S.ink)
 
 

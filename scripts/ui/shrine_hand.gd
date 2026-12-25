@@ -13,12 +13,14 @@ const PLATE_READY := 54.0
 @export var yawns: Yawns
 @export var hand: GodHand
 @export var rig: GodCamera
+@export var cards: EdictCards   # while the decrees lie there its words wait
 
 var _clock := 0.0
 var _had := 0        # so many yawns lay there
 var _mouths := 0     # whose mouth is open
 var _is_hot := false
 var _news := 0.0     # seconds it still says what lit the first candle
+var _is_mute := false
 
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
 @onready var _number: Font = get_theme_font(&"font", &"Number")
@@ -66,7 +68,10 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_clock += delta
-	if _news > 0.0:
+	if cards.visible != _is_mute:
+		_is_mute = cards.visible
+		queue_redraw()
+	if _news > 0.0 and not _is_mute:
 		_news -= delta
 		if _news <= 0.0:
 			queue_redraw()
@@ -114,6 +119,8 @@ func _draw() -> void:
 			var at := (Vector2(place.x, place.y) - S.desk_part.position) * whole
 			draw_texture_rect(S.picture_at(_clock - k * S.yawns_for), Rect2(at - Vector2.ONE * wide / 2.0, Vector2.ONE * wide), false)
 	_draw_plate(have)
+	if _is_mute:
+		return
 	if _news > 0.0:
 		_draw_note(S.news)
 	elif _is_hot:

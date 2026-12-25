@@ -225,7 +225,7 @@ func _spawn_taxis() -> void:
 		taxi.collision_mask = LAYER_WORLD | LAYER_PROPS
 		taxi.build(taxi_kind)
 		taxi.position = Vector3(p.x, 1.0, p.y)
-		taxi.rotation.y = -along.angle()
+		taxi.rotation.y = atan2(along.x, along.y)   # its nose is at +z
 		add_child(taxi)
 
 

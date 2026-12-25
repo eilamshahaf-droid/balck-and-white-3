@@ -14,6 +14,8 @@ const S: UiSettings = preload("res://data/ui.tres")
 
 ## The house a paper on the desk is about while the hand is on it.
 var shown: Node3D
+## The office on whose pin the hand is (PinName).
+var pinned: Node3D
 
 var _refused: Node3D
 var _under: Node3D           # the house of yours under the hand, or where who is in it would go
@@ -42,8 +44,8 @@ func _process(delta: float) -> void:
 	var under: Node3D = null
 	if hand.held == null or hand.held is Citizen and (hand.held as Citizen).resident == null:
 		under = hand.pointed_part if hand.pointed_part and districts.plans(districts.index_of(hand.pointed_part)) else null
-	if shown:
-		under = shown
+	if shown or pinned:
+		under = shown if shown else pinned
 	if way.ringed:
 		under = way.ringed
 	if under != _under:
@@ -59,9 +61,7 @@ func _draw() -> void:
 	_timer = S.refresh
 	_blank = _refused == null and _under == null
 	if is_instance_valid(_under) and _under != _refused:
-		var line := HouseLine.of(camera, _under, hand.rig.glass.rids())
-		line.draw(self, S.ink, S.mark_width + 4.0, S.line_thin + 2.0)
-		line.draw(self, S.yellow, S.mark_width, S.line_thin)
+		HouseLine.of(camera, _under, hand.rig.glass.rids()).draw_marked(self)
 	if is_instance_valid(_refused):
 		_outline(_refused)
 

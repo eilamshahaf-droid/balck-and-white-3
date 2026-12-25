@@ -184,8 +184,6 @@ func _draw() -> void:
 		_shown[office] = r
 		frame.posts.hang(building, RoofPosts.Rank.HOLDS, r)
 		var foot := frame.posts.foot_of(building, RoofPosts.Rank.HOLDS, roof)
-		if frame.outline.paper().has_point(foot):   # behind the words that lie over that roof
-			foot.y = minf(foot.y, maxf(r.end.y, frame.outline.paper().position.y))
 		_draw_pin(r, foot, building, office)
 
 
@@ -197,12 +195,12 @@ func _draw_pin(r: Rect2, roof: Vector2, building: Node3D, office: int) -> void:
 	r = Ink.button(self, r, S.note_paper.lightened(0.5), r.has_point(get_local_mouse_position()))
 	draw_held(self, office, Rect2(r.position + Vector2.ONE * 3.0, r.size - Vector2(6.0, 6.0 + S.pin_foot)))
 	var foot := Rect2(r.position.x, r.end.y - S.pin_foot, r.size.x, S.pin_foot)
-	if not districts.is_key_open(office):
-		draw_bound(self, Rect2(r.position, r.size - Vector2(0.0, S.pin_foot)))
 	draw_rect(foot, S.red)
 	if districts.is_key_open(office) or breaches.bar_of(building) > 0.0:
 		foot.size.x *= 1.0 if districts.is_key_open(office) else breaches.bar_of(building)
 		draw_rect(foot, S.ink)
+	if not districts.is_key_open(office):
+		draw_bound(self, r)
 	draw_rect(r, S.ink, false, 2.0)
 
 
@@ -281,11 +279,8 @@ func _draw_card(r: Rect2, office: int, fallen: float) -> void:
 		_write_name(_title(what).replace(" ", "\n"), Rect2(inner.position + Vector2(corner) * place, place), clear)
 	else:
 		_write_name(_title(what), Rect2(card.position.x, y, card.size.x, S.held_line_tall), clear)
-	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:   # City Hall's tape comes off to all sides
-		var arm := card.size / 2.0 * way.abs() + Vector2.ONE * S.held_over * way.abs() + way.orthogonal().abs() * S.bound_tape
-		var strip := Rect2(card.get_center() + way * card.size / 4.0 - arm / 2.0, arm)
-		strip.position += way * S.held_tear * fallen
-		draw_rect(strip, Color(S.red, 1.0 - fallen))
+	card.position += Vector2.ONE * S.held_tear * fallen   # City Hall's tape comes off its corner
+	draw_bound(self, card, 1.0 - fallen)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -336,21 +331,26 @@ func _draw_envelope(on: CanvasItem, room: Rect2, clear: Color) -> void:
 	on.draw_rect(r, S.ink * clear, false, 2.0)
 
 
-## City Hall has it: its red tape crosswise round `room` of any paper `on`, and its dark seal where the two cross.
-static func draw_bound(on: CanvasItem, room: Rect2) -> void:
-	var middle := room.get_center()
-	var wide := minf(S.bound_tape, room.size.y * 0.2)
-	on.draw_rect(Rect2(room.position.x - 1.0, middle.y - wide / 2.0, room.size.x + 2.0, wide), S.red)
-	on.draw_rect(Rect2(middle.x - wide / 2.0, room.position.y - 1.0, wide, room.size.y + 2.0), S.red)
-	var seal := minf(S.bound_seal, room.size.y * 0.24)
-	on.draw_circle(middle, seal, S.seal_color, true, -1.0, true)
-	on.draw_circle(middle, seal, S.ink, false, 1.5, true)
+## City Hall has it: its red tape across the lower right corner of `room` of any paper `on`, and its dark seal on that. The
+## picture stays free.
+static func draw_bound(on: CanvasItem, room: Rect2, solid := 1.0) -> void:
+	var seal := minf(S.bound_seal, room.size.y * 0.17)
+	var middle := room.end - Vector2.ONE * seal * 1.05
+	var far := seal * 3.0
+	var near := seal * 1.6
+	var strip := PackedVector2Array([room.end - Vector2(0.0, far), room.end - Vector2(0.0, near), room.end - Vector2(near, 0.0),
+			room.end - Vector2(far, 0.0)])
+	on.draw_colored_polygon(strip, Color(S.red, solid))
+	on.draw_line(strip[0], strip[3], Color(S.seal_color, solid), 1.5, true)
+	on.draw_line(strip[1], strip[2], Color(S.seal_color, solid), 1.5, true)
+	on.draw_circle(middle, seal, Color(S.seal_color, solid), true, -1.0, true)
+	on.draw_circle(middle, seal, Color(S.ink, solid), false, 1.5, true)
 	var hall := seal * 0.62   # a gable on three columns
 	on.draw_colored_polygon(PackedVector2Array([middle + Vector2(-hall, -hall * 0.25), middle + Vector2(0.0, -hall * 0.95),
-			middle + Vector2(hall, -hall * 0.25)]), S.note_paper)
+			middle + Vector2(hall, -hall * 0.25)]), Color(S.note_paper, solid))
 	for k: float in [-0.65, 0.0, 0.65]:
-		on.draw_rect(Rect2(middle + Vector2((k - 0.14) * hall, -hall * 0.15), Vector2(0.28, 0.75) * hall), S.note_paper)
-	on.draw_rect(Rect2(middle + Vector2(-hall, hall * 0.65), Vector2(2.0, 0.25) * hall), S.note_paper)
+		on.draw_rect(Rect2(middle + Vector2((k - 0.14) * hall, -hall * 0.15), Vector2(0.28, 0.75) * hall), Color(S.note_paper, solid))
+	on.draw_rect(Rect2(middle + Vector2(-hall, hall * 0.65), Vector2(2.0, 0.25) * hall), Color(S.note_paper, solid))
 
 
 ## Its first word alone where there is no room for more.

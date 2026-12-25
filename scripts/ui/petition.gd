@@ -104,8 +104,9 @@ func _gui_input(event: InputEvent) -> void:
 				_timer = 0.0
 			Part.MAIN when not pull.is_signing(_block):
 				if pull.lacks_paper(_block):
-					_early.press(func() -> bool: return pull.why_not_form(_block) == "", _sign)
-				_sign()
+					var block := _block   # a moment later the paper may be about another
+					_early.press(func() -> bool: return pull.why_not_form(block) == "", _sign.bind(block))
+				_sign(_block)
 
 
 ## Esc puts the paper away; the hand has to leave the block before it comes again.
@@ -137,8 +138,8 @@ func turn_pen() -> void:
 		Voice.say(population.priest.body, D.pen_news, Voice.When.NOW)
 
 
-func _sign() -> void:
-	Sfx.ui(get_tree(), &"choose" if pull.fill_form(_block) else &"error")
+func _sign(block: int) -> void:
+	Sfx.ui(get_tree(), &"choose" if pull.fill_form(block) else &"error")
 
 
 func _on_pointed(building: Node3D) -> void:
@@ -408,7 +409,7 @@ func _draw_main(order: Array[int]) -> void:
 	var button := _button()
 	button.position.x += _early.shift()
 	if _form_top > 0.0 and _shows_pen():
-		PayButton.draw(self, _pen_button(), S.petition_pen_take if _has_pen() else S.petition_pen_leave, true, _hot == Part.PEN,
+		PayButton.draw(self, _pen_button(), S.petition_pen_take if _has_pen() else S.petition_pen_leave % roundi(Economy.S.paperwork_cap), true, _hot == Part.PEN,
 				S.tape_color)
 	if _form_top > 0.0 and _has_pen():
 		_draw_pen_box(button)

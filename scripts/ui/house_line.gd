@@ -112,6 +112,13 @@ func seen_bounds() -> Rect2:
 	return box
 
 
+## The yellow line round the house the hand is on, or could go to, under all paper of `paper`'s desk.
+func draw_marked(paper: Control) -> void:
+	UnderPaper.add(paper, func(low: CanvasItem) -> void:
+		draw(low, S.ink, S.mark_width + 4.0, S.line_thin + 2.0)
+		draw(low, S.yellow, S.mark_width, S.line_thin))
+
+
 ## Draw the first `share` of it, from its top left corner on, `wide`; what is hidden `thin` and dashed.
 func draw(on: CanvasItem, color: Color, wide: float, thin: float, share := 1.0) -> void:
 	var whole := 0.0
