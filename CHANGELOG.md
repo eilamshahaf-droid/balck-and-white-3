@@ -4,9 +4,12 @@ One entry per update, newest first. Each entry says what changed and how to try 
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
 ## Trial 0.45.3 (2026-12-25): the taker's second half
-- **They have heard of your Fixer.** Every office you hold adds a quarter to what each of his orders opens: with three offices 35% in place of 20%. His cards show both numbers, and the slip over them says why. The envelope opens what it always did, and freed blocks don't count.
+- **They have heard of your Fixer.** Every office you hold adds a quarter to what each of his orders opens: with three offices 35% in place of 20%. His cards show both numbers, and over them he says why. The envelope opens what it always did, and freed blocks don't count.
 - **The Secretary says when a second Fixer is worth it**, from the second office you take: "There's work for two Fixers. Desks first." while he would eat more paper than comes in, and "There's work for two Fixers." once he wouldn't and can be paid. The line opens the house where to do it. It takes the place of the old note in the minutes, which came too early.
 - **Your last headquarters in pencil:** nobody works in its rooms any more before they are built, the Secret Office in the cellar has its name, and "Build them all" says what all of it costs.
+- **A room you have just drawn takes a click** after half a second, with the hand still on it. If the money is there, the click builds it at once.
+- While you are at the windows the pencilled rooms keep their hands off your money, as they do while you hold a room.
+- **Sound, measured by the Sound Designer in our films:** what free blocks do to their street and the statues of blocks you took can be heard from up where you look down from. The giant's fanfare is for the whole city, City Hall's own door opens and falls shut in both endings, and the last clerk leaves two whole seconds of silence before he knocks.
 - To try it: take two offices with the Fixer and look at his cards at the third.
 
 ## Trial 0.45.2 (2026-12-25): eight small things on the screen

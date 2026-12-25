@@ -76,6 +76,7 @@ var _fresh: BuildingLayout.Piece   # the room just placed, while the hand is sti
 var _fresh_at := Vector2.ZERO      # a drawing: where the hand was
 var _next_at := Vector2.ZERO        # and where the pointer is meanwhile
 var _tick_left := 0.0
+var _rest_left := 0.0   # seconds a drawing just put down still takes no click
 var _open := {}   # places the room in the hand could cover (used as a set)
 var _swaps := {}   # and those it could take from other rooms
 var _shaking := 0.0   # 1 when a click was refused, back to 0: the reason shakes
@@ -151,7 +152,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_tick_left -= delta
-	if _tick_left <= 0.0:
+	_rest_left -= delta
+	if _rest_left <= 0.0 and _fresh and rooms.layout_of(index).drawings.has(_fresh):
+		_fresh = null
+		point_to(_next_at)
+	if _tick_left <= 0.0 and _rest_left <= 0.0:
 		set_process(false)
 		queue_redraw()
 
@@ -164,10 +169,12 @@ func tick(piece: BuildingLayout.Piece) -> void:
 	queue_redraw()
 
 
-## `drawing` was pencilled in under the hand, which has to leave it before it can do more there.
+## `drawing` was pencilled in under the hand: for a moment a click there does nothing more.
 func rest_on(drawing: BuildingLayout.Piece) -> void:
 	_fresh = drawing
 	_fresh_at = _next_at
+	_rest_left = settings.fresh_seconds
+	set_process(true)
 	queue_redraw()
 
 
@@ -405,7 +412,7 @@ func going() -> Array[BuildingLayout.Piece]:
 	return leaving
 
 
-## The hand has not left the room it has just placed: another click there does nothing, and the
+## The hand has not left the room it has just placed, or drew one a moment ago: another click there does nothing, and the
 ## next one of its kind hangs beside the pointer (_draw_next).
 func is_resting() -> bool:
 	return _fresh != null

@@ -18,6 +18,7 @@ const STEP := 6.0   # pixels: so close together the way of the hand is looked at
 @export var frame: DeskFrame
 @export var menus: BuildingMenus
 @export var state_props: StateProps
+@export var pencil: Pencil
 
 ## The house, or -1.
 var house := -1
@@ -75,6 +76,7 @@ func open(building: Node3D) -> void:
 	house = index
 	sills.is_known = true
 	kind = kind if kind else _s.kinds[0]
+	pencil.hand_full = true
 	_over = Vector2i(-1, -1)
 	_back = [_rig.target_pivot, _rig.target_yaw, _rig.target_pitch, _rig.target_distance]
 	_wide = _wide if _wide else _rig.camera.fov
@@ -96,6 +98,7 @@ func put_away() -> void:
 	_roll_banner(sills.districts.buildings[house], 0.0)
 	things.show_nails(-1)
 	house = -1
+	pencil.hand_full = false
 	_is_sweeping = false
 	visible = false
 	set_process(false)
@@ -183,6 +186,7 @@ func _press(at: Vector2) -> void:
 	if _back_rect().has_point(at):
 		put_away()
 		return
+	pencil.hand_full = true   # the money is for what hangs here, a while longer
 	for k in _s.kinds.size():
 		if _card_rect(k).has_point(at):
 			kind = _s.kinds[k]

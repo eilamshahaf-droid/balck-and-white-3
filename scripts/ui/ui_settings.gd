@@ -506,7 +506,7 @@ extends Resource
 ## In their place while he is on his way.
 @export var fixer_waits := 48.0
 ## The slip over his cards that they have heard of him.
-@export var fixer_heard := 36.0
+@export var fixer_heard := 58.0
 @export var fixer_waits_words := "His %s jobs wait at the door."
 @export var waits_paper := Color(0.11, 0.12, 0.2, 0.82)
 ## The button over them that signs for the next house of that block.

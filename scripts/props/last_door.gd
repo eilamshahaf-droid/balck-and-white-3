@@ -51,7 +51,7 @@ func open(on: bool) -> void:
 	if _swing:
 		_swing.kill()
 	_swing = create_tween()
-	_swing.tween_property(_leaf, ^"rotation:y", -L.open_angle if on else 0.0, L.opens) \
+	_swing.tween_property(_leaf, ^"rotation:y", -L.open_angle if on else 0.0, L.opens if on else L.shuts) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT if on else Tween.EASE_IN)
 
 
@@ -108,7 +108,7 @@ func clear_glass() -> void:
 
 func open_window() -> void:
 	for k in _shutters.size():
-		create_tween().tween_property(_shutters[k], ^"rotation:y", -L.open_angle if k == 0 else L.open_angle, L.opens)
+		create_tween().tween_property(_shutters[k], ^"rotation:y", -L.open_angle if k == 0 else L.open_angle, L.shutters_open)
 
 
 ## Where somebody stands who looks out of the window: his feet, inside.

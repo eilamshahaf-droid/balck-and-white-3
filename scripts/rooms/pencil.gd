@@ -259,9 +259,13 @@ func rub_out(drawing: BuildingLayout.Piece) -> void:
 	_tell(plan.index)
 
 
-## `drawing` is the next to be built, and the money is kept for it until then.
+## `drawing` is the next to be built, and the money is kept for it until then. If it only waited for the hand, it is
+## built now.
 func put_next(drawing: BuildingLayout.Piece) -> bool:
 	var place := place_of(drawing)
+	if place >= 0 and waits_for_hand(line[place]) > 0:
+		_held = 0.0
+		return true
 	if place < 0 or next() == line[place] and not is_asking(line[place]):
 		return false
 	saving_for = line[place]

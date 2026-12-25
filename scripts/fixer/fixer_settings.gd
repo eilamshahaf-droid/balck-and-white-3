@@ -41,8 +41,10 @@ extends Resource
 @export_group("They have heard of him")
 ## So much more of what an order fills for every office you hold; not of the envelope.
 @export var heard_share := 0.25
-## Over his cards, by how many offices that is.
-@export var heard_of_him: PackedStringArray = ["Known from one office.", "Known from %s offices."]
+## Over his cards, and under it how many offices that is.
+@export var heard_words := "They've heard of me."
+@export var heard_office := "1 office"
+@export var heard_offices := "%d offices"
 
 @export_group("What he says")
 ## With every second job he starts he says something: the job's own joke, and once that was heard one of these.
@@ -64,8 +66,9 @@ extends Resource
 ## On its yellow button.
 @export var case_orders := "Orders for the Fixer"
 @export var card_opens := "Opens %d%%"
-## The same with what it would be if nobody had heard of him.
-@export var card_opens_more := "Opens {~%d} %d%%"
+## The same with what it would be if nobody had heard of him, struck out, and then what it is.
+@export var card_opens_more := "Opens {~%d} "
+@export var card_opens_now := "%d%%"
 @export var card_paperwork := "-%d{paper}"
 ## What the action does to the exposure: an open eye, or a closed one for nothing.
 @export var card_exposure := "{eye} +%d%%"

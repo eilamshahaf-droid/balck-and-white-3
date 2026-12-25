@@ -489,6 +489,9 @@ func _click(cell: Vector2i) -> void:
 			_rub_out()
 		elif pencil.take_up(_view.draft_under()) or pencil.put_next(_view.draft_under()):
 			Sfx.ui(get_tree(), &"ticket")
+		else:   # next already, and the money isn't there
+			_pointer.wag()
+			Sfx.ui(get_tree(), &"error")
 	elif _view.taking_out():
 		rooms.remove(_index, cell)
 		Sfx.ui(get_tree(), &"room_removed")

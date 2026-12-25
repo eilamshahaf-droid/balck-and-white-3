@@ -9,6 +9,7 @@ signal begun(seconds: float)
 
 const Sfx := preload("res://scripts/sfx.gd")
 const Pigeon := preload("res://scripts/pigeon.gd")
+const GIANT := &"statue_giant"   # what is heard when it lands
 ## What stands there for each decree the first, the second and the third time: the parts of it.
 const PARTS := {
 	Edicts.Edict.STATUE: [[1], [2], [2, 3]],
@@ -162,7 +163,7 @@ func _sounds_of(edict: Edicts.Edict, level: int, count: int) -> Array[StringName
 			Edicts.Edict.QUEUE:
 				out[k] = &"queue_line" if k == 0 else &"queue_post" if level > 1 and k % every == 0 else &""
 	if level == Edicts.LEVELS and edict != Edicts.Edict.STAMP:
-		out[-1] = &"statue_giant" if edict == Edicts.Edict.STATUE else &"queue_round"
+		out[-1] = GIANT if edict == Edicts.Edict.STATUE else &"queue_round"
 	return out
 
 
@@ -177,7 +178,8 @@ func _hop(things: Array, gap: float, sounds: Array[StringName]) -> void:
 		tween.tween_property(thing, ^"scale", whole * Vector3(0.9, _s.hop, 0.9), _s.hop_seconds * 0.3)
 		tween.tween_property(thing, ^"scale", whole * Vector3(1.08, 0.9, 1.08), _s.hop_seconds * 0.4)
 		if k < sounds.size() and sounds[k] != &"":
-			tween.tween_callback(Sfx.play.bind(get_tree(), thing.global_position, sounds[k]))
+			tween.tween_callback(Sfx.ui.bind(get_tree(), sounds[k]) if sounds[k] == GIANT
+					else Sfx.play.bind(get_tree(), thing.global_position, sounds[k]))   # its fanfare is for all to hear
 		tween.tween_property(thing, ^"scale", whole, _s.hop_seconds * 0.3)
 
 

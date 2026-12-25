@@ -1279,9 +1279,10 @@ districts = NodePath("../../../Districts")
 bars = NodePath("../Bars")
 frame = NodePath("../Frame")
 
-[node name="Windows" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("state_props", "sills", "things", "hand", "frame", "menus")]
+[node name="Windows" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("state_props", "pencil", "sills", "things", "hand", "frame", "menus")]
 script = ExtResource("sill_view")
 state_props = NodePath("../../../StateProps")
+pencil = NodePath("../../../Pencil")
 sills = NodePath("../../../Sills")
 things = NodePath("../../../SillThings")
 hand = NodePath("../../../GodHand")

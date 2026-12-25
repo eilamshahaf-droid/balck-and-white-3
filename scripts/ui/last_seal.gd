@@ -116,7 +116,7 @@ func begin() -> void:
 	_show.tween_property(_clerk, ^"rotation:x", 0.0, 0.15)
 	_show.tween_method(_stand, L.stands, -BEHIND, L.steps_in)
 	_show.tween_callback(_open.bind(false))
-	_show.tween_interval(L.opens)
+	_show.tween_interval(L.shuts)
 	_show.tween_callback(_shut_in)
 	_show.tween_interval(L.paper_after)
 	_show.tween_callback(func() -> void:
@@ -151,7 +151,10 @@ func _turn(to: float) -> void:
 func _open(on: bool) -> void:
 	_turn(0.0)
 	_door.open(on)
-	Sfx.ui(get_tree(), &"wood", 0.5)
+	if on:
+		Sfx.ui(get_tree(), &"hall_door_open")
+	else:   # heard as it falls shut
+		create_tween().tween_callback(Sfx.ui.bind(get_tree(), &"hall_door_shut")).set_delay(maxf(L.shuts - F.door_shuts_at, 0.0))
 
 
 func _shut_in() -> void:
@@ -426,8 +429,8 @@ func _leave_by_window() -> void:
 	var tall := Inspector.HEIGHT * L.clerk_scale
 	_clerk.global_position = _door.to_global(foot + Vector3(0.0, 0.5, -tall))
 	_show = create_tween()
-	_show.tween_interval(L.window_opens + L.opens)
-	var falls := L.case_lands - L.window_opens - L.opens
+	_show.tween_interval(L.window_opens + L.shutters_open)
+	var falls := L.case_lands - L.window_opens - L.shutters_open
 	_show.tween_property(case, ^"global_position", _door.to_global(foot + Vector3(0.3, 0.7, 0.7)), falls * 0.5)
 	_show.tween_property(case, ^"global_position", ground, falls * 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	_show.tween_property(_clerk, ^"global_position", _door.to_global(foot + Vector3(0.0, 0.5, 0.0)), (L.shoes_land - L.case_lands) * 0.6)

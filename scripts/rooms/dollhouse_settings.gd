@@ -104,6 +104,8 @@ extends Resource
 @export var eraser_reach := 44.0
 ## A click there on a drawing just put down counts once the hand has moved so far.
 @export var fresh_reach := 16.0
+## And anywhere else on it after so many seconds: until then it is the second half of a double click.
+@export var fresh_seconds := 0.5
 @export var eraser_hint := "Rub it out"
 ## The tag that takes a room out: how high, free at its ends, half as wide as its x, how near counts as on it,
 ## what it says after the sum, and how long the hand rests on the room before it comes.

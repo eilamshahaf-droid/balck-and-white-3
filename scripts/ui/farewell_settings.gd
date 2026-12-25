@@ -26,6 +26,9 @@ extends Resource
 ## The light over his door when he comes out (metres), and how it looks.
 @export var door := Vector2(2.0, 2.8)
 @export var door_color := Color("ffe9a0")
+## Seconds until it is heard to shut behind him, and in that sound until it has.
+@export var door_open_for := 1.0
+@export var door_shuts_at := 0.24
 @export var clerk_at := 4.0
 ## In a district full of seals the camera goes to the door first, in so many seconds (`LastSeal`).
 @export var near_takes := 1.2

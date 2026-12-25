@@ -50,7 +50,9 @@ extends Resource
 @export var window := Vector2(1.5, 1.7)
 @export var window_glass := Color("4a68a8")
 @export var open_angle := 1.9
-@export var opens := 0.35
+@export var opens := 0.6
+@export var shuts := 0.35
+@export var shutters_open := 0.35
 ## How far it jumps at a knock (metres), and how far it bends when the wax sticks (radians).
 @export var jumps := 0.05
 @export var bends := 0.16
@@ -79,8 +81,8 @@ extends Resource
 @export var gone_after := 3.0
 
 @export_group("He knocks")
-## Seconds of nothing before the first knock, and from the last rap of one to the next.
-@export var silence := 2.0
+## Seconds from the wax to the first knock (two with nothing in them), and from the last rap of one to the next.
+@export var silence := 2.43
 @export var between := 1.5
 @export var again := 5.0
 ## When the raps of each knock are heard.

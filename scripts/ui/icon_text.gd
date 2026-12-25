@@ -2,7 +2,7 @@ class_name IconText
 extends RefCounted
 ## Words with little pictures between them: "+2{person}  +20{pull}". A name in braces is
 ## drawn as its picture (UiIcon), as high as the words around it; "{no_post}" leaves a gap in red dashes (MissingSign), and "{~330}"
-## strikes out the words themselves.
+## strikes out the words themselves, in red where nothing else is said: it got dearer.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const PICTURES := {
@@ -24,8 +24,8 @@ static func width(text: String, font: Font, tall: int) -> float:
 
 
 ## Write `text` with its baseline at `at`; returns where it ends.
-static func draw(on: CanvasItem, at: Vector2, text: String, font: Font, tall: int, ink: Color) -> float:
-	return at.x + _run(on, at, text, font, tall, ink)
+static func draw(on: CanvasItem, at: Vector2, text: String, font: Font, tall: int, ink: Color, strike := S.red) -> float:
+	return at.x + _run(on, at, text, font, tall, ink, strike)
 
 
 ## The same, so that it ends at `at`; returns where it starts.
@@ -35,7 +35,7 @@ static func draw_back(on: CanvasItem, at: Vector2, text: String, font: Font, tal
 	return from
 
 
-static func _run(on: CanvasItem, at: Vector2, text: String, font: Font, tall: int, ink: Color) -> float:
+static func _run(on: CanvasItem, at: Vector2, text: String, font: Font, tall: int, ink: Color, strike := S.red) -> float:
 	var x := at.x
 	var parts := text.split("{")
 	for k in parts.size():
@@ -59,7 +59,7 @@ static func _run(on: CanvasItem, at: Vector2, text: String, font: Font, tall: in
 			var wide := font.get_string_size(struck, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall).x
 			if on:
 				on.draw_string(font, Vector2(x, at.y), struck, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall, ink)
-				on.draw_line(Vector2(x - 2.0, at.y - tall * 0.3), Vector2(x + wide + 2.0, at.y - tall * 0.36), S.red, 2.0, true)
+				on.draw_line(Vector2(x - 2.0, at.y - tall * 0.3), Vector2(x + wide + 2.0, at.y - tall * 0.36), strike, 2.0, true)
 			x += wide
 			words = words.substr(end + 1)
 		if words != "":

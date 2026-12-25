@@ -6,11 +6,13 @@ extends Control
 ## it would change. A card that can't be had is grey and says why. With too many eyes on him
 ## all of them say so, and under them hangs the way out: bury the file (BuryButton). While the
 ## homes pull at that block the buttons that sign for its next house and stop its neighbours lie over them (`tags`).
-## Over them it says that they have heard of him, once you hold an office: every order opens more.
+## Over them he says that they have heard of him, once you hold an office: every order opens more.
 ## While he is still on his way one dashed line stands in their place.
 ## HandTools opens and closes them and asks which one was chosen.
 
 const S: UiSettings = preload("res://data/ui.tres")
+const SAID: SaidSettings = preload("res://data/said.tres")
+const HEARD_INSET := 6.0   # round his face on that slip
 
 ## The Fixer has left the building the cards were for.
 signal gone
@@ -33,7 +35,7 @@ var _actions: Array[FixerAction] = []
 var _rects: Array[Rect2] = []
 var _timer := 0.0
 var _waits := Rect2()   # that line; empty once he is there
-var _heard := Rect2()   # and what is said there of him then
+var _heard := Rect2()   # and what he says there then
 var _low := false   # too many eyes on him
 var _warn := ""      # what a loud one would bring (ExposureDial.warning)
 var _bury := BuryButton.new()
@@ -239,8 +241,11 @@ func _draw() -> void:
 	var f := breaches.settings
 	if _heard.has_area():
 		Ink.paper(self, _heard, S.card)
+		var face := Rect2(_heard.position + Vector2.ONE * HEARD_INSET, Vector2.ONE * (_heard.size.y - HEARD_INSET * 2.0))
+		draw_texture_rect(SAID.face(&"fixer"), face, false)
 		var n := breaches.districts.taken_count()
-		_write(_heard.position + Vector2(18.0, 24.0), f.heard_of_him[0] if n == 1 else f.heard_of_him[1] % S.number_word(n).to_lower(), &"Label", 17, S.ink)
+		_write(Vector2(face.end.x + 12.0, _heard.position.y + 24.0), f.heard_words, &"Label", 18, S.ink)
+		_write(Vector2(face.end.x + 12.0, _heard.position.y + 47.0), f.heard_office if n == 1 else f.heard_offices % n, &"Number", 17, S.ink)
 	for i in _rects.size():
 		var action := _actions[i]
 		var r := _rects[i]
@@ -263,8 +268,11 @@ func _draw() -> void:
 			continue
 		var opens := roundi(breaches.progress(action) * 100.0)
 		var alone := roundi(f.progress(action) * 100.0)
-		IconText.draw(self, Vector2(x, y), f.card_opens % opens if opens == alone else f.card_opens_more % [alone, opens],
-				get_theme_font(&"font", &"Number"), 19, ink)
+		if opens == alone:
+			_write(Vector2(x, y), f.card_opens % opens, &"Number", 19, ink)
+		else:   # good news: no red
+			var end := IconText.draw(self, Vector2(x, y), f.card_opens_more % alone, get_theme_font(&"font", &"Number"), 19, ink, ink)
+			_write(Vector2(end, y), f.card_opens_now % opens, &"Number", 19, S.good if why == "" else ink)
 		# What costs only money says it here, where it still is on a card that can't be picked.
 		var paper := f.paperwork(action)
 		_right(r, y, f.card_paperwork % roundi(paper) if paper > 0.0 else f.card_money % roundi(f.money(action)), ink)

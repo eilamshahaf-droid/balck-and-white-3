@@ -378,7 +378,8 @@ func _test_pencil() -> void:
 	pencil._physics_process(5.0)
 	_check(pencil.line.size() == 2, "nor anything for a moment after a room was taken in the hand")
 	_check(pencil.waits_for_hand(pencil.line[1]) == 5 and pencil.waits_for_hand(pencil.line[0]) == 0, "and the one it waits with says so")
-	pencil._physics_process(6.0)
+	_check(pencil.put_next(second), "a click on that one doesn't wait any longer")
+	pencil._physics_process(1.0)
 	pencil.hand_full = false
 	_check(_rooms.layout_of(i).has_open(&"mail") and is_equal_approx(_treasury.money, 95.0 - mail.money)
 			and pencil.place_of(second) < 0 and pencil.next().drawing == first, "then it is built, and the first is next again")
