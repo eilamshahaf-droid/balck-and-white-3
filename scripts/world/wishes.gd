@@ -129,12 +129,12 @@ func _write() -> void:
 	has_written = true
 	var blocks := _asked()
 	var houses := _certain_houses()
-	if not houses.is_empty() and not blocks.is_empty():   # the hardest where the fewest wait for it
-		_give(blocks[0], houses.pop_front())
-	for block in blocks:
-		if not all.has(block) and not districts.has_plot(block) and breaches.bar_of(districts.buildings[districts.office_of(block)]) == 0.0:
-			_give(block, _word())
-			break
+	var word := blocks.filter(func(block: int) -> bool:
+		return not districts.has_plot(block) and breaches.bar_of(districts.buildings[districts.office_of(block)]) == 0.0)
+	if not houses.is_empty() and word.size() > 1 and word[0] == blocks[0]:   # the hardest where the fewest wait for it
+		_give(word.pop_front(), houses.pop_front())
+	if not word.is_empty():
+		_give(word[0], _word())
 	for block in blocks:
 		if not all.has(block) and not houses.is_empty():
 			_give(block, houses.pop_front())
