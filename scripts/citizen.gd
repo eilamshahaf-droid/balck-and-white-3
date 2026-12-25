@@ -213,6 +213,11 @@ func can_answer() -> bool:
 	return state == State.WALKING and not on_errand and not idle
 
 
+## Seconds he still lies where he was thrown; 0 for one on his feet.
+func down_seconds() -> float:
+	return _down_timer if state == State.DOWN else 0.0
+
+
 ## Seconds he still walks on his errand.
 func errand_seconds() -> float:
 	var far := 0.0
@@ -314,9 +319,13 @@ func aim_point() -> Vector3:
 
 func on_released(throw_velocity: Vector3) -> void:
 	state = State.FALLING
-	velocity = throw_velocity
 	_fall_speed = 0.0
 	var throw_speed := throw_velocity.length()
+	# Who has work to go to is set down more often than thrown: a hand that still moves a little is no throw.
+	if resident and (resident.preaches() or resident.rank == Resident.Rank.AGENT) and throw_speed < _people.set_down_speed:
+		throw_velocity = Vector3.ZERO
+		throw_speed = 0.0
+	velocity = throw_velocity
 	if throw_speed > _people.tumble_min_speed:
 		var axis := throw_velocity.cross(Vector3.UP)
 		if axis.length() < 0.01:

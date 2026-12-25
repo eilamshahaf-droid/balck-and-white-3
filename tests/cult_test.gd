@@ -848,15 +848,17 @@ func _test_one_row() -> void:
 	for k in 2:
 		pair.append(_inspectors.send_to(_districts.start_building()))
 	forms._refresh()
-	var rows := func() -> int: return forms._forms.filter(
-			func(slip: PinkSlip) -> bool: return slip is AuditForm and slip.visible).size()
-	_check(rows.call() == 1, "two for the same house are one row of paper")
+	_check(forms._sheet and forms._sheet._rows.size() == 1 and forms._sheet._rows[0].count == 2, "two for the same house are one line of paper")
 	pair[1].arrived = true
 	forms._refresh()
-	_check(rows.call() == 2, "until one of them is at the door")
-	for inspector in pair:
-		_inspectors.lose(inspector)
-		inspector.free()
+	_check(forms._sheet._rows.size() == 2 and forms._forms.filter(func(slip: PinkSlip) -> bool: return slip.visible) == [forms._sheet],
+			"two lines once one of them is at the door, and no slip of their own")
+	_inspectors.lose(pair[1])
+	pair[1].free()
+	forms._refresh()
+	_check(forms._sheet == null and forms._forms.size() == 1 and forms._forms[0].visible, "the last one has his own slip")
+	_inspectors.lose(pair[0])
+	pair[0].free()
 	forms._refresh()
 
 
@@ -980,7 +982,7 @@ func _test_inspectors() -> void:
 	_check(neighbour.is_hiding(), "a click only makes his moustache slip")
 	neighbour.arrived = true
 	forms._refresh()
-	_check(forms._neighbours == null and his.visible, "and he has his own when he stands at a door")
+	_check(forms._neighbours == null and (his.visible or forms._sheet._rows.has(his)), "and he has a line of his own when he stands at a door")
 	_check(not neighbour.is_hiding(), "until he is at the door")
 	neighbour.on_grabbed()
 	_live(neighbour, 0.6)
@@ -2037,8 +2039,8 @@ func _test_stamps() -> void:
 	_check(stamps.fresh.has(Stamps.Stamp.BEFORE_LUNCH) and Stamps.all_earned(path) == stamps.fresh, "what it earned is filed")
 	stamps._pigeon = true
 	stamps.file(path)
-	_check(stamps.before.has(Stamps.Stamp.NO_PIGEON_HARMED) and not stamps.fresh.has(Stamps.Stamp.NO_PIGEON_HARMED)
-			and Stamps.all_earned(path).has(Stamps.Stamp.NO_PIGEON_HARMED), "one earned before stays, in pale ink")
+	_check(not stamps.fresh.has(Stamps.Stamp.NO_PIGEON_HARMED) and Stamps.all_earned(path).has(Stamps.Stamp.NO_PIGEON_HARMED)
+			and Stamps.earned_in(Stamps.Stamp.NO_PIGEON_HARMED, path) == (_main as City).district_name(), "one earned before stays, with its city")
 	_check(Stamps.F.played_line(9, 0, 12) == "9 people housed. 12 minutes.", "nobody thrown: the line says nothing of it")
 	DirAccess.remove_absolute(path)
 

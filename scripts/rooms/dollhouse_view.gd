@@ -22,7 +22,7 @@ var shrine: Shrine
 var population: Population
 ## What lies over the house, as a Rect2 in this control's pixels.
 var papers_over := func() -> Rect2: return Rect2()
-## The part of the desk beside the house that is free, in this control's own pixels.
+## Where the two ways through City Hall's seal lie beside the house, in this control's own pixels; empty for under its floor.
 var beside := Rect2()
 ## Where everything of the house is.
 var shape := HouseShape.new(self)
@@ -117,6 +117,7 @@ func _ready() -> void:
 	_drafts = DraftPainter.new(self, shape.rect, shape.slot, _number)
 	_mark = TakeOutMark.new(self, shape.rect)
 	_mark.settings = settings
+	_mark.words = _words.back_of
 	_cellar = CellarPainter.new(self, shape.rect)
 	_cellar.settings = settings
 	_cellar.rooms = rooms
@@ -182,7 +183,7 @@ func draft_under() -> BuildingLayout.Piece:
 	return _drafts.hot
 
 
-## The room whose small x the hand is on (TakeOutMark), or null.
+## The room whose tag "× $90 back" the hand is on (TakeOutMark), or null.
 func taking_out() -> BuildingLayout.Piece:
 	return _mark.piece if _mark.hot and ghost == null else null
 
@@ -210,6 +211,11 @@ func warn_of_tearing(words: String) -> void:
 	if _seal.warn != words:
 		_seal.warn = words
 		queue_redraw()
+
+
+## Where those two would lie.
+func ways_wanted() -> Rect2:
+	return _seal.wanted(index)
 
 
 ## What of City Hall's paper is under the hand.
@@ -842,7 +848,7 @@ func _draw_hover(layout: BuildingLayout) -> void:
 		return
 	_notes.trace(piece.cells(), U.yellow)
 	if _mark.hot:
-		_strips.draw_hot(piece.kind, piece.origin, _words.name_of(piece), _words.back_of(piece))
+		_strips.draw_hot(piece.kind, piece.origin, _words.name_of(piece), settings.take_out_words)
 		return
 	var parts := PackedStringArray()
 	if not piece.open:

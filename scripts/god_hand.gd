@@ -450,6 +450,10 @@ func _update_press() -> void:
 			_grab(_press_target)
 		else:
 			_press = Press.NONE
+	elif _press == Press.PENDING_GROUND and moved and is_instance_valid(_press_paper) \
+			and EdgeLabel.is_out(get_viewport().get_camera_3d(), _press_paper.global_position):
+		_press = Press.NONE   # a sign at the edge leads there, however the hand takes it
+		paper_clicked.emit(_press_paper)
 	elif _press == Press.PENDING_GROUND and moved and not (carried and keeps_map):
 		rig.begin_ground_drag(_press_pos)
 		_press = Press.DRAG_GROUND

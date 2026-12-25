@@ -42,7 +42,7 @@ var pictures: RoomPictures
 var head: Font
 var body: Font
 var number: Font
-## The part of the desk beside the house that is free now, as a Rect2 in the house's own pixels.
+## Where the two slips have their place beside the house (SideColumn), in the house's own pixels; empty for none.
 var beside: Callable
 
 ## What the hand is on.
@@ -175,20 +175,27 @@ func _sheet(index: int, seal: FloorSeal) -> Sheet:
 	var wax_wide := WAX[4].x * 2.0 * out.wax_scale
 	out.wax = Vector2(hole_end + clampf((out.paper.end.x - hole_end) / 2.0, wax_wide / 2.0, wax_wide),
 			out.paper.position.y + (_place.call(seal.origin) as Rect2).size.y * 0.48)
-	out.slips = _places_of_slips(index, seal, out)
+	out.slips = _places_of_slips(index, out)
 	return out
 
 
-## The two slips lie beside the house, one over the other at the height of the seal; where there
-## is no room for that, side by side under its floor.
-func _places_of_slips(index: int, seal: FloorSeal, sheet: Sheet) -> Array[Rect2]:
+## Where the two slips would lie: beside the house, one over the other at the height of the seal. Empty without one.
+func wanted(index: int) -> Rect2:
+	var seal := _seal_of(index)
+	if seal == null:
+		return Rect2()
 	var slip := Vector2(_slip_wide(index), S.slip.y)
 	var last := _slot.call(Vector2i(rooms.layout_of(index).columns - 1, seal.row)) as Rect2
-	var both := Rect2(last.end.x + S.slip_beside, sheet.paper.get_center().y - slip.y - S.slip_gap / 2.0,
-			slip.x, slip.y * 2.0 + S.slip_gap)
+	return Rect2(last.end.x + S.slip_beside, last.get_center().y - slip.y - S.slip_gap / 2.0, slip.x, slip.y * 2.0 + S.slip_gap)
+
+
+## The two slips lie in the place they were given beside the house; where there is none, side by side under
+## the sealed floor.
+func _places_of_slips(index: int, sheet: Sheet) -> Array[Rect2]:
+	var slip := Vector2(_slip_wide(index), S.slip.y)
+	var both := beside.call() as Rect2
 	var step := Vector2(0.0, slip.y + S.slip_gap)
-	var room := beside.call() as Rect2   # its size is below zero where there is none
-	if both.end.x > _on.size.x - PAD and (room.size.x < both.size.x or room.size.y < both.size.y or not room.encloses(both)):
+	if not both.has_area():
 		step = Vector2(slip.x + S.slip_gap, 0.0)
 		both.position = Vector2(clampf(sheet.wax.x - slip.x - S.slip_gap / 2.0, PAD, _on.size.x - slip.x * 2.0 - S.slip_gap - PAD),
 				sheet.paper.end.y + S.slip_gap)

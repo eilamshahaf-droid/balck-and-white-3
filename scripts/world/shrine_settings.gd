@@ -29,14 +29,10 @@ extends Resource
 ## On the building's tag, when somebody lights candles there.
 @export var tag_words := "{candle}%d a minute"
 
-@export_group("On the strip")
-@export var strip_rate := "+%d/min"
-@export var strip_words := "Candles. %d make a yawn. You can keep %d."
-## When the first is lit, for so many seconds under the strip.
-@export var strip_news := "They light candles for you now.\nIt was never on any form."
-@export var strip_news_seconds := 6.0
-
 @export_group("The hand on the desk")
+## Beside it when the first candle is lit, for so many seconds.
+@export var news := "They light candles for you now.\nIt was never on any form."
+@export var news_seconds := 6.0
 ## The statue once more, at the lower left: so wide, but no more than this share of the screen.
 @export var desk_hands: Array[Texture2D] = [preload("res://assets/ui/shrine/hand_0.png"), preload("res://assets/ui/shrine/hand_1.png"),
 		preload("res://assets/ui/shrine/hand_2.png"), preload("res://assets/ui/shrine/hand_3.png")]
@@ -80,7 +76,9 @@ extends Resource
 @export var glove_high := 150.0
 @export var glove_turned := -0.42
 @export var tag_at := Vector2(88.0, 66.0)
-@export var sleep_title := "%d will sleep"
+## One, or more of them.
+@export var sleep_one := "One man sleeps"
+@export var sleep_title := "%s men sleep"
 @export var sleep_lines := "for a minute,\nthen go home."
 @export var sleep_line := "for a minute,\nthen goes home."
 ## The clerk with an appeal goes on when he wakes.
@@ -92,7 +90,8 @@ extends Resource
 @export var sleep_nobody := "Nobody here\nto put to sleep."
 ## With the hand on the tag of a yawn the place it would do most is shown, so strongly, and how many are there.
 @export_range(0.0, 1.0) var offers := 0.7
-@export var offer_words := "%d would sleep"
+@export var offer_one := "One man would sleep"
+@export var offer_words := "%s men would sleep"
 @export var offer_nobody := "Nobody to put\nto sleep."
 @export var z_seconds := 1.6
 

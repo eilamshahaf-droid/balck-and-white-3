@@ -182,9 +182,12 @@ extends Resource
 @export var closed_seconds := 1.6
 ## The line on City Hall's slips.
 @export var form_gives_up := "He gives up on the way."
-@export var form_delayed := "delayed by you"
 @export var form_wants := "{paper} takes %d of your %d"
-@export var form_each := "{paper} take %d each"
+## On the one paper of several men: what each takes, or in his own line; and who has been paid or looks round.
+@export var men_take := "take {paper} %d each of %d"
+@export var men_wants := "{paper} %d"
+@export var men_looks := "looks around"
+@export var men_gives_up := "gives up"
 @export var form_costs := "Nobody joins now."
 @export var form_looks := "looks around"
 ## The one about all who pass for neighbours.

@@ -115,21 +115,18 @@ extends Resource
 @export var stamp_size := 104.0
 @export var stamp_gap := 12.0
 ## The middle of the row on the sheet, how crooked each is (degrees), and the font.
-@export var stamps_at := 436.0
+@export var stamps_at := 446.0
 @export var stamp_tilts: Array[float] = [-3.0, 3.0, -4.0, -7.0, 5.0, -4.0]
 @export var stamp_font := 16
 @export var stamp_line := 18.0
-## How much ink one from an earlier city has left.
-@export var stamp_pale := 0.45
+## The empty place of one: in so many dashes.
+@export var stamp_place := Color("8f8064")
+@export var stamp_dashes := 32
 ## Seconds between one thump and the next, and those one takes.
 @export var stamp_every := 0.35
 @export var stamp_falls := 0.14
-## Under those on the sheet: how many there are to find still, with some, with none, and with all.
-@export var stamps_to_find := "%s more to find."
-@export var stamps_none := "Six stamps to find. Next time."
-@export var stamps_all := "All six."
-@export var stamps_line_font := 22
-@export var stamps_line_under := 24.0
+## On the scrap about one the player got before.
+@export var stamp_from := "You have it, from %s."
 ## On the title's row.
 @export var stamps_have := "%d of %d stamps"
 ## TWO AT ONCE: seconds between the two. BEFORE LUNCH: seconds into the game.
@@ -139,13 +136,6 @@ extends Resource
 ## seconds after the throw.
 @export var pigeon_reach := 0.9
 @export var pigeon_seconds := 4.0
-
-## Over one from an earlier city, by hand, and under the hand.
-@export var stamp_before := "before"
-@export var stamp_before_font := 28
-@export var stamp_before_at := Vector2(4, 36)
-@export var stamp_before_turn := -0.12
-@export var stamp_before_note := "You have this one from an earlier city."
 
 @export_group("The Secretary's card")
 @export var card := Rect2(1010, 592, 440, 118)

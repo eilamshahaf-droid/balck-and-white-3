@@ -7,6 +7,14 @@ extends Resource
 ## With so many of City Hall's men out only what concerns them opens by itself, and for so many seconds after.
 @export var rush_men := 2
 @export var rush_goes := 2.0
+## What waited for that comes back so many seconds after it is over: the grant, then the decrees, then what the
+## Secretary has to say.
+@export var rush_grant := 3.0
+@export var rush_decrees := 6.0
+@export var rush_news := 10.0
+## The minutes put up on their peg meanwhile: the word on their edge, and how wide that is.
+@export var minutes_word := "MINUTES"
+@export var minutes_up := 172.0
 
 @export_group("Colours")
 @export var ink := Color("2b2620")
@@ -58,8 +66,6 @@ extends Resource
 @export var slot_swing := 9.0
 @export var slot_seconds := 0.4
 @export var slot_flash := 0.9
-## A thing on paper of its own has so much of it at each side.
-@export var slot_field := 9.0
 ## Seconds the paperwork is red when City Hall took some.
 @export var taken_seconds := 1.0
 ## Pixels more between a number and its small text.
@@ -76,10 +82,9 @@ extends Resource
 @export var spill_spin := 4.0
 @export var spill_speed_up := 420.0
 @export var spill_seconds := 0.9
-## What each thing on the strip is, under the hand: paperwork, money, pull, Reps.
+## What each thing on the strip is, under the hand: paperwork, money, pull.
 @export var strip_words: Array[String] = ["Paperwork, from offices. You can keep %d.",
-		"Money, from shops. You can keep $%d.", "Pull: who lives in your homes, on the block you are winning over.",
-		"", "A Rep helps the next house sign. Send two to an open office."]
+		"Money, from shops. You can keep $%d.", "Pull: who lives in your homes, on the block you are winning over."]
 ## The first time the hand is on the pin of one, for so many seconds.
 @export var pin_words: Array[String] = ["A Rep works for you on a house until it signs.", "They come from a Rep Center."]
 @export var pin_seconds := 6.0
@@ -161,6 +166,9 @@ extends Resource
 @export var help_lift := "LIFT Reps and inspectors"
 @export var help_eye := "The eye sends inspectors."
 @export var help_more := "Help"
+## After so many seconds in a city it is only the sign.
+@export var help_short := "?"
+@export var help_short_after := 600.0
 @export var help_more_font := 16
 @export var help_gap := 8.0
 @export var help_favour := "CLICK an office   ·   RIGHT CLICK: he waits"
@@ -236,8 +244,11 @@ extends Resource
 @export var pay_says := "City Hall overpays you"
 @export var pay_mistake := "|+$%.1f/s| by mistake"
 @export var pay_notice := "|+$%.1f/s|, ends in |%s|"
-@export var pay_short := "extra |$%.1f/s|"
-@export var pay_ends := ", ends in |%s|"
+@export var pay_short := "extra |$%.1f/s|, ends in |%s|"
+## So many seconds before its end it hangs there again; and what the note about the money says of it meanwhile.
+@export var pay_last := 30.0
+@export var pay_extra := "\nCity Hall overpays you: $%.1f/s of it is by mistake"
+@export var pay_extra_ends := ", ends in %s"
 ## When it is over it says so for so long, and the money has the old rate beside the new.
 @export var pay_gone := "City Hall has noticed."
 @export var pay_lost := "You lose |$%.1f/s|."
@@ -375,9 +386,6 @@ extends Resource
 ## Where the tag hangs from the cuff (pixels across and down).
 @export var cuff_string := Vector2(46, 10)
 @export var cuff_height := 78.0
-## On a building with something to do, whose tags open on a click.
-## Which block is to be won before the one under the hand.
-@export var cuff_first := "Win %s first."
 ## On its yellow foot: what a click on it or its house opens, and how high that is.
 @export var cuff_plan := "Plan it"
 @export var cuff_opens := "%s..."
@@ -495,6 +503,10 @@ extends Resource
 @export var fixer_head := Vector2(38, 35)
 ## The same with too many eyes on him, and what it says then.
 @export var fixer_low := 78.0
+## In their place while he is on his way.
+@export var fixer_waits := 48.0
+@export var fixer_waits_words := "His %s jobs wait at the door."
+@export var waits_paper := Color(0.11, 0.12, 0.2, 0.82)
 ## The button over them that signs for the next house of that block.
 @export var fixer_sign := 48.0
 @export var fixer_eyes := "{eye} too many eyes"
@@ -871,6 +883,8 @@ extends Resource
 @export var way_sign := Vector2(152, 84)
 @export var way_sign_up := 22.0
 @export var way_there := "there in %d s"
+## Under one who was thrown.
+@export var lies_words := "He gets up in %d s"
 ## Beside it on his first walk that takes so many seconds, once in a game.
 @export var way_carry := "Carry him: faster"
 @export var way_carry_from := 20.0
@@ -947,6 +961,10 @@ extends Resource
 @export var alert_size := Vector2(77, 109)
 @export var alert_grab := Vector2(77, 77)
 @export var alert_above := 4.0
+## At the edge of the screen: the head on it, and the chevron that leads to him.
+@export var far_head := Vector2(50.0, 50.0)
+@export var far_chevron := Vector2(8.0, 14.0)
+@export var far_edge := 7.0
 ## The pole of a sign that stands beside another.
 @export var alert_pole := 5.0
 @export var sign_pole := Color("f4f1e8")
@@ -1018,6 +1036,13 @@ extends Resource
 @export var plate_size := Vector2(36, 25)
 @export var plate_font := 20
 @export var form_slide := 9.0
+## The one paper of two or more men: free at its edges, the head, the line about what each takes, a line for
+## each man, and how far down in one its letters stand (pixels).
+@export var men_pad := 10.0
+@export var men_face := Vector2(30, 32)
+@export var men_head := 32.0
+@export var men_line := 30.0
+@export var men_base := 21.0
 ## Men after the same house, no more than so many seconds apart, share one.
 @export var form_many := "x%d"
 @export var form_together := 1.5

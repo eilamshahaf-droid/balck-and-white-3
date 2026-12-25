@@ -363,9 +363,9 @@ func show_certificate() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_papers.add_child(dim)
 	var free := districts.freed_count()
-	var sheet := Certificate.new(city.plan.districts[city.plan.start_district].name, free,
+	var sheet := Certificate.new(city.district_name(), free,
 			districts.settled_count() - free, F.played_line(stamps.housed(), stamps.thrown, floori(stamps.won_at / 60.0)),
-			stamps.before, stamps.fresh)
+			stamps.fresh)
 	_papers.add_child(sheet)
 	var photo := StreetPhoto.new(life.sights() + decrees_show.sights())
 	_papers.add_child(photo)

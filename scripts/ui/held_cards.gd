@@ -67,23 +67,6 @@ func _building_at(at: Vector2) -> Node3D:
 	return null
 
 
-## The office of the block to be won before the one of `office`, the nearest that can be; -1 when
-## that can be won now.
-func first_before(office: int) -> int:
-	var block := districts.block_of(office)
-	if pull.why_not(block) != Pull.S.not_yet:
-		return -1
-	var best := -1
-	var best_d := INF
-	for other in districts.blocks_before(block):
-		var there := districts.office_of(other)
-		var d := districts.buildings[there].global_position.distance_squared_to(districts.buildings[office].global_position)
-		if d < best_d:
-			best = there
-			best_d = d
-	return best
-
-
 ## The name of what hangs at `office`.
 func title_at(office: int) -> String:
 	return _title(_hung.get(office, &""))

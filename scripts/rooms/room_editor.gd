@@ -39,7 +39,7 @@ var _board := CuttingMat.new()
 var _leaving := CuttingMat.new()   # the empty mat, going off the city
 var _fading: Tween
 var _title := Label.new()
-var _number := Label.new()         # the house's own, as on its roof
+var _number := HousePlate.new()    # the house's own, as on its roof
 var _forms := AuditForms.new()     # City Hall's cards, as in the city
 var _hint := Label.new()
 var _opened_at := 0   # milliseconds
@@ -47,7 +47,7 @@ var _touch := false   # the last thing on the screen was a finger
 var _view := DollhouseView.new()
 var _pictures := RoomPictures.new(S)
 var _palette := RoomPalette.new()
-var _side := VBoxContainer.new()
+var _side := SideColumn.new()
 var _totals := RoomTotals.new()
 var _pull := PullCard.new()
 var _race := RaceCard.new()
@@ -109,11 +109,11 @@ func _ready() -> void:
 
 ## The numbers move while the game goes on behind the editor.
 func _process(delta: float) -> void:
-	_side.position.y = maxf(S.title_room - 14.0, _forms.foot())   # under City Hall's cards
 	rooms.layout_of(_index).looked_at += delta
 	_timer -= delta
 	if _timer <= 0.0:
 		_timer = S.refresh
+		_stand_side()
 		_pointer.is_pencil = _view.would_draw()
 		_palette.refresh()
 		_view.next_floor.refresh(_index)
@@ -226,10 +226,8 @@ func _write_title() -> void:
 	var number_wide := 0.0
 	if _index >= 0:
 		_title.text = districts.title_of(_index).to_upper()   # a plain house is its number
-		_number.text = str(districts.number_of(_index))
-		_number.visible = districts.number_of(_index) > 0   # a house that only asked has none yet
-		_number.reset_size()
-		number_wide = _number.size.x + S.title_gap if _number.visible else 0.0
+		_number.number = districts.number_of(_index)   # a house that only asked has none yet
+		number_wide = _number.size.x + (S.title_gap if _title.text != "" else 0.0) if _number.visible else 0.0
 	_title.reset_size()
 	if _longest == 0.0:
 		for i in districts.buildings.size():
@@ -389,7 +387,7 @@ func _set_hint(text: String) -> void:
 
 ## Where words said in here lie (SaidLine): at the right under the numbers, down to the buttons.
 func said_room() -> Rect2:
-	var top := _side.position.y + _side.get_combined_minimum_size().y + S.margin
+	var top := _side.foot() + S.margin
 	return Rect2(_side.position.x, top, S.card_width, _back.position.y - S.button_gap - top)
 
 
@@ -592,10 +590,11 @@ func _on_undo() -> void:
 
 func _build_house() -> void:
 	_title.theme_type_variation = &"MatTitle"
-	_number.theme_type_variation = &"MatNumber"
-	for label: Label in [_number, _title]:
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_board.add_child(label)
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_board.add_child(_title)
+	_number.letters = S.title_plate_font
+	_number.size = S.title_plate
+	_board.add_child(_number)
 	_view.settings = S
 	_view.rooms = rooms
 	_view.economy = economy
@@ -707,7 +706,7 @@ func _lay_out() -> void:
 	_view.position = Vector2(left, S.title_room)
 	_view.size = Vector2(screen.x - left - right, screen.y - S.title_room - S.hint_room)
 	_write_title()
-	_side.position = Vector2(screen.x - right, S.title_room - 14.0)
+	_side.position.x = screen.x - right
 	_side.size = Vector2(S.card_width, 0.0)
 	_back.reset_size()
 	_back.position = screen - Vector2.ONE * S.margin - _back.size
@@ -715,11 +714,29 @@ func _lay_out() -> void:
 	if _index >= 0 and _likes.visible:
 		_likes.lie(Rect2(_view.position + _view.shape.house().position, _view.shape.house().size),
 				Vector2(_side.position.x, buttons - S.button_gap - _likes.tall()), _view.ghost != null)
-	var foot := _side.position.y + _side.get_combined_minimum_size().y + S.margin
 	_last.corner = Vector2(_back.position.x + _back.size.x, buttons - S.button_gap)
-	_photos.table = Rect2(_side.position.x, foot, S.card_width, buttons - foot - S.button_gap)
-	var free_to := buttons - S.button_gap - _likes.tall() if _index >= 0 and _likes.visible else buttons
-	_view.beside = Rect2() if _photos.has_photos() else Rect2(left, foot, screen.x - S.margin - left, free_to - foot - S.button_gap)
-	_view.beside.position -= _view.position
+	_stand_side()
 	_set_hint(_hint.text)
 	_board.queue_redraw()
+
+
+## The papers at the right: under City Hall's, over the button and the photographs, and clear of the two ways through a
+## seal, which don't move while the hand is on one.
+func _stand_side() -> void:
+	if _index < 0 or _view.seal_under() in [SealPainter.On.PAPERS_SLIP, SealPainter.On.TEAR_SLIP]:
+		return
+	var buttons := _back.position.y - S.button_gap
+	var want := Rect2() if _photos.has_photos() else _view.ways_wanted()
+	if want.has_area():
+		want.position += _view.position
+		if want.end.x > _board.size.x - S.button_gap:
+			want = Rect2()
+	_side.stand(maxf(S.title_room - 14.0, _forms.foot()), buttons - (_likes.tall() if _likes.visible else 0.0), want)
+	var ways := _side.tags
+	if ways.has_area():
+		ways.position -= _view.position
+	if ways != _view.beside:
+		_view.beside = ways
+		_view.queue_redraw()
+	var foot := _side.foot() + S.margin
+	_photos.table = Rect2(_side.position.x, foot, S.card_width, buttons - foot)

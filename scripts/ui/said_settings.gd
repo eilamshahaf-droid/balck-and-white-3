@@ -20,7 +20,7 @@ extends Resource
 	&"helmet": ["In writing, please!", "This is going in the report!", "I have an appointment!",
 			"Is this your building?"],
 	&"neighbour": ["I live here!"],
-	&"fixer": ["I was never here."],
+	&"fixer": ["I know a man for this, too.", "I was never here."],
 	&"rep": ["On my way!", "Is there a chair?", "I brought leaflets.", "I practised in the lift."],
 	&"secretary": ["That is not in the minutes."],
 	&"driver": ["Meter's running!"],

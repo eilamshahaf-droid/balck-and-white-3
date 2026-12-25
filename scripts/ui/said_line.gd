@@ -163,7 +163,7 @@ func _process(delta: float) -> void:
 			_next = null
 	for line in _later:
 		line.waits -= delta
-	if not _later.is_empty() and is_free() and not frame.is_rush():
+	if not _later.is_empty() and is_free() and not frame.is_rush(U.rush_news):
 		var line: Line = _later.pop_front()
 		if line.waits > 0.0:
 			_break(line)

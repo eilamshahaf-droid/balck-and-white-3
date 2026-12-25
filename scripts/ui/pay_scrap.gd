@@ -1,8 +1,9 @@
 class_name PayScrap
 extends Control
 ## The headquarters' holiday pay, which City Hall pays by mistake, on a line of tape hanging under the
-## money it is part of. The first time, and under the hand, it says who sends it and why; once a block is
-## missed how long it goes on, and at the end for a moment what is gone (`gone_left`; Hud shows it in the rate).
+## money it is part of. It hangs there only when there is news: the first time who sends it and why, once a block is
+## missed how long it goes on, then its last seconds, and at the end for a moment what is gone (`gone_left`; Hud
+## shows it in the rate). In between it is part of what comes in, and the note under the hand names it (`extra`).
 
 const S: UiSettings = preload("res://data/ui.tres")
 const E: EconomySettings = preload("res://data/economy.tres")
@@ -40,9 +41,17 @@ func set_seen() -> void:
 	_open = 0.0
 
 
+## What the note about the money says of it.
+func extra() -> String:
+	if not economy.is_paying():
+		return ""
+	var noticed := economy.pay_left < INF
+	return S.pay_extra % _amount_now(noticed) + (S.pay_extra_ends % clock(economy.pay_left) if noticed else "")
+
+
 ## Write it as it stands and hang it at `at`.
 func refresh(at: Vector2) -> void:
-	visible = economy.is_paying() or gone_left > 0.0
+	visible = gone_left > 0.0 or economy.is_paying() and (_open > 0.0 or economy.pay_left <= S.pay_last)
 	if not visible:
 		return
 	var lines: Array[String] = []
@@ -51,13 +60,12 @@ func refresh(at: Vector2) -> void:
 	else:
 		var noticed := economy.pay_left < INF
 		var amount := _amount_now(noticed)
-		var ends := S.pay_ends % clock(economy.pay_left) if noticed else ""
-		if _open > 0.0 or get_global_rect().has_point(get_global_mouse_position()):
+		if _open > 0.0:
 			lines.assign([S.pay_says, S.pay_mistake % amount])
 			if noticed:
 				lines[1] = S.pay_notice % [amount, clock(economy.pay_left)]
 		else:
-			lines.append(S.pay_short % amount + ends)
+			lines.append(S.pay_short % [amount, clock(economy.pay_left)])
 	global_position = at + Vector2(0.0, S.money_row_down)
 	if lines == _lines:
 		return

@@ -1,7 +1,7 @@
 class_name AppealLabel
 extends Control
-## The label on the ribbon round the building City Hall wants back (Appeals): in how long it has
-## it and, for a free block, how far your homes are from their answer, on City Hall's pink; or on
+## The label on the ribbon round the building City Hall wants back (Appeals): which block goes back, in
+## how long and, for a free block, how far your homes are from their answer, on City Hall's pink; or on
 ## cream that the Rep at the door will answer. When his office closes before he can get in it is
 ## green and asks for nothing. Once your homes have answered a scrap of tape there
 ## says so for a while. It is the open paper beside the building (OpenPaper) while the hand is on nothing else, and one
@@ -84,7 +84,13 @@ func _well() -> Array[String]:
 ## Taller while your homes can answer: their bar and what is missing.
 func _size() -> Vector2:
 	var more := LINE if appeals.is_too_late() else A.race_height if appeals.is_free() and _well().is_empty() else 0.0
-	return A.label_size + Vector2(0.0, more)
+	var wide := _face.get_string_size(_name(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + (POINT + 12.0) * 2.0
+	return Vector2(maxf(A.label_size.x, wide), A.label_size.y + more)
+
+
+## The block he wants back.
+func _name() -> String:
+	return appeals.districts.block_name(appeals.districts.block_of(appeals.districts.appealed)).to_upper()
 
 
 ## Where it lies: beside the building, or at the edge.
@@ -177,7 +183,7 @@ func _draw() -> void:
 			draw_string(get_theme_font(&"font", &"Label"), Vector2(x, y + LINE), A.label_stops % _clock(),
 					HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, S.ink)
 			return
-		draw_string(_face, Vector2(x, y), A.label_takes, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
+		draw_string(_face, Vector2(x, y), _name(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
 		_draw_time(Vector2(x, y + LINE), A.label_back, S.red)
 		return
 	if late:

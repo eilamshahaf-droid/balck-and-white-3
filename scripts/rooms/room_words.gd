@@ -79,4 +79,4 @@ func work_of(piece: BuildingLayout.Piece) -> String:
 ## What comes back when `piece` is taken out.
 func back_of(piece: BuildingLayout.Piece) -> String:
 	var paperwork := roundi(rooms.paperwork_back(piece))
-	return "Take it out: $%d%s back" % [roundi(rooms.money_back(piece)), " and %d{paper}" % paperwork if paperwork > 0 else ""]
+	return "$%d%s" % [roundi(rooms.money_back(piece)), " %d{paper}" % paperwork if paperwork > 0 else ""] + settings.take_out_back

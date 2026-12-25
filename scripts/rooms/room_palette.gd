@@ -5,7 +5,8 @@ extends Control
 ## elsewhere in the house isn't free); the words are on a yellow note
 ## under the hand. A card that is only too dear offers the pencil (Pencil): a small one before its
 ## price, and until the player has drawn a room the words for it. One that can't be had for
-## another reason is paler and says why.
+## another reason is paler and says why. A room that can't stand in the house is one low line, with
+## the reason where its price was; none changes its height under the hand.
 ## The rooms that can't be had yet are low cards with a lock under these (ClosedRooms); the
 ## first time they can be had they slide in, and each has a scrap "new" on it until the hand
 ## has been there.
@@ -36,7 +37,9 @@ var _why: Array[String] = []         # per card, why it can't be had now, but fo
 var _jumping := 0.0                  # 1 when a click couldn't be paid, back to 0
 var _dear: Array[bool] = []          # per card: there isn't enough for it yet
 var _hover := -1
-var _pitch := 0.0                    # from one card to the next
+var _pitch := 0.0                    # from one card to the next, where both are whole
+var _low: Array[float] = []          # per card, how far it is down to its one line, 0..1
+var _folding: Tween
 var _note := PanelContainer.new()   # what there is to say about the card under the hand
 var _words := Label.new()
 var _alarm := Label.new()           # and in red what would run dry
@@ -48,7 +51,9 @@ var _alarm := Label.new()           # and in red what would run dry
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	mouse_exited.connect(_point_at.bind(Vector2(-1, -1)))
+	mouse_exited.connect(func() -> void:
+		_point_at(Vector2(-1, -1))
+		_fold(true))
 	_note.theme_type_variation = &"YellowSheet"
 	_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note.z_index = 1   # over the house
@@ -83,6 +88,7 @@ func offer(index: int, kinds: Array[RoomKind], locked: Array[RoomKind], still :=
 	_why.resize(_cards.size())
 	_why.fill("")
 	_dear.resize(_cards.size())
+	_low.resize(_cards.size())
 	in_hand = null
 	_closed.offer(locked)
 	if still:
@@ -92,6 +98,7 @@ func offer(index: int, kinds: Array[RoomKind], locked: Array[RoomKind], still :=
 	_hover = -1
 	_say(-1)
 	find_places()
+	_fold(false)
 
 
 ## The cards of `kinds` come in from the side, one after another, the first time they are here.
@@ -117,6 +124,8 @@ func find_places() -> void:
 	for k in _cards.size():
 		_no_place[k] = _why_no_place(_cards[k])
 	refresh()
+	if not Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position()):
+		_fold(true)
 
 
 ## Look again at what can be paid for.
@@ -125,6 +134,34 @@ func refresh() -> void:
 		_dear[k] = rooms.is_too_dear(_cards[k])
 		_why[k] = _no_place[k] if _no_place[k] != "" else rooms.why_not_another(_index, _cards[k])
 	queue_redraw()
+
+
+## Those that can't stand in the house go down to one line, the others up again; `slowly`, or at once.
+func _fold(slowly: bool) -> void:
+	var from := _low.duplicate()
+	var to := _why.map(func(why: String) -> float: return 0.0 if why == "" else 1.0)
+	if from == to:
+		return
+	if _folding:
+		_folding.kill()
+	var step := func(far: float) -> void:
+		for k in mini(from.size(), _low.size()):
+			_low[k] = lerpf(from[k], to[k], far)
+		_lay_out()
+	if not slowly:
+		step.call(1.0)
+		return
+	_folding = create_tween()
+	_folding.tween_method(step, 0.0, 1.0, settings.card_low_seconds).set_trans(Tween.TRANS_SINE)
+
+
+## The reason `why` on a low card.
+func _in_short(kind: RoomKind, why: String) -> String:
+	if not rooms.offers(_index, kind):
+		return settings.low_elsewhere
+	if _no_place[_cards.find(kind)] == "" or why == settings.nobody_waits % String(kind.id):
+		return settings.low_there
+	return settings.low_ground if kind.ground == RoomKind.Ground.ON else settings.low_shape
 
 
 func _why_no_place(kind: RoomKind) -> String:
@@ -175,15 +212,28 @@ func _measure() -> void:
 
 ## The closed ones go under the last card.
 func _lay_out() -> void:
-	_closed.position = Vector2(0.0, _cards.size() * _pitch)
+	_closed.position = Vector2(0.0, _top_of(_cards.size()))
 	_closed.size.x = size.x
 	queue_redraw()
+
+
+## How far down card `card` begins.
+func _top_of(card: int) -> float:
+	var out := 0.0
+	for k in card:
+		out += _high(k) + settings.card_gap
+	return out
+
+
+func _high(card: int) -> float:
+	var whole := _pitch - settings.card_gap
+	return lerpf(whole, minf(settings.card_low, whole), _low[card])
 
 
 func _card_rect(card: int) -> Rect2:
 	var slide := settings.card_shift if in_hand and _cards[card] == in_hand else 0.0
 	slide -= (1.0 - _coming.get(_cards[card], 1.0)) * (size.x + global_position.x)
-	return Rect2(slide, card * _pitch, size.x - settings.card_shift, _pitch - settings.card_gap)
+	return Rect2(slide, _top_of(card), size.x - settings.card_shift, _high(card))
 
 
 func _card_at(at: Vector2) -> int:
@@ -225,6 +275,9 @@ func _draw_card(card: int) -> void:
 	RoomSigns.draw_shape(self, kind, Rect2(r.position + Vector2(8.0, 0.0), Vector2(settings.chips_width, r.size.y)),
 			settings.chip)
 	var x := r.position.x + settings.chips_width + 12.0
+	if _low[card] > 0.5:
+		_draw_low(card, r, x)
+		return
 	var top := r.position.y + r.size.y / 2.0 - 7.0
 	draw_string(_head, Vector2(x, top), kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE, U.ink)
 	var line := Vector2(x, top + 25.0)
@@ -272,6 +325,14 @@ func _draw_card(card: int) -> void:
 		draw_set_transform(Vector2.ZERO)
 
 
+## Its name, and why it can't stand here.
+func _draw_low(card: int, r: Rect2, x: float) -> void:
+	var base := r.get_center().y + 6.0
+	var ink := U.muted.darkened(0.25)
+	draw_string(_head, Vector2(x, base), _cards[card].title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE, ink)
+	IconText.draw_back(self, Vector2(r.end.x - 10.0, base), _in_short(_cards[card], _why[card]), _body, TEXT_SIZE, ink)
+
+
 ## The words for card `card`, on a yellow note beside it.
 func _say(card: int) -> void:
 	_note.visible = card >= 0
@@ -279,6 +340,8 @@ func _say(card: int) -> void:
 		return
 	var kind := _cards[card]
 	var lines := PackedStringArray([kind.note])
+	if _why[card] != "":
+		lines.append(_why[card].left(1).to_upper() + _why[card].substr(1) + ".")
 	var alarm := ""
 	var asking := economy.homes_asking_for(_index, kind.id)
 	if asking > 0:

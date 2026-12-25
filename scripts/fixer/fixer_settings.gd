@@ -38,6 +38,11 @@ extends Resource
 ## is sent back.
 @export_range(0.0, 1.0) var caught_loss := 0.3
 
+@export_group("What he says")
+## With every second job he starts he says something: the job's own joke, and once that was heard one of these.
+@export var jokes: PackedStringArray = ["I was never here. Sign that.", "The lock was a formality.",
+		"Their coffee is worse than ours.", "I left the light on. On purpose."]
+
 @export_group("Look")
 @export var line := "Nothing to see here."
 @export var line_color := Color(0.75, 0.6, 1.0)

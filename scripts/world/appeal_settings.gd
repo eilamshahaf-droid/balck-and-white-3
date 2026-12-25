@@ -33,8 +33,8 @@ extends Resource
 ## Thrown so often he says why he stays.
 @export var tired_after := 3
 @export var tired_line := "I brought lunch."
-@export var label_takes := "CITY HALL TAKES IT"
-@export var label_back := "BACK IN "
+## Under the name of the block.
+@export var label_back := "GOES BACK IN "
 ## And once he will be too late: his office closes first.
 @export var label_closes: Array[String] = ["HIS OFFICE CLOSES", "IN "]
 ## City Hall itself gave up before he got there: he says so for so long and puts his hat away. The

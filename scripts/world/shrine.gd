@@ -17,6 +17,7 @@ const S: ShrineSettings = preload("res://data/shrine.tres")
 @export var economy: Economy
 @export var party: BlockParty
 @export var hand: GodHand
+@export var frame: DeskFrame
 
 var candles := 0.0
 ## Candles the people there light in a minute now.
@@ -82,7 +83,7 @@ func look_in() -> void:
 
 func _is_time() -> bool:
 	return districts.settled_count() >= S.from_blocks and economy.in_city and not party.is_on() \
-			and hand.held == null and hand.carried == null
+			and hand.held == null and hand.carried == null and not frame.is_taken()   # its film would tear the player from it
 
 
 func _burn(seconds: float) -> void:

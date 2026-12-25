@@ -6,6 +6,7 @@ extends Control
 ## it would change. A card that can't be had is grey and says why. With too many eyes on him
 ## all of them say so, and under them hangs the way out: bury the file (BuryButton). While the
 ## homes pull at that block the buttons that sign for its next house and stop its neighbours lie over them (`tags`).
+## While he is still on his way one dashed line stands in their place.
 ## HandTools opens and closes them and asks which one was chosen.
 
 const S: UiSettings = preload("res://data/ui.tres")
@@ -30,6 +31,7 @@ var _building: Node3D
 var _actions: Array[FixerAction] = []
 var _rects: Array[Rect2] = []
 var _timer := 0.0
+var _waits := Rect2()   # that line; empty once he is there
 var _low := false   # too many eyes on him
 var _warn := ""      # what a loud one would bring (ExposureDial.warning)
 var _bury := BuryButton.new()
@@ -145,7 +147,7 @@ func _process(delta: float) -> void:
 	_timer -= delta
 	if _timer <= 0.0:   # prices, exposure and his way there change meanwhile
 		_timer = S.refresh
-		if _low != (breaches.lying_low() != "") or _warn != _warning():
+		if _low != (breaches.lying_low() != "") or _warn != _warning() or _waits.has_area() == breaches.is_at(_building):
 			_lay_out()
 		_foresee()
 		queue_redraw()
@@ -169,13 +171,16 @@ func _foresee() -> void:
 func _lay_out() -> void:
 	var box := marks.bounds_of(_building)
 	var card := cases.card_of(_building)
-	_low = breaches.lying_low() != ""
+	var is_there := breaches.is_at(_building)
+	_low = is_there and breaches.lying_low() != ""
 	_warn = _warning()
 	_bury.visible = _low
 	var tall := S.bury_size.y if _low else -S.fixer_gap
 	for tag in tags:
 		tall += _sign_height(tag) + S.fixer_gap
-	for action in _actions:
+	if not is_there:
+		tall += S.fixer_waits + S.fixer_gap
+	for action in _actions if is_there else [] as Array[FixerAction]:
 		tall += _height(action) + S.fixer_gap
 	var left := minf(box.position.x - S.fixer_clear, card.position.x - S.fixer_gap) - S.fixer_width
 	var right := maxf(box.end.x + S.fixer_clear, card.end.x + S.fixer_gap)
@@ -188,6 +193,9 @@ func _lay_out() -> void:
 		_signs.append(Rect2(x, y, S.fixer_width, _sign_height(tag)))
 		y += _sign_height(tag) + S.fixer_gap
 	_rects.clear()
+	_waits = Rect2(x, y, S.fixer_width, S.fixer_waits) if not is_there else Rect2()
+	if not is_there:
+		return
 	for action in _actions:
 		_rects.append(Rect2(x, y, S.fixer_width, _height(action)))
 		y += _height(action) + S.fixer_gap
@@ -215,8 +223,13 @@ func _warning() -> String:
 func _draw() -> void:
 	for i in tags.size():
 		_draw_tag(i)
+	if _waits.has_area():
+		draw_rect(_waits, S.waits_paper)
+		Ink.dashed(self, _waits, S.card)
+		var words := S.fixer_waits_words % S.number_word(_actions.size()).to_lower()
+		_write(_waits.position + Vector2(18.0, 31.0), words, &"Label", 18, S.card)
 	var f := breaches.settings
-	for i in _actions.size():
+	for i in _rects.size():
 		var action := _actions[i]
 		var r := _rects[i]
 		var why := breaches.why_not_act(_building, action)

@@ -58,6 +58,8 @@ extends Resource
 @export var get_up_time := 0.6
 ## Impact speed below which a person the hand lets go of without throwing lands on their feet.
 @export var set_down_max_impact := 16.0
+## A Rep or a Fixer let go of by a hand slower than this (metres a second) is set down, not thrown.
+@export var set_down_speed := 12.0
 
 @export_group("Names")
 @export var first_names: PackedStringArray = []

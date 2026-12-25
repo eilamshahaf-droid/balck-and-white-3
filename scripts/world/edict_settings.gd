@@ -18,7 +18,7 @@ extends Resource
 ])
 ## Under a photograph of it.
 @export var captions := PackedStringArray(["A good likeness.", "Every sign approved.", "They're still queueing."])
-@export var heading := "One decree for the %s"
+@export var heading := "One decree for the %s. For the look of it."
 @export var later := "Later"
 
 @export_group("On the street")

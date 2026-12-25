@@ -63,6 +63,8 @@ var news: SecretaryNews
 var _look: MinutesLookup
 var _timer := 0.0
 var _item := 0
+var _box := VBoxContainer.new()   # everything on it
+var _up := Label.new()            # all there is of it while it is put up on its peg
 var _caption := Label.new()
 var _done := StrikeLabel.new()
 var _before := Node2D.new()   # the slip that something urgent lies on: its edge
@@ -114,6 +116,8 @@ var _waits := -1          # the block whose wish the slip points to
 var _second_done := false # it was trained, not put off
 var _open_for := {}       # office index -> seconds the slip has said that it is open
 var _said := ""           # the task the Secretary told last
+var _open_room := Vector2.ZERO   # its size while it isn't folded on its peg
+var _clear_for := INF   # seconds it would hide no Fixer
 var _makes_way := false   # it would lie on the house it is about
 var _home := 0.0          # where its top is otherwise
 
@@ -144,7 +148,11 @@ func _ready() -> void:
 	resized.connect(_before.queue_redraw)
 	custom_minimum_size.x = S.mission_width
 	mouse_entered.connect(_unfold)
-	var box := VBoxContainer.new()
+	_up.theme_type_variation = &"Caption"
+	_up.text = UI.minutes_word
+	_up.visible = false
+	add_child(_up)
+	var box := _box
 	box.add_theme_constant_override(&"separation", 2)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
@@ -241,6 +249,7 @@ func _process(delta: float) -> void:
 	_glad -= delta
 	if not _folded and not _aside and _fold_in <= 0.0 and not _rect_has_mouse():
 		_fold(true)
+	_put_up()
 	_timer -= delta
 	if _timer > 0.0 or districts.buildings.is_empty():
 		return
@@ -595,6 +604,23 @@ func _write(title: String, done: Array) -> void:
 	_title.text = out
 
 
+## While City Hall's men are all over the place it hangs folded on its peg, but for what to do with them, and
+## opens under the hand. So it does while a man hangs from the hand, or while it would hide a Fixer who can be lifted.
+func _put_up() -> void:
+	if not _up.visible:
+		_open_room = size
+	var hides := frame.open.people.hides_fixer(Rect2(Vector2(position.x, _home), _open_room))
+	_clear_for = 0.0 if hides else _clear_for + get_process_delta_time()
+	var up := frame.is_rush() and not _task in [S.mission_inspector, S.mission_inspector_later] and not _rect_has_mouse() \
+			or frame.open.hand.held is Inspector or frame.open.hand.held is Citizen \
+			or hides or _up.visible and _clear_for < UI.open_free_for and not _rect_has_mouse()
+	if up != _up.visible:
+		_up.visible = up
+		_box.visible = not up
+		_show_ways()
+		reset_size()
+
+
 ## Open the slip again for a while: the step done, the hint.
 func _unfold() -> void:
 	_fold_in = UI.ways_seconds if _item == WIN else UI.collapse_seconds
@@ -628,7 +654,7 @@ func _show_ways() -> void:
 	if on != _ways.visible:
 		_ways.visible = on
 		reset_size.call_deferred()
-	custom_minimum_size.x = UI.ways_width if on else S.mission_width
+	custom_minimum_size.x = UI.minutes_up if _up.visible else UI.ways_width if on else S.mission_width
 
 
 func _rect_has_mouse() -> bool:

@@ -37,6 +37,7 @@ func _process(delta: float) -> void:
 		_look()
 	if _tells > 0.0:
 		_tells = maxf(_tells - delta, 0.0)
+	z_index = 2 if frame.tools.is_open() else 0   # whoever can be lifted lies over the Fixer's cards
 	# They walk, and the camera moves under them.
 	queue_redraw()
 
@@ -75,6 +76,19 @@ func _look_for_walk() -> void:
 	for r in _marked:
 		if _is_on_way(r) and r.body.errand_seconds() > S.way_carry_from:
 			_walks = r
+
+
+## Would `r` hide a Fixer's name or sign.
+func hides_fixer(r: Rect2) -> bool:
+	for who in _names:
+		if who.rank == Resident.Rank.AGENT and _names[who].intersects(r):
+			return true
+	return false
+
+
+## Where the names and signs of those who can be lifted lie: no paper may.
+func taken() -> Array[Rect2]:
+	return Array(_names.values(), TYPE_RECT2, &"", null)
 
 
 ## Whose name is at `at`.
@@ -171,6 +185,8 @@ func _draw_told(spot: Rect2) -> void:
 
 
 func _title_of(r: Resident) -> String:
+	if r.body.down_seconds() > 0.0:
+		return S.lies_words % ceili(r.body.down_seconds())
 	return S.quiet_words % U.title(r.rank) if _asks(r) else U.title(r.rank)
 
 

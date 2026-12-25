@@ -35,7 +35,3 @@ extends Resource
 @export var line_speed := 7.0
 @export var line_hop := 0.35
 
-@export_group("A block that can't be won yet")
-## No block next to it is yours or free: why, and under that what to do (DistrictView lights those up).
-@export var not_yet := "not next to yours yet"
-@export var not_yet_hint := "Win a lit block first."

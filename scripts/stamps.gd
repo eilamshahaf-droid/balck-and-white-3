@@ -12,6 +12,7 @@ const PATH := "user://trial_stamps.cfg"
 const SECTION := "stamps"
 const LAYER_CRITTERS := 8
 
+@export var city: City
 @export var districts: Districts
 @export var inspectors: Inspectors
 @export var rooms: Rooms
@@ -20,9 +21,8 @@ const LAYER_CRITTERS := 8
 
 var thrown := 0            # inspectors, every throw
 var won_at := -1.0         # seconds into the game when the last office gave up
-## What this city earned, stamped before the player's eyes; `before` is what earlier ones had.
+## What this city earned, stamped before the player's eyes.
 var fresh: Array[Stamp] = []
-var before: Array[Stamp] = []
 
 var _paid := false         # an inspector got a paper
 var _two := false          # two blocks won within a minute
@@ -106,21 +106,30 @@ static func all_earned(path := PATH) -> Array[Stamp]:
 	var paper := ConfigFile.new()
 	if paper.load(path) == OK:
 		for stamp: Stamp in Stamp.values():
-			if paper.get_value(SECTION, _key(stamp), false):
+			if paper.has_section_key(SECTION, _key(stamp)):
 				out.append(stamp)
 	return out
 
 
-## Write down what this city earned.
+## The city the player got `stamp` in first; "" when nobody wrote that down.
+static func earned_in(stamp: Stamp, path := PATH) -> String:
+	var paper := ConfigFile.new()
+	if paper.load(path) != OK:
+		return ""
+	var where: Variant = paper.get_value(SECTION, _key(stamp), "")
+	return where if where is String else ""   # it was only ticked off, once
+
+
+## Write down what this city earned, with its name.
 func file(path := PATH) -> void:
-	before = all_earned(path)
 	var paper := ConfigFile.new()
 	paper.load(path)
 	fresh.clear()
 	for stamp: Stamp in Stamp.values():
 		if is_earned(stamp):
 			fresh.append(stamp)
-			paper.set_value(SECTION, _key(stamp), true)
+			if not paper.has_section_key(SECTION, _key(stamp)):
+				paper.set_value(SECTION, _key(stamp), city.district_name())
 	if not fresh.is_empty():
 		paper.save(path)
 

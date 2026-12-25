@@ -316,8 +316,8 @@ func _on_paper_clicked(what: Node3D) -> void:
 		return
 	elif districts.plans(districts.index_of(what)):
 		menus.choose(&"rooms", what)
-	elif held.is_on_card(what) and held.first_before(districts.index_of(what)) >= 0:
-		var first := districts.buildings[held.first_before(districts.index_of(what))]
+	elif held.is_on_card(what) and districts.first_before(districts.block_of(districts.index_of(what))) >= 0:
+		var first := districts.buildings[districts.first_before(districts.block_of(districts.index_of(what)))]
 		hand.rig.show_place(first.global_position, false, first)
 	elif breaches.has_fixer(what) and cards.cases.takes_orders(what) \
 			or held.is_on_card(what):

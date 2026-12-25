@@ -116,8 +116,12 @@ func _place_offer() -> void:
 		frame.turned.emit()
 
 
+func _in_words(count: int, one: String, more: String) -> String:
+	return one if count == 1 else more % (U.number_word(count) if count < U.party_numbers.size() else str(count))
+
+
 func _offer_words() -> String:
-	return S.offer_words % yawns.reached().size()
+	return _in_words(yawns.reached().size(), S.offer_one, S.offer_words)
 
 
 func _draw_offer() -> void:
@@ -137,7 +141,7 @@ func _draw_held(at: Vector2) -> void:
 	if men.any(func(man: Inspector) -> bool: return man is Clerk):
 		words = S.sleep_clerk
 	var lines := words.split("\n")
-	var title := S.sleep_title % count if count > 0 else ""
+	var title := _in_words(count, S.sleep_one, S.sleep_title) if count > 0 else ""
 	var wide := _head.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.tag_title).x
 	for line in lines:
 		wide = maxf(wide, _body.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.tag_text).x)

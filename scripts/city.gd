@@ -78,6 +78,11 @@ func address_of(index: int) -> String:
 # --- The street graph (used by citizens) ---
 
 ## Where walking node `n` stands, on the ground.
+## The name of the district that is played.
+func district_name() -> String:
+	return plan.districts[plan.start_district].name
+
+
 func node_position(n: int) -> Vector3:
 	var p := plan.nodes[n]
 	return Vector3(p.x, 0.0, p.y)

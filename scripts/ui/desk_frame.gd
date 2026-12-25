@@ -52,7 +52,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 var posts := RoofPosts.new()
 
 var _open := false
-var _rush_for := 0.0   # seconds it still counts as one
+var _rush_for := -INF   # seconds it still counts as one
 
 
 func _ready() -> void:
@@ -73,9 +73,9 @@ func _process(delta: float) -> void:
 
 
 ## So many of City Hall's men are out that only what concerns them opens by itself, or their clerk is. Whatever
-## else has something to say waits as its pin, or comes afterwards.
-func is_rush() -> bool:
-	return _rush_for > 0.0
+## else has something to say waits as its pin, or comes afterwards, each so many seconds `after` it is over.
+func is_rush(after := 0.0) -> bool:
+	return _rush_for > -after
 
 
 func _is_rush() -> bool:

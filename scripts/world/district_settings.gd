@@ -146,8 +146,8 @@ extends Resource
 @export var mission_second_seconds := 120.0
 ## So many blocks won, and one with an empty plot within reach (the name of its office); it goes
 ## when that one is being won, or after a while (seconds).
-@export var mission_plot := "There's an empty lawn at the %s"
-@export var mission_plot_hint := "Win it and build there."
+@export var mission_plot := "%s has an empty lawn"
+@export var mission_plot_hint := "Room for a park or a mall."
 @export var mission_plot_from := 1
 @export var mission_plot_seconds := 120.0
 ## The homes win one block and could win two; it goes when a house of each joined within so many
@@ -198,6 +198,8 @@ extends Resource
 @export var headquarters_name := "Headquarters"
 ## What a house of yours is called: nobody remembers its street.
 @export var house_name := "No. %d"
+## Why a block no block of yours touches can't be won yet: which one lies between.
+@export var not_yet := "%s first"
 ## The tape on the ground round a block you hold.
 @export var controlled_border_color := Color("e0ad3c")
 ## Round a free block every neighbour stuck a strip of tape: each the next of these, up to

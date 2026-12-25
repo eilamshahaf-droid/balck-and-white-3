@@ -18,6 +18,7 @@ var _clock := 0.0
 var _had := 0        # so many yawns lay there
 var _mouths := 0     # whose mouth is open
 var _is_hot := false
+var _news := 0.0     # seconds it still says what lit the first candle
 
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
 @onready var _number: Font = get_theme_font(&"font", &"Number")
@@ -28,6 +29,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	get_viewport().size_changed.connect(_lay)
 	shrine.changed.connect(_look)
+	shrine.lit.connect(func() -> void: _news = S.news_seconds)
 	mouse_entered.connect(_point.bind(true))
 	mouse_exited.connect(_point.bind(false))
 	visibility_changed.connect(func() -> void:
@@ -64,6 +66,10 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_clock += delta
+	if _news > 0.0:
+		_news -= delta
+		if _news <= 0.0:
+			queue_redraw()
 	var mouths := 0
 	for k in shrine.yawns():   # each yawns in its turn
 		mouths += (1 << k) if S.picture_at(_clock - k * S.yawns_for) == S.yawn_wide else 0
@@ -108,7 +114,9 @@ func _draw() -> void:
 			var at := (Vector2(place.x, place.y) - S.desk_part.position) * whole
 			draw_texture_rect(S.picture_at(_clock - k * S.yawns_for), Rect2(at - Vector2.ONE * wide / 2.0, Vector2.ONE * wide), false)
 	_draw_plate(have)
-	if _is_hot:
+	if _news > 0.0:
+		_draw_note(S.news)
+	elif _is_hot:
 		_draw_note(S.few_words % ceili(S.yawn_cost - shrine.candles) if have == 0
 				else S.yawn_words if yawns.reaches_anybody() else S.yawn_words + "\n" + S.offer_nobody)
 

@@ -2,23 +2,19 @@ class_name AuditForm
 extends PinkSlip
 ## City Hall's pink card about one inspector: his head with what he wears now, the number of the
 ## house he is after (or the name of the office), when he gets there and what he takes of what
-## there is; while he looks round, what that costs. A click goes to him. One who passes for a
+## there is; while he looks round, what that costs. A click goes to him. While he lies where he was thrown he has none. One who passes for a
 ## neighbour has none until he stands at a door (NeighbourSlip has them all).
 
 var inspector: Inspector
 
 ## So many men after the same house at the same second are on this one.
-var count := 1:
-	set(to):
-		if to != count:
-			count = to
-			_say(_many, S.form_many % count)
-			_many.visible = count > 1
+var count := 1
 
-var _many := Label.new()
 var _target := ""   # the name of the office; "" for a house of yours
 var _is_closed := false
 var _left := -1.0   # what its clock says
+var _wants := -1    # sheets, while he has not asked
+var _gives_up := false
 
 
 ## About `p_inspector`, who is after the house of yours with `number`, or with 0 the office
@@ -30,14 +26,6 @@ func _init(p_inspector: Inspector, number: int, target: String, hides_glove: boo
 	_target = target if number == 0 else ""
 
 
-func _ready() -> void:
-	super()
-	_many.theme_type_variation = &"Number"
-	_many.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_many.visible = false
-	_plate.add_sibling(_many)
-
-
 ## Says the card of `other` the same as this one.
 func is_like(other: AuditForm) -> bool:
 	return not _is_closed and not other._is_closed and other.inspector.building == inspector.building \
@@ -45,10 +33,37 @@ func is_like(other: AuditForm) -> bool:
 			and absf(_left - other._left) <= S.form_together
 
 
-## What each of several wants.
-func say_each(cost: float) -> void:
-	if not inspector.arrived and not inspector.asked:
-		_line.text = I.form_each % roundi(cost)
+## The number of the house he is after, 0 for an office, and then its name.
+func house_number() -> int:
+	return _plate.number
+
+
+func office() -> String:
+	return _target
+
+
+## Seconds on its clock; INF without one.
+func seconds_left() -> float:
+	return _left if _left >= 0.0 else INF
+
+
+## How many sheets he will ask for; -1 once he did.
+func wants() -> int:
+	return _wants
+
+
+## The same in the few words of a line among others (MenSheet), where the top says that each wants `each`.
+func says_in_line(each: int) -> String:
+	if is_instance_valid(inspector) and inspector.arrived:
+		return I.men_looks
+	if _gives_up:
+		return I.men_gives_up
+	return "" if _wants < 0 or _wants == each else I.men_wants % _wants
+
+
+## Was he thrown and lies there: he isn't coming now.
+func is_delayed() -> bool:
+	return is_instance_valid(inspector) and not inspector.arrived and not inspector.is_walking()
 
 
 func is_hiding() -> bool:
@@ -74,6 +89,8 @@ func update(cost: float, have: float, stops: bool) -> void:
 		return
 	_face.texture = S.head_of(inspector.wears())
 	var left := -1.0
+	_wants = -1 if inspector.asked or inspector.arrived else roundi(cost)
+	_gives_up = false
 	var words := "" if inspector.asked else I.form_wants % [roundi(cost), floori(have)]
 	if inspector.arrived:
 		left = inspector.inspecting_left
@@ -82,10 +99,9 @@ func update(cost: float, have: float, stops: bool) -> void:
 		var away := inspector.seconds_away()
 		var patience := inspector.patience_left()
 		left = minf(away, patience)
-		if patience <= away:
+		_gives_up = patience <= away
+		if _gives_up:
 			words = I.form_gives_up
-	else:
-		words = I.form_delayed
 	_left = left
 	_line.theme_type_variation = &"SlipTextRed" if have < cost and not inspector.asked and inspector.is_walking() else &"SlipText"
 	_write(_target, words, left)

@@ -213,7 +213,7 @@ func why_not(building: Node3D) -> String:
 	if districts.state_of(block) != Districts.State.CLOSED:
 		return "not a closed block"
 	if not districts.borders_open(block):
-		return Pull.S.not_yet
+		return districts.why_not_yet(block)
 	return "" if population.agent_count > 0 else NO_FIXER
 
 

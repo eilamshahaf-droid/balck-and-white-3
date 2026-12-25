@@ -20,6 +20,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var cases: KeyCases
 @export var appeals: Appeals
 @export var wishes: Wishes
+@export var people: PeopleMarks
 
 ## Its house, or null.
 var building: Node3D
@@ -164,6 +165,7 @@ func place(house: Node3D, room: Vector2) -> Rect2:
 ## Whatever a paper that opens by itself beside `house` must leave to be seen and touched.
 func _kept_off(house: Node3D) -> Array[Rect2]:
 	var out := frame.signs.taken()
+	out.append_array(people.taken())
 	out.append(frame.favour.tag())
 	out.append_array(frame.flags.cards_but(house))
 	if house != districts.start_building():

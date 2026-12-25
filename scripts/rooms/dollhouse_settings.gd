@@ -16,6 +16,8 @@ extends Resource
 @export var title_arrow := 44.0
 @export var title_gap := 14.0
 @export var title_number := 44.0
+@export var title_plate := Vector2(60, 46)
+@export var title_plate_font := 32
 ## How far over the foot of the screen the strip with the hint begins.
 @export var hint_up := 60.0
 @export var gutter := 92.0
@@ -99,10 +101,14 @@ extends Resource
 ## A click there on a drawing just put down counts once the hand has moved so far.
 @export var fresh_reach := 16.0
 @export var eraser_hint := "Rub it out"
-## The small x that takes a room out: how wide, how long its arms are, and how long the hand rests
-## on the room before it comes.
-@export var take_out_wide := 28.0
-@export var take_out_arm := 0.24
+## The tag that takes a room out: how high, free at its ends, half as wide as its x, how near counts as on it,
+## what it says after the sum, and how long the hand rests on the room before it comes.
+@export var take_out_high := 28.0
+@export var take_out_pad := 7.0
+@export var take_out_arm := 5.0
+@export var take_out_near := 5.0
+@export var take_out_back := " back"
+@export var take_out_words := "Take it out"
 @export var take_out_after := 0.35
 @export var take_out_seconds := 0.12
 ## The pointer, when a click would pencil a room in.
@@ -406,6 +412,14 @@ func plan_tilt(k: int) -> float:
 @export var price_paper := " · %d{paper}"
 ## On the card of a room that goes only into the other sort of building.
 @export var elsewhere_words := "office buildings only"
+## A room with no place in the house is a low card (so high), with a few words where its price was: the shape
+## fits nowhere, nor on the ground floor, it isn't for this sort of house, or stands there already.
+@export var card_low := 28.0
+@export var card_low_seconds := 0.2
+@export var low_shape := "doesn't fit"
+@export var low_ground := "no shop front"
+@export var low_elsewhere := "offices only"
+@export var low_there := "has one"
 ## A mail room or a laundry where one stands already: %s is what it brings.
 @export var nobody_waits := "nobody waits for %s"
 @export var card_most := 66.0

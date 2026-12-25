@@ -65,6 +65,13 @@ static func bar(on: CanvasItem, r: Rect2, done: float, would := 0.0, ink := S.in
 	on.draw_rect(r, S.ink, false, 2.0)
 
 
+## A dashed line round `r`: something that isn't there yet, or can't be had now.
+static func dashed(on: CanvasItem, r: Rect2, color: Color, wide := 2.0, dash := 7.0) -> void:
+	var corners := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	for k in 4:
+		on.draw_dashed_line(corners[k], corners[(k + 1) % 4], color, wide, dash)
+
+
 ## The dashed outline of a clothes-peg person who isn't there, standing at `foot`.
 static func missing_peg(on: CanvasItem, foot: Vector2, tall: float, color := S.ink, dash := 3.0) -> void:
 	var wide := tall * 0.36

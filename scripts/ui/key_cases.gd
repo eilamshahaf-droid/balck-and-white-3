@@ -31,6 +31,8 @@ var _edges: Dictionary[Node3D, Rect2] = {}   # those out of sight, and their pin
 var _bars: Dictionary[Node3D, Rect2] = {}   # where the bar of each was drawn
 var _timer := 0.0
 var _seen := Transform3D()
+var _quiet_job := true   # he said nothing at the last job he started
+var _joked: Dictionary[FixerAction, bool] = {}   # the jobs whose own joke was heard
 
 
 func _ready() -> void:
@@ -152,7 +154,14 @@ func _building_at(at: Vector2) -> Node3D:
 
 
 func _on_action_started(building: Node3D, action: FixerAction) -> void:
-	Voice.say(breaches.fixer_at(building).body, Voice.one_of([action.joke] + Array(action.more)), Voice.When.NOW)
+	_quiet_job = not _quiet_job
+	if _quiet_job:
+		return
+	var line := action.joke
+	if _joked.has(action):
+		line = Voice.one_of(Array(action.more) + Array(breaches.settings.jokes))
+	_joked[action] = true
+	Voice.say(breaches.fixer_at(building).body, line, Voice.When.NOW)
 
 
 func _look_at(building: Node3D) -> void:

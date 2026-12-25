@@ -1,7 +1,7 @@
 class_name AuditForms
 extends Control
-## The audit notices under the exposure dial, in rows of one height: a pink form for each inspector out,
-## a new one under the others, and one for all who pass for neighbours. A form slides in when he sets
+## The audit notices under the exposure dial: a pink form for the inspector who is out, or one paper for all
+## of them once there are two (MenSheet), and under it one for all who pass for neighbours. A form slides in when he sets
 ## out and slides away when he is paid, gives up or is gone; while the hand is on the list the gap stays. A click on one goes to him, the next one back to where the player was. The room
 ## editor has a set of its own over its totals (`planner`), as it hides the city.
 
@@ -26,6 +26,7 @@ var planner := false
 
 var _forms: Array[PinkSlip] = []
 var _neighbours: NeighbourSlip   # the one about them, or null
+var _sheet: MenSheet             # the one for two or more men, or null
 var _taped: TapeSlip             # the one about the tape they left, or null
 var _asleep: SleepSlip           # the one about all who sleep, or null
 var _closed := {}   # a form that says its case is closed -> seconds it still does
@@ -72,7 +73,10 @@ func _on_sent(inspector: Inspector, _from: Node3D) -> void:
 
 
 func _take_in(form: PinkSlip) -> void:
-	_forms.append(form)
+	if form == _sheet:
+		_forms.push_front(form)
+	else:
+		_forms.append(form)
 	add_child(form)
 	form.position = Vector2(0.0, _top())
 	_timer = 0.0
@@ -147,6 +151,8 @@ func _on_sent_home(inspector: Inspector) -> void:
 	for slip in _forms:
 		var form := slip as AuditForm
 		if form and form.inspector == inspector:
+			if _sheet and not form.visible:   # so far it was a line on the paper: now it is under that
+				form.position = _sheet.position + Vector2(0.0, _sheet.size.y + S.form_gap)
 			form.close_case()
 			_closed[form] = I.closed_seconds
 
@@ -208,9 +214,31 @@ func _put_together() -> void:
 				break
 		if form.visible:
 			shown.append(form)
-	for form in shown:
-		if form.count > 1:
-			form.say_each(inspectors.demand_cost(form.inspector.building))
+
+
+## Two or more of them share one paper, and their own slips are put by.
+func _share() -> void:
+	var men: Array[AuditForm] = []
+	for slip in _forms:
+		var form := slip as AuditForm
+		if form and form.visible and not form.leaving and not _closed.has(form):
+			men.append(form)
+	if men.size() < 2 and (men.is_empty() or men[0].count < 2):
+		if _sheet:
+			if not men.is_empty():   # the last one's own slip is where that was
+				men[0].position = _sheet.position
+			_forms.erase(_sheet)
+			_sheet.queue_free()
+			_sheet = null
+		return
+	if _sheet == null:
+		_sheet = MenSheet.new(not planner)
+		_sheet.asked_about.connect(func(form: AuditForm) -> void: form.pressed.emit())
+		_take_in(_sheet)
+		_sheet.position = men[0].position
+	_sheet.update(men, faith.belief_pool)
+	for form in men:
+		form.visible = false
 
 
 ## Every form's figures, soonest first; those whose inspector is gone start leaving.
@@ -225,15 +253,20 @@ func _refresh() -> void:
 			if not men.is_empty():
 				_show(_neighbours, men[0].global_position))
 		_take_in(_neighbours)
-	for slip in _forms:
+	for slip in _forms.duplicate():   # some of them go
 		var form := slip as AuditForm
 		if form == null or _closed.has(form):
 			continue
 		form.leaving = not is_instance_valid(form.inspector) or not inspectors.out.has(form.inspector)
-		form.visible = not form.is_hiding() and not form.is_asleep()
+		if form.leaving and not form.visible:   # it was only a line on the paper
+			_forms.erase(form)
+			form.queue_free()
+			continue
+		form.visible = not form.is_hiding() and not form.is_asleep() and not form.is_delayed()
 		if not form.leaving:
 			form.update(inspectors.demand_cost(form.inspector.building), faith.belief_pool, not pull.targets.is_empty())
 	_put_together()
+	_share()
 	if _neighbours:
 		if hiding > 0:
 			_neighbours.update(hiding)

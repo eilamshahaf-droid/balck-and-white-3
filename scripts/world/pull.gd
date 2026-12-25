@@ -286,9 +286,7 @@ func why_not(block: int) -> String:
 		Districts.State.LEFT: return "nobody runs it any more"
 	if districts.is_partly_yours(block):
 		return "only its office is missing: send the Fixer"
-	if not districts.borders_open(block):
-		return S.not_yet
-	return ""
+	return districts.why_not_yet(block)
 
 
 ## Aim the homes at `block` too, or instead of `leaves_for` it; the same again stops.

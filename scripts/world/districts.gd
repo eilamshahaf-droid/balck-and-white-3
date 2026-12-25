@@ -325,6 +325,25 @@ func can_be_visited(index: int) -> bool:
 			and borders_open(block) and not is_partly_yours(block)
 
 
+## Why the neighbours of `block` can't hear of you yet: which block comes before it. "" when they can.
+func why_not_yet(block: int) -> String:
+	var before := first_before(block)
+	return "" if before < 0 else S.not_yet % key_name(before)
+
+
+## The office of the block to be won before `block`, the nearest of them; -1 when it can be won now.
+func first_before(block: int) -> int:
+	var best := -1
+	var least := INF
+	for other in blocks_before(block):
+		var there := office_of(other)
+		var far := buildings[there].global_position.distance_squared_to(buildings[office_of(block)].global_position)
+		if far < least:
+			best = there
+			least = far
+	return best
+
+
 ## The closed blocks that can be won now and lie on the shortest way to closed `block`, which can't.
 func blocks_before(block: int) -> Array[int]:
 	var found: Array[int] = []
