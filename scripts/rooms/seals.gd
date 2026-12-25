@@ -58,7 +58,7 @@ func _process(delta: float) -> void:
 			on.erase(index)
 			districts.buildings[index].remove_meta(MARK)
 		_fallen += 1
-	var far := float(_fallen) / (_fallen + _falling.size())
+	var far := clampf(float(_fallen - S.falls_climb) / S.falls_heard, 0.0, 1.0)
 	_next_falls = lerpf(S.falls_apart, S.falls_apart_last, far)
 
 

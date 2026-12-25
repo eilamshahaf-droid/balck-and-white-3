@@ -15,7 +15,7 @@ extends Resource
 
 @export_group("When City Hall gives up")
 ## They all fall, one after the other down the street from the last office on: once the camera is
-## there (seconds), the first of them so many apart, the last so many.
+## there (seconds), the first of them so many apart, those after `falls_climb` and `falls_heard` so many.
 @export var falls_after := 2.0
 @export var falls_apart := 0.43
 @export var falls_apart_last := 0.12

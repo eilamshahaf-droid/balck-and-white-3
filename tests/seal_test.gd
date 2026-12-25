@@ -32,6 +32,7 @@ func _ready() -> void:
 	await _test_saved()
 	await _test_inspectors()
 	await _test_falling()
+	await _test_last_seal()
 	StageProfile.choose(StageProfile.FIRST)
 	await _open()
 	_check(_seals.on.is_empty(), "the first district has no seals")
@@ -215,6 +216,79 @@ func _test_falling() -> void:
 	_check(_rooms.layout_of(mine).seal == null and room.size() == 1, "and the room behind yours is yours")
 	_check((_main.get_node("SealPapers") as SealPapers)._papers.is_empty(), "no paper is left on the street")
 	DirAccess.remove_absolute(PATH)
+
+
+## The end of the district: the last official seals himself in, and the hand has to pull the paper out.
+func _test_last_seal() -> void:
+	get_window().size = Vector2i(1600, 900)   # where the hand is, is where it was put
+	for helps: bool in [true, false]:
+		await _open()
+		for key in _districts.keys:
+			for i in _districts.block_members(_districts.block_of(key)):
+				if not _districts.is_won():
+					_districts.join(i)
+		_seals.set_process(false)   # headless they fall by themselves
+		var farewell: Farewell = _main.get_node("Farewell")
+		var hand: GodHand = _main.get_node("GodHand")
+		var before := _seals.on.size()
+		farewell.begin()
+		var last := farewell._last
+		_check(last != null and farewell._sign == null, "a district full of seals has an end of its own")
+		await _until(func() -> bool: return last._part == LastSeal.Part.KNOCKS, 14.0)
+		_check(not last._clerk.visible and last._has_end and hand.glove < 1.0, "he is behind the door, and the end of his paper before it")
+		if helps:
+			var at := last._crack() + Vector2(40.0, 8.0)
+			_press(at, true)
+			await _move(last._crack() + Vector2(240.0, 0.0))
+			_check(last.is_held() and hand._press == GodHand.Press.PULLING, "the hand has it, and the glove closes")
+			var out := last._out
+			await _move(last._crack() + Vector2(120.0, 0.0))
+			_check(out > 200.0 and last._out == out, "what is out stays out")
+			_press(last._crack() + Vector2(120.0, 0.0), false)
+			await _frames(30)
+			_check(last._part == LastSeal.Part.KNOCKS and not last.is_held(), "let go too early it hangs there")
+			_press(last._tip, true)
+			await _move(last._tip)
+			_press(last._tip, false)
+			await _until(func() -> bool: return last._part == LastSeal.Part.FREE, 3.0)
+			_check(last._part == LastSeal.Part.FREE and last._seal_at.is_finite(), "a click pulls it out, wax and all")
+			_press(Vector2(400.0, 300.0), true)
+			await _frames(30)
+			_check(last._falls > 0.0 and _seals.on.size() == before, "dropped at once: the others wait until he has said thank you")
+		else:
+			await _until(func() -> bool: return last._part == LastSeal.Part.FREE, last.L.patience + 6.0)
+			_check(last._clerk.visible and not last._seal_at.is_finite(), "nobody helps him: he takes the window")
+		await _until(func() -> bool: return last._part == LastSeal.Part.FALLS, 12.0)
+		_check(last._is_gone and hand.glove == 1.0, "he is gone, and the camera steps back")
+		await _until(func() -> bool: return farewell._papers != null, 20.0)
+		_check(farewell._papers != null and _seals.on.is_empty(), "all the others fall, and then there is a certificate")
+		await _frames(5)
+		_check(not is_instance_valid(last._door) and not last.visible, "his door is gone")
+
+
+func _press(at: Vector2, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = down
+	event.position = at
+	event.global_position = at
+	Input.parse_input_event(event)
+
+
+func _move(to: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = to
+	event.global_position = to
+	Input.parse_input_event(event)
+	await _frames(4)
+
+
+## Until `is_so`, for so many seconds at most.
+func _until(is_so: Callable, seconds: float) -> void:
+	for k in ceili(seconds * 60.0):
+		if is_so.call():
+			return
+		await get_tree().physics_frame
 
 
 ## A sealed ordinary house, yours now, with the seal on floor `least` or higher.
