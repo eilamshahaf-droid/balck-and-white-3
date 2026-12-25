@@ -29,6 +29,7 @@ pieces = Array[String](["Corner Store", "Fountain", "Department Store", "Ice Cre
 [sub_resource type="Resource" id="health"]
 script = ExtResource("2")
 id = &"health"
+sign_piece = 1
 title = "Health Centre"
 gives = 2
 step = 0.2
@@ -41,6 +42,7 @@ pieces = Array[String](["Pool", "Clinic", "Yoga Lawn", "Hot Tubs"])
 [sub_resource type="Resource" id="school"]
 script = ExtResource("2")
 id = &"school"
+sign_piece = 2
 title = "School"
 gives = 3
 step = 0.05

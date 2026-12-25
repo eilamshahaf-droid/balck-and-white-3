@@ -1,8 +1,7 @@
 class_name HandSign
 extends RefCounted
 ## A question the neighbours have written by hand on a piece of paper, held by two scraps of their
-## own tape: over the neighbour of a house that asks you in (NeedFlags), and on an empty lawn
-## (PlotPapers).
+## own tape: over the neighbour of a house that asks you in (NeedFlags).
 
 const S: UiSettings = preload("res://data/ui.tres")
 const LINE := 0.86   # from one line to the next, of the size of the letters

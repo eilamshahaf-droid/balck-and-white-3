@@ -3,11 +3,13 @@ extends Control
 ## While an inspector hangs from the hand: a scrap at every office door he could be set down at (Surprise),
 ## with that door ajar on it and what there is to gain, and under the one he is near a yellow tag that says
 ## so in full, with a yellow line round the office. Nothing else in the city changes, as throwing him
-## stays the first thing one does.
+## stays the first thing one does. A door that can't take him says why while he is held there, and when he is
+## set down.
 
 ## He is near enough to a door: the tag there is the one open paper.
 signal opened
 
+const Sfx := preload("res://scripts/sfx.gd")
 const S: SurpriseSettings = preload("res://data/surprise.tres")
 const U: UiSettings = preload("res://data/ui.tres")
 const AJAR := 0.35
@@ -21,6 +23,8 @@ const WIDE := 1.0
 var _near: Node3D
 var _busy: Node3D       # where he went in,
 var _busy_left := 0.0   # and how long that is to be watched
+var _shut: Node3D       # the one that says no,
+var _shut_left := 0.0   # and how long after he was set down
 
 
 ## A red door in `r`: `open` of the way (0 to 1), its leaf swinging out to the left.
@@ -41,12 +45,17 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	surprise.changed.connect(func() -> void:
-		set_process(not surprise.offices().is_empty())
+		set_process(surprise.is_on())
 		_near = null
 		queue_redraw())
 	surprise.goes_in.connect(func(office: Node3D) -> void:
 		_busy = office
 		_busy_left = S.quiet_seconds
+		set_process(true))
+	surprise.turned_away.connect(func(office: Node3D) -> void:
+		_shut = office
+		_shut_left = S.refuses_for
+		Sfx.ui(get_tree(), &"error")
 		set_process(true))
 	set_process(false)
 
@@ -54,7 +63,7 @@ func _ready() -> void:
 ## Nothing else is said at `building`: he is about to be set down there, or was, until it is over and the hand
 ## has gone elsewhere.
 func hides(building: Node3D) -> bool:
-	return building != null and (building == _near or building == _busy)
+	return building != null and (building == _near or building == _busy or building == _shut)
 
 
 ## Is he near a door.
@@ -71,7 +80,10 @@ func _process(delta: float) -> void:
 	_busy_left -= delta
 	if _busy and _busy_left <= 0.0 and surprise.hand.pointed_part != _busy:
 		_busy = null
-	set_process(_busy != null or not surprise.offices().is_empty())
+	_shut_left -= delta
+	if surprise.is_on() or _shut_left <= 0.0:
+		_shut = surprise.near_shut()
+	set_process(_busy != null or _shut != null or surprise.is_on())
 	var before := _near
 	_near = surprise.near()
 	if _near and before == null:
@@ -80,6 +92,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if _shut:
+		_draw_no(_shut)
 	for office in surprise.offices():
 		var door := BuildingBox.door_of(office)
 		if camera.is_position_behind(door) or EdgeLabel.is_out(camera, office.global_position):
@@ -109,6 +123,24 @@ func _draw_scrap(door: Vector2) -> void:
 	draw_string(get_theme_font(&"font", &"Number"), Vector2(x, r.position.y + 24.0), S.gain, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 19, U.ink)
 	draw_string(get_theme_font(&"font", &"Label"), Vector2(x, r.position.y + 44.0), S.gain_words, HORIZONTAL_ALIGNMENT_LEFT,
 			-1.0, 17, U.ink)
+
+
+## The door of `office` stays shut, and says why.
+func _draw_no(office: Node3D) -> void:
+	var words := surprise.why_not(office)
+	var door := BuildingBox.door_of(office)
+	if words == "" or camera.is_position_behind(door):
+		return
+	var at := camera.unproject_position(door)
+	var font := get_theme_font(&"font", &"Heading")
+	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.no_font).x
+	var room := Vector2(S.door_drawn.x + wide + 42.0, S.scrap.y)
+	var r := frame.inside(Rect2(at + Vector2(-room.x / 2.0, S.under_door), room), Vector2.INF)
+	Ink.tie(self, Vector2(at.x, r.position.y), at)
+	Ink.torn(self, r, U.tape_color)
+	draw_door(self, Rect2(r.position + Vector2(14.0, (r.size.y - S.door_drawn.y) / 2.0), S.door_drawn), 0.0)
+	draw_string(font, Vector2(r.position.x + S.door_drawn.x + 28.0, r.get_center().y + S.no_font * 0.35), words, HORIZONTAL_ALIGNMENT_LEFT,
+			-1.0, S.no_font, U.ink)
 
 
 ## Over the roof of `office`, or on the side away from its `door`: the door, the man and the glove stay to be seen.

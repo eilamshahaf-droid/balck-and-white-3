@@ -58,11 +58,14 @@ extends Resource
 @export var picture_sun := 1.25
 
 @export_group("Papers")
-@export var asks := "What goes\nhere?"
+@export var asks := "Yours. Build what?"
 ## The same while a block won't sign before something stands on a lawn.
-@export var asks_wanted := "Something\nfor here?"
-@export var asks_card := Vector2(170, 86)
-@export var asks_font := 36
+@export var asks_wanted := "Something for here?"
+@export var asks_font := 24
+## Under the words a picture of each that could stand there: its size, the gap, and the room round all of it.
+@export var asks_picture := Vector2(66, 48)
+@export var asks_picture_gap := 6.0
+@export var asks_room := Vector2(14, 10)
 @export var asks_high := 5.2   # metres over the lawn
 ## The four cards: one, the gap, and their distance from the lower edge.
 @export var card := Vector2(250, 234)

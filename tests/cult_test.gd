@@ -1172,7 +1172,16 @@ func _test_surprise() -> void:
 	inspector = _inspectors.send_to(home)
 	hand.lifted.emit(inspector)
 	_check(not surprise.offices().has(office), "once for each office")
+	var away := {}
+	surprise.turned_away.connect(func(at: Node3D) -> void: away[at] = surprise.why_not(at))
+	hand.pointed_part = office
+	_check(surprise.near() == null and surprise.near_shut() == office, "its door says why while he is held there")
 	hand.released.emit(inspector, 0.0)
+	_check(away == {office: Surprise.S.had_theirs} and _inspectors.out.has(inspector), "and when he is set down")
+	var far_ones := Array(_districts.keys).filter(func(key: int) -> bool:
+		return _districts.state_of(_districts.block_of(key)) == Districts.State.CLOSED and not _districts.borders_open(_districts.block_of(key)))
+	_check(not far_ones.is_empty() and far_ones.all(func(key: int) -> bool:
+		return surprise.why_not(_districts.buildings[key]) == Surprise.S.not_yet), "a block that can't be won yet has its own answer")
 	_check(_pull.would_sign(office) == mini(4, _districts.block_members(block).size() - 2), "the Fixer has the others still to win, but for the last")
 
 

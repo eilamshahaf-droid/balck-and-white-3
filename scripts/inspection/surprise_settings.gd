@@ -21,6 +21,11 @@ extends Resource
 @export var neighbour_lines: Array[String] = ["Careful, they know me in there.", "Wrong house. Right house. Wrong house."]
 ## What the door says before the first block is won.
 @export var too_early := "Not without an appointment."
+## What a door says that can't take him: somebody was there already, or its block can't be won yet.
+@export var had_theirs := "They've had theirs."
+@export var not_yet := "Not in this street yet."
+## So many seconds after he was set down there.
+@export var refuses_for := 3.0
 @export var gain := "+1"
 @export var gain_words := "signature"
 @export var tag_title := "Set him down here"
@@ -48,6 +53,7 @@ extends Resource
 @export_group("Papers")
 @export var scrap := Vector2(150, 54)
 @export var under_door := 16.0
+@export var no_font := 21
 @export var door_free := 90.0   # pixels round the door that the yellow tag leaves
 @export var quiet_seconds := 6.0   # nothing else is said at that office
 @export var tag_room := Vector2(262, 92)

@@ -12,6 +12,8 @@ signal changed
 signal goes_in(office: Node3D)
 ## and is inside.
 signal went_in(office: Node3D)
+## He was set down at the door of `office`, which can't take him (`why_not`).
+signal turned_away(office: Node3D)
 
 const S: SurpriseSettings = preload("res://data/surprise.tres")
 
@@ -25,6 +27,7 @@ var used: Array[int] = []
 
 var _going: Dictionary[int, float] = {}   # an office he is walking into -> seconds until he is in
 var _doors: Array[Node3D] = []             # those that can be had, while one is on the hand
+var _shut: Array[Node3D] = []              # and those that can't, and say why
 var _timer := 0.0
 var _has_led := false   # one has walked past such a door, so that it is seen early
 
@@ -55,15 +58,39 @@ func offices() -> Array[Node3D]:
 	return _doors
 
 
+## Is somebody on the hand of whom the doors know what to say.
+func is_on() -> bool:
+	return not _doors.is_empty() or not _shut.is_empty()
+
+
 ## The one of them he would go into now, or null.
 func near() -> Node3D:
-	if _doors.is_empty():
-		return null
-	if _doors.has(hand.pointed_part):
+	var at := _nearest()
+	return at if _doors.has(at) else null
+
+
+## The one he is held at that can't take him, or null.
+func near_shut() -> Node3D:
+	var at := _nearest()
+	return at if _shut.has(at) else null
+
+
+## Why `office` can't take him; "" when it can, or when there is nothing to say.
+func why_not(office: Node3D) -> String:
+	var key := districts.index_of(office)
+	var block := districts.block_of(key)
+	if districts.settled_count() < S.from_blocks or districts.state_of(block) != Districts.State.CLOSED or _can_go(key):
+		return ""
+	return S.had_theirs if used.has(key) else S.not_yet if not districts.borders_open(block) else ""
+
+
+func _nearest() -> Node3D:
+	var all := _doors + _shut
+	if all.has(hand.pointed_part):
 		return hand.pointed_part
 	var best: Node3D = null
 	var least := S.reach
-	for office in _doors:
+	for office in all:
 		var far := BuildingBox.door_of(office).distance_to(hand.over())
 		if far < least:
 			least = far
@@ -102,27 +129,35 @@ func _on_lifted(body: Node3D) -> void:
 	if not body is Inspector or not inspectors.out.has(body):
 		return
 	_doors.clear()
+	_shut.clear()
 	for key in districts.keys:
+		var office := districts.buildings[key]
 		if _can_go(key):
-			_doors.append(districts.buildings[key])
-	if not _doors.is_empty():
+			_doors.append(office)
+		elif why_not(office) != "":
+			_shut.append(office)
+	if not _doors.is_empty() or not _shut.is_empty():
 		changed.emit()
 
 
 func _on_released(body: Node3D, speed: float) -> void:
 	if speed <= 0.0 and body is Inspector and inspectors.out.has(body) and _is_too_early():
 		_say_no.call_deferred()   # the last word, after his own
-	if _doors.is_empty():
+	if _doors.is_empty() and _shut.is_empty():
 		return
 	var office := near() if speed <= 0.0 else null
+	var shut := near_shut() if speed <= 0.0 else null
 	_close_doors()
 	if office and body is Inspector:
 		let_in(body as Inspector, office)
+	elif shut:
+		turned_away.emit(shut)
 
 
 func _close_doors() -> void:
-	if not _doors.is_empty():
+	if not _doors.is_empty() or not _shut.is_empty():
 		_doors.clear()
+		_shut.clear()
 		changed.emit()
 
 

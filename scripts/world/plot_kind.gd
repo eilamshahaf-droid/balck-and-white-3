@@ -23,6 +23,8 @@ enum Gives {
 @export var what := ""
 ## The longer sentence on the note under the hand.
 @export var note := ""
+## The piece that tells it apart, on the sign of a lawn that asks.
+@export var sign_piece := 0
 ## The names of its four pieces, by their place on the plot.
 @export var pieces: Array[String] = []
 

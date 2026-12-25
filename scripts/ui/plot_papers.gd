@@ -43,6 +43,8 @@ var _stays := 0.0
 var _refused: PlotLawn   # a click on it is answered: not yet
 var _refuses := 0.0
 var _hot_card := NONE
+var _meant: PlotKind      # whose picture on a lawn's sign the hand is on,
+var _front := NONE        # and so whose card lies in front until the hand is on another
 var _signs: Dictionary[PlotLawn, Rect2] = {}   # where they hang on the screen
 var _tag := Rect2()
 var _photo := Rect2()
@@ -129,7 +131,9 @@ func press(lawn: PlotLawn) -> void:
 		Sfx.ui(get_tree(), &"error")
 		return
 	if plots.asks(k):
+		var meant := s.kinds.find(_meant)
 		_choose_for(NONE if _choosing == k else k)
+		_front = meant
 		Sfx.ui(get_tree(), &"open")
 		return
 	if _signs.has(lawn) and _signs[lawn].has_point(get_viewport().get_mouse_position()):
@@ -206,6 +210,7 @@ func _choose_for(k: int) -> void:
 		lawns.lawns[_choosing].try_on(null)
 	_choosing = k
 	_hot_card = NONE
+	_meant = null
 	if k >= 0:
 		_look_at(lawns.lawns[k])
 		opened.emit()
@@ -286,6 +291,9 @@ func _process(delta: float) -> void:
 		_bought_on = null
 	if _choosing >= 0:
 		_hot_card = _card_at(mouse)
+		if _hot_card >= 0:
+			_front = NONE
+		_hot_card = maxi(_hot_card, _front)
 		var free := _hot_card >= 0 and plots.where_is(s.kinds[_hot_card]) < 0
 		lawns.lawns[_choosing].try_on(s.kinds[_hot_card] if free else null)
 	elif _over:
@@ -349,17 +357,19 @@ func _draw() -> void:
 		if plots.undo_left(lawn.k) > 0.0 and lawn.k != _choosing:
 			_draw_photo(lawn)
 		elif plots.asks(lawn.k) and lawn.k != _choosing:
+			_draw_sign(lawn, s.asks_wanted if wishes.wants_lawn() else s.asks, true)
 			for kind in s.kinds:   # taken now, so that no card comes without its picture
 				pictures.picture(kind)
-			_draw_sign(lawn, s.asks_wanted if wishes.wants_lawn() else s.asks)
 		elif districts.is_won() and lawn.k != _choosing and plots.is_open(lawn.k) and lawn != _over and plots.all[lawn.k].pieces.has(null):   # what is left to do
 			_draw_sign(lawn, plots.all[lawn.k].kind.title)
 	if _refuses > 0.0 and not plots.is_open(_refused.k):
 		_draw_refusal(camera.unproject_position(_refused.global_position))
 	if _choosing >= 0:
 		for n in s.kinds.size():
-			_draw_card(n)
+			if n != _hot_card:
+				_draw_card(n)
 		if _hot_card >= 0:
+			_draw_card(_hot_card)
 			_draw_note(_card_rect(_hot_card), s.kinds[_hot_card].note)
 	elif _open:
 		_draw_tag(_open)
@@ -375,17 +385,18 @@ func _draw_refusal(at: Vector2) -> void:
 	draw_string(_number, r.position + Vector2(16.0, 24.0), s.not_yet, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE - 4, U.ink)
 
 
-## "What goes here?", or whatever `words` say, on a post in the middle of the lawn.
-func _draw_sign(lawn: PlotLawn, words: String) -> void:
+## `words` on a post in the middle of the lawn. One that `asks` shows a picture of all that could stand there, from far
+## away or where it would lie on another sign nothing else.
+func _draw_sign(lawn: PlotLawn, words: String, asks := false) -> void:
 	var top := lawn.global_position + Vector3.UP * s.asks_high
 	if camera.is_position_behind(top) or party.is_on() or held.is_falling() or frame.is_open() \
 			or frame.is_quiet(districts.buildings[districts.office_of(plots.all[lawn.k].block)]):
 		return
 	var foot := camera.unproject_position(lawn.global_position)
-	var line := HandSign.line_size(self, words)
-	var is_far := camera.global_position.distance_to(lawn.global_position) > U.ask_words_until \
-			or _touches(Rect2(camera.unproject_position(top) - line * Vector2(0.5, 1.0), line))   # its picture alone
-	var room := s.asks_card if lawn == _over else U.ask_small if is_far else line   # one line until the hand is there
+	var line := _asking_size(words, false) if asks else HandSign.line_size(self, words)
+	var is_small := lawn != _over and (camera.global_position.distance_to(lawn.global_position) > U.ask_words_until \
+			or _touches(Rect2(camera.unproject_position(top) - line * Vector2(0.5, 1.0), line)))
+	var room := line if not is_small else _asking_size(words, true) if asks else U.ask_small
 	var card := Rect2(camera.unproject_position(top) - Vector2(room.x / 2.0, room.y), room)
 	card.position.y = minf(card.position.y, foot.y - room.y - 24.0)   # from far away the post still shows
 	card = frame.posts.clear(card)
@@ -398,15 +409,59 @@ func _draw_sign(lawn: PlotLawn, words: String) -> void:
 	var post := Vector2(card.get_center().x, card.end.y - 4.0)
 	draw_line(foot, post, U.kraft_edge, 9.0, true)
 	draw_line(foot, post, U.picket_wood, 7.0, true)
-	if lawn != _over and is_far:
+	if is_small and not asks:
 		HandSign.draw(self, card, U.note_paper.lightened(0.6), U.ask_mark, roundi(card.size.y * 0.8), lawn.k * 2)
 		return
-	if lawn != _over:
+	if not asks:
 		HandSign.draw_line_on(self, card, words, false)
 		return
-	draw_set_transform(card.get_center(), deg_to_rad(U.picket_tilt))
-	HandSign.draw(self, Rect2(-card.size / 2.0, card.size), U.yellow, words, s.asks_font, lawn.k * 2)
-	draw_set_transform(Vector2.ZERO)
+	Ink.button(self, card, U.yellow if lawn == _over else U.note_paper.lightened(0.6), lawn == _over)
+	if not is_small:
+		draw_string(_head, Vector2(card.position.x, card.position.y + s.asks_room.y + s.asks_font * 0.8), words, HORIZONTAL_ALIGNMENT_CENTER,
+				card.size.x, s.asks_font, U.ink)
+	var free := _free_kinds()
+	var mouse := get_local_mouse_position()
+	if lawn == _over:
+		_meant = null
+	for n in free.size():
+		var r := _asking_picture(card, n, is_small)
+		var hot := lawn == _over and r.has_point(mouse)
+		draw_picture(self, r, free[n], free[n].sign_piece)
+		draw_rect(r, U.ink, false, 4.0 if hot else 1.5)
+		if hot:
+			_meant = free[n]
+			var wide := _body.get_string_size(free[n].title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17).x + 18.0
+			var tab := Rect2(r.get_center().x - wide / 2.0, r.end.y - 2.0, wide, 24.0)
+			draw_rect(tab, U.ink)
+			draw_string(_body, tab.position + Vector2(9.0, 17.0), free[n].title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, U.note_paper)
+
+
+## What can still go on a lawn.
+func _free_kinds() -> Array[PlotKind]:
+	return s.kinds.filter(func(kind: PlotKind) -> bool: return plots.where_is(kind) < 0)
+
+
+## Picture `n` on the sign `card`: in a row under the words, or two and two where the sign is far away.
+func _asking_picture(card: Rect2, n: int, is_small: bool) -> Rect2:
+	var step := s.asks_picture + Vector2.ONE * s.asks_picture_gap
+	@warning_ignore("integer_division")
+	var at := Vector2(n % 2, n / 2) if is_small else Vector2(n, 0.0)
+	var wide := (_columns(is_small) * step.x - s.asks_picture_gap)
+	return Rect2(Vector2(card.get_center().x - wide / 2.0, card.position.y + s.asks_room.y + (0.0 if is_small else s.asks_font * 1.25))
+			+ at * step, s.asks_picture)
+
+
+func _columns(is_small: bool) -> int:
+	return mini(_free_kinds().size(), 2) if is_small else _free_kinds().size()
+
+
+func _asking_size(words: String, is_small: bool) -> Vector2:
+	var step := s.asks_picture + Vector2.ONE * s.asks_picture_gap
+	var wide := _columns(is_small) * step.x - s.asks_picture_gap
+	if is_small:
+		return Vector2(wide, ceili(_free_kinds().size() / 2.0) * step.y - s.asks_picture_gap) + s.asks_room * 2.0
+	wide = maxf(wide, _head.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, s.asks_font).x)
+	return Vector2(wide, s.asks_font * 1.25 + s.asks_picture.y) + s.asks_room * 2.0
 
 
 ## Would a sign at `r` lie on one that hangs already.
