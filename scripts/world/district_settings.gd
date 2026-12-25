@@ -129,6 +129,8 @@ extends Resource
 @export var fixers_from := 2
 @export var desks_news := "There's work for two Fixers. Desks first."
 @export var fixers_news := "There's work for two Fixers."
+## The pen was left in the petition for the first time (Pen).
+@export var pen_news := "When the drawer is full, I'll sign."
 ## Said once with the picture of the wheel: men are out of sight on two sides, or so many are out and not all in
 ## sight, while the camera is nearer than so many metres.
 @export var back_news := "Step back. You'll see all of them."

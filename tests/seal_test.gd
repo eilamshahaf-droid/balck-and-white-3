@@ -35,6 +35,8 @@ func _ready() -> void:
 	await _test_last_seal()
 	await _open()
 	_test_wishes()
+	await _open()
+	_test_pen()
 	StageProfile.choose(StageProfile.FIRST)
 	await _open()
 	_check(_seals.on.is_empty(), "the first district has no seals")
@@ -267,6 +269,55 @@ func _test_last_seal() -> void:
 		_check(farewell._papers != null and _seals.on.is_empty(), "all the others fall, and then there is a certificate")
 		await _frames(5)
 		_check(not is_instance_valid(last._door) and not last.visible, "his door is gone")
+
+
+## Three names by hand, and the pen may stay: then it signs whenever the papers have been full for a while.
+func _test_pen() -> void:
+	var pen: Pen = _main.get_node("Pen")
+	var pull: Pull = _main.get_node("Pull")
+	var faith: Faith = _main.get_node("Faith")
+	var economy: Economy = _main.get_node("Economy")
+	for node: Node in [pen, pull, economy, _main.get_node("Inspectors"), _main.get_node("Wishes")]:
+		node.set_physics_process(false)
+	economy.in_city = true
+	economy.points = 10000.0
+	var block := _districts.block_of(Array(_districts.keys).filter(func(key: int) -> bool: return pull.why_not(_districts.block_of(key)) == "")[0])
+	pull.aim(block)
+	var sign := func() -> void:
+		faith.belief_pool = Economy.S.paperwork_cap
+		_check(pull.fill_form(block), "a name by hand")
+		pull._physics_process(1.0)
+	for n in 2:
+		sign.call()
+	_check(not pen.is_offered(), "two names by hand are no habit yet")
+	sign.call()
+	_check(pen.is_offered(), "after three the pen can stay")
+	pen.is_left = true
+	var joined := _districts.joined_in(block)
+	faith.belief_pool = Economy.S.paperwork_cap - 20.0
+	pen._physics_process(60.0)
+	faith.belief_pool = Economy.S.paperwork_cap
+	pen._physics_process(Pull.S.pen_waits - 1.0)
+	_check(not pull.is_signing(block), "it leaves the papers alone until they were full for a while")
+	var sealed: int = _seals.on.keys()[0]
+	var editor: RoomEditor = _main.get_node("RoomEditor")
+	editor.visible = true
+	editor._index = sealed
+	pen._physics_process(2.0)
+	_check(not pull.is_signing(block), "nor does it sign while you look at a sealed floor")
+	editor.visible = false
+	pen._physics_process(0.1)
+	_check(pull.is_signing(block) and faith.belief_pool == Economy.S.paperwork_cap - Pull.S.form_paperwork, "then it signs, for the same papers")
+	pull._physics_process(1.0)
+	_check(_districts.joined_in(block) == joined + 1, "and the house joins")
+	economy.points = 0.0
+	faith.belief_pool = Economy.S.paperwork_cap
+	_check(not pull.can_sign_ahead(block), "nobody signs ahead while the pen lies there")
+	var saved := pen.to_save()
+	pen.is_left = false
+	_check(pull.can_sign_ahead(block) and pen.is_offered(), "taken back all is as before")
+	pen.from_save(saved)
+	_check(pen.is_left and not pull.is_ahead_open, "and it is still there after a break")
 
 
 ## Two easy wishes with the first block won, and the others with the third.

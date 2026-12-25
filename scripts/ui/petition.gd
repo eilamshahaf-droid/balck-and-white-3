@@ -14,13 +14,15 @@ extends Control
 ## Where houses of the player's own would lie under it on either side it is folded to the line that is signed next,
 ## until the hand is on it. With papers to spare the button signs ahead for one whom the pull doesn't reach yet: the name
 ## stands there in pencil until then, and the button says at what pull they join. Once the wish is true its slip is soon only a line. Where the last name waits for the player's word the button
-## asks for that (LastName).
+## asks for that (LastName). In the second district the pen may stay in it (Pen): then a dashed box says when it signs, in place of the button.
 
 const Sfx := preload("res://scripts/sfx.gd")
 const S: UiSettings = preload("res://data/ui.tres")
+const D: DistrictSettings = preload("res://data/districts.tres")
 const LINE_SIZE := 16
+const PEN_GAP := 8.0   # over the button about the pen
 
-enum Part { NONE, MAIN, WISH }
+enum Part { NONE, MAIN, WISH, PEN }
 
 @export var tooltip: BuildingTooltip
 @export var districts: Districts
@@ -40,6 +42,7 @@ enum Part { NONE, MAIN, WISH }
 @export var help: WishHelp
 @export var cards: WishCards
 @export var last_name: LastName
+@export var pen: Pen
 
 var _building: Node3D   # the one under the hand, or the last that was, in a block being won
 var _block := -1         # that block
@@ -73,10 +76,10 @@ func _ready() -> void:
 	tooltip.pointed.connect(_on_pointed)
 
 
-## What the button that signs for `who` says (null: nobody lives there), now or as soon as the pull is there.
-static func sign_words(who: Resident, office: bool, ahead := false) -> String:
+## What the button that signs for `who` says (null: nobody lives there).
+static func sign_words(who: Resident, office: bool) -> String:
 	var fallback := S.petition_sign_office if office else S.petition_sign_nobody
-	return S.petition_ahead if ahead else S.petition_sign % (who.first_name if who and not office else fallback)
+	return S.petition_sign % (who.first_name if who and not office else fallback)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -88,6 +91,8 @@ func _gui_input(event: InputEvent) -> void:
 				Sfx.ui(get_tree(), &"choose" if done else &"error")
 				if done:
 					_show(false)
+			Part.PEN:
+				_turn_pen()
 			Part.MAIN when not _is_aimed():
 				Sfx.ui(get_tree(), &"choose" if pull.aim(_block) else &"error")
 				_timer = 0.0
@@ -120,6 +125,16 @@ func open_for(block: int) -> void:
 	_stays = S.petition_opened
 	_on_left = marks.bounds_of(_building).get_center().x > _screen().x / 2.0
 	_show(true)
+
+
+## The pen stays here, or the player takes it back.
+func _turn_pen() -> void:
+	Sfx.ui(get_tree(), &"choose")
+	pen.is_left = not pen.is_left
+	_timer = 0.0
+	if pen.is_left and not pen.is_known:
+		pen.is_known = true
+		Voice.say(population.priest.body, D.pen_news, Voice.When.NOW)
 
 
 func _sign() -> void:
@@ -287,9 +302,25 @@ func _under(k: int) -> float:
 	return _ends[k]
 
 
-## The room the button under a line takes: ahead of the pull it has two lines.
+## The room the button under a line takes: ahead of the pull it has two lines, and the pen has one of its own under it.
 func _form_height() -> float:
-	return S.petition_form + (S.petition_ahead_more if pull.can_sign_ahead(_block) else 0.0)
+	return _main_height() + S.petition_form - S.petition_button + (S.petition_pen_button.y + PEN_GAP if _shows_pen() else 0.0)
+
+
+func _main_height() -> float:
+	if _has_pen():
+		return S.petition_pen_box
+	return S.petition_button + (S.petition_ahead_more if pull.can_sign_ahead(_block) else 0.0)
+
+
+## The pen lies in this sheet.
+func _has_pen() -> bool:
+	return _is_aimed() and pen.signs_in(_block)
+
+
+## There is a button about it.
+func _shows_pen() -> bool:
+	return _is_aimed() and (pen.signs_in(_block) or pen.is_offered() and not pull.asks_last(_block))
 
 
 ## The button under the next line, or the one that turns the homes here; an empty one for none.
@@ -298,7 +329,14 @@ func _button() -> Rect2:
 		return Rect2()
 	var from := _left_of_lines()
 	var gap := S.petition_form - S.petition_button
-	return Rect2(from, _form_top + gap / 2.0, S.petition_width - S.petition_inset - from, _form_height() - gap)
+	return Rect2(from, _form_top + gap / 2.0, S.petition_width - S.petition_inset - from, _main_height())
+
+
+## The one under it that leaves the pen or takes it back; an empty one for none.
+func _pen_button() -> Rect2:
+	if _form_top == 0.0 or not _shows_pen():
+		return Rect2()
+	return Rect2(Vector2(_left_of_lines(), _button().end.y + PEN_GAP), S.petition_pen_button)
 
 
 ## The slip with what they want.
@@ -314,8 +352,10 @@ func _wish_button() -> Rect2:
 
 
 func _button_at(at: Vector2) -> Part:
+	if _pen_button().has_point(at):
+		return Part.PEN
 	if _button().has_point(at):
-		return Part.MAIN
+		return Part.NONE if _has_pen() else Part.MAIN
 	var wish := wishes.of(_block)
 	return Part.WISH if wish and not wish.is_true and _wish_button().has_point(at) else Part.NONE
 
@@ -367,7 +407,13 @@ func _draw() -> void:
 func _draw_main(order: Array[int]) -> void:
 	var button := _button()
 	button.position.x += _early.shift()
-	if not _is_aimed():
+	if _form_top > 0.0 and _shows_pen():
+		PayButton.draw(self, _pen_button(), S.petition_pen_take if _has_pen() else S.petition_pen_leave, true, _hot == Part.PEN,
+				S.tape_color)
+	if _form_top > 0.0 and _has_pen():
+		_draw_pen_box(button)
+		_draw_pen(order[_next])
+	elif not _is_aimed():
 		var why := pull.why_not(_block)
 		PayButton.draw(self, button, S.petition_aim if why == "" else BuildingTooltip.sentence(why), why == "",
 				_hot == Part.MAIN)
@@ -384,6 +430,20 @@ func _draw_main(order: Array[int]) -> void:
 				pull.why_not_form(_block) == "" or pull.is_signing(_block), _hot == Part.MAIN)
 		if pull.is_signing(_block) or pull.why_not_form(_block) == "":
 			_draw_pen(order[_next])
+
+
+## When the pen signs here, and what is missing for it.
+func _draw_pen_box(box: Rect2) -> void:
+	Ink.dashed(self, box, S.ink)
+	_write(_body, box.position + Vector2(14.0, 25.0), S.petition_pen_fixer if pen.waits_for_fixer(_block) else S.petition_pen_words, 18)
+	var papers := pull.faith.belief_pool
+	var most := Economy.S.paperwork_cap
+	var words := S.petition_pen_sum % [floori(papers), roundi(most)]
+	if not pull.is_pulling(_block):
+		words = S.petition_ahead_when % [roundi(pull.needed_for(_block)), roundi(_pull_here())]
+	elif papers >= most - 0.5 and pen.next_block() == _block:
+		words = S.petition_pen_soon % [roundi(papers), ceili(pen.signs_in_seconds())]
+	_write(_body, box.position + Vector2(14.0, 49.0), words, LINE_SIZE)
 
 
 ## The pull there is, and where it is when it isn't here.
@@ -457,11 +517,11 @@ func _draw_line(k: int, index: int, joined: int) -> void:
 	var from := _left_of_lines()
 	var to := size.x - S.petition_inset
 	var y := _under(k)
-	var pen := Vector2(from + 4.0, y - 8.0)
+	var line := Vector2(from + 4.0, y - 8.0)
 	var wish := wishes.of(_block)
 	if wish and not wish.is_true and k >= maxi(wishes.anyway(_block), joined):   # they wait
 		draw_dashed_line(Vector2(from, y), Vector2(to, y), S.muted, 1.5, 5.0)
-		_write(_body, pen, _signature(k, index), S.petition_waits_font, S.muted)
+		_write(_body, line, _signature(k, index), S.petition_waits_font, S.muted)
 		return
 	if k == _next and pull.is_pulling(_block):
 		draw_rect(Rect2(from, y - S.petition_line, to - from, S.petition_line + (_form_height() if _form_top > 0.0 else 0.0)),
@@ -469,10 +529,10 @@ func _draw_line(k: int, index: int, joined: int) -> void:
 	draw_line(Vector2(from, y), Vector2(to, y), S.ink, 1.5)
 	var ink := S.petition_inks[k % S.petition_inks.size()]
 	if k < joined:
-		_write(_pen, pen, _signature(k, index), S.petition_hand, ink)
+		_write(_pen, line, _signature(k, index), S.petition_hand, ink)
 		_draw_tick(Vector2(to - 14.0, y - 14.0))
 	elif k == _next and pull.is_pulling(_block):
-		_write(_pen, pen, _written(k, index), S.petition_hand, ink)
+		_write(_pen, line, _written(k, index), S.petition_hand, ink)
 		if pull.waits_last(_block):
 			_write_back(_body, Vector2(to, y - 8.0), S.last_waits, LINE_SIZE)
 		elif inspectors.is_watching():
@@ -481,9 +541,9 @@ func _draw_line(k: int, index: int, joined: int) -> void:
 			_write_back(_number, Vector2(to, y - 8.0), S.petition_time % ceili(
 					(1.0 - pull.progress_of(index)) * pull.join_seconds(_block)), 20)
 	elif k == _next and pull.is_ahead(_block):
-		_write(_pen, pen, _signature(k, index), S.petition_hand, ink)
+		_write(_pen, line, _signature(k, index), S.petition_hand, ink)
 	elif k == _next and pull.can_sign_ahead(_block):   # in pencil: the button says what is missing
-		_write(_pen, pen, _signature(k, index), S.petition_hand, S.muted)
+		_write(_pen, line, _signature(k, index), S.petition_hand, S.muted)
 	elif pull.price(_block) * (k + 1) > _pull_here() and (k == joined or pull.price(_block) * k <= _pull_here()):
 		var more := pull.price(_block) * (k + 1) - _pull_here()
 		var homes := ceili(more / rooms.settings.home_points())
@@ -507,7 +567,7 @@ func _draw_pen(index: int) -> void:
 	var end := at + S.petition_pen
 	draw_line(at, end, S.ink, 9.0, true)
 	draw_line(at + S.petition_pen * 0.2, end - S.petition_pen * 0.04, S.blue, 6.0, true)
-	if _hot == Part.MAIN or pull.is_signing(_block):
+	if not _has_pen() and (_hot == Part.MAIN or pull.is_signing(_block)):
 		draw_set_transform(at + S.petition_pen * 0.55, S.petition_glove_turn)
 		draw_texture_rect(S.glove_texture, Rect2(Vector2(-S.petition_glove.x * 0.45, 0.0), S.petition_glove), false)
 		draw_set_transform(Vector2.ZERO)

@@ -76,6 +76,7 @@ demand = 60.0
 demand_per_building = 2.0
 sealed = true
 sills_from = 1
+pen = true
 open_rooms = Array[StringName]([&"row_apartment", &"normal_apartment", &"laundry"])
 gift_house = SubResource("chest")
 lot_middle = Vector2(101, 35.9)

@@ -13,6 +13,7 @@ extends Node
 ## --stage=workers for the second district. There --seals=papers opens the sealed floors with papers
 ## (what the next inspector wants stays in the drawer), tear by hand, both whichever can be had,
 ## 0 (the default) leaves them; --open=3 no more than so many.
+## --pen=1 leaves the pen in the petitions as soon as it can (Pen), and signs no name by hand from then on.
 ## --word=0 the builder never buys a Fixer for the block that wants a word with its office.
 ## --yawn=0 for one who never uses the Shrine's yawns; else it lets one go where it catches the most.
 ## --answer=0 for one who lets City Hall's clerks have what they came for; else it pays them.
@@ -59,6 +60,7 @@ var _tapes: Tapes
 var _seals: Seals
 var _wishes: Wishes
 var _word := true
+var _pen := false
 var _waited := 0.0   # seconds in which every block it goes for held back
 var _seal_way := "0"
 var _open_most := 100
@@ -107,6 +109,7 @@ func _ready() -> void:
 			"seals": _seal_way = parts[1]
 			"open": _open_most = int(parts[1])
 			"first": _first = int(parts[1])
+			"pen": _pen = parts[1] != "0"
 			"word": _word = parts[1] != "0"
 			"yawn":
 				_yawn = parts[1] != "0"
@@ -221,9 +224,14 @@ func _paper_step() -> void:
 		_favours += int(favour.do_at(favour.offices()[0]))
 	for block in _pull.targets:
 		_pull.let_sign(block)   # the last name where the Fixer worked waits for the player's word
+	var pen: Pen = _main.get_node("Pen")
+	if _pen and pen.is_offered():
+		pen.is_left = true
 	var spare := _faith.belief_pool - _inspectors.demand_cost()
 	if _way == "take" and _faith.exposure >= BURY_AT:
 		_inspectors.bury()   # one demand short is cheaper than a Fixer who does nothing
+	elif pen.is_left:
+		pass
 	elif _way == "free" and spare >= Pull.S.form_paperwork and _pull.targets.any(
 			func(b: int) -> bool: return _pull.fill_form(b)):
 		_forms += 1

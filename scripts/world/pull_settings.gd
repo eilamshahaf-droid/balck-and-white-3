@@ -25,6 +25,10 @@ extends Resource
 @export var form_on := true
 @export var form_paperwork := 100.0
 @export var form_seconds := 0.5
+## The pen (Pen): it can be left in the petition after so many names signed by hand, and signs when the papers
+## have been full for so many seconds.
+@export var pen_after := 3
+@export var pen_waits := 15.0
 
 @export_group("The line before the next house")
 ## With enough for all: seconds between looks, metres between two people and off the wall,

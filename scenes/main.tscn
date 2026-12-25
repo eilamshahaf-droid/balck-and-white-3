@@ -1,5 +1,6 @@
-[gd_scene load_steps=106 format=3]
+[gd_scene load_steps=107 format=3]
 
+[ext_resource type="Script" path="res://scripts/world/pen.gd" id="pen"]
 [ext_resource type="Script" path="res://scripts/world/street_life.gd" id="street_life"]
 [ext_resource type="Script" path="res://scripts/props/street_doors.gd" id="street_doors"]
 [ext_resource type="Script" path="res://scripts/props/street_cafe.gd" id="street_cafe"]
@@ -446,6 +447,16 @@ districts = NodePath("../Districts")
 economy = NodePath("../Economy")
 inspectors = NodePath("../Inspectors")
 
+[node name="Pen" type="Node" parent="." node_paths=PackedStringArray("pull", "faith", "districts", "breaches", "economy", "seals", "editor")]
+script = ExtResource("pen")
+pull = NodePath("../Pull")
+faith = NodePath("../Faith")
+districts = NodePath("../Districts")
+breaches = NodePath("../Breaches")
+economy = NodePath("../Economy")
+seals = NodePath("../Seals")
+editor = NodePath("../RoomEditor")
+
 [node name="SigningLine" type="MultiMeshInstance3D" parent="." node_paths=PackedStringArray("pull", "districts", "economy", "population")]
 script = ExtResource("99_line")
 pull = NodePath("../Pull")
@@ -820,8 +831,9 @@ breaches = NodePath("../../../Breaches")
 line = NodePath("../../../SigningLine")
 held = NodePath("../Held")
 
-[node name="Petition" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("last_name", "favour", "wishes", "help", "cards", "frame", "tooltip", "districts", "pull", "economy", "inspectors", "population", "rooms", "forms", "marks", "mission", "cases", "breaches")]
+[node name="Petition" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("pen", "last_name", "favour", "wishes", "help", "cards", "frame", "tooltip", "districts", "pull", "economy", "inspectors", "population", "rooms", "forms", "marks", "mission", "cases", "breaches")]
 script = ExtResource("95_petition")
+pen = NodePath("../../../Pen")
 last_name = NodePath("../LastName")
 favour = NodePath("../../../Favour")
 wishes = NodePath("../../../Wishes")
@@ -1174,8 +1186,9 @@ inspectors = NodePath("../Inspectors")
 population = NodePath("../Population")
 rig = NodePath("../CameraRig")
 
-[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("edicts", "street", "sills", "along", "arrival", "surprise", "shrine", "yawns", "favour", "grants", "wishes", "seals", "tapes", "plots", "stamps", "pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
+[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("pen", "edicts", "street", "sills", "along", "arrival", "surprise", "shrine", "yawns", "favour", "grants", "wishes", "seals", "tapes", "plots", "stamps", "pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
 script = ExtResource("95_saving")
+pen = NodePath("../Pen")
 edicts = NodePath("../Edicts")
 street = NodePath("../StreetLife")
 sills = NodePath("../Sills")

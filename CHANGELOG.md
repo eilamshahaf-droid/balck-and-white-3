@@ -3,6 +3,14 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.47.0 (2026-12-25): the pen
+- **Leave the pen in the petition** (second district). After three names you signed for by hand the petition has a second button, "Leave the pen here". From then on the Secretary signs for the next neighbour whenever the papers have been full for fifteen seconds, for the same 100 papers. "Sign by hand" takes the pen back.
+- Below full nobody touches your papers. The pen waits while you stand before a sealed floor and while the Fixer carries out an order at that office, and a last name you have to ask for stays yours.
+- **One word for one thing:** a name in ink is signed, a house that is with you has joined. So the petition says "0 of 5 joined", and "Paid. Joins at 40".
+- Over the Fixer's cards and among the tags of a house the button names who it signs for again.
+- The sign of an inspector out of sight no longer lies on "Help".
+- To try it: in the second district sign for three neighbours, then leave the pen.
+
 ## Trial 0.46.0 (2026-12-25): what June asked
 June played both districts, and looked for these.
 - **Windows in the first district too.** With the fourth block won you can hang flower boxes, air conditioners and cameras under the windows of your houses. What the city had hung there goes then.

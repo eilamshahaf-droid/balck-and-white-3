@@ -18,6 +18,8 @@ extends Node
 signal targets_changed
 ## Building `index` signed because the Fixer filled the `part`-th part of its office's bar.
 signal heard_a_word(index: int, part: int)
+## The form for a house of `block` is paid.
+signal form_paid(block: int)
 ## The last house of the district is ready to join, but the player is in a house: it waits till they come out.
 signal last_waits
 
@@ -40,6 +42,9 @@ var target: int:
 	get:
 		var awake := _awake(targets)
 		return _first_of(targets if awake.is_empty() else awake, economy.points)
+
+## Can a name be paid before the pull is there; not while the pen signs (Pen).
+var is_ahead_open := true
 
 var _orders: Dictionary[int, Array] = {}   # target -> its buildings, the next one to join first
 var _done: Dictionary[int, float] = {}   # building -> how far it has come over, 0..1
@@ -223,7 +228,7 @@ func lacks_paper(block := target) -> bool:
 
 func _why_not_sign(block: int) -> String:
 	if is_ahead(block):
-		return "paid, signs at %d pull" % roundi(needed_for(block))
+		return "paid, joins at %d pull" % roundi(needed_for(block))
 	if wishes.holds_back(block):
 		return "they want %s" % wishes.says(block).wanted
 	if waits_last(block):
@@ -244,13 +249,14 @@ func fill_form(block := target) -> bool:
 	if asks_last(block):
 		_answered[block] = true
 	_form = next_building(block)
+	form_paid.emit(block)
 	return true
 
 
 ## Can the form for the next building of `block` be paid before the pull reaches it: only where nothing else is the
 ## matter, and with papers nobody could keep more of, so that none are missed.
 func can_sign_ahead(block := target) -> bool:
-	return S.form_on and _ahead < 0 and _form < 0 and targets.has(block) and not is_pulling(block) and not asks_last(block) \
+	return S.form_on and is_ahead_open and _ahead < 0 and _form < 0 and targets.has(block) and not is_pulling(block) and not asks_last(block) \
 			and not wishes.holds_back(block) and faith.belief_pool >= Economy.S.paperwork_cap - 0.5
 
 
@@ -260,6 +266,7 @@ func sign_ahead(block := target) -> bool:
 	if not can_sign_ahead(block) or not faith.spend(S.form_paperwork, &"form"):
 		return false
 	_ahead = next_building(block)
+	form_paid.emit(block)
 	return true
 
 

@@ -68,6 +68,11 @@ func is_open() -> bool:
 	return _card.visible
 
 
+## Where its button is on the screen.
+func button() -> Rect2:
+	return _more.get_global_rect() if _more.visible else Rect2()
+
+
 func put_away() -> void:
 	show_card(false)
 

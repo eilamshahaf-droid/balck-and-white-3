@@ -358,6 +358,9 @@ func _edge_sign_of(inspector: Inspector) -> Rect2:
 	if mission.visible and r.intersects(mission.get_global_rect()):
 		r.position.y = mission.foot() + S.frame_gap
 	r.position.y = maxf(minf(r.position.y, size.y - S.edge_foot - r.size.y - S.plate_size.y / 2.0), frame.top_over(r))   # over the strip with the keys
+	var help := frame.help.button()
+	if help.has_area() and r.grow_side(SIDE_BOTTOM, S.plate_size.y / 2.0).grow(S.frame_gap).intersects(help):
+		r.position.y = help.position.y - S.frame_gap - S.plate_size.y / 2.0 - r.size.y
 	return r
 
 

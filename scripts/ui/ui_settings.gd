@@ -729,8 +729,18 @@ extends Resource
 @export var petition_ahead := "Sign it now"
 @export var petition_ahead_when := "joins at {pull}%d, now %d"
 @export var petition_ahead_more := 20.0
+## The pen that stays (Pen): the button that leaves it, under the one that signs, and the one that takes it back; the dashed
+## box in place of the first while it lies there, with when it signs and what it waits for.
+@export var petition_pen_leave := "Leave the pen here"
+@export var petition_pen_take := "Sign by hand"
+@export var petition_pen_button := Vector2(214, 34)
+@export var petition_pen_box := 62.0
+@export var petition_pen_words := "The pen signs when full."
+@export var petition_pen_fixer := "The pen waits for the Fixer."
+@export var petition_pen_sum := "{paper} %d of %d"
+@export var petition_pen_soon := "{paper} %d, in %d s"
 @export var petition_block := "block %d of %d"
-@export var petition_paid := "Paid. Signs at {pull}%d"
+@export var petition_paid := "Paid. Joins at {pull}%d"
 @export var petition_sign_office := "the office"
 @export var petition_sign_nobody := "them"
 @export var petition_pen := Vector2(34.0, -30.0)
@@ -752,7 +762,7 @@ extends Resource
 @export var petition_line_least := 27.0
 @export var petition_highest := 88.0
 @export var petition_aim := "Win them over"
-@export var petition_signed := "%s · %d OF %d SIGNED"
+@export var petition_signed := "%s · %d OF %d JOINED"
 @export var petition_waits_font := 17
 ## Seconds one of them takes for the name once the wish is true, and those the petition stays
 ## open after a click on their card.

@@ -123,7 +123,7 @@ func _closed_items(i: int) -> Array[Dictionary]:
 		var next := pull.next_building(block)
 		var ahead := pull.can_sign_ahead(block)
 		out.push_front(_tag(&"form", Petition.sign_words(
-				population.head_of(districts.buildings[next]), districts.is_key(next), ahead),
+				population.head_of(districts.buildings[next]), districts.is_key(next)),
 				FREEDOM, "" if ahead else pull.why_not_form(block), "{paper} %d" % roundi(Pull.S.form_paperwork)))
 	var office := _closed_office(i)
 	var key := districts.index_of(office)
