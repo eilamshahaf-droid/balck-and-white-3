@@ -12,8 +12,8 @@ extends Control
 ## who wait for it, with the button that leads there (WishHelp). A click on the card with that wish
 ## (WishCards) opens the petition too, also of a block the homes don't pull at yet. Esc puts it away.
 ## Where houses of the player's own would lie under it on either side it is folded to the line that is signed next,
-## until the hand is on it. With papers to spare the button signs ahead for one whom the pull doesn't reach yet, whose name
-## stands there in pencil then. Once the wish is true its slip is soon only a line. Where the last name waits for the player's word the button
+## until the hand is on it. With papers to spare the button signs ahead for one whom the pull doesn't reach yet: the name
+## stands there in pencil until then, and the button says at what pull they join. Once the wish is true its slip is soon only a line. Where the last name waits for the player's word the button
 ## asks for that (LastName).
 
 const Sfx := preload("res://scripts/sfx.gd")
@@ -76,7 +76,7 @@ func _ready() -> void:
 ## What the button that signs for `who` says (null: nobody lives there), now or as soon as the pull is there.
 static func sign_words(who: Resident, office: bool, ahead := false) -> String:
 	var fallback := S.petition_sign_office if office else S.petition_sign_nobody
-	return (S.petition_ahead if ahead else S.petition_sign) % (who.first_name if who and not office else fallback)
+	return S.petition_ahead if ahead else S.petition_sign % (who.first_name if who and not office else fallback)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -264,7 +264,7 @@ func _lay_out() -> void:
 	var waits_from := wishes.anyway(_block) if wishes.of(_block) else -1
 	var signs := _is_aimed() and Pull.S.form_on and not wishes.holds_back(_block)
 	var rest := S.petition_words + S.petition_foot + (_wish_height() if waits_from >= 0 else 0.0) \
-			+ (S.petition_form if signs or not _is_aimed() else 0.0)
+			+ (_form_height() if signs or not _is_aimed() else 0.0)
 	var line := clampf((_screen().y - S.petition_margin - S.petition_highest - rest) / count, S.petition_line_least, S.petition_line)
 	var y := S.petition_words
 	_form_top = 0.0
@@ -277,7 +277,7 @@ func _lay_out() -> void:
 		_ends[k] = y
 		if k == _next and signs:
 			_form_top = y
-			y += S.petition_form
+			y += _form_height()
 	if not _is_aimed():
 		_form_top = y
 
@@ -287,13 +287,18 @@ func _under(k: int) -> float:
 	return _ends[k]
 
 
+## The room the button under a line takes: ahead of the pull it has two lines.
+func _form_height() -> float:
+	return S.petition_form + (S.petition_ahead_more if pull.can_sign_ahead(_block) else 0.0)
+
+
 ## The button under the next line, or the one that turns the homes here; an empty one for none.
 func _button() -> Rect2:
 	if _form_top == 0.0:
 		return Rect2()
 	var from := _left_of_lines()
-	return Rect2(from, _form_top + (S.petition_form - S.petition_button) / 2.0,
-			S.petition_width - S.petition_inset - from, S.petition_button)
+	var gap := S.petition_form - S.petition_button
+	return Rect2(from, _form_top + gap / 2.0, S.petition_width - S.petition_inset - from, _form_height() - gap)
 
 
 ## The slip with what they want.
@@ -350,8 +355,12 @@ func _draw() -> void:
 	_draw_main(order)
 	var foot := size.y - 14.0
 	_write(_number, Vector2(left, foot), _pull_words(), LINE_SIZE)
+	var won := districts.settled_count()
+	var end := size.x - left
+	if won < StageProfile.now().blocks_to_win:
+		end = _write_back(_body, Vector2(end, foot), S.petition_block % [won + 1, StageProfile.now().blocks_to_win], LINE_SIZE) - left
 	if wish == null:   # else its head says it
-		_write_back(_body, Vector2(size.x - left, foot), S.strip_joined % [joined, count], LINE_SIZE)
+		_write_back(_body, Vector2(end, foot), S.strip_joined % [joined, count], LINE_SIZE)
 
 
 ## The button that signs for the next one, asks for the last word or turns the homes here.
@@ -366,11 +375,13 @@ func _draw_main(order: Array[int]) -> void:
 		PayButton.draw(self, button, S.strip_last, true, _hot == Part.MAIN)
 	elif _form_top > 0.0 and pull.is_ahead(_block):
 		PayButton.draw(self, button, S.petition_paid % roundi(pull.needed_for(_block)), false, false)
+	elif _form_top > 0.0 and pull.can_sign_ahead(_block):
+		PayButton.draw_two(self, button, S.petition_ahead, "{paper} %d" % roundi(Pull.S.form_paperwork),
+				S.petition_ahead_when % [roundi(pull.needed_for(_block)), roundi(_pull_here())], _hot == Part.MAIN)
 	elif _form_top > 0.0:
-		var ahead := pull.can_sign_ahead(_block)
 		PayButton.draw(self, button, "%s {paper} %d" % [sign_words(population.head_of(
-				districts.buildings[order[_next]]), districts.is_key(order[_next]), ahead), roundi(Pull.S.form_paperwork)],
-				ahead or pull.why_not_form(_block) == "" or pull.is_signing(_block), _hot == Part.MAIN)
+				districts.buildings[order[_next]]), districts.is_key(order[_next])), roundi(Pull.S.form_paperwork)],
+				pull.why_not_form(_block) == "" or pull.is_signing(_block), _hot == Part.MAIN)
 		if pull.is_signing(_block) or pull.why_not_form(_block) == "":
 			_draw_pen(order[_next])
 
@@ -453,7 +464,7 @@ func _draw_line(k: int, index: int, joined: int) -> void:
 		_write(_body, pen, _signature(k, index), S.petition_waits_font, S.muted)
 		return
 	if k == _next and pull.is_pulling(_block):
-		draw_rect(Rect2(from, y - S.petition_line, to - from, S.petition_line + (S.petition_form if _form_top > 0.0 else 0.0)),
+		draw_rect(Rect2(from, y - S.petition_line, to - from, S.petition_line + (_form_height() if _form_top > 0.0 else 0.0)),
 				Color(S.yellow, 0.3))
 	draw_line(Vector2(from, y), Vector2(to, y), S.ink, 1.5)
 	var ink := S.petition_inks[k % S.petition_inks.size()]
@@ -469,7 +480,9 @@ func _draw_line(k: int, index: int, joined: int) -> void:
 		elif not pull.is_signing(_block):
 			_write_back(_number, Vector2(to, y - 8.0), S.petition_time % ceili(
 					(1.0 - pull.progress_of(index)) * pull.join_seconds(_block)), 20)
-	elif k == _next and pull.is_ahead(_block):   # in pencil
+	elif k == _next and pull.is_ahead(_block):
+		_write(_pen, pen, _signature(k, index), S.petition_hand, ink)
+	elif k == _next and pull.can_sign_ahead(_block):   # in pencil: the button says what is missing
 		_write(_pen, pen, _signature(k, index), S.petition_hand, S.muted)
 	elif pull.price(_block) * (k + 1) > _pull_here() and (k == joined or pull.price(_block) * k <= _pull_here()):
 		var more := pull.price(_block) * (k + 1) - _pull_here()

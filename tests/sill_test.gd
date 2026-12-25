@@ -34,9 +34,20 @@ func _ready() -> void:
 	_test_saved()
 	StageProfile.choose(StageProfile.FIRST)
 	await _open()
-	_check(not _sills.is_open(_home), "the first district has none of it")
+	_test_first_district()
 	print("SILL TEST: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
+
+
+## There it waits for the fourth block, and what the city hung on your houses goes then.
+func _test_first_district() -> void:
+	var props: CityProps = _main.get_node("CityProps")
+	for k in 4:
+		_check(not _sills.is_open(_home) and not props.is_stripped(_districts.buildings[_home]), "not after %d blocks of the first district" % k)
+		for i in _districts.block_members(_districts.block_of(_districts.keys[k])):
+			_districts.join(i)
+	_check(_sills.is_open(_home) and props.is_stripped(_districts.buildings[_home]), "with the fourth your fronts are bare and yours to dress")
+	_check(not props.is_stripped(_districts.buildings[_districts.keys[5]]), "the others keep what they have")
 
 
 func _open() -> void:
@@ -97,7 +108,7 @@ func _test_sweep() -> void:
 	await _frames(120)
 	_check(_view.is_open() and _view.kind == _flowers, "the view opens with a flower box in the hand")
 	_check((_main.get_node("Said") as SaidLine).call("_is_blocked") as bool, "and nobody speaks over its cards")
-	_check((_main.get_node("Pencil") as Pencil).hand_full, "nor takes the pencil the money meanwhile")
+	_check((_main.get_node("Pencil") as Pencil).is_held, "nor takes the pencil the money meanwhile")
 	var row := _sills.front(_home)[3].size() as int
 	await _sweep_row(3, row)
 	_check(_sills.count(_home, _flowers) == row, "one fast sweep hangs one under each window it passed")

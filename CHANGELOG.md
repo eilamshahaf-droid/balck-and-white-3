@@ -3,6 +3,19 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.46.0 (2026-12-25): what June asked
+June played both districts, and looked for these.
+- **Windows in the first district too.** With the fourth block won you can hang flower boxes, air conditioners and cameras under the windows of your houses. What the city had hung there goes then.
+- **"Sign it now"** says what it is good for: "joins at 350, now 300". The name stands in pencil until you sign it, and the foot of the petition says "block 5 of 6", so that the last office is not taken for the end of the game.
+- **The two black lines on the eye** show only when the red comes near one, with a small man and "+1 here".
+- **"Step back. You'll see all of them."** The Secretary says it once, with the picture of the wheel, when City Hall's men are out of sight all round.
+- **The arrows between your houses** carry the number of the house they lead to.
+- **At the windows nothing is built** behind your back, however long you stay, and the paper beside the money says "waits till you're done".
+- An inspector you set down says each of his three lines twice at most. After that he only writes it down.
+- A room whose picture isn't ready yet is sketched in pencil, and no longer looks like a fault.
+- Room Designer: click a piece, then where it goes. Dragging works as before.
+- To try it: win four blocks and rest the hand on a house of yours: "Windows".
+
 ## Trial 0.45.3 (2026-12-25): the taker's second half
 - **They have heard of your Fixer.** Every office you hold adds a quarter to what each of his orders opens: with three offices 35% in place of 20%. His cards show both numbers, and over them he says why. The envelope opens what it always did, and freed blocks don't count.
 - **The Secretary says when a second Fixer is worth it**, from the second office you take: "There's work for two Fixers. Desks first." while he would eat more paper than comes in, and "There's work for two Fixers." once he wouldn't and can be paid. The line opens the house where to do it. It takes the place of the old note in the minutes, which came too early.

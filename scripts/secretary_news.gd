@@ -1,7 +1,7 @@
 class_name SecretaryNews
 extends RefCounted
 ## What the Secretary says by themselves, each once: what the first Reps are for, how many blocks it takes,
-## why the next one asks for more, that paper alone buys nothing, when a second Fixer would be worth it.
+## why the next one asks for more, that one sees more from further away, that paper alone buys nothing, when a second Fixer would be worth it.
 ## And, asked again, the next of their news.
 
 const S: DistrictSettings = preload("res://data/districts.tres")
@@ -16,6 +16,7 @@ var appeals: Appeals
 var shrine: Shrine
 var frame: DeskFrame
 var said: SaidLine
+var _rig: GodCamera
 ## The player has a house with a shop: they know what brings money.
 var has_shop := false
 
@@ -26,6 +27,7 @@ var _told_goal := false    # how many blocks it takes
 var _told_dearer := false  # why the next one asks for more
 var _told_desks := false   # there is work for two Fixers, but not the paper yet
 var _told_fixers := false  # and now there is
+var _told_back := false    # step back and see all of them
 var _candles_in := 0.0     # the time from which they speak of candles again
 
 
@@ -40,6 +42,7 @@ func _init(card: MissionCard) -> void:
 	shrine = card.shrine
 	frame = card.frame
 	said = card.said
+	_rig = card.help.rig
 
 
 ## They say `line`.
@@ -67,6 +70,9 @@ func look(clock: float) -> void:
 	elif not _told_dearer and districts.freed_count() == 1:
 		_told_dearer = true
 		tell(S.dearer_news)
+	elif not _told_back and _is_all_round():
+		_told_back = true
+		Voice.say_shown(population.priest.body, S.back_news, S.back_wheel)
 	elif _candles_in <= clock and _is_crowd():
 		_candles_in = clock + S.candles_again
 		Voice.say_about(population.priest.body, S.candles_news, shrine.house())
@@ -85,6 +91,12 @@ func on_room_taken(kind: RoomKind) -> void:
 			return layout.pieces.any(makes) or layout.drawings.any(makes)):
 		_told_paper = true
 		tell(S.paper_news, Voice.When.NOW)
+
+
+## Somebody of City Hall's is out of sight on two sides, or several are out and one is, with the camera near.
+func _is_all_round() -> bool:
+	var sides := frame.signs.sides_away()
+	return (sides >= 2 or sides == 1 and inspectors.out.size() >= S.back_men) and _rig.target_distance < S.back_nearer
 
 
 ## Several offices are yours, one Fixer does all of it, and there is something left for another.
@@ -120,7 +132,7 @@ func _is_crowd() -> bool:
 ## What a saved city keeps of this, in the minutes' own (MissionCard).
 func to_save() -> Dictionary:
 	return {"news": _next, "told_paper": _told_paper, "told_reps": _told_reps, "told_goal": _told_goal, "told_dearer": _told_dearer,
-			"told_desks": _told_desks, "told_fixers": _told_fixers}
+			"told_desks": _told_desks, "told_fixers": _told_fixers, "told_back": _told_back}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -131,3 +143,4 @@ func from_save(saved: Dictionary) -> void:
 	_told_dearer = saved.get("told_dearer", districts.settled_count() > 0)
 	_told_desks = saved.get("told_desks", false)
 	_told_fixers = saved.get("told_fixers", false)
+	_told_back = saved.get("told_back", false)

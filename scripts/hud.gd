@@ -229,6 +229,11 @@ func scraps() -> Array[Control]:
 	return [_pay, _coming, _grant]
 
 
+## And those that have nothing to say about money spent elsewhere (NextScrap does).
+func idle_scraps() -> Array[Control]:
+	return [_pay, _grant]
+
+
 ## What the scraps under the strip take of the screen.
 func hanging() -> Rect2:
 	var out := Rect2()

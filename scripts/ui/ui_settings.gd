@@ -290,6 +290,7 @@ extends Resource
 @export var next_words := "next, house"
 @export var next_house := "house"
 @export var next_then_words := "and then"
+@export var next_waits := "waits till you're done"
 @export var next_picture := Vector2(40, 24)
 @export var next_bar := 5.0
 @export var next_then := 2
@@ -724,7 +725,11 @@ extends Resource
 @export var petition_form := 58.0
 @export var petition_button := 44.0
 @export var petition_sign := "Sign for %s"
-@export var petition_ahead := "Sign ahead for %s"
+## The same before the pull is there, in two lines and so much higher: what for, and what there is.
+@export var petition_ahead := "Sign it now"
+@export var petition_ahead_when := "joins at {pull}%d, now %d"
+@export var petition_ahead_more := 20.0
+@export var petition_block := "block %d of %d"
 @export var petition_paid := "Paid. Signs at {pull}%d"
 @export var petition_sign_office := "the office"
 @export var petition_sign_nobody := "them"
@@ -1065,6 +1070,11 @@ extends Resource
 ## How far the line across the ring reaches in where one more comes; how many come next, and when; and
 ## what the scrap says while there is nothing to hide.
 @export var dial_mark := 26.0
+## That line shows when the red is so near (a share of the ring), with a scrap at its end: so large, what it says, the man on it.
+@export var dial_near := 0.1
+@export var dial_here_size := Vector2(112, 38)
+@export var dial_here := "+1 here"
+@export var dial_here_sooner := "sooner here"
 @export var dial_word := "NOTICED"
 @export var dial_next := "next: %d"
 @export var dial_when := "in %s"

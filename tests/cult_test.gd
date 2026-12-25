@@ -1186,6 +1186,13 @@ func _test_surprise() -> void:
 	hand.released.emit(inspector, 9.0)
 	_check(_faith.exposure == 0.7, "an eye that is wide open has seen it all")
 	_faith.exposure = 0.0
+	var dial: ExposureDial = _main.find_children("*", "ExposureDial", true, false)[0]
+	var near: Array[int] = []
+	for share: float in [0.1, 0.25, 0.4, 0.6, 0.9]:
+		dial._share = share
+		near.append(dial._near_mark())
+	_check(near == ([0, 1, 0, 2, 0] as Array[int]), "a mark on the dial shows only when the red is near it")
+	dial._share = 0.0
 	hand.lifted.emit(inspector)
 	hand.pointed_part = office
 	hand.released.emit(inspector, 0.0)

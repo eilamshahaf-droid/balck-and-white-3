@@ -623,7 +623,7 @@ func _draw_room(piece: BuildingLayout.Piece) -> void:
 		_draw_yawn(piece)
 	for cell in cells:
 		if picture == null:
-			draw_rect(shape.rect(cell), piece.kind.color)
+			_draw_unseen(shape.rect(cell), piece.kind.color)
 		if not piece.runs():
 			draw_rect(shape.rect(cell), settings.closed_shade)
 	for cell in cells:
@@ -631,6 +631,18 @@ func _draw_room(piece: BuildingLayout.Piece) -> void:
 				piece.kind.color)
 	for cell in cells:
 		_outline(cell, cells)
+
+
+## One place of a room whose picture is still being taken: sketched, so that nobody takes it for finished.
+func _draw_unseen(r: Rect2, color: Color) -> void:
+	draw_rect(r, color.lerp(settings.slab, 0.7))
+	var pencil_line := Color(color.darkened(0.35), 0.6)
+	var foot := r.position.y + r.size.y * 0.86
+	draw_line(Vector2(r.position.x, foot), Vector2(r.end.x, foot), pencil_line, 2.0, true)
+	var x := r.position.x + Ink.HATCH
+	while x < r.end.x - r.size.y * 0.1:
+		draw_line(Vector2(x, r.end.y - 3.0), Vector2(x + r.size.y * 0.1, foot + 2.0), pencil_line, 1.5, true)
+		x += Ink.HATCH * 1.6
 
 
 ## A yawn lies in the statue's open hand.

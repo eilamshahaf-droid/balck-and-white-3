@@ -52,6 +52,9 @@ var hand_full := false:
 		hand_full = value
 		_held = rooms.settings.pencil_holds if value else 0.0
 
+## The player spends on something else just now (SillView): it takes no money at all.
+var is_held := false
+
 var _next: Plan    # whose ticket says that it is next
 var _houses: Dictionary[int, int] = {}   # building the builders are at -> how many rooms it will have
 var _rest := 0.0   # seconds until it looks again
@@ -70,7 +73,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_rest -= delta
 	_held -= delta
-	if _rest > 0.0 or line.is_empty() or _held > 0.0:
+	if _rest > 0.0 or line.is_empty() or _held > 0.0 or is_held:
 		return
 	_rest = rooms.settings.pencil_look
 	if is_asking(next()):

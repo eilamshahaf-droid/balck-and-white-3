@@ -10,10 +10,10 @@ extends Resource
 @export var card_width := 372.0
 @export var title_room := 118.0
 @export var hint_room := 96.0
-## The title: how far down its middle is, the arrows' side, the space between its parts, and
+## The title: how far down its middle is, how high and wide the arrows to the next houses are, the space between its parts, and
 ## the room its number has.
 @export var title_middle := 50.0
-@export var title_arrow := 44.0
+@export var title_arrow := Vector2(88, 44)
 @export var title_gap := 14.0
 @export var title_number := 44.0
 @export var title_plate := Vector2(60, 46)

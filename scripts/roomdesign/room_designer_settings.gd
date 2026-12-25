@@ -241,7 +241,7 @@ extends Resource
 @export var swatch_metres := 2.8
 ## One line at the foot of the mat each, until the player has done it once.
 @export var hint_take := "Click a piece, then a square on the floor. Or drag it in."
-@export var hint_move := "Drag it to move it."
+@export var hint_move := "Drag it, or click where it goes."
 @export var hint_try := "Rest the hand on one to try it. Click to keep it."
 @export var hint_turn := "Drag: turn. Wheel: zoom. Double click: front."
 

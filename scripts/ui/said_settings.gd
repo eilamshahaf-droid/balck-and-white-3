@@ -28,6 +28,8 @@ extends Resource
 ## Whoever has no lines of his own shouts like the first, or with something on his head like the second.
 @export var shouts_like := {&"bare": &"helmet", &"dented": &"helmet"}
 @export var put_down: Array[String] = ["Hm. Noted.", "Thank you. That's not on the form.", "I'll need you to do that again."]
+## Each of these is heard so often; after that he only notes it down.
+@export var put_down_most := 2
 ## The hand picks up somebody who passes for a neighbour.
 @export var picked_up: Array[String] = ["I live here. Somewhere.", "Lovely weather for a resident.", "Ask anyone. Not him.",
 		"I have a cat. It's at the office."]
@@ -70,6 +72,9 @@ extends Resource
 @export var font := 23
 @export var line_high := 28.0
 @export var paper := Color("fffdf6")
+## The picture beside a line that shows what to do (`Voice.say_shown`): how high it is, and how far from the words.
+@export var shown_high := 62.0
+@export var shown_gap := 20.0
 
 @export_group("Speech mark")
 @export var mark_size := Vector2(48, 30)

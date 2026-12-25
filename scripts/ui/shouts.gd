@@ -14,6 +14,9 @@ const I: InspectorSettings = preload("res://data/inspectors.tres")
 @export var districts: Districts
 
 
+static var _put_down := {}   # line -> how often it was heard
+
+
 func _ready() -> void:
 	hand.released.connect(_on_released)
 	hand.lifted.connect(func(body: Node3D) -> void:
@@ -34,14 +37,15 @@ func _on_released(body: Node3D, speed: float) -> void:
 	if speed > 0.0:
 		_pick(body, S.shouts_of(Voice.of(body)))
 	elif body is Clerk or body is Inspector and inspectors.out.has(body):   # else he has gone in somewhere (Surprise)
-		_pick(body, S.put_down)
+		var line := _pick(body, S.put_down.filter(func(one: String) -> bool: return _put_down.get(one, 0) < S.put_down_most))
+		_put_down[line] = _put_down.get(line, 0) + 1
 
 
-## One of `lines` that `who` hasn't said yet and nobody else since all of them were heard, if there is one.
-func _pick(who: Node3D, lines: Array) -> void:
+## One of `lines` that `who` hasn't said yet and nobody else since all of them were heard, if there is one; returns it.
+func _pick(who: Node3D, lines: Array) -> String:
 	var said: Array = who.get_meta(&"said", [])
 	var line := Voice.one_of(lines, said)
-	if line == "":
-		return
-	who.set_meta(&"said", said + [line])
-	Voice.say(who, line, Voice.When.NOW)
+	if line != "":
+		who.set_meta(&"said", said + [line])
+		Voice.say(who, line, Voice.When.NOW)
+	return line

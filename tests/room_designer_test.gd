@@ -226,6 +226,13 @@ func _check_placement() -> void:
 				overlaps += 1
 	_check(full < 60 and overlaps == 0, "a full floor takes no more beds (%d more fit), none overlap" % full)
 	d._clear()
+	var chair := _put(&"chair", 0, 0, 1.0)
+	var seen := func(x: float) -> Vector2: return d._preview._seen(Vector3(x - d._preview._width() / 2.0, 0.0, 0.3))
+	d._preview.picked.emit(chair)
+	d._preview._press(seen.call(chair.x + 2.0))
+	d._preview._release()
+	_check(chair.x > 1.5 and d.selected == chair, "a click on the floor sends the picked piece there (%.1f)" % chair.x)
+	d._clear()
 	var pic := d.catalog.new_item(&"picture_landscape", 0, 2.0, 0.0, d.design.items)
 	FurnitureSpots.hang(pic, 1.9, d.catalog, d.kind)
 	var z := pic.z

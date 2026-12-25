@@ -2,7 +2,8 @@ class_name NextScrap
 extends Control
 ## What is built next (Pencil.next), in the row under the money: the picture of the room, its house, how much of
 ## its price there is, and a thin bar of that. Under the hand its house has a line round it and the two after it
-## hang below; a click opens the house. No drawing, no scrap.
+## hang below; a click opens the house. No drawing, no scrap. While the player spends on something else (Pencil.is_held)
+## it says that it waits.
 
 ## Open the house of building `index`.
 signal asked(index: int)
@@ -42,7 +43,8 @@ func refresh() -> void:
 		if before and _hot:
 			_warm(false)
 		return
-	_sum = pencil.sum_so_far(_plan)
+	var cost := pencil.price(_plan)
+	_sum = pencil.sum_so_far(_plan) if not pencil.is_held else "$%d" % roundi(cost.x) if cost.x > 0.0 else "{paper}%d" % roundi(cost.y)
 	_share = pencil.wait(_plan).share
 	_then = pencil.line.filter(func(plan: Pencil.Plan) -> bool: return plan != _plan and not pencil.is_asking(plan))
 	_then.resize(mini(_then.size(), S.next_then))
@@ -53,14 +55,14 @@ func refresh() -> void:
 
 
 func _warm(on: bool) -> void:
-	_hot = on
-	pointed.emit(_plan.index if on and _plan else -1)
+	_hot = on and not pencil.is_held
+	pointed.emit(_plan.index if _hot and _plan else -1)
 	queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
-	if button and button.pressed and button.button_index == MOUSE_BUTTON_LEFT and _plan:
+	if button and button.pressed and button.button_index == MOUSE_BUTTON_LEFT and _plan and not pencil.is_held:
 		accept_event()
 		asked.emit(_plan.index)
 
@@ -69,8 +71,13 @@ func _draw() -> void:
 	if _plan == null:
 		return
 	Ink.hang(self, Vector2(S.money_row_pad * 2.0, 0.0), S.money_row_down)
-	Ink.button(self, Rect2(Vector2.ZERO, size), S.yellow if _hot else S.tape_color, _hot)
+	if pencil.is_held:
+		Ink.paper(self, Rect2(Vector2.ZERO, size), S.tape_color)
+	else:
+		Ink.button(self, Rect2(Vector2.ZERO, size), S.yellow if _hot else S.tape_color, _hot)
 	_write(true)
+	if pencil.is_held:
+		return
 	var bar := Rect2(0.0, size.y - S.next_bar, size.x, S.next_bar)
 	draw_rect(bar, S.note_paper.lightened(0.6))
 	draw_rect(Rect2(bar.position, bar.size * Vector2(_share, 1.0)), S.freedom)
@@ -84,7 +91,16 @@ func _write(on: bool) -> float:
 	var x := _draw_house(on, _plan, S.next_words, Vector2(8.0, S.money_row_base)) + 10.0
 	if on:
 		IconText.draw(self, Vector2(x, S.money_row_base), _sum, _number, S.money_row_font, S.ink)
-	return x + IconText.width(_sum, _number, S.money_row_font) + S.money_row_pad
+	x += IconText.width(_sum, _number, S.money_row_font) + S.money_row_pad
+	if not pencil.is_held:
+		return x
+	var wide := _font.get_string_size(S.next_waits, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.money_row_font).x + 16.0
+	if on:
+		var box := Rect2(x, 4.0, wide, size.y - 8.0)
+		draw_rect(box, S.note_paper.lightened(0.6))
+		draw_rect(box, S.ink, false, 1.5)
+		draw_string(_font, Vector2(x + 8.0, S.money_row_base), S.next_waits, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.money_row_font, S.ink)
+	return x + wide + 4.0
 
 
 ## The picture of the room of `plan`, and `words` with its house, from `at` on; returns where that ends.

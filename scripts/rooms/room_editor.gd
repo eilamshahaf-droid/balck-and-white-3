@@ -212,10 +212,32 @@ func open_cellar() -> void:
 ## The house of yours after this one, or before it, by their numbers; one that has none yet
 ## (it only asked) comes last.
 func _open_next(step: int) -> void:
+	open(_house_beside(step))
+
+
+## The house of yours `step` numbers on from this one, round and round.
+func _house_beside(step: int) -> Node3D:
 	var all := districts.planned_buildings()
 	var place := func(b: Node3D) -> int: return posmod(districts.number_of(districts.index_of(b)) - 1, 1000)
 	all.sort_custom(func(a: Node3D, b: Node3D) -> bool: return place.call(a) < place.call(b))
-	open(all[posmod(all.find(districts.buildings[_index]) + step, all.size())])
+	return all[posmod(all.find(districts.buildings[_index]) + step, all.size())]
+
+
+## Which way, and the plate of the house there; one with no number yet is only a house.
+func _draw_arrow(arrow: Button, step: int) -> void:
+	if _index < 0:
+		return
+	var number := districts.number_of(districts.index_of(_house_beside(step)))
+	var down := Vector2(0.0, 2.0 if arrow.get_draw_mode() in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED] else -1.0)
+	var middle := arrow.size / 2.0 + down
+	var font := arrow.get_theme_font(&"font", &"Number")
+	arrow.draw_string(font, middle + Vector2(S.title_arrow.x * 0.27 * step - 7.0, 9.0), "<" if step < 0 else ">",
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, 26, UI.ink)
+	var plate := Rect2(middle - Vector2(S.title_arrow.x * 0.13 * step, 0.0) - UI.plate_size / 2.0, UI.plate_size)
+	if number > 0:
+		HousePlate.draw_on(arrow, plate, str(number))
+	else:
+		UiIcon.draw_on(arrow, UiIcon.Kind.HOUSE, plate)
 
 
 ## The number and the name of the house, between two arrows to the next ones. The arrows stand
@@ -234,14 +256,15 @@ func _write_title() -> void:
 			_longest = maxf(_longest, font.get_string_size(districts.title_of(i).to_upper(),
 					HORIZONTAL_ALIGNMENT_LEFT, -1.0, size_in).x)
 	var middle := Vector2(_view.position.x + _view.size.x / 2.0, S.title_middle)
-	var field := minf(_longest + S.title_number, _view.size.x - (S.title_arrow + S.title_gap) * 2.0)
+	var field := minf(_longest + S.title_number, _view.size.x - (S.title_arrow.x + S.title_gap) * 2.0)
 	_title.position = middle + Vector2((number_wide - _title.size.x) / 2.0, -_title.size.y / 2.0)
 	_number.position = Vector2(_title.position.x - number_wide, middle.y - _number.size.y / 2.0)
 	for k in _arrows.size():
 		var arrow := _arrows[k]
 		arrow.visible = _index >= 0 and districts.planned_buildings().size() > 1
 		arrow.position = middle + Vector2((field / 2.0 + S.title_gap) * (1.0 if k == 1 else -1.0)
-				- (0.0 if k == 1 else S.title_arrow), -S.title_arrow / 2.0)
+				- (0.0 if k == 1 else S.title_arrow.x), -S.title_arrow.y / 2.0)
+		arrow.queue_redraw()
 
 
 ## Put out the rooms this building can have; new ones come sliding in, with `still` under the
@@ -610,9 +633,9 @@ func _build_house() -> void:
 	for step: int in [-1, 1]:
 		var arrow := Button.new()
 		arrow.theme_type_variation = &"TapeButton"
-		arrow.text = "<" if step < 0 else ">"
 		arrow.focus_mode = Control.FOCUS_NONE
-		arrow.custom_minimum_size = Vector2.ONE * S.title_arrow
+		arrow.custom_minimum_size = S.title_arrow
+		arrow.draw.connect(_draw_arrow.bind(arrow, step))
 		arrow.size = arrow.custom_minimum_size
 		arrow.pressed.connect(_open_next.bind(step))
 		_board.add_child(arrow)

@@ -87,6 +87,7 @@ shirts = Array[Color]([Color(0.416, 0.659, 0.310, 1)])
 
 [resource]
 script = ExtResource("1")
+sills_from = 4
 next = &"workers"
 first_visit = 120.0
 key_names = PackedStringArray("Bureau of Forms", "Permit Office", "Licence Desk", "Zoning Board", "Records Annex", "Noise Bureau", "Stamp Office")

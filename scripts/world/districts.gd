@@ -445,6 +445,11 @@ func has_won() -> bool:
 	return _was_won.has(1)
 
 
+## How many blocks counted for you once, also those City Hall took back.
+func won_count() -> int:
+	return _was_won.count(1)
+
+
 ## Are there buildings of yours in `block`.
 func is_partly_yours(block: int) -> bool:
 	return Array(block_members(block)).any(is_yours)

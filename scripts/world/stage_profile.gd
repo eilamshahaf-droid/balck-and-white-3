@@ -56,8 +56,8 @@ static var _now: StageProfile
 @export var open_rooms: Array[StringName] = []
 ## City Hall sealed one floor in every house before you came (Seals).
 @export var sealed := false
-## Can things be hung under the windows (Sills).
-@export var sills := false
+## So many blocks won, and things can be hung under the windows (Sills); 0 is never.
+@export var sills_from := 0
 ## Kinds of room that stand in the headquarters when you come (EarlyRooms).
 @export var early_rooms: Array[StringName] = []
 ## Who has a room in a building from the moment it signs over or asks you in, and stays: by the

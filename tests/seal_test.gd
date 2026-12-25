@@ -259,7 +259,7 @@ func _test_last_seal() -> void:
 			await _frames(30)
 			_check(last._falls > 0.0 and _seals.on.size() == before, "dropped at once: the others wait until he has said thank you")
 		else:
-			await _until(func() -> bool: return last._part == LastSeal.Part.FREE, last.L.patience + 6.0)
+			await _until(func() -> bool: return last._part == LastSeal.Part.FREE, last.L.silence + last.L.patience + last.L.again)   # he gives up at a knock
 			_check(last._clerk.visible and not last._seal_at.is_finite(), "nobody helps him: he takes the window")
 		await _until(func() -> bool: return last._part == LastSeal.Part.FALLS, 12.0)
 		_check(last._is_gone and hand.glove == 1.0, "he is gone, and the camera steps back")

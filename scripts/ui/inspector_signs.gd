@@ -221,6 +221,11 @@ func _look_past_edges() -> void:
 		_far.append(group)
 
 
+## On how many sides of the screen somebody is out of sight.
+func sides_away() -> int:
+	return _far.size()
+
+
 ## Seconds until he is at his door.
 func _comes_in(man: Inspector) -> float:
 	return 0.0 if man.arrived else man.seconds_away()

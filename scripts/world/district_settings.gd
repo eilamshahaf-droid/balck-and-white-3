@@ -129,6 +129,12 @@ extends Resource
 @export var fixers_from := 2
 @export var desks_news := "There's work for two Fixers. Desks first."
 @export var fixers_news := "There's work for two Fixers."
+## Said once with the picture of the wheel: men are out of sight on two sides, or so many are out and not all in
+## sight, while the camera is nearer than so many metres.
+@export var back_news := "Step back. You'll see all of them."
+@export var back_wheel: Texture2D = preload("res://assets/ui/icons/wheel.svg")
+@export var back_men := 3
+@export var back_nearer := 170.0
 ## What the Secretary has to say after what is on the slip, a line for every further click, in turn.
 @export var secretary_news: Array[String] = [
 	"Someone asked what we believe in. I said: lunch.",

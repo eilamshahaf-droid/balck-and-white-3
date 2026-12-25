@@ -17,6 +17,7 @@ class Line:
 	var in_house := false             # broken for the paper in a house
 	var about_shown := false          # with what a click does under it
 	var speaker: Node3D               # null for a voice from nowhere
+	var picture: Texture2D            # beside it, what to do
 	var about: Node3D                 # the house a click opens, or the Sight it flies to
 	var stays := 0.0
 	var reads := 0.0                  # seconds until it can have been read
@@ -84,7 +85,8 @@ func taken() -> Rect2:
 
 ## `voice` says `words` when it is its turn, as Voice asks; `speaker` is null for one not in sight, and a click
 ## on the line opens the house `about`.
-func take(voice: StringName, words: String, speaker: Node3D, when: Voice.When, about: Node3D = null) -> void:
+func take(voice: StringName, words: String, speaker: Node3D, when: Voice.When, about: Node3D = null,
+		picture: Texture2D = null) -> void:
 	if when == Voice.When.MUMBLED:
 		if not is_free() or _mumbled.get(words, -INF) > _clock - S.mumbles_again:
 			return
@@ -96,6 +98,7 @@ func take(voice: StringName, words: String, speaker: Node3D, when: Voice.When, a
 	line.words = words
 	line.speaker = speaker
 	line.about = about
+	line.picture = picture
 	var count := words.split(" ", false).size()
 	line.stays = S.stays + S.per_word * count
 	line.reads = S.read_word * count
@@ -209,6 +212,8 @@ func _place() -> Rect2:
 			S.name_font).x
 	for row in _now.rows:
 		wide = maxf(wide, font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.font).x)
+	if _now.picture:
+		wide += S.shown_gap + S.shown_high * _now.picture.get_size().aspect()
 	var tall := maxf(S.face_size, S.name_font * 1.2 + _now.rows.size() * S.line_high)
 	var r := Rect2(Vector2.ZERO, Vector2(S.margin.x * 2.0 + S.face_size + S.gap + wide, tall + S.margin.y * 2.0))
 	if editor.visible:
@@ -237,6 +242,9 @@ func _draw_line() -> void:
 		Ink.paper(_paper, r, S.paper)
 	if hot:
 		_paper.draw_rect(r.grow(2.0), U.yellow, false, 4.0)
+	if _now.picture:
+		var shown := Vector2(S.shown_high * _now.picture.get_size().aspect(), S.shown_high)
+		_paper.draw_texture_rect(_now.picture, Rect2(Vector2(r.end.x - S.margin.x - shown.x, r.get_center().y - shown.y / 2.0), shown), false)
 	var face := Rect2(r.position + S.margin, Vector2.ONE * S.face_size)
 	_paper.draw_texture_rect(S.face(_now.voice), face, false)
 	_paper.draw_rect(face, U.ink, false, 2.0)

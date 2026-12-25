@@ -3,9 +3,9 @@ extends Node
 ## What hangs under the front windows of your houses (Eilam's own idea): flower boxes, air conditioners and
 ## cameras, one under each window over the ground floor, hung with a sweep of the hand (SillView). Each adds a
 ## little to its house, ten of a kind at most count.
-## Taking one off gives all its money back, and hanging another there costs only the difference. No front there has any of the
-## city's own window things (`CityProps.strip`), so houses come bare, and one City Hall takes back loses them. A house that
-## repeats a plan gets that house's things too, last of all (`follow`). Only where the district has them (`StageProfile.sills`). SillThings shows them.
+## Taking one off gives all its money back, and hanging another there costs only the difference. Where they come with the first block no front has any of the
+## city's own window things (`CityProps.strip`), so houses come bare; where they come later yours lose those then. One City Hall takes back loses them. A house that
+## repeats a plan gets that house's things too, last of all (`follow`). Only where the district has them, from so many blocks on (`StageProfile.sills_from`). SillThings shows them.
 
 ## `kind` hangs under `window` (its number in its floor, the floor) of house `index` now, or doesn't any more (null).
 signal turned(index: int, window: Vector2i, kind: SillKind)
@@ -40,16 +40,35 @@ func _ready() -> void:
 	pencil.house_drawn.connect(func(index: int, plan: HousePlan) -> void: follow(index, plan.hung))
 	pencil.stopped.connect(func(index: int) -> void: _to_come.erase(index))
 	set_physics_process(false)
-	if not StageProfile.now().sills:
+	var from := StageProfile.now().sills_from
+	if from == 0:
 		return
 	await city_props.dressed
-	for building in districts.buildings:   # else nobody can tell whose they are
-		city_props.strip(building)
+	if from == 1:   # else nobody can tell whose they are
+		for building in districts.buildings:
+			city_props.strip(building)
+		return
+	districts.block_changed.connect(func(_block: int, _state: Districts.State) -> void: _clear_yours())
+	districts.building_changed.connect(func(_index: int, _yours: bool) -> void: _clear_yours())
+	districts.house_asked.connect(func(_index: int) -> void: _clear_yours())
+	_clear_yours()
 
 
-## Can things be hung on house `index`: from the first block won on, when there is money for what is only pretty.
+## What the city hung on your houses goes once there are places for yours.
+func _clear_yours() -> void:
+	for building in districts.planned_buildings():
+		if is_open(districts.index_of(building)) and not city_props.is_stripped(building):
+			city_props.strip(building)
+
+
+## Can things be hung on house `index`: from so many blocks won on, when there is money for what is only pretty.
 func is_open(index: int) -> bool:
-	return StageProfile.now().sills and districts.has_won() and districts.plans(index) and not districts.is_gift(index)
+	return _is_time() and districts.plans(index) and not districts.is_gift(index)
+
+
+func _is_time() -> bool:
+	var from := StageProfile.now().sills_from
+	return from > 0 and districts.won_count() >= from
 
 
 ## The windows on the front of house `index`, floor by floor; the ground floor is an empty row.

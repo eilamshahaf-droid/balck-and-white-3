@@ -40,6 +40,11 @@ static func say_about(speaker: Node3D, words: String, about: Node3D) -> void:
 	_hear(speaker, of(speaker), words, speaker, When.IN_TURN, about)
 
 
+## `speaker` says `words` with `picture` beside them, which shows what to do.
+static func say_shown(speaker: Node3D, words: String, picture: Texture2D) -> void:
+	_hear(speaker, of(speaker), words, speaker, When.NOW, null, picture)
+
+
 ## Somebody who isn't in sight says it; `from` is any node of the scene.
 static func say_as(from: Node, voice: StringName, words: String, when := When.IN_TURN, about: Node3D = null) -> void:
 	_hear(from, voice, words, null, when, about)
@@ -53,10 +58,10 @@ static func fall_silent(from: Node) -> void:
 
 
 static func _hear(from: Node, voice: StringName, words: String, speaker: Node3D, when: When,
-		about: Node3D = null) -> void:
+		about: Node3D = null, picture: Texture2D = null) -> void:
 	var line := from.get_tree().get_first_node_in_group(GROUP)
 	if line and voice != &"" and not FloatingNote.quiet:
-		line.call(&"take", voice, words, speaker, when, about)   # by name: SaidLine knows the whole desk
+		line.call(&"take", voice, words, speaker, when, about, picture)   # by name: SaidLine knows the whole desk
 
 
 ## Whose face and lines `body` has; &"" for a thing that has nothing to say.

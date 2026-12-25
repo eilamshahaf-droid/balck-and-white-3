@@ -3,7 +3,7 @@ extends Control
 ## The room designer's view, in 3D, over the whole mat: with a model in the hand, click a
 ## floor to put it there (or drag one in from the drawer), half there while the hand looks for a
 ## place; with the hand empty, click an item and drag it across
-## its floor (left and right, back and front). Floor furniture takes whole squares of the
+## its floor (left and right, back and front), or click where on that floor it goes. Floor furniture takes whole squares of the
 ## grid drawn on the floors and never overlaps (FurnitureSpots); pictures slide along the
 ## back wall; small things snap finer. Drag the mat to turn the room, the wheel zooms, a double
 ## click on the mat brings the first view back; on a phone two fingers zoom and a double tap
@@ -68,6 +68,7 @@ var _moving: RoomDesign.Item
 var _move_y := 0.0
 var _grab := Vector2.ZERO
 var _moved := false
+var _sent: RoomDesign.Item   # picked when the hand came down beside it: a click there sends it over
 var _refused := Rect2()   # the squares the hand wants and can't have, and on which floor
 var _refused_row := 0
 var _pinch := Pinch.new()
@@ -366,6 +367,7 @@ func _press(at: Vector2) -> void:
 		var p: Variant = RoomAim.on_plane(ray[0], ray[1], _move_y)
 		_grab = (p as Vector2) - Vector2(hit.x, hit.z) if p != null else Vector2.ZERO
 		return
+	_sent = selected
 	picked.emit(null)
 	_orbiting = true
 	_orbit_at = at
@@ -373,12 +375,33 @@ func _press(at: Vector2) -> void:
 
 
 func _release() -> void:
+	if _orbiting and not _turned and _sent:
+		_send(_sent, _orbit_at)
+	_sent = null
 	var was_moved := _moving != null and _moved
 	_moving = null
 	_orbiting = false
 	_refused = Rect2()
 	if was_moved:
 		edited.emit()
+
+
+## `o` goes to the spot on its own floor under screen point `at`, if it finds room there.
+func _send(o: RoomDesign.Item, at: Vector2) -> void:
+	var ray := _ray(at)
+	var spot := RoomAim.floor_hit(ray[0], ray[1], kind, settings)
+	if spot.x < 0.0 or int(spot.z) != o.row:
+		return
+	var others := design.items.duplicate()
+	others.erase(o)
+	if FurnitureSpots.type_of(o, catalog) == FurnitureCatalog.Place.Type.FLOOR \
+			and not FurnitureSpots.move_to(o.copy(), spot.x, spot.y, catalog, kind, others):
+		Sfx.ui(get_tree(), &"error")
+		return
+	_moving = o
+	_move_y = spot.z * settings.floor_height
+	_grab = Vector2.ZERO
+	_drag_to(at)
 
 
 ## What `model` would be under screen point `at`: on the squares it would take, or, when
