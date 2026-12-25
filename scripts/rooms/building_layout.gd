@@ -83,7 +83,12 @@ func drawing_at(cell: Vector2i) -> Piece:
 
 ## Has the player built nothing here yet.
 func is_untouched() -> bool:
-	return pieces.all(func(p: Piece) -> bool: return p.tenant or p.found)
+	return yours() == 0
+
+
+## How many rooms the player put into it.
+func yours() -> int:
+	return pieces.reduce(func(sum: int, p: Piece) -> int: return sum + int(not (p.tenant or p.found)), 0)
 
 
 ## The rooms `kind` would lie on with its corner at `origin`.

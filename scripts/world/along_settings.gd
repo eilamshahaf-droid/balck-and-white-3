@@ -93,6 +93,11 @@ extends Resource
 @export var note_color := Color("f0a3af")
 @export var note_size := Vector2(3.4, 2.5)
 @export var shutter_color := Color("9aa0a6")
+## The paper across them that says when the shop opens, in two rows: how high, how tall its letters are at most, in metres.
+@export var opens_color := Color("fffaf0")
+@export var opens_high := 2.1
+@export var opens_font := 0.95
+@export var opens_tilt := -2.0
 ## Seconds the shutters take to go up, and the note to lie down.
 @export var shutters_rise := 0.9
 @export var note_falls := 0.5

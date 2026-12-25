@@ -107,7 +107,7 @@ func draw(index: int, kind: RoomKind, origin: Vector2i) -> BuildingLayout.Piece:
 ## The builders come to building `index`: all of `plan` waits at the end of the line.
 func draw_house(index: int, plan: HousePlan) -> bool:
 	var layout := rooms.layout_of(index)
-	if plan == null or not layout.is_untouched() or not layout.drawings.is_empty():
+	if plan == null or layout.yours() > rooms.settings.plan_begun or not layout.drawings.is_empty():
 		return false
 	for room in plan.to_build():
 		if rooms.why_not_stand(index, room.kind, room.origin) == "":

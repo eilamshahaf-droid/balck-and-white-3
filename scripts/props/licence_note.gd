@@ -64,19 +64,18 @@ func _hang() -> void:
 	for piece in layout.pieces:
 		if piece.kind.seats() == 0:
 			continue
-		for cell in piece.cells():
-			if cell.y == 0:   # its front looks along -z: the first column is at our left, which is +x
-				_shutters.append(_shutter(Vector3(half.x - (cell.x + 0.5) * bay, high * 0.92 - half.y, -half.z - OFF), Vector2(bay * 0.96, high * 0.84)))
+		var front: Array[Vector2i] = piece.cells().filter(func(cell: Vector2i) -> bool: return cell.y == 0)
+		for cell in front:   # its front looks along -z: the first column is at our left, which is +x
+			_shutters.append(_shutter(Vector3(half.x - (cell.x + 0.5) * bay, high * 0.92 - half.y, -half.z - OFF), Vector2(bay * 0.96, high * 0.84)))
+		if not front.is_empty():
+			_shutters[-front.size()].add_child(_opens_when(Vector3(-(front.size() - 1) * bay / 2.0, -high * 0.36, -THIN), bay * front.size()))
 	var door := Vector3(half.x - (layout.stairs[0] + 0.5) * bay, high * 0.55 - half.y, -half.z - OFF - 0.2)
 	_note.position = door
 	_note.rotation_degrees.z = 4.0
 	var paper := MeshInstance3D.new()
 	paper.mesh = SharedMeshes.box(Vector3(S.note_size.x, S.note_size.y, THIN))
-	var pink := StandardMaterial3D.new()
-	pink.albedo_color = S.note_color
-	pink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	paper.add_to_group(&"no_toon")
-	paper.material_override = pink
+	paper.material_override = _plain(S.note_color)
 	_note.add_child(paper)
 	var words := Label3D.new()
 	words.text = S.note
@@ -89,6 +88,43 @@ func _hang() -> void:
 	words.position.z = -THIN
 	words.rotation.y = PI
 	_note.add_child(words)
+
+
+## The paper across the shutters of a shop, `wide` metres, with its middle at `middle`: when it opens.
+func _opens_when(middle: Vector3, wide: float) -> Node3D:
+	var out := Node3D.new()
+	out.position = middle
+	out.rotation_degrees.z = S.opens_tilt
+	var paper := MeshInstance3D.new()
+	paper.mesh = SharedMeshes.box(Vector3(wide * 0.98, S.opens_high, THIN))
+	paper.material_override = _plain(S.opens_color)
+	paper.add_to_group(&"no_toon")
+	out.add_child(paper)
+	var words := _words("\n".join(HouseNotes.two_rows(Economy.S.shut_words)), S.opens_font, wide * 0.9)
+	words.position.z = -THIN
+	out.add_child(words)
+	return out
+
+
+func _plain(color: Color) -> StandardMaterial3D:
+	var out := StandardMaterial3D.new()
+	out.albedo_color = color
+	out.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return out
+
+
+## `text` in letters as large as `wide` metres allow, `most` metres high at most, for whoever looks at the front.
+func _words(text: String, most: float, wide: float) -> Label3D:
+	var out := Label3D.new()
+	out.text = text
+	out.font = preload("res://data/ui_theme.tres").get_font(&"font", &"Handwriting")
+	out.font_size = 64
+	out.pixel_size = minf(most / 64.0, wide / out.font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 64).x)
+	out.modulate = Ink.S.ink
+	out.outline_size = 0
+	out.line_spacing = -20.0
+	out.rotation.y = PI
+	return out
 
 
 ## A shutter that hangs down from `top`, `wide` and high.

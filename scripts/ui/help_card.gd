@@ -41,7 +41,7 @@ func _draw() -> void:
 		for n in lines.size():
 			_centred(r.get_center().x, r.position.y + 170.0 + n * 18.0, lines[n], &"Label", LINE_SIZE)
 	var last := S.help_keys.find(S.help_home) + 1   # the keys that move the view come first
-	_centred(size.x / 2.0, size.y - 90.0, S.help_eye, &"Label", LINE_SIZE)
+	_centred(size.x / 2.0, size.y - 90.0, S.help_eye % roundi(Inspectors.I.bury_paperwork), &"Label", LINE_SIZE)
 	_draw_keys(S.help_keys.slice(0, last), size.y - 62.0)
 	_draw_keys(S.help_keys.slice(last), size.y - 28.0)
 
@@ -151,9 +151,9 @@ func _draw_keys(keys: Array[String], y: float) -> void:
 
 
 func _centred(x: float, y: float, text: String, look: StringName, px: int) -> void:
-	var wide := get_theme_font(&"font", look).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
+	var wide := IconText.width(text, get_theme_font(&"font", look), px)
 	_write(Vector2(x - wide / 2.0, y), text, look, px, S.ink)
 
 
 func _write(at: Vector2, text: String, look: StringName, px: int, ink: Color) -> void:
-	draw_string(get_theme_font(&"font", look), at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, ink)
+	IconText.draw(self, at, text, get_theme_font(&"font", look), px, ink)

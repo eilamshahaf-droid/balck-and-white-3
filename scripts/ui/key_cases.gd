@@ -282,9 +282,9 @@ func _draw_neighbours(building: Node3D, at: Vector2) -> void:
 	var block := districts.block_of(districts.index_of(building))
 	var all := districts.block_members(block).size()
 	var signed := districts.joined_in(block)
-	_write(at + Vector2(0.0, 12.0), S.case_neighbours_wait if pull.waits_last(block) else S.case_neighbours % (all - signed), &"Label", 17)
-	SignedRow.draw(self, at + Vector2(0.0, 32.0), signed, all)
-	_write(at + Vector2(0.0, 56.0), S.case_fixer % (breaches.wishes.settings.bar_parts - breaches.parts_full(building)), &"Label", 17)
+	_write(at + Vector2(0.0, -10.0), S.case_neighbours_wait if pull.waits_last(block) else S.case_neighbours % (all - signed), &"Label", 17)
+	SignedRow.draw(self, at + Vector2(0.0, 22.0), signed, all)
+	_write(at + Vector2(0.0, 50.0), S.case_fixer % (breaches.wishes.settings.bar_parts - breaches.parts_full(building)), &"Label", 17)
 
 
 func _write(at: Vector2, text: String, face: StringName, px: int) -> void:

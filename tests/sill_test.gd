@@ -100,6 +100,7 @@ func _test_sweep() -> void:
 	var row := _sills.front(_home)[3].size() as int
 	await _sweep_row(3, row)
 	_check(_sills.count(_home, _flowers) == row, "one fast sweep hangs one under each window it passed")
+	_check(_view._window_at(_spot(Vector2i(1, 3)).lerp(_spot(Vector2i(2, 3)), 0.49)) == Vector2i(1, 3), "between two places it is the nearer one")
 	_view.kind = _air
 	await _sweep_row(3, row)
 	_check(_sills.count(_home, _air) == row and _sills.count(_home, _flowers) == 0, "another thing takes their places")

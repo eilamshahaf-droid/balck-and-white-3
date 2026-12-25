@@ -74,7 +74,7 @@ extends Resource
 @export var mission_shops_hint := "Shop workers must live in the same building."
 @export var mission_more := "[Another apartment], [another shop]"
 @export var mission_choose := "Choose a block to win over"
-@export var mission_choose_hint := "Click an office."
+@export var mission_choose_hint := "Click a long red sign on a roof."
 ## The picture of one, on the slip.
 @export var mission_office := Vector2(190, 116)
 @export var mission_inspector := "An inspector. Throw him!"

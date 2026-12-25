@@ -58,7 +58,6 @@ extends Resource
 @export var opens := "Open that house"
 ## And under one about a place to be seen (Sight).
 @export var looks := "Show me"
-@export var over_hint := 12.0
 @export var widest := 452.0   # of the words
 @export var face_size := 58.0
 @export var margin := Vector2(14, 10)

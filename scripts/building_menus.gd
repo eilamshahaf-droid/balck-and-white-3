@@ -227,7 +227,7 @@ func _send_tag(i: int) -> Dictionary:
 	var joined := districts.joined_in(districts.block_of(i))
 	var go := mini(free, wanted)
 	var out := _tag(&"send", UI.send_words % go if go > 1 else "Send a Rep", REP, why, UI.send_free % free,
-			"" if joined == 0 else UI.sign_again)
+			"" if joined == 0 else UI.sign_again % joined)
 	out.main = why == ""
 	return out
 

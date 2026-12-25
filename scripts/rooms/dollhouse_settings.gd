@@ -127,7 +127,7 @@ extends Resource
 ## A strip is so much of a floor high; what the room's edge says, and under the hand.
 @export var tape_wide := 0.24
 @export var tape_words := "shut: taped, %s"
-## On the door of a shop that has no licence yet, where it is wide enough: how large.
+## On the paper across a shop that has no licence yet: how large.
 @export var shut_font := 17
 @export var shut_pad := Vector2(12.0, 7.0)
 @export var closed_no_money := "shut: no money"
@@ -193,6 +193,8 @@ extends Resource
 @export var strip_edge := Color("a88658")
 @export var strip_font := 15
 @export var strip_floor := 56.0
+## Words that say nothing about a room by themselves: they go first where its name doesn't fit.
+@export var strip_plain := PackedStringArray(["Room", "Shop", "Center"])
 ## A second click this soon (seconds) after the house was opened is the end of a double click.
 @export var second_click := 0.4
 @export var first_people := "Free. Build here."
@@ -357,6 +359,10 @@ extends Resource
 @export var plan_stairs := "The stairs"
 ## How far the cross over a place that is taken stays off its edge.
 @export var blocked_inset := 14.0
+
+
+func says_little(word: String) -> bool:
+	return strip_plain.has(word)
 
 
 func plan_reason(why: HousePlan.Why) -> String:

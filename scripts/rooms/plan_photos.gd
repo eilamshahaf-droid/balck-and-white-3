@@ -1,12 +1,11 @@
 class_name PlanPhotos
 extends Control
-## "Like one of these?": on a paper in an empty house in the room editor lie photographs of up to three
-## of yours that would go into it (HousePlan), each with what it is the best at. The one
-## under the hand is yellow and lies large beside the house, as it would stand in this one, and its rooms
-## stand there in pencil; a click sends the builders, who put them up one by one (Pencil). With a room in
-## the hand the photographs lie beside the house, out of the way, and so does the button that stops the
-## builders. They go when a room of the player's own stands in the house. In a new headquarters the button rubs out what
-## is remembered of the last one.
+## "Like one of these?": on a paper in an empty house in the room editor, or beside one with a room or two in
+## it, lie photographs of up to three of yours that would go into it (HousePlan), each with what it is the best
+## at. The one under the hand is yellow and lies large beside the house, as it would stand in this one, and its
+## rooms stand there in pencil; a click sends the builders, who put them up one by one (Pencil). With a room in
+## the hand the photographs lie beside the house, out of the way, and so does the button that stops the builders.
+## In a new headquarters that button rubs out what is remembered of the last one.
 
 ## The hand is on `plan` now (null: on none).
 signal pointed(plan: HousePlan)
@@ -82,7 +81,7 @@ func look(index: int) -> void:
 	_built = pencil.built_in(index)
 	_remembered = pencil.is_remembered(index)
 	var layout := rooms.layout_of(index)
-	if _is_time() and layout.is_untouched() and layout.drawings.is_empty() \
+	if _is_time() and layout.yours() <= rooms.settings.plan_begun and layout.drawings.is_empty() \
 			and rooms.undo_rooms(index).is_empty():   # first what was taken out can come back
 		_plans = HousePlan.all_for(index, rooms, economy)
 	_stop.visible = _built.y > 0 or _remembered
@@ -109,7 +108,7 @@ func _is_time() -> bool:
 ## They lie in the `house`, or at `aside` with a room in the hand; the button always lies there.
 func lie(house: Rect2, aside: Vector2, is_busy: bool) -> void:
 	var was := _in_house
-	_in_house = not is_busy and not is_aside and not _stop.visible and not _plans.is_empty()
+	_in_house = not is_busy and not is_aside and rooms.layout_of(_index).is_untouched() and not _stop.visible and not _plans.is_empty()
 	_aside = aside
 	size.x = settings.plan_gap * 2.0 + (settings.plan_small.x + settings.plan_gap) * maxi(_plans.size(), 2) if _in_house else settings.card_width
 	size.y = tall() + (settings.plan_gap if _in_house else 0.0)

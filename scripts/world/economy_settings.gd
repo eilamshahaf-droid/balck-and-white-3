@@ -11,12 +11,12 @@ extends Resource
 ## What a room says of its work: what it would earn with everybody there, or how many it needs.
 @export var more_words := "%s more: %s"
 @export var gain_words := "+%d{person}   +%d{pull}"
-@export var nobody_words := "$0, needs %d"
-@export var needs_words := "needs %d"
+@export var nobody_words := "$0, needs %d{person}"
+@export var needs_words := "needs %d{person}"
 ## What a home that came along pulls here, of what it did (Carried).
 @export_range(0.0, 1.0) var came_pull := 0.5
 ## A room of the house that came along, until its licence is valid (Districts.is_unlicensed), and on its tag.
-@export var shut_words := "shut until the first block"
+@export var shut_words := "opens with your first block"
 @export var unlicensed_words := "Win a block, and it opens for good."
 @export var first_rooms: Array[StringName] = [&"mail", &"small_apartment", &"office"]
 

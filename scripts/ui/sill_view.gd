@@ -227,7 +227,7 @@ func _pass(window: Vector2i) -> void:
 		frame.strip.nod(Hud.Item.MONEY)
 
 
-## The window with a place under it at `at` on the screen, or (-1, -1).
+## The window with a place under it nearest to `at` on the screen, or (-1, -1) beside the house.
 func _window_at(at: Vector2) -> Vector2i:
 	var none := Vector2i(-1, -1)
 	if not is_open():
@@ -240,18 +240,18 @@ func _window_at(at: Vector2) -> Vector2i:
 	if way.z <= 0.0:
 		return none
 	var hit := from + way * ((-box.z / 2.0 - from.z) / way.z)
-	var rows := sills.front(house)
-	var up := (hit.y / box.y + 0.5) * rows.size()
-	if floori(up) < 1 or floori(up) >= rows.size() or absf(fposmod(up, 1.0) - 0.5) * 2.0 > _s.touch.y:
+	if absf(hit.x) > box.x / 2.0 + _s.beside or absf(hit.y) > box.y / 2.0 + _s.beside:
 		return none
-	var row := rows[floori(up)]
-	var best := 0
-	for n in row.size():
-		if absf(row[n].at.x - hit.x) < absf(row[best].at.x - hit.x):
-			best = n
-	var apart: float = box.x / row.size()
-	var window := Vector2i(best, floori(up))
-	return window if absf(row[best].at.x - hit.x) * 2.0 <= apart * _s.touch.x and sills.has_place(house, window) else none
+	var rows := sills.front(house)
+	var best := none
+	var nearest := INF
+	for y in rows.size():
+		for x in rows[y].size():
+			var apart := Vector2(hit.x, hit.y).distance_squared_to(Vector2(rows[y][x].at.x, rows[y][x].at.y + rows[y][x].size.y * 0.5))
+			if apart < nearest and sills.has_place(house, Vector2i(x, y)):
+				nearest = apart
+				best = Vector2i(x, y)
+	return best
 
 
 # --- Drawing ---

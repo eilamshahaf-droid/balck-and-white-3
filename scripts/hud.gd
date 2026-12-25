@@ -36,6 +36,7 @@ enum Item { PAPERWORK, MONEY, PULL, CANDLES, REPS, BLOCKS }
 @export var marks: WorldMarks
 @export var menus: BuildingMenus
 @export var editor: RoomEditor
+@export var last_name: LastName
 
 var _timer := 0.0
 var _numbers: Array[Label] = []
@@ -144,9 +145,11 @@ func _ready() -> void:
 	add_child(_pay)
 	_grant.grants = grants
 	_grant.economy = economy
+	_grant.sheet = last_name
 	add_child(_grant)
 	_coming.pencil = pencil
 	_coming.editor = editor
+	_coming.sheet = last_name
 	_coming.asked.connect(func(index: int) -> void: menus.choose(&"rooms", districts.buildings[index]))
 	_coming.pointed.connect(func(index: int) -> void: marks.shown = districts.buildings[index] if index >= 0 else null)
 	add_child(_coming)

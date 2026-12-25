@@ -641,7 +641,7 @@ func _draw_shut(layout: BuildingLayout) -> void:
 		return
 	for piece in layout.pieces:
 		var row := FloorStrips.name_row(piece.kind)
-		if piece.kind.seats() > 0 and row.z > 1 and not away.has(piece):
+		if piece.kind.seats() > 0 and not away.has(piece):
 			var from := piece.origin + Vector2i(row.x, row.y)
 			_notes.hang_shut(shape.rect(from).merge(shape.rect(from + Vector2i(row.z - 1, 0))))
 

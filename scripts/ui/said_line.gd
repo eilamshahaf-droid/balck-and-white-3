@@ -1,7 +1,7 @@
 class_name SaidLine
 extends CanvasLayer
-## The one place where anybody in the city speaks: a paper at the bottom of the screen, in the middle, with a
-## face, a name and what they say; the speaker has a speech mark over them meanwhile. One line at a
+## The one place where anybody in the city speaks: a paper at the bottom of the screen, in the middle (in a house
+## at its right, under the numbers), with a face, a name and what they say; the speaker has a speech mark over them meanwhile. One line at a
 ## time. One more waits for its turn, and is dropped when that doesn't come in time. A line doesn't lie on
 ## another paper either: while one is open there, and while the desk is hushed, it waits.
 
@@ -13,6 +13,7 @@ class Line:
 	var voice: StringName
 	var words: String
 	var rows := PackedStringArray()   # as it stands on the paper
+	var in_house := false             # broken for the paper in a house
 	var speaker: Node3D               # null for a voice from nowhere
 	var about: Node3D                 # the house a click opens, or the Sight it flies to
 	var stays := 0.0
@@ -80,9 +81,7 @@ func take(voice: StringName, words: String, speaker: Node3D, when: Voice.When, a
 	line.reads = S.read_word * count
 	line.cuts = when == Voice.When.NOW
 	line.waits = S.answers_wait if line.cuts else S.waits
-	line.rows = _broken("\"%s\"" % words)
-	if about:
-		line.rows.append(S.looks if about is Sight else S.opens)
+	_break(line)
 	if _now == null or line.cuts and _age >= _now.reads:
 		_start(line)
 	else:
@@ -95,17 +94,24 @@ func _start(line: Line) -> void:
 	_hidden = 0.0
 
 
-## `words` in rows no wider than the paper, two of them about as long as each other.
-func _broken(words: String) -> PackedStringArray:
+func _break(line: Line) -> void:
+	line.in_house = editor.visible
+	line.rows = _broken("\"%s\"" % line.words, editor.said_room().size.x - S.margin.x * 2.0 - S.face_size - S.gap if line.in_house else S.widest)
+	if line.about:
+		line.rows.append(S.looks if line.about is Sight else S.opens)
+
+
+## `words` in rows no wider than `widest`, two of them about as long as each other.
+func _broken(words: String, widest: float) -> PackedStringArray:
 	var font := _paper.get_theme_font(&"font", &"Label")
 	var wide := func(row: String) -> float:
 		return font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.font).x
 	var whole: float = wide.call(words)
-	var most := whole / ceilf(whole / S.widest) * 1.12
+	var most := whole / ceilf(whole / widest) * 1.12
 	var rows := PackedStringArray([""])
 	for word in words.split(" ", false):
 		var longer := (rows[-1] + " " + word).strip_edges()
-		if rows[-1] != "" and wide.call(longer) > minf(most, S.widest):
+		if rows[-1] != "" and wide.call(longer) > minf(most, widest):
 			rows.append(word)
 		else:
 			rows[-1] = longer
@@ -126,6 +132,8 @@ func _process(delta: float) -> void:
 		if _hidden > S.waits:
 			_end()
 		return
+	if _now.in_house != editor.visible:
+		_break(_now)
 	_paper.visible = true
 	_age += delta
 	if _age >= _now.stays or _next and _next.cuts and _age >= _now.reads:
@@ -157,9 +165,11 @@ func _place() -> Rect2:
 		wide = maxf(wide, font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.font).x)
 	var tall := maxf(S.face_size, S.name_font * 1.2 + _now.rows.size() * S.line_high)
 	var r := Rect2(Vector2.ZERO, Vector2(S.margin.x * 2.0 + S.face_size + S.gap + wide, tall + S.margin.y * 2.0))
-	var foot := editor.hint_top() - S.over_hint if editor.visible else _paper.size.y - S.foot
-	var middle := editor.house_middle() if editor.visible else _paper.size.x / 2.0
-	r.position = Vector2(roundf(middle - r.size.x / 2.0), roundf(foot - r.size.y))
+	if editor.visible:
+		var room := editor.said_room()
+		r.position = Vector2(room.position.x, minf(room.position.y, room.end.y - r.size.y))
+	else:
+		r.position = Vector2(roundf((_paper.size.x - r.size.x) / 2.0), roundf(_paper.size.y - S.foot - r.size.y))
 	return r
 
 
@@ -174,7 +184,10 @@ func _draw_line() -> void:
 	r.position.y += (1.0 - up) * (r.size.y + S.foot) - over
 	var fades := clampf((_now.stays - _age) / S.goes, 0.0, 1.0) if _next == null else 1.0
 	_paper.modulate.a = fades
-	Ink.paper(_paper, r, S.paper)
+	if _now.about:   # a click on it does something
+		r = Ink.button(_paper, r, S.paper, r.has_point(_paper.get_local_mouse_position()))
+	else:
+		Ink.paper(_paper, r, S.paper)
 	if _now.about and r.has_point(_paper.get_local_mouse_position()):
 		_paper.draw_rect(r.grow(2.0), U.yellow, false, 4.0)
 	var face := Rect2(r.position + S.margin, Vector2.ONE * S.face_size)

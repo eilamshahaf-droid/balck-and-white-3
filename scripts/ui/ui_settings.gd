@@ -154,7 +154,7 @@ extends Resource
 @export_group("Help (H)")
 @export var help_click := "CLICK a building"
 @export var help_lift := "LIFT Reps and inspectors"
-@export var help_eye := "The eye: rest your hand on it to bury the file."
+@export var help_eye := "The eye: rest your hand on it. Bury the file, {paper} %d."
 @export var help_more := "Help"
 @export var help_more_font := 16
 @export var help_gap := 8.0
@@ -348,7 +348,7 @@ extends Resource
 @export var early_px := 7.0
 ## The tag that sends Reps to an office the Fixer has opened.
 @export var send_words := "Send %d Reps"
-@export var sign_again := "They'd have to sign again"   # those who had joined there
+@export var sign_again := "The %d who joined\nsign again, for you"
 @export var send_free := "{rep} %d free"
 @export var send_enough := "enough Reps are on their way"
 
@@ -463,7 +463,7 @@ extends Resource
 @export var last_ways: Array[String] = ["Let them sign", "Take them"]
 @export var last_note := "sign, or be taken?"
 @export var last_size := Vector2(470, 248)
-@export var last_top := 84.0
+@export var last_top := 122.0
 @export var last_tilt := -0.8
 @export var last_cards_at := 92.0
 @export var last_inset := 22.0
@@ -501,7 +501,7 @@ extends Resource
 @export var case_height := 116.0
 @export var case_top := 72.0
 ## So much taller while the neighbours sign too, and what it says then.
-@export var case_race := 68.0
+@export var case_race := 92.0
 @export var case_race_header := "WHOEVER IS FIRST"
 @export var case_neighbours := "The neighbours: %d to go"
 @export var case_neighbours_wait := "The last name waits for you"
@@ -677,6 +677,7 @@ extends Resource
 @export var petition_margin := 16.0
 @export var petition_inset := 20.0
 @export var petition_words := 98.0
+@export var petition_folded := 40.0   # the same while only the next line is there
 ## Why a block with an empty plot asks for less, here and on its tag.
 @export var lawn_reason := "They'd like something on that lawn."
 @export_multiline var lawn_tag := "They'd like something\non that lawn."
@@ -804,6 +805,8 @@ extends Resource
 @export var picket_plan := Vector2(140, 46)
 ## Its stick grows at most by so much where the house in front hides the roof.
 @export var picket_reach := 160.0
+## So many metres round the middle of the roof of another house of yours it keeps clear.
+@export var picket_off_roof := 2.5
 @export var picket_plan_fold := "%d  PLAN US"
 ## The written sign of a house in a free block that asks for you: how far over the head of
 ## the neighbour who holds it.

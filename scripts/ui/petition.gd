@@ -11,7 +11,8 @@ extends Control
 ## What a block wants (Wishes) lies on it as a white slip, between those who sign anyway and those
 ## who wait for it, with the button that leads there (WishHelp). A click on the card with that wish
 ## (WishCards) opens the petition too, also of a block the homes don't pull at yet. Esc puts it away.
-## Once it is true the slip is soon only a line. Where the last name waits for the player's word the button
+## Where houses of the player's own would lie under it on either side it is folded to the line that is signed next,
+## until the hand is on it. Once the wish is true its slip is soon only a line. Where the last name waits for the player's word the button
 ## asks for that (LastName).
 
 const Sfx := preload("res://scripts/sfx.gd")
@@ -47,6 +48,7 @@ var _opened := false     # with a click on what they want
 var _shut := -1          # the block it was put away for, until the hand leaves that
 var _hot := Part.NONE  # what is under it
 var _on_left := true
+var _is_folded := false
 var _timer := 0.0
 var _next := 0           # the line signed next
 var _ends := PackedFloat32Array()   # where every line ends
@@ -173,14 +175,30 @@ func _process(delta: float) -> void:
 		return
 	_timer = S.refresh
 	_hot = hot
-	_lay_out()
-	size = Vector2(S.petition_width, S.petition_foot + maxf(_ends[-1], _button().end.y))
+	_is_folded = false
+	_fit()
 	position = _place()
+	if not under and not _opened and not wishes.holds_back(_block) and _hides_houses(get_rect()):
+		_is_folded = true
+		_fit()
+		position = _corner(_on_left)
 	queue_redraw()
 
 
-## Beside the building under the hand: it changes sides only when it would cover it, or the
-## card of the Fixer at the block's office.
+func _fit() -> void:
+	_lay_out()
+	size = Vector2(S.petition_width, S.petition_foot * (0.4 if _is_folded else 1.0) + maxf(_ends[-1], _button().end.y))
+
+
+## Does a house of the player's own lie under `paper`.
+func _hides_houses(paper: Rect2) -> bool:
+	var here := paper.grow(-S.petition_inset)
+	return districts.planned_buildings().any(func(building: Node3D) -> bool:
+		return districts.block_of(districts.index_of(building)) != _block and here.has_point(marks.bounds_of(building).get_center()))
+
+
+## Beside the building under the hand: it changes sides only when it would cover it, a house of the
+## player's own, or the card of the Fixer at the block's office.
 func _place() -> Vector2:
 	if _covers(_on_left) > _covers(not _on_left):
 		_on_left = not _on_left
@@ -191,7 +209,7 @@ func _covers(left: bool) -> int:
 	var here := Rect2(_corner(left), size)
 	var office := districts.buildings[districts.office_of(_block)]
 	return int(here.intersects(marks.bounds_of(_building))) * 2 + int(left and here.position.y < mission.foot()) \
-			+ int(breaches.has_fixer(office) and here.intersects(cases.card_of(office)))
+			+ int(breaches.has_fixer(office) and here.intersects(cases.card_of(office))) + int(_hides_houses(here))
 
 
 func _corner(left: bool) -> Vector2:
@@ -230,6 +248,11 @@ func _is_told() -> bool:
 func _lay_out() -> void:
 	var count := _signers()
 	_next = districts.joined_in(_block)
+	if _is_folded:
+		_ends.resize(count)
+		_ends.fill(S.petition_folded + S.petition_line)
+		_form_top = 0.0   # under the hand it would lie elsewhere
+		return
 	var waits_from := wishes.anyway(_block) if wishes.of(_block) else -1
 	var signs := _is_aimed() and Pull.S.form_on and not wishes.holds_back(_block)
 	var rest := S.petition_words + S.petition_foot + (_wish_height() if waits_from >= 0 else 0.0) \
@@ -300,8 +323,12 @@ func _draw() -> void:
 	var left := S.petition_inset
 	var count := _signers()
 	var wish := wishes.of(_block)
-	_write(_head, Vector2(left, 32.0), S.petition_signed % [districts.block_name(_block).to_upper(), _next, count] if wish
-			else S.petition_header % count, LINE_SIZE)
+	_write(_head, Vector2(left, 32.0), S.petition_signed % [districts.block_name(_block).to_upper(), _next, count]
+			if wish or _is_folded else S.petition_header % count, LINE_SIZE)
+	if _is_folded:
+		if _next < count:
+			_draw_line(_next, pull.order_of(_block)[_next], _next)
+		return
 	_write(_title, Vector2(left, 62.0), S.petition_title, 24)
 	if districts.has_plot(_block) and wish == null:   # one thing asked for at a time
 		_write(_body, Vector2(_left_of_lines(), S.petition_reason_at), S.lawn_reason, LINE_SIZE)
@@ -312,6 +339,15 @@ func _draw() -> void:
 		_draw_line(k, order[k], joined)
 	if wish:
 		_draw_wish(wish)
+	_draw_main(order)
+	var foot := size.y - 14.0
+	_write(_number, Vector2(left, foot), _pull_words(), LINE_SIZE)
+	if wish == null:   # else its head says it
+		_write_back(_body, Vector2(size.x - left, foot), S.strip_joined % [joined, count], LINE_SIZE)
+
+
+## The button that signs for the next one, asks for the last word or turns the homes here.
+func _draw_main(order: Array[int]) -> void:
 	var button := _button()
 	button.position.x += _early.shift()
 	if not _is_aimed():
@@ -326,10 +362,6 @@ func _draw() -> void:
 				pull.why_not_form(_block) == "" or pull.is_signing(_block), _hot == Part.MAIN)
 		if pull.is_signing(_block) or pull.why_not_form(_block) == "":
 			_draw_pen(order[_next])
-	var foot := size.y - 14.0
-	_write(_number, Vector2(left, foot), _pull_words(), LINE_SIZE)
-	if wish == null:   # else its head says it
-		_write_back(_body, Vector2(size.x - left, foot), S.strip_joined % [joined, count], LINE_SIZE)
 
 
 ## The pull there is, and where it is when it isn't here.

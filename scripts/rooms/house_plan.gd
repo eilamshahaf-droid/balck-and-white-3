@@ -1,6 +1,6 @@
 class_name HousePlan
 extends RefCounted
-## A house you planned, as it would be in an empty one, whatever its size (PlanPhotos): the rooms that fit
+## A house you planned, as it would be in an empty one (or one just begun), whatever its size (PlanPhotos): the rooms that fit
 ## there, if need be in another place, those there is none for, what it all
 ## costs and what it would come to with everybody moved in. Nothing is built by it: Pencil does
 ## that.
@@ -122,9 +122,14 @@ static func _repeat(like: BuildingLayout, from: int, index: int, rooms: Rooms, e
 	plan.layout.pieces = there.pieces.duplicate()
 	var wanted := (like.pieces + like.drawings).filter(func(p: BuildingLayout.Piece) -> bool: return not p.tenant and p.origin.y >= 0)   # only one house has a cellar
 	wanted.sort_custom(_goes_up_before)
+	var has := there.pieces.filter(func(p: BuildingLayout.Piece) -> bool: return not p.tenant and not p.found).map(
+			func(p: BuildingLayout.Piece) -> RoomKind: return p.kind)   # what the player put there is of the plan already
 	for piece: BuildingLayout.Piece in wanted:
 		plan.stood = maxf(plan.stood, piece.age)
 		var kind := piece.kind
+		if has.has(kind):
+			has.erase(kind)
+			continue
 		if kind.sort == RoomKind.Sort.UTILITY and there.has_open(kind.id):   # a tenant's will do
 			continue
 		if rooms.why_not_stand(index, kind, piece.origin) != "":

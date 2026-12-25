@@ -64,17 +64,29 @@ func answer(whose: BuildingLayout.Piece, off := 0.0) -> void:
 	_on.draw_set_transform(Vector2.ZERO)
 
 
-## The card a shop hangs on its door while it is shut: why, over the middle of `room`.
+## Torn paper across the window of a shop that has no licence yet, in `room`: when it opens.
 func hang_shut(room: Rect2) -> void:
-	var words: String = Economy.S.shut_words
-	var card := Rect2(Vector2.ZERO, Vector2(pen.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, settings.shut_font).x,
-			settings.shut_font) + settings.shut_pad * 2.0)
-	card.position = (room.get_center() - card.size / 2.0).floor()
-	_on.draw_line(Vector2(room.get_center().x, room.position.y + 4.0), Vector2(card.position.x + 10.0, card.position.y), U.ink, 1.5, true)
-	_on.draw_line(Vector2(room.get_center().x, room.position.y + 4.0), Vector2(card.end.x - 10.0, card.position.y), U.ink, 1.5, true)
-	Ink.paper(_on, card, U.picket_paper, U.ink)
-	_on.draw_string(pen, card.position + Vector2(settings.shut_pad.x, card.size.y - settings.shut_pad.y - 2.0), words,
-			HORIZONTAL_ALIGNMENT_LEFT, -1.0, settings.shut_font, U.ink)
+	var font := settings.shut_font
+	var rows := PackedStringArray([Economy.S.shut_words])
+	if _wide(rows[0]) > room.size.x - settings.shut_pad.x * 2.0:   # one place wide
+		rows = two_rows(rows[0])
+	var paper := Rect2(room.position.x, 0.0, room.size.x, font * 1.2 * rows.size() + settings.shut_pad.y * 2.0)
+	paper.position.y = floorf(room.get_center().y - paper.size.y / 2.0)
+	Ink.torn(_on, paper, U.picket_paper)
+	for k in rows.size():
+		_on.draw_string(pen, Vector2(paper.get_center().x - _wide(rows[k]) / 2.0, paper.position.y + settings.shut_pad.y + font * (0.95 + 1.2 * k)),
+				rows[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, font, U.ink)
+
+
+## `words` in two rows, the second a little longer.
+static func two_rows(words: String) -> PackedStringArray:
+	var all := words.split(" ")
+	var first := floori(all.size() / 2.0)
+	return PackedStringArray([" ".join(all.slice(0, first)), " ".join(all.slice(first))])
+
+
+func _wide(words: String) -> float:
+	return pen.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, settings.shut_font).x
 
 
 ## Dashes round all the places in `cells` as one shape.

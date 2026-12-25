@@ -64,9 +64,8 @@ extends Resource
 @export var glove_high := 118.0
 @export var glove_turned := -62.0
 @export var turns := 1.2   # seconds the lens takes
-## A window is touched where the hand is on so much of its place (of the way to the next one, and
-## of its floor).
-@export var touch := Vector2(0.9, 0.86)
+## So many metres beside the wall the hand still means a window.
+@export var beside := 1.5
 @export var hushes := 0.25
 @export var rolls := 0.35   # the banner, seconds
 

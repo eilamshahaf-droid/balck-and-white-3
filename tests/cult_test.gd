@@ -583,6 +583,11 @@ func _test_plans() -> void:
 			and plan.crossed() == [Vector2i(2, 1)] and _rooms.layout_of(to).is_stairs(Vector2i(2, 1)),
 			"the stairs are in the way of one room, the others found a place beside them")
 	_check(plan.to_build()[0].kind.id == &"mail", "what homes need goes up first")
+	_rooms.place(to, _kind(&"mail"), Vector2i(0, 3))
+	var rest := HousePlan.all_for(to, _rooms, _economy)[0]
+	_check(rest.to_build().size() < plan.to_build().size() and rest.money < plan.money
+			and rest.to_build().all(func(p: BuildingLayout.Piece) -> bool: return p.kind.id != &"mail"), "a room that stands there already is of the plan")
+	_rooms.remove(to, Vector2i(0, 3))
 	_rooms.remove(from, plan.to_build()[0].origin)
 	var price := plan.money
 	_treasury.money = price - 1.0

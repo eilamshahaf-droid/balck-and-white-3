@@ -130,7 +130,7 @@ func _draw_way(r: Resident) -> Rect2:
 	var head := camera.unproject_position(_head(r))
 	var hot := hand.hovered == r.body
 	var card := Rect2(head - Vector2(S.way_sign.x / 2.0, S.way_sign.y + S.way_sign_up), S.way_sign)
-	card = frame.outline.off(card)
+	card = frame.posts.clear(frame.outline.off(card))
 	card.position.y = maxf(card.position.y, frame.top_over(card))
 	InspectorSigns.draw_ring_on(self, camera, r.body.global_position, hot)
 	draw_line(card.get_center(), head, S.ink, S.alert_pole + 3.0, true)

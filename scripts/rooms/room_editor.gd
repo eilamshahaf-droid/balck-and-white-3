@@ -393,13 +393,10 @@ func _set_hint(text: String) -> void:
 	_center(_hint)
 
 
-## Where the hint under the house begins, or would.
-func hint_top() -> float:
-	return _hint.global_position.y if _hint.visible else _board.size.y - S.hint_up
-
-
-func house_middle() -> float:
-	return _view.global_position.x + _view.size.x / 2.0
+## Where words said in here lie (SaidLine): at the right under the numbers, down to the buttons.
+func said_room() -> Rect2:
+	var top := _side.position.y + _side.get_combined_minimum_size().y + S.margin
+	return Rect2(_side.position.x, top, S.card_width, (_take_out if _take_out.visible else _back).position.y - S.button_gap - top)
 
 
 ## Under the house, in its middle.

@@ -71,7 +71,7 @@ func draw_hot_at(r: Rect2, title: String, more: String) -> void:
 
 
 ## `title` at the left of the strip `r` and `brief` at its right; where both don't fit the
-## brief goes, or with `matters` the last words of the title.
+## brief goes, or with `matters` words of the title.
 func write(r: Rect2, title: String, brief: String, matters: bool, ink := U.ink, title_ink := U.ink) -> void:
 	if r.size.y < settings.strip_height:
 		return
@@ -82,8 +82,14 @@ func write(r: Rect2, title: String, brief: String, matters: bool, ink := U.ink, 
 		IconText.draw_back(_on, Vector2(r.end.x - PAD, y), brief, number, settings.strip_font, ink)
 		room -= wide + PAD
 	while title.contains(" ") and _wide(head, title) > room:
-		title = title.left(title.rfind(" "))
+		title = _shorter(title)
 	_on.draw_string(head, Vector2(r.position.x + PAD, y), title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, title_ink)
+
+
+## `title` with a word less: "Office" for a small one, but "Mail" for its room.
+func _shorter(title: String) -> String:
+	var last := title.get_slice(" ", title.get_slice_count(" ") - 1)
+	return title.left(title.rfind(" ")) if settings.says_little(last) else title.substr(title.find(" ") + 1)
 
 
 ## The strip `r` under floor `row` of a pencilled room: its name in grey and, while it

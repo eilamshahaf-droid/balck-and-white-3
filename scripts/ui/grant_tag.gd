@@ -10,6 +10,7 @@ const G: GrantSettings = preload("res://data/grants.tres")
 
 var grants: Grants
 var economy: Economy
+var sheet: LastName   # it lies where the form would unroll
 
 var _hot := false
 var _swing := 0.0      # seconds it still swings
@@ -104,7 +105,7 @@ func _draw() -> void:
 		draw_rect(Rect2(bar.position, bar.size * Vector2(1.0 - grants.left / G.seconds, 1.0)), S.freedom)
 	_write(true)
 	draw_set_transform(Vector2.ZERO)
-	if _hot:
+	if _hot and not sheet.visible:
 		_draw_form(Vector2(0.0, size.y + 10.0))
 	if _open_for > 0.0:
 		_draw_envelope(G.envelope_seconds - _open_for)

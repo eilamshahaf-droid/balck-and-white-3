@@ -22,5 +22,5 @@ static func draw(on: CanvasItem, at: Vector2, signed: int, all: int) -> void:
 		var line := PackedVector2Array()
 		for p: Vector2 in [Vector2(0.0, -0.2), Vector2(0.12, -0.6), Vector2(0.25, -0.75), Vector2(0.36, -0.55), Vector2(0.45, -0.25),
 				Vector2(0.58, -0.2), Vector2(0.72, -0.5), Vector2(0.85, -0.6), Vector2(1.0, -0.45)]:
-			line.append(from + p * Vector2(S.signed_step - 5.0, S.signed_step * 0.6))
+			line.append(from + p * Vector2(S.signed_step - 5.0, S.signed_step * 1.1))
 		on.draw_polyline(line, S.petition_inks[0], 2.5, true)

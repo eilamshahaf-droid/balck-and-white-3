@@ -13,6 +13,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 
 var pencil: Pencil
 var editor: RoomEditor
+var sheet: LastName   # it lies where the next ones would hang
 
 var _plan: Pencil.Plan
 var _then: Array[Pencil.Plan] = []
@@ -74,7 +75,7 @@ func _draw() -> void:
 	draw_rect(bar, S.note_paper.lightened(0.6))
 	draw_rect(Rect2(bar.position, bar.size * Vector2(_share, 1.0)), S.freedom)
 	draw_rect(bar, S.ink, false, 1.5)
-	if _hot and not _then.is_empty():
+	if _hot and not _then.is_empty() and not sheet.visible:
 		_draw_then(Vector2(0.0, size.y + 12.0))
 
 

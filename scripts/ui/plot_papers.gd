@@ -452,14 +452,22 @@ func _draw_card(n: int) -> void:
 				s.no_shop if shops == 0 else kind.gain % [roundi(kind.step), shops, "" if shops == 1 else "s"],
 				HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, ink)
 	var price := plots.price_of(_choosing, 0, kind)
-	var last := "$" + ", ".join(([price] + s.prices.slice(1)).map(func(one: float) -> String: return str(roundi(one))))
+	var last := _steps(0)
 	var why := plots.why_not(_choosing, 0, kind)
 	if why == s.too_dear:
 		last = "$%d   %s" % [roundi(price), _wait(price)]
 	elif why != "":
 		last = why
-	draw_string(_body, at + Vector2(_early.shift() if hot else 0.0, s.tag_line * 3.0 - 3.0), last,
-			HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, U.ink if elsewhere or why == "" else U.muted)
+	IconText.draw(self, at + Vector2(_early.shift() if hot else 0.0, s.tag_line * 3.0 - 3.0), last, _body, TEXT,
+			U.ink if elsewhere or why == "" else U.muted)
+
+
+## What the four pieces of a lawn cost one after another, the `paid` ones struck out.
+func _steps(paid: int) -> String:
+	var out := PackedStringArray()
+	for k in s.prices.size():
+		out.append(("{~$%d}" if k < paid else "$%d") % roundi(s.prices[k]))
+	return " ".join(out)
 
 
 ## How long until there is `price`: a piece can't wait in the line like a room (Pencil).
@@ -514,17 +522,19 @@ func _draw_offer(lawn: PlotLawn, place: int) -> void:
 	var more := _more(kind, s.visitors - plots.left_for(lawn.k))
 	var gain := plots.words(kind, plots.gain_to_be(lawn.k, kind))
 	var words := s.brings_now % gain
+	var steps := _steps(plots.all[lawn.k].count())
 	var pays := s.buy_now % roundi(price) if why == "" else s.short_of % [roundi(price), _wait(price)] if why == s.too_dear else why
 	var wide := maxf(maxf(_head.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE).x,
-			IconText.width(words, _number, TEXT + 1)), maxf(IconText.width(more, _body, TEXT), IconText.width(pays, _body, PayButton.TEXT_SIZE) + 24.0))
+			IconText.width(words, _number, TEXT + 1)), maxf(IconText.width(steps, _body, TEXT), maxf(IconText.width(more, _body, TEXT), IconText.width(pays, _body, PayButton.TEXT_SIZE) + 24.0)))
 	var r := _kraft(_bounds(lawn.corners(place)), Vector2(wide + s.tag_inset + 20.0,
-			(72.0 if more == "" else 72.0 + s.tag_line) + s.button + 6.0))
+			72.0 + s.tag_line * (1.0 if more == "" else 2.0) + s.button + 6.0))
 	var at := r.position + Vector2(s.tag_inset, 30.0)
 	draw_string(_head, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE, U.ink)
 	IconText.draw(self, at + Vector2(0.0, s.tag_line + 2.0), words, _number, TEXT + 1, U.ink)
 	PayButton.draw(self, Rect2(at.x + _early.shift(), r.end.y - s.button - 12.0, r.end.x - at.x - 14.0, s.button), pays, why == "", why == "")
 	if more != "":
 		IconText.draw(self, at + Vector2(0.0, s.tag_line * 2.0 + 2.0), more, _body, TEXT, U.ink)
+	IconText.draw(self, at + Vector2(0.0, s.tag_line * (2.0 if more == "" else 3.0) + 2.0), steps, _body, TEXT, U.muted)
 
 
 ## What a piece of `kind` would give with its `missing` visitors too; "" when it has them all.

@@ -200,6 +200,7 @@ func _card_alone(building: Node3D, foot: Vector2) -> Rect2:
 	var r := Rect2(Vector2(-S.picket_card.x / 2.0, -S.picket_stick - 6.0), S.picket_card)
 	if _lacks[building] == Economy.Lack.ROOMS:
 		r = Rect2(Vector2(-S.picket_plan.x / 2.0, -S.picket_stick - 6.0 - _hidden_by(building, foot)), S.picket_plan)
+		r.position.x += _off_roofs(Rect2(r.position + foot, r.size), building)
 	if _is_asking(building):
 		var card := _sign_size(building)
 		r = Rect2(Vector2(-card.x / 2.0, -card.y - S.ask_up), card)
@@ -303,8 +304,8 @@ func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
 	draw_set_transform(foot, deg_to_rad(S.picket_tilt))
 	var card := _card_of(building, foot)
 	var head := Vector2(card.get_center().x, card.position.y + 6.0)
-	var stands := Vector2(0.0, -_hidden_by(building, foot) if lack == Economy.Lack.ROOMS else 0.0)   # behind that one
-	if stands != Vector2.ZERO:   # a string over the house in front, to the roof it is about
+	var stands := Vector2(head.x, -_hidden_by(building, foot)) if lack == Economy.Lack.ROOMS else Vector2.ZERO   # behind that one
+	if stands.length() > 1.0:   # a string over the house in front, to the roof it is about
 		Ink.tie(self, stands, Vector2.ZERO)
 	draw_line(stands, head, S.kraft_edge, 7.0, true)
 	draw_line(stands, head, S.picket_wood, 5.0, true)
@@ -407,6 +408,21 @@ func _hidden_by(building: Node3D, foot: Vector2) -> float:
 	if front == null or front == building:
 		return 0.0
 	return clampf(foot.y - frame.outline.marks.bounds_of(front).position.y, 0.0, S.picket_reach)
+
+
+## How far to the side the sign `r` of `building` goes so as not to stand on the roof of another house of yours.
+func _off_roofs(r: Rect2, building: Node3D) -> float:
+	var roofs: Array[Rect2] = []
+	for other in districts.planned_buildings():
+		var top := other.global_position + Vector3.UP * BuildingBox.size_of(other).y / 2.0
+		if other != building and not camera.is_position_behind(top):
+			var middle := camera.unproject_position(top)
+			roofs.append(Rect2(middle, Vector2.ZERO).grow(S.picket_off_roof * middle.distance_to(camera.unproject_position(top + camera.global_basis.x))))
+	for share: float in [0.0, 0.6, -0.6, 1.0, -1.0, 1.5, -1.5]:
+		var there := Rect2(r.position + Vector2(share * r.size.x, 0.0), r.size)
+		if not roofs.any(there.intersects):
+			return share * r.size.x
+	return 0.0
 
 
 func _write(at: Vector2, words: String) -> void:

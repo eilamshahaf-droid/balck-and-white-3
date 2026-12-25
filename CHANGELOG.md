@@ -3,6 +3,21 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.40.1 (2026-12-25): papers out of the way
+The UI designer's list for 0.39.0 and for Nell, who played the second district.
+- **"Opens with your first block"** is written on torn paper across the shops of the house you brought along, on the street and in the planner, instead of "shut".
+- **"Like one of these?" also comes to a house with a room or two in it**, beside the house. What stands there already is counted as part of the plan.
+- **The petition doesn't hide your houses.** It opens on the side where none of yours lies. Where there is no such side, it is folded to the name that signs next, and the hand on it opens it.
+- **"PLAN US" keeps off your other roofs**: the sign moves to the side, with a string to its own.
+- What people say in a house is at the right, under the numbers, and no longer lies on the cellar.
+- "Last name" lies lower, and nothing from the money row unrolls over it. The outline of a joining house lies under all papers. "Whoever is first" has more air between its lines, and larger signatures.
+- A Small Office whose name doesn't fit is "Office", not "Small".
+- "Click a long red sign on a roof.", "The 4 who joined sign again, for you", "Bury the file" with its price in the help too, and "$0, needs 2" with a little person.
+- A lawn's tag lists the prices of all four pieces, the paid ones struck out.
+- **Under the windows:** a click between two places takes the nearer one.
+- The sign over a Fixer on his way isn't hidden behind the pin of the office any more.
+- To try it: "Start in the second district" on the title.
+
 ## Trial 0.40.0 (2026-12-25): what they do with their street
 - **A free block does something nobody asked for.** The first one paints its doors, one after another, each in its own colour. The second opens a cafe with a parasol, and four people sit down. The third draws on the road with chalk; one of the drawings is you. The Secretary says a line about it, and a click on the line flies there. It changes no number, it is saved, and it happens in both districts.
 - **"Shut" says why.** A closed shop has a card on its door: "shut until the first block", "shut: taped, 0:40", "shut: no money" or "shut: no paper". The house you brought along no longer counts people "at work" behind its shutters.

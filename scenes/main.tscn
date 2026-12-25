@@ -554,6 +554,14 @@ districts = NodePath("../../../Districts")
 camera = NodePath("../../../CameraRig/Camera3D")
 way = NodePath("../../../WayAhead")
 
+[node name="Outline" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("bars", "marks", "frame", "camera", "hand")]
+script = ExtResource("104_outline")
+hand = NodePath("../../../GodHand")
+bars = NodePath("../Bars")
+marks = NodePath("../Marks")
+frame = NodePath("../Frame")
+camera = NodePath("../../../CameraRig/Camera3D")
+
 [node name="People" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("frame", "quiet", "hand", "population", "camera", "breaches")]
 script = ExtResource("92_people")
 frame = NodePath("../Frame")
@@ -642,14 +650,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Outline" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("bars", "marks", "frame", "camera", "hand")]
-script = ExtResource("104_outline")
-hand = NodePath("../../../GodHand")
-bars = NodePath("../Bars")
-marks = NodePath("../Marks")
-frame = NodePath("../Frame")
-camera = NodePath("../../../CameraRig/Camera3D")
-
 [node name="Tape" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("tapes", "camera", "hand", "frame")]
 script = ExtResource("104_tape_scraps")
 tapes = NodePath("../../../Tapes")
@@ -715,10 +715,11 @@ inspectors = NodePath("../../../Inspectors")
 camera = NodePath("../../../CameraRig/Camera3D")
 hand = NodePath("../../../GodHand")
 
-[node name="Stats" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("editor", "marks", "menus", "shrine", "grants", "wishes", "appeals", "tapes", "pencil", "rig", "faith", "economy", "pull", "treasury", "districts", "population", "breaches", "training", "inspectors")]
+[node name="Stats" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("last_name", "editor", "marks", "menus", "shrine", "grants", "wishes", "appeals", "tapes", "pencil", "rig", "faith", "economy", "pull", "treasury", "districts", "population", "breaches", "training", "inspectors")]
 offset_left = 14.0
 offset_top = 8.0
 script = ExtResource("5_hud")
+last_name = NodePath("../LastName")
 marks = NodePath("../Marks")
 editor = NodePath("../../../RoomEditor")
 menus = NodePath("../../../BuildingMenus")
