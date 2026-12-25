@@ -154,7 +154,7 @@ func _play() -> void:
 			return i != empty and rooms.place_anywhere(i, rooms.settings.kind(&"cozy_apartment"))), "a Cozy Apartment is fitted")
 	breaches._bar[key] = 0.3   # somebody heard a word already
 	breaches._told[key] = 1
-	breaches._worked[_main.get_node("Districts").buildings[key]] = true
+	breaches._worked[key] = true
 	(_main.get_node("Treasury") as Treasury).money = 432.0
 	(_main.get_node("Faith") as Faith).belief_pool = 87.0
 	var grants: Grants = _main.get_node("Grants")
