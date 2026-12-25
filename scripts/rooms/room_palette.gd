@@ -228,7 +228,6 @@ func _draw_card(card: int) -> void:
 	var top := r.position.y + r.size.y / 2.0 - 7.0
 	draw_string(_head, Vector2(x, top), kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, NAME_SIZE, U.ink)
 	var line := Vector2(x, top + 25.0)
-	var poor := economy.runs_dry(_index, kind)
 	var given := rooms.is_given(kind)
 	var full := waits and pencil.why_not_wait() != ""
 	var needs := economy.words.needs_of(_index, kind) if held else ""
@@ -247,9 +246,8 @@ func _draw_card(card: int) -> void:
 		if words == settings.draw_words and x + IconText.width(signs, _number, TEXT_SIZE) \
 				> r.end.x - 18.0 - IconText.width(words, _number, TEXT_SIZE):
 			words = ""   # the pencil beside the price says it too
-		var costly := words == "" and (poor or economy.leaves_little(_index, kind))
-		var from := IconText.draw_back(self, Vector2(r.end.x - 10.0, line.y), words if words != "" else _upkeep_of(kind),
-				_number, TEXT_SIZE, U.red if costly else U.muted.darkened(0.25))
+		var from := IconText.draw_back(self, Vector2(r.end.x - 10.0, line.y), words,
+				_number, TEXT_SIZE, U.muted.darkened(0.25))
 		if words != "" and x + IconText.width(signs, _number, TEXT_SIZE) > from - 8.0:   # what it makes can wait, or who runs it
 			signs = signs.get_slice("{arrow}", int(kind.sort == RoomKind.Sort.UTILITY)).strip_edges()
 		IconText.draw(self, line, signs, _number, TEXT_SIZE, U.ink)
@@ -265,23 +263,13 @@ func _draw_card(card: int) -> void:
 	IconText.draw_back(self, Vector2(r.end.x - 10.0 + jump, top),
 			settings.given_price if given else ("{pencil}" if waits and not full else "") + "$%d" % roundi(kind.money)
 			+ (settings.price_paper % paperwork if paperwork > 0 else ""), _number, NAME_SIZE,
-			U.red if full else U.ink)
+			U.red if full or goes and (economy.runs_dry(_index, kind) or economy.leaves_little(_index, kind)) else U.ink)
 	if fresh:
 		draw_set_transform(r.position + Vector2(-24.0, 2.0), deg_to_rad(-7.0))
 		var scrap := Rect2(0.0, -8.0, 50.0, 23.0)
 		draw_rect(scrap, U.tape_color)
 		draw_string(_body, Vector2(9.0, 9.0), settings.new_word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE, U.ink)
 		draw_set_transform(Vector2.ZERO)
-
-
-## What it costs a second.
-func _upkeep_of(kind: RoomKind) -> String:
-	var parts := PackedStringArray()
-	if kind.upkeep > 0.0:
-		parts.append("−$%.1f" % kind.upkeep)
-	if kind.upkeep_paperwork > 0.0:
-		parts.append("−%.1f{paper}" % kind.upkeep_paperwork)
-	return "" if parts.is_empty() else " ".join(parts) + "/s"
 
 
 ## The words for card `card`, on a yellow note beside it.
@@ -301,15 +289,8 @@ func _say(card: int) -> void:
 		lines.append(settings.left_over % PayScrap.money_a_second(economy.money_after(_index, kind)))
 	elif kind.upkeep_paperwork == 0.0 and economy.runs_dry(_index, kind):
 		lines.append(settings.left_over % PayScrap.paperwork_a_second(economy.paperwork_after(_index, kind)))
-	if kind.upkeep_paperwork > 0.0:
-		var spare := economy.paperwork_rate
-		var after := economy.paperwork_after(_index, kind)
-		var line := settings.uses_paper % [String.num(kind.upkeep_paperwork, 1).trim_suffix(".0"),
-				settings.paper_spare % spare if after >= 0.0 or spare > 0.0 else settings.paper_short % -after]
-		if after < 0.0:
-			alarm = line
-		else:
-			lines.append(line)
+	if kind.upkeep_paperwork > 0.0 and economy.paperwork_after(_index, kind) < 0.0:
+		alarm = settings.paper_short % -economy.paperwork_after(_index, kind)
 	_put_words("\n".join(lines), _card_rect(card), alarm)
 
 

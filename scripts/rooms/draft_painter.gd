@@ -105,7 +105,7 @@ func is_eraser(drawing: BuildingLayout.Piece, at: Vector2) -> bool:
 
 ## The eraser lies in the upper right corner of every drawing, larger in the one under the hand.
 func _eraser_rect(drawing: BuildingLayout.Piece) -> Rect2:
-	var corner: Rect2 = _place.call(drawing.origin + _top_places(drawing.kind)[1])
+	var corner: Rect2 = _place.call(drawing.origin + top_places(drawing.kind)[1])
 	var wide := minf(settings.eraser_wide if drawing == hot else settings.eraser_small, corner.size.x * settings.eraser_share)
 	return Rect2(Vector2(corner.end.x - settings.eraser_inset.x - wide, corner.position.y + settings.eraser_inset.y),
 			Vector2(wide, wide * settings.eraser.get_height() / settings.eraser.get_width()))
@@ -120,9 +120,9 @@ func _draw_eraser(drawing: BuildingLayout.Piece) -> void:
 
 
 func ticket_rect(drawing: BuildingLayout.Piece) -> Rect2:
-	var corner: Rect2 = _place.call(drawing.origin + _top_places(drawing.kind)[0])
+	var corner: Rect2 = _place.call(drawing.origin + top_places(drawing.kind)[0])
 	var left := minf(settings.ticket_at.x, corner.size.x * 0.25)
-	if _top_places(drawing.kind)[0] == _top_places(drawing.kind)[1]:
+	if top_places(drawing.kind)[0] == top_places(drawing.kind)[1]:
 		left = 2.0   # beside the eraser in a room of one place
 	return Rect2(corner.position + Vector2(left, settings.ticket_at.y),
 			settings.ticket_size)
@@ -164,7 +164,7 @@ func _sum(plan: Pencil.Plan) -> String:
 
 ## Does a ticket with `words` leave `free` pixels of the room beside it.
 func _has_room(drawing: BuildingLayout.Piece, words: String, free: float) -> bool:
-	var last: Rect2 = _place.call(drawing.origin + _top_places(drawing.kind)[1])
+	var last: Rect2 = _place.call(drawing.origin + top_places(drawing.kind)[1])
 	return ticket_rect(drawing).position.x + _ticket_wide(words) <= last.end.x - free
 
 
@@ -173,7 +173,7 @@ func _ticket_wide(words: String) -> float:
 
 
 ## The first and the last place of the highest floor of `kind`.
-static func _top_places(kind: RoomKind) -> Array[Vector2i]:
+static func top_places(kind: RoomKind) -> Array[Vector2i]:
 	var first := kind.cells[0]
 	var last := first
 	for c in kind.cells:
@@ -225,7 +225,7 @@ func _draw_edge(drawing: BuildingLayout.Piece) -> void:
 
 ## Tape over the top corners; `fallen` pixels down on its way off.
 func _draw_tapes(drawing: BuildingLayout.Piece, fallen: float) -> void:
-	var ends := _top_places(drawing.kind)
+	var ends := top_places(drawing.kind)
 	var left: Rect2 = _slot.call(drawing.origin + ends[0])
 	var right: Rect2 = _slot.call(drawing.origin + ends[1])
 	var inset := settings.draft_tape_inset

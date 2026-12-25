@@ -13,8 +13,6 @@ const S: DollhouseSettings = preload("res://data/dollhouse.tres")
 const UI: UiSettings = preload("res://data/ui.tres")
 const HINT := "LEFT CLICK place   ·   RIGHT CLICK or ESC put it down"
 const HINT_TOUCH := "TAP a card, then a place"
-const HINT_OUT_TOUCH := "TAP the room to take out"
-const HINT_OUT := "LEFT CLICK take it out   ·   RIGHT CLICK or ESC stop"
 
 @export var rooms: Rooms
 @export var menus: BuildingMenus
@@ -55,7 +53,6 @@ var _race := RaceCard.new()
 var _candles := ShrineCard.new()
 var _likes := PlanPhotos.new()
 var _had_undo := false
-var _take_out := Button.new()
 var _photos := TablePhotos.new()
 var _last := LastPhoto.new()
 var _back := Button.new()
@@ -153,7 +150,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenTouch:
 		_by_touch(true)
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		if _view.ghost or _view.taking_out:
+		if _view.ghost:
 			_hold(null)
 		else:
 			close()
@@ -167,15 +164,11 @@ func _by_touch(on: bool) -> void:
 	_touch = on
 	_pointer.modulate.a = 0.0 if on else 1.0
 	if _hint.visible:
-		_set_hint(_hint_out() if _view.taking_out else _hint_place())
+		_set_hint(_hint_place())
 
 
 func _hint_place() -> String:
 	return HINT_TOUCH if _touch else HINT
-
-
-func _hint_out() -> String:
-	return HINT_OUT_TOUCH if _touch else HINT_OUT
 
 
 func open(building: Node3D) -> void:
@@ -231,7 +224,7 @@ func _write_title() -> void:
 	var font := _title.get_theme_font(&"font")
 	var number_wide := 0.0
 	if _index >= 0:
-		_title.text = districts.name_of(_index).to_upper()
+		_title.text = districts.title_of(_index).to_upper()   # a plain house is its number
 		_number.text = str(districts.number_of(_index))
 		_number.visible = districts.number_of(_index) > 0   # a house that only asked has none yet
 		_number.reset_size()
@@ -239,7 +232,7 @@ func _write_title() -> void:
 	_title.reset_size()
 	if _longest == 0.0:
 		for i in districts.buildings.size():
-			_longest = maxf(_longest, font.get_string_size(districts.name_of(i).to_upper(),
+			_longest = maxf(_longest, font.get_string_size(districts.title_of(i).to_upper(),
 					HORIZONTAL_ALIGNMENT_LEFT, -1.0, size_in).x)
 	var middle := Vector2(_view.position.x + _view.size.x / 2.0, S.title_middle)
 	var field := minf(_longest + S.title_number, _view.size.x - (S.title_arrow + S.title_gap) * 2.0)
@@ -347,8 +340,8 @@ func _change() -> RoomTotals.Change:
 			change.money = backs.x - rooms.money_of(_view.ghost)
 			change.paperwork = backs.y - rooms.paperwork_of(_view.ghost)
 		return change
-	var piece := rooms.layout_of(_index).piece_at(_view.hover) if _view.taking_out else null
-	if piece == null or piece.tenant:
+	var piece := _view.taking_out()
+	if piece == null:
 		return null
 	change.leaving = [piece]
 	change.money = rooms.money_back(piece)
@@ -360,13 +353,11 @@ func _change() -> RoomTotals.Change:
 func _hold(kind: RoomKind) -> void:
 	_view.ghost = kind
 	pencil.hand_full = kind != null
-	_view.taking_out = false
 	if kind:
 		_view.stir()
 		_view.slide(kind.cellar)
 	_view.find_open()
 	_set_hint("" if _placed >= S.hint_rooms else _hint_place())
-	_take_out.set_pressed_no_signal(false)
 	_palette.in_hand = kind
 	if _likes.visible:
 		_lay_out()
@@ -389,14 +380,6 @@ func _on_picked(kind: RoomKind) -> void:
 	mission.news.on_room_taken(kind)
 
 
-func _on_take_out(on: bool) -> void:
-	_hold(null)
-	_view.taking_out = on
-	_view.stir()   # the room just placed can be taken out too
-	_set_hint(_hint_out() if on else "")
-	_take_out.set_pressed_no_signal(on)
-
-
 func _set_hint(text: String) -> void:
 	_hint.text = text
 	_hint.visible = text != ""
@@ -406,7 +389,7 @@ func _set_hint(text: String) -> void:
 ## Where words said in here lie (SaidLine): at the right under the numbers, down to the buttons.
 func said_room() -> Rect2:
 	var top := _side.position.y + _side.get_combined_minimum_size().y + S.margin
-	return Rect2(_side.position.x, top, S.card_width, (_take_out if _take_out.visible else _back).position.y - S.button_gap - top)
+	return Rect2(_side.position.x, top, S.card_width, _back.position.y - S.button_gap - top)
 
 
 ## Under the house, in its middle.
@@ -503,15 +486,13 @@ func _click(cell: Vector2i) -> void:
 	else:
 		_view.slide(false)   # and the click counts for what lies under it now
 	if _view.draft_under():
-		if _view.is_on_eraser() or _view.taking_out:
+		if _view.is_on_eraser():
 			_rub_out()
 		elif pencil.put_next(_view.draft_under()):
 			Sfx.ui(get_tree(), &"ticket")
-	elif _view.taking_out:
-		var gone := rooms.remove(_index, cell)
-		Sfx.ui(get_tree(), &"room_removed" if gone else &"error")
-		if not gone:
-			_view.wave()
+	elif _view.taking_out():
+		rooms.remove(_index, cell)
+		Sfx.ui(get_tree(), &"room_removed")
 	elif _view.ghost:
 		var at := _view.aim + _view.ghost.cells[0]
 		var swaps := not _view.leaving.is_empty()
@@ -566,9 +547,6 @@ func _look_at_plans() -> void:
 	_likes.look(_index)
 	if pencil.is_remembered(_index):
 		pencil.look_at_remembered()
-	var layout := rooms.layout_of(_index)
-	_take_out.visible = not layout.drawings.is_empty() \
-			or layout.pieces.any(func(p: BuildingLayout.Piece) -> bool: return not p.tenant)
 	_lay_out()
 
 
@@ -684,17 +662,11 @@ func _build_side() -> void:
 	_likes.pencil = pencil
 	_likes.pointed.connect(_on_plan_pointed)
 	_likes.chosen.connect(_on_plan_chosen)
-	_take_out.theme_type_variation = &"TapeButton"
-	_take_out.text = "Take a room out"
-	_take_out.toggle_mode = true
-	_take_out.toggled.connect(_on_take_out)
 	_back.theme_type_variation = &"TapeButton"
 	_back.text = "Back"
 	_back.pressed.connect(close)
-	for button: Button in [_take_out, _back]:
-		button.focus_mode = Control.FOCUS_NONE
+	_back.focus_mode = Control.FOCUS_NONE
 	# Always in the same corner, whatever the papers above them say.
-	_board.add_child(_take_out)
 	_board.add_child(_back)
 	_board.add_child(_likes)
 	_forms.planner = true
@@ -738,9 +710,7 @@ func _lay_out() -> void:
 	_side.size = Vector2(S.card_width, 0.0)
 	_back.reset_size()
 	_back.position = screen - Vector2.ONE * S.margin - _back.size
-	_take_out.reset_size()
-	_take_out.position = _back.position + Vector2(_back.size.x - _take_out.size.x, -S.button_gap - _take_out.size.y)
-	var buttons := _take_out.position.y if _take_out.visible else _back.position.y
+	var buttons := _back.position.y
 	if _index >= 0 and _likes.visible:
 		_likes.lie(Rect2(_view.position + _view.shape.house().position, _view.shape.house().size),
 				Vector2(_side.position.x, buttons - S.button_gap - _likes.tall()), _view.ghost != null)

@@ -1,6 +1,6 @@
 class_name RoomTotals
 extends Control
-## The index card in the room editor: who lives and works in this building and what it brings
+## The index card in the room editor: who lives in this building and what it brings
 ## a second; under the line what the Committee has. With a room in the hand, or one about to
 ## be taken out, each number shows what it would become. A line is there once it has something to
 ## say. At the foot, what the player saves up for in another house (SavingBar).
@@ -59,21 +59,16 @@ func refresh(index: int, change: Change) -> void:
 			else "%d of %d" % [sum.residents - sum.skilled, now.residents - now.skilled])
 	if now.skilled + then.skilled > 0:
 		people += "   {skilled} %s" % _to(now.skilled, then.skilled)
-	# Who is still on the way isn't at work yet.
-	var working := _to(now.working, then.working) if change or sum.working == now.working \
-			else "%d of %d" % [sum.working, now.working]
 	_lines = []
 	if _seen != "":
 		_lines.append(_seen)
 	if now.residents + then.residents > 0:
 		_lines.append(people)
 	var is_shut := economy.districts.is_unlicensed(index)
-	if now.working + then.working > 0 and not is_shut:
-		_lines.append(settings.card_working % working)
 	if is_shut and now.working + then.working > 0:
 		_lines.append("{coin} " + Economy.S.shut_words)
 	elif sum.money + sum.upkeep + then.money + then.upkeep > 0.0:
-		_lines.append("{coin} " + _rates(sum.money - sum.upkeep, then.money - then.upkeep, change, PayScrap.money_a_second))
+		_lines.append("{coin} " + _rates(sum.money - sum.upkeep, then.money - then.upkeep, change, PayScrap.brings))
 	if sum.paperwork + sum.upkeep_paperwork + then.paperwork + then.upkeep_paperwork > 0.0:
 		_lines.append("{paper} " + _rates(sum.paperwork - sum.upkeep_paperwork,
 				then.paperwork - then.upkeep_paperwork, change, PayScrap.pages_a_second))

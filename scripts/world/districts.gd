@@ -227,18 +227,27 @@ func number_of(index: int) -> int:
 	return _number[index]
 
 
-## What building `index` is called: by its office's name, or by its address.
+## What building `index` is called: by its office's name, by its number once it is yours, or by its address.
 func name_of(index: int) -> String:
+	var title := title_of(index)
+	return title if title != "" else S.house_name % _number[index]
+
+
+## The same, "" for a house of yours that has only its number.
+func title_of(index: int) -> String:
 	if index == headquarters:
-		return S.headquarters_name % city.address_of(index)
+		return S.headquarters_name
 	if is_gift(index):
 		return StageProfile.now().gift_house.title
-	return key_name(index) if is_key(index) else city.address_of(index)
+	if is_key(index):
+		return key_name(index)
+	return "" if _number[index] > 0 and plans(index) else city.address_of(index)
 
 
-## The same with its number in front.
+## Its name with its number in front, if it has both.
 func numbered_name(index: int) -> String:
-	return "%d   %s" % [_number[index], name_of(index)] if _number[index] > 0 and plans(index) else name_of(index)
+	var title := title_of(index)
+	return "%d   %s" % [_number[index], title] if title != "" and _number[index] > 0 and plans(index) else name_of(index)
 
 
 func converted_buildings() -> Array[Node3D]:

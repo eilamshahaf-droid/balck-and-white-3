@@ -252,12 +252,12 @@ func _own_lines(i: int) -> PackedStringArray:
 	var sum := economy.sum_of(i)
 	var lines := PackedStringArray()
 	if sum.residents > 0:
-		lines.append("{person}%d   at work %d" % [sum.residents, sum.working])
+		lines.append("{person}%d" % sum.residents)
 	var money := sum.money - sum.upkeep
 	var paperwork := sum.paperwork - sum.upkeep_paperwork
 	var brings := PackedStringArray()
 	if not is_zero_approx(money):
-		brings.append(PayScrap.money_a_second(money))
+		brings.append(PayScrap.brings(money))
 	if not is_zero_approx(paperwork):
 		brings.append("{paper}%s" % PayScrap.pages_a_second(paperwork))
 	if not brings.is_empty():

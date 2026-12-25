@@ -185,7 +185,7 @@ func _draw() -> void:
 				_fitting(settings.plan_reason(plan.why), paper.size.x - settings.plan_edge * 2.0), U.blue)
 		_draw_house(self, Rect2(x + 3.0, y + 26.0, paper.size.x - settings.plan_edge * 2.0 - 6.0, settings.plan_house), plan)
 		y += 26.0 + settings.plan_house
-		IconText.draw(self, Vector2(x, y + 22.0), PayScrap.money_a_second(plan.earns()), _number, TEXT, U.ink)
+		IconText.draw(self, Vector2(x, y + 22.0), PayScrap.brings(plan.earns()), _number, TEXT, U.ink)
 		IconText.draw(self, Vector2(x, y + 45.0), "{pull}+%d" % roundi(plan.sum.points), _number, TEXT, U.ink)
 		draw_string(_body, Vector2(x, y + 67.0), _name_of(plan), HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, U.ink)
 		_write_back(self, Vector2(paper.end.x - settings.plan_edge, y + 45.0), "$%d" % roundi(plan.money), _number, U.ink)
@@ -205,7 +205,7 @@ func _draw_large() -> void:
 	_write_back(_large, Vector2(right, 27.0), settings.plan_reason(plan.why), _pen, U.blue, 22)
 	_draw_house(_large, Rect2(left + 3.0, 38.0, right - left - 6.0, settings.plan_house_large), plan)
 	var y := 38.0 + settings.plan_house_large
-	IconText.draw(_large, Vector2(left, y + 28.0), PayScrap.money_a_second(plan.earns()), _number, 18, U.ink)
+	IconText.draw(_large, Vector2(left, y + 28.0), PayScrap.brings(plan.earns()), _number, 18, U.ink)
 	_write_back(_large, Vector2(right, y + 28.0), "{pull}+%d" % roundi(plan.sum.points), _number, U.ink, 18)
 	_large.draw_line(Vector2(left, y + 40.0), Vector2(right, y + 40.0), U.ink, 1.5)
 	var count := plan.to_build().size()

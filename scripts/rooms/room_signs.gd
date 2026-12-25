@@ -43,10 +43,10 @@ static func _workers(kind: RoomKind, plain: int, skilled: int) -> String:
 			+ "{skilled}".repeat(skilled) + "{missing_skilled}".repeat(kind.skilled_workers - skilled) + " {arrow} "
 
 
-## What it makes a second with that `share` of its workers.
+## What it makes a second with that `share` of its workers, what it costs taken off.
 static func made(kind: RoomKind, share := 1.0) -> String:
 	var paper := kind.makes_money <= 0.0
-	var line := String.num((kind.makes_paperwork if paper else kind.makes_money) * share, 1).trim_suffix(".0")
+	var line := String.num(kind.makes_paperwork * share if paper else maxf(kind.makes_money * share - kind.upkeep, 0.0), 1).trim_suffix(".0")
 	return "+%s/s{paper}" % line if paper else "+$%s/s" % line
 
 

@@ -104,8 +104,7 @@ func _office(block: int) -> Node3D:
 
 ## "No. 2", or its address while it has no number.
 func _house(index: int) -> String:
-	var number := districts.number_of(index)
-	return S.wish_number % number if number > 0 else districts.name_of(index)
+	return districts.name_of(index)
 
 
 ## There is no Fixer, and none is being trained.

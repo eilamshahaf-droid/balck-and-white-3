@@ -99,6 +99,12 @@ extends Resource
 ## A click there on a drawing just put down counts once the hand has moved so far.
 @export var fresh_reach := 16.0
 @export var eraser_hint := "Rub it out"
+## The small x that takes a room out: how wide, how long its arms are, and how long the hand rests
+## on the room before it comes.
+@export var take_out_wide := 28.0
+@export var take_out_arm := 0.24
+@export var take_out_after := 0.35
+@export var take_out_seconds := 0.12
 ## The pointer, when a click would pencil a room in.
 @export var pencil_degrees := 48.0
 @export var draft_tape := Vector2(42, 17)
@@ -292,7 +298,6 @@ extends Resource
 @export var rule_red := Color("e2655a")
 @export var line_height := 31.0
 @export var card_font := 18
-@export var card_working := "at work %s"
 ## From the card's top to its first line, under its last, and to where the writing starts.
 @export var card_top := 10.0
 @export var card_foot := 18.0
@@ -392,10 +397,8 @@ func plan_tilt(k: int) -> float:
 @export_group("Palette")
 ## On a room that would leave hardly any money, or not enough paperwork, coming in.
 @export var left_over := "It leaves %s."
-## For a room that uses paperwork: how much, and what there is to spare now.
-@export var uses_paper := "%s paper a second. %s"
-@export var paper_spare := "You make %.1f more than you use."
-@export var paper_short := "You would use %.1f more than you make."
+## For a room that would use more paperwork than there comes in.
+@export var paper_short := "You would use %.1f paper a second more than you make."
 @export var paper := Color("eee0c1")
 @export var paper_edge := Color("8d7a58")
 @export var paper_new := Color("fff6da")

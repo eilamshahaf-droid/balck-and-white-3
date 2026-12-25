@@ -761,7 +761,6 @@ extends Resource
 @export var wish_heard := "They heard %s."
 @export var wish_left := "%s: %d left"
 @export var wish_none_left := "a new house"
-@export var wish_number := "No. %d"
 @export var wish_all_full := "All are full: a new house"
 @export var wish_secret := "Secret Office $%d"
 @export var wish_training := "In training, %d:%02d"

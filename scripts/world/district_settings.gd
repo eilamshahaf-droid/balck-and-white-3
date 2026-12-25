@@ -195,7 +195,9 @@ extends Resource
 @export var number_lit := Color.WHITE
 @export var number_lit_edge := Color("c2281f")
 @export var number_lit_size := 1.35
-@export var headquarters_name := "Headquarters, %s"
+@export var headquarters_name := "Headquarters"
+## What a house of yours is called: nobody remembers its street.
+@export var house_name := "No. %d"
 ## The tape on the ground round a block you hold.
 @export var controlled_border_color := Color("e0ad3c")
 ## Round a free block every neighbour stuck a strip of tape: each the next of these, up to

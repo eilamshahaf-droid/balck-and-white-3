@@ -42,8 +42,6 @@ var ghost: RoomKind:
 	set(now):
 		ghost = now
 		_words.ghost = now
-## The hand is taking rooms out.
-var taking_out := false
 
 ## Where the corner of the room in the hand would go with a click now, and the rooms it would
 ## take the place of.
@@ -69,6 +67,7 @@ var _notes: HouseNotes
 var _names := PeopleNames.new(self)
 var _drafts: DraftPainter
 var _cellar: CellarPainter
+var _mark: TakeOutMark
 var _seal: SealPainter
 var _is_up := false
 var _spot := Vector2.ZERO   # the hand, in places from the house's bottom left corner
@@ -116,6 +115,8 @@ func _ready() -> void:
 	pictures.taken.connect(func(_id: StringName) -> void: queue_redraw())
 	resized.connect(queue_redraw)
 	_drafts = DraftPainter.new(self, shape.rect, shape.slot, _number)
+	_mark = TakeOutMark.new(self, shape.rect)
+	_mark.settings = settings
 	_cellar = CellarPainter.new(self, shape.rect)
 	_cellar.settings = settings
 	_cellar.rooms = rooms
@@ -179,6 +180,19 @@ func rise(piece: BuildingLayout.Piece, drawing: BuildingLayout.Piece) -> void:
 ## The pencilled room under the hand, or null.
 func draft_under() -> BuildingLayout.Piece:
 	return _drafts.hot
+
+
+## The room whose small x the hand is on (TakeOutMark), or null.
+func taking_out() -> BuildingLayout.Piece:
+	return _mark.piece if _mark.hot and ghost == null else null
+
+
+## The room under the empty hand if it can be taken out, or null.
+func _could_go() -> BuildingLayout.Piece:
+	if ghost or plan or _fresh or hover.x < 0 or _drafts.hot or _seal.hot != SealPainter.On.NOTHING:
+		return null
+	var piece := rooms.layout_of(index).piece_at(hover)
+	return piece if piece and not piece.tenant and piece.taped <= 0.0 else null
 
 
 ## Is it on the eraser in its corner.
@@ -302,7 +316,7 @@ func greet() -> void:
 
 ## The chalk room under the empty hand (CellarPainter), or null.
 func chalk_under() -> RoomKind:
-	return _cellar.chalk_at(index, hover) if ghost == null and not guest_under() and not taking_out and plan == null and hover.x >= 0 \
+	return _cellar.chalk_at(index, hover) if ghost == null and not guest_under() and plan == null and hover.x >= 0 \
 			and hover.y < 0 else null
 
 
@@ -329,7 +343,7 @@ func _show_cellar() -> void:
 
 ## Is the empty hand on the man who waits there.
 func guest_under() -> bool:
-	return _cellar.guest.is_hot and ghost == null and not taking_out and plan == null
+	return _cellar.guest.is_hot and ghost == null and plan == null
 
 
 ## Of a house that slides nothing is drawn past the view, but for the pale floor over its edge at
@@ -362,7 +376,8 @@ func point_to(at: Vector2) -> bool:
 	var is_new := _drafts.point_to(null if _fresh or hover.x < 0 or is_put_by else rooms.layout_of(index).drawing_at(hover), at)
 	is_new = _seal.point_to(index, at) or is_new
 	is_new = _cellar.guest.point_to(index, at) or is_new
-	is_new = _names.point_to(at, ghost != null or taking_out or plan != null or _speaker != null or _seal.hot != SealPainter.On.NOTHING) or is_new
+	is_new = _mark.point_to(_could_go(), at) or is_new
+	is_new = _names.point_to(at, ghost != null or _mark.hot or plan != null or _speaker != null or _seal.hot != SealPainter.On.NOTHING) or is_new
 	if hover == before and aim == aimed and not is_new:
 		return false
 	queue_redraw()
@@ -396,6 +411,7 @@ func find_open() -> void:
 	leaving = []
 	if _drafts.hot and not rooms.layout_of(index).drawings.has(_drafts.hot):
 		_drafts.hot = null   # it was built meanwhile
+	_mark.point_to(_could_go(), _next_at)
 	queue_redraw()
 	if ghost == null:
 		return
@@ -505,8 +521,9 @@ func _draw_house() -> void:
 		_draw_ghost(layout)
 	elif _fresh == null and hover.x >= 0:
 		_draw_hover(layout)
+		_mark.draw()
 		_names.draw(papers_over.call())
-	if _speaker and ghost == null and not taking_out:
+	if _speaker and ghost == null:
 		_notes.answer(_speaker)
 	if _fresh and _tick_left > 0.0:
 		draw_texture_rect(settings.placed_texture, Rect2(shape.box(_fresh.cells()).get_center()
@@ -808,8 +825,8 @@ func _draw_blocked() -> void:
 func _draw_draft_hover(draft: BuildingLayout.Piece) -> void:
 	_notes.trace(draft.cells(), U.yellow)
 	_strips.draw_hot(draft.kind, draft.origin, draft.kind.title,
-			settings.eraser_hint if _drafts.on_eraser or taking_out else economy.words.makes_line(index, draft.kind))
-	if not taking_out and _drafts.is_choosing():
+			settings.eraser_hint if _drafts.on_eraser else economy.words.makes_line(index, draft.kind))
+	if _drafts.is_choosing():
 		_notes.say(shape.box(draft.cells()), [settings.ticket_still if pencil.is_asking(pencil.line[pencil.place_of(draft)]) else settings.ticket_choose])
 
 
@@ -820,15 +837,12 @@ func _draw_hover(layout: BuildingLayout) -> void:
 		var chalk := chalk_under()
 		if chalk and rooms.is_locked(chalk):
 			_notes.say(shape.box(chalk.cells_at(rooms.settings.cellar_chalk[chalk.id])), [chalk.locked_words])
-		if hover.y >= 0 and layout.is_free(hover) and not taking_out:
+		if hover.y >= 0 and layout.is_free(hover):
 			_strips.draw_hot_at(shape.strip_rect(hover, 1), settings.first_people, "")
 		return
 	_notes.trace(piece.cells(), U.yellow)
-	if taking_out:
-		if piece.tenant:
-			_notes.answer(piece)
-		else:
-			_strips.draw_hot(piece.kind, piece.origin, _words.name_of(piece), _words.back_of(piece))
+	if _mark.hot:
+		_strips.draw_hot(piece.kind, piece.origin, _words.name_of(piece), _words.back_of(piece))
 		return
 	var parts := PackedStringArray()
 	if not piece.open:
@@ -839,9 +853,4 @@ func _draw_hover(layout: BuildingLayout) -> void:
 	else:
 		var trouble := _words.trouble_of(piece)
 		parts.append(trouble if trouble != "" else _words.work_of(piece))
-		var cost := economy.bill_of(index, piece)
-		if cost > 0.0 and piece.kind.makes_money <= 0.0:   # what a shop earns is without it
-			parts.append(PayScrap.money_a_second(-cost))
-		if economy.paper_bill_of(piece) > 0.0:
-			parts.append(PayScrap.paperwork_a_second(-economy.paper_bill_of(piece)))
 	_strips.draw_hot(piece.kind, piece.origin, _words.name_of(piece), "  ".join(parts))
