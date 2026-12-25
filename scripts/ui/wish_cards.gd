@@ -62,11 +62,16 @@ func _process(delta: float) -> void:
 		_age = 0.0
 	var hot := _under_hand()
 	_timer -= delta
-	if _timer > 0.0 and hot == _hot and camera.global_transform == _seen and _age > wishes.all.size() * S.wish_step + S.wish_pop:
+	if _timer > 0.0 and hot == _hot and camera.global_transform == _seen and _age > _all_up():
 		return
 	_timer = S.refresh
 	_hot = hot
 	queue_redraw()
+
+
+## Seconds until the last of them has popped up.
+func _all_up() -> float:
+	return wishes.all.size() * S.wish_step + S.wish_pop
 
 
 ## Have every room that will be on a card or a petition photographed.
@@ -187,7 +192,7 @@ func _lay(block: int, pop: float) -> void:
 			return
 		var roof := camera.unproject_position(top)
 		r = frame.posts.at(office, RoofPosts.Rank.WISH, _clear(frame.open.pin(roof, S.wish_small)), roof)
-	if frame.is_covered(r, null) or frame.is_on_paper(r):
+	if frame.is_covered(r, null) or frame.is_on_paper(r) or _age > _all_up() and (frame.is_high and not pull.can_choose() or frame.is_crowded(r)):
 		return
 	if not EdgeLabel.is_out(camera, top):
 		frame.posts.hang(office, RoofPosts.Rank.WISH, r)

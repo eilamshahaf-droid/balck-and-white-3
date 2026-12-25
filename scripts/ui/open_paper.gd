@@ -43,6 +43,7 @@ var _fixer_waited: Node3D   # the office where he did then
 
 
 func _ready() -> void:
+	frame.turned.connect(_close_from_above)
 	hand.released.connect(_hush.unbind(2))
 	hand.carried_to.connect(_hush.unbind(1))
 	hand.building_clicked.connect(_speak.unbind(2))
@@ -95,6 +96,17 @@ func _hush() -> void:
 	_lies = Rect2()
 	_set_by_hand(false)
 	changed.emit()
+
+
+## The camera went up: the paper of a house the hand has left goes at once.
+func _close_from_above() -> void:
+	if by_hand and frame.is_high and hand.pointed_part != building:
+		building = null
+		_next = null
+		_since = 0.0
+		_lies = Rect2()
+		_set_by_hand(false)
+		changed.emit()
 
 
 func _speak() -> void:
@@ -223,7 +235,7 @@ func _patience(here: bool) -> float:
 	if is_instance_valid(building) and _lies.has_area() \
 			and _lies.merge(marks.bounds_of(building)).has_point(marks.get_local_mouse_position()):
 		return S.open_keeps
-	return S.open_after if here else S.open_keeps
+	return S.open_after if here or frame.is_high else S.open_keeps
 
 
 func _set_by_hand(on: bool) -> void:

@@ -175,6 +175,8 @@ func _draw() -> void:
 		var r := frame.posts.at(building, RoofPosts.Rank.HOLDS, frame.open.pin(roof), roof)
 		if r.end.y > roof.y and r.position.y <= frame.top_over(r):   # far off, up under the strip
 			continue
+		if frame.is_high and not pull.can_choose() or frame.is_crowded(r):   # from high up they are for choosing a block
+			continue
 		if frame.is_covered(r, building) or plot_papers.covers(r) or frame.is_on_paper(r):
 			continue
 		_in_sight[office] = true

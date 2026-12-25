@@ -3,10 +3,18 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
-## Next
-- **When the pen signs by itself**, "Signed for Ari" stands under the papers for three seconds.
-- With a room in the hand the arrow on the pull's card in the planner shows only what that room does.
-- The words over the pull speak of two blocks when there are two, and their halves add up.
+## Trial 0.48.0 (2026-12-25): a house you haven't planned yet
+- **Four new wishes in the second district**, two in every game: a flat with a view, a house without a shop, two shops that differ, a house with no two rooms alike. Each asks for one house you have not built before. The petition opens the house that comes closest, and in the planner a note says the next thing to do there, one at a time: "Swap one Row Apartment", with a ring of blue pen round the rooms it means. A big tick once they have it. No house is asked for what its shape can't hold.
+- **From high up the city is a map again.** A man of City Hall is only his head on a small card, those who stand together share one, and a click on it flies there. His ring lifts him from any height, and under the hand he has his whole sign back. A house to be planned is only its number, and what little is missing somewhere waits until you are near. The first inspector keeps his sign until you have thrown one.
+- **White rings are City Hall's men, gold ones yours.** Where the two stand together the hand takes City Hall's.
+- "Fixer" and "Secretary" are written on the street only under the hand, or while they speak or ask something. A fake neighbour's name moves off everybody's ring, and the hand can lift him again beside your Fixer.
+- **The pen** is offered where you sign: "Leave the pen" hangs on the tag "Sign for ...". When it signs, "Signed for Ari" stands under the papers for three seconds.
+- The gold rings over the roofs of won blocks are gone. The flags and numbers say it.
+- At the windows a card says what one more brings: "+1% from shops".
+- A lawn that came over by itself says "Theirs. They like it empty." Drawing over a room without the money says "$15 short. The old one stays until then."
+- With a room in the hand the arrow on the pull's card in the planner shows only what that room does. With two blocks the words over the pull speak of both, and their halves add up.
+- **Quieter free streets**, by the Sound Designer: houses that join together ring once, and the band takes its chairs with one sound.
+- To try it: win the first block of the second district and see what the neighbours want. Then turn the wheel until the houses are small.
 
 ## Trial 0.47.2 (2026-12-25): the city hums
 - **The city has a sound of its own**, by the Sound Designer: the street far off, without the hole every few seconds and never as loud as the song.

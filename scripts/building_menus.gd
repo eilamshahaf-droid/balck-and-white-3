@@ -136,7 +136,8 @@ func _closed_items(i: int) -> Array[Dictionary]:
 				population.head_of(districts.buildings[next]), districts.is_key(next)),
 				FREEDOM, "" if ahead else pull.why_not_form(block), "{paper} %d" % roundi(Pull.S.form_paperwork)))
 		if pen.is_offered() and not pull.asks_last(block):
-			out.append(_tag(&"pen", UI.petition_pen_leave, FREEDOM, "", UI.pen_note))
+			out.append(_tag(&"pen", UI.pen_tag, FREEDOM, "", ""))
+			out[-1].on = &"form"
 	var office := _closed_office(i)
 	var key := districts.index_of(office)
 	if districts.is_key_open(key):

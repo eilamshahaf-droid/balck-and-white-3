@@ -150,6 +150,11 @@ func most() -> int:
 	return 2 if districts.settled_count() >= S.two_from else 1
 
 
+## Can one more block be chosen without another having to wait.
+func can_choose() -> bool:
+	return targets.size() < most()
+
+
 ## Points `block` has of `points` (what the homes give now), as one of those chosen, or if it
 ## were: with two, half each while that is enough for the next building of both, and otherwise
 ## all of it for the one nearer its end. A block that waits for its wish has none.

@@ -12,7 +12,8 @@ extends Control
 ## Items: {"id": StringName, "label": String (two lines at most), "color": Color, optional
 ## "note": String (IconText), "effect": String (a line more), "enabled": bool, "pale": bool
 ## (it can be had, but isn't the one to pick), "main": bool (it is: yellow), "shape": RoomKind (drawn before the note), "bar":
-## float (0 to 1, how far along what it waits for is)}.
+## float (0 to 1, how far along what it waits for is), "on": StringName (it is a small tag that hangs on the one
+## with that id, with only its label)}.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const H: HandSettings = preload("res://data/hand_settings.tres")
@@ -93,7 +94,13 @@ func is_kept() -> bool:
 
 ## Is `at` on it.
 func is_on_kept(at: Vector2) -> bool:
-	return is_kept() and Rect2(_spots[_kept] - S.tag_size / 2.0, S.tag_size).has_point(at)
+	return is_kept() and _rect_of(_kept).has_point(at)
+
+
+## Where tag `i` lies.
+func _rect_of(i: int) -> Rect2:
+	var room := S.tag_small if items[i].has("on") else S.tag_size
+	return Rect2(_spots[i] - room / 2.0, room)
 
 
 ## Why the tag pointed at can't be had; "" when it can, or when none is pointed at.
@@ -135,13 +142,14 @@ func _process(delta: float) -> void:
 ## Light the tag nearest `screen_pos`, or once they stay the one it is on.
 func point_at(screen_pos: Vector2) -> void:
 	var pick := -1
-	if _stays:
-		for i in items.size():
-			if Rect2(_spots[i] - S.tag_size / 2.0, S.tag_size).has_point(screen_pos):
-				pick = i
-	elif screen_pos.distance_to(center) > H.wheel_dead_zone_px:
+	for i in items.size():   # a small one lies on top of the other
+		if (_stays or items[i].has("on")) and _rect_of(i).has_point(screen_pos) and (pick < 0 or items[i].has("on")):
+			pick = i
+	if pick < 0 and not _stays and screen_pos.distance_to(center) > H.wheel_dead_zone_px:
 		var best := S.tag_size.x * 0.6
 		for i in items.size():
+			if items[i].has("on"):
+				continue
 			var gap := screen_pos.distance_to(_spots[i])
 			if gap < best:
 				best = gap
@@ -153,13 +161,16 @@ func point_at(screen_pos: Vector2) -> void:
 
 ## Is one of them over `r`.
 func covers(r: Rect2) -> bool:
-	return _spots.any(func(spot: Vector2) -> bool: return Rect2(spot - S.tag_size / 2.0, S.tag_size).intersects(r))
+	return range(_spots.size()).any(func(i: int) -> bool: return _rect_of(i).intersects(r))
 
 
 ## Each item's tag: its slot in the column, from the top down, on the arc to the right, or to
 ## the left where they wouldn't fit there whole, the column moved up or down to stay on screen.
 func _lay_out() -> void:
-	_left = center.x + S.tag_arc_radius + S.tag_size.x * (0.35 + 0.5 * S.tag_grow) > size.x - S.frame_edge
+	var wide := S.tag_size.x * 0.5 * S.tag_grow
+	if items.any(func(item: Dictionary) -> bool: return item.has("on")):
+		wide = maxf(wide, S.tag_small_at.x + S.tag_small.x / 2.0)
+	_left = center.x + S.tag_arc_radius + S.tag_size.x * 0.35 + wide > size.x - S.frame_edge
 	var used := {}
 	for item in items:
 		if S.tag_slots.has(item.id):
@@ -168,6 +179,9 @@ func _lay_out() -> void:
 	var slots: Array[int] = []
 	var last := 0
 	for item in items:
+		if item.has("on"):
+			slots.append(-1)
+			continue
 		var slot := -1
 		if S.tag_slots.has(item.id):
 			slot = int(S.tag_slots[item.id])
@@ -183,10 +197,17 @@ func _lay_out() -> void:
 	top = clampf(top, margin, maxf(margin, size.y - margin - last * S.tag_spacing))
 	_spots.clear()
 	for slot in slots:
+		if slot < 0:
+			_spots.append(Vector2.ZERO)
+			continue
 		var y := top + slot * S.tag_spacing
 		var dy := clampf(y - center.y, -S.tag_arc_radius, S.tag_arc_radius)
 		var dx := sqrt(S.tag_arc_radius * S.tag_arc_radius - dy * dy) + S.tag_size.x * 0.35
 		_spots.append(Vector2(center.x + (-dx if _left else dx), y))
+	for i in items.size():
+		if items[i].has("on"):
+			var under := items.find_custom(func(item: Dictionary) -> bool: return item.id == items[i].on)
+			_spots[i] = _spots[under] + S.tag_small_at * Vector2(-1.0 if _left else 1.0, 1.0)
 
 
 func _draw() -> void:
@@ -197,6 +218,9 @@ func _draw() -> void:
 		if _kept >= 0 and i != _kept:
 			continue
 		var item: Dictionary = items[i]
+		if item.has("on"):
+			_draw_small(i)
+			continue
 		var enabled: bool = item.get("enabled", true)
 		var mid := _spots[i]
 		if i == _kept and not _ticked:
@@ -229,6 +253,17 @@ func _draw() -> void:
 		var tip := center.lerp(_spots[0], far)
 		draw_texture_rect(S.glove_texture, Rect2(tip - Vector2(S.teach_size.x * 0.45, 0.0), S.teach_size), false,
 				Color(1.0, 1.0, 1.0, 1.0 - smoothstep(0.85, 1.0, fmod(_slide / S.teach_seconds, 1.0))))
+
+
+## The small tag of item `i`, over the corner of the one it hangs on.
+func _draw_small(i: int) -> void:
+	var r := _rect_of(i)
+	r = Ink.button(self, r, S.yellow if i == highlighted else S.help_kraft, i == highlighted)
+	draw_string(get_theme_font(&"font", &"Label"), Vector2(r.position.x, r.get_center().y + 6.0), items[i].label,
+			HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 17, S.ink)
+	if i == _kept and _ticked:
+		draw_polyline(PackedVector2Array([Vector2(r.end.x - 24.0, r.get_center().y), Vector2(r.end.x - 17.0, r.get_center().y + 8.0),
+				Vector2(r.end.x - 5.0, r.get_center().y - 12.0)]), S.blue, 5.0, true)
 
 
 ## The words of `item` from `x` on, `wide` across at most, their middle in the tag's; its

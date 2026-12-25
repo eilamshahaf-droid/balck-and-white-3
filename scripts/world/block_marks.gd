@@ -1,8 +1,7 @@
 class_name BlockMarks
 extends Node3D
-## Shows on the roofs how a block was won: a coloured paper pennant on every building that
-## came over by itself, and a gold ring floating over the office of every block that counts
-## for you, your own, taken or free. The tape and the gold leaf are DistrictView's.
+## A coloured paper pennant on the roof of every building that came over by itself. The tape and the gold leaf are
+## DistrictView's.
 
 const S: DistrictSettings = preload("res://data/districts.tres")
 const Sfx := preload("res://scripts/sfx.gd")
@@ -14,7 +13,6 @@ const POLE_WIDTH := 0.22
 
 var _flags := MultiMesh.new()
 var _poles := MultiMesh.new()
-var _halos := MultiMesh.new()
 var _hidden := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 
 
@@ -31,32 +29,14 @@ func _build() -> void:
 	# It turns to whoever looks, as if there were always wind.
 	(pennant.surface_get_material(0) as StandardMaterial3D).billboard_mode = \
 			BaseMaterial3D.BILLBOARD_FIXED_Y
-	var ring := TorusMesh.new()
-	ring.inner_radius = S.halo_radius - S.halo_thickness
-	ring.outer_radius = S.halo_radius + S.halo_thickness
-	ring.rings = 32
-	ring.ring_segments = 8
-	_prepare(_halos, ring, districts.block_count(), S.halo_color)
-	# Round and shining, with its shadow on the roof, so it floats instead of lying there.
-	var gold := ring.surface_get_material(0) as StandardMaterial3D
-	gold.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	gold.emission_enabled = true
-	gold.emission = S.halo_color
-	gold.emission_energy_multiplier = S.halo_glow
-	var rings := get_child(-1) as MultiMeshInstance3D
-	rings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	rings.layers = ArtStyle.SCREEN_LAYER   # on a photograph one would hang before half the street
 	districts.building_joined.connect(_on_building_joined)
 	districts.building_lost.connect(_take_pennant)
 	districts.block_changed.connect(_on_block_changed)
 	decrees.roof_moved.connect(_on_roof_moved)
 	rig.glass.seen_through.connect(_on_seen_through)
-	for block in districts.block_count():
-		_crown(block)
 
 
 func _on_block_changed(block: int, state: Districts.State) -> void:
-	_crown(block)
 	if state == Districts.State.TAKEN:   # nobody there is with you by himself any more
 		for index in districts.block_members(block):
 			_take_pennant(index)
@@ -98,28 +78,8 @@ func _raise_pennant(index: int, drop := 0.0, share := 1.0) -> void:
 	_flags.set_instance_color(index, S.free_color(index))
 
 
-## The ring over the office of `block`, `drop` metres under where its roof will be.
-func _crown(block: int, drop := 0.0) -> void:
-	if districts.state_of(block) in [Districts.State.CLOSED, Districts.State.LEFT]:
-		_halos.set_instance_transform(block, _hidden)
-		return
-	_halos.set_instance_transform(block, Transform3D(Basis.IDENTITY,
-			_roof_of(districts.office_of(block)) + Vector3.UP * (S.halo_lift - drop)))
-
-
-## Is the ring of `block` at `at` on the screen of `camera`.
-func is_ring_at(block: int, camera: Camera3D, at: Vector2) -> bool:
-	var middle := _roof_of(districts.office_of(block)) + Vector3.UP * S.halo_lift
-	if camera.is_position_behind(middle):
-		return false
-	var seen := camera.unproject_position(middle)
-	return at.distance_to(seen) < seen.distance_to(camera.unproject_position(middle + camera.global_basis.x * S.halo_radius)) * 1.2
-
-
 func _on_roof_moved(building: Node3D, drop: float) -> void:
 	var index := districts.index_of(building)
-	if index >= 0 and districts.is_office(index):
-		_crown(districts.block_of(index), drop)
 	if index >= 0 and districts.is_joined(index):
 		_raise_pennant(index, drop)
 

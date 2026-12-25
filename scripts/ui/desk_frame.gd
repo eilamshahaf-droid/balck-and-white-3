@@ -52,6 +52,10 @@ const S: UiSettings = preload("res://data/ui.tres")
 ## The one post on every roof that all of a house's signs hang on.
 var posts := RoofPosts.new()
 
+## Does the player look from so high up that a sign would be larger than the house under it: then men of City Hall's are
+## only heads, a house to be planned only its number, and what little is missing somewhere waits (UiSettings, "From high up").
+var is_high := false
+
 var _open := false
 var _rush_for := -INF   # seconds it still counts as one
 
@@ -67,9 +71,19 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_look_down()
 	_rush_for = S.rush_goes if _is_rush() else _rush_for - delta
 	if is_open() != _open:
 		_open = not _open
+		turned.emit()
+
+
+func _look_down() -> void:
+	var rig: GodCamera = outline.hand.rig
+	var metre: float = forms.get_viewport_rect().size.y / (2.0 * rig.distance * tan(deg_to_rad(rig.camera.fov / 2.0)))
+	var high := metre < (S.high_until if is_high else S.high_from)
+	if high != is_high:
+		is_high = high
 		turned.emit()
 
 
@@ -165,6 +179,12 @@ func is_covered(r: Rect2, building: Node3D) -> bool:
 func is_on_paper(r: Rect2) -> bool:
 	return petition.visible and petition.get_rect().intersects(r) or answers.visible and answers.get_rect().intersects(r) \
 			or last_name.visible and last_name.get_rect().intersects(r) or edict_cards.visible and edict_cards.get_rect().intersects(r) or tools.covers(r, null) or plots.covers_with_cards(r)
+
+
+## Is there no room for `r`, which can wait, from high up: a man, a house to be planned or City Hall's appeal is there.
+func is_crowded(r: Rect2) -> bool:
+	return is_high and (is_on_man(r) or appeal_label.rect().intersects(r) or flags.cards_but(null).any(
+			func(other: Rect2) -> bool: return other.intersects(r)))
 
 
 ## Does `building` stand in the block City Hall appeals for, or does an inspector inspect his own people there:

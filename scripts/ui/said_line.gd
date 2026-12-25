@@ -78,6 +78,11 @@ func is_free() -> bool:
 	return _now == null and _next == null
 
 
+## Who speaks now, or null.
+func who_speaks() -> Node3D:
+	return _now.speaker if _now and is_instance_valid(_now.speaker) else null
+
+
 ## Where the line lies; empty while there is none.
 func taken() -> Rect2:
 	return _place() if _now and _paper.visible else Rect2()

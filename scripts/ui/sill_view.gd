@@ -288,7 +288,7 @@ func _draw_window(window: Vector2i) -> void:
 	draw_polyline(line, U.yellow, 3.0, true)
 
 
-## The thing, its price, a square for each that counts, and under them what all of those bring.
+## The thing, its price, a square for each that counts, and what one of them brings.
 func _draw_card(k: int) -> void:
 	var one := _s.kinds[k]
 	var r := _card_rect(k)
@@ -310,10 +310,8 @@ func _draw_card(k: int) -> void:
 				-1.0 if n < count else 1.5)
 	var foot := face.end.y - 14.0
 	var is_over := is_held and _full_for > 0.0
-	draw_string(_body, Vector2(face.position.x, foot), _s.full if is_over else one.gives % roundi(one.adds * one.most * 100.0),
+	draw_string(_body, Vector2(face.position.x, foot), _s.full if is_over else one.gives % roundi(one.adds * 100.0),
 			HORIZONTAL_ALIGNMENT_RIGHT, right - face.position.x, 16, U.ink)
-	if not is_over:
-		draw_string(_body, Vector2(face.position.x, foot - 20.0), _s.all_of % one.most, HORIZONTAL_ALIGNMENT_RIGHT, right - face.position.x, 16, U.ink)
 	if count >= one.most and not is_over:
 		_draw_heart(Vector2(face.position.x + 12.0 + _s.heart, foot - _s.heart * 0.6))
 

@@ -85,7 +85,7 @@ func cards_but(one: Node3D) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for building: Node3D in _lacks:
 		var top := _foot_of(building)
-		if building != one and not camera.is_position_behind(top):
+		if building != one and not camera.is_position_behind(top) and not _waits(building):
 			var foot := camera.unproject_position(top)
 			var card := _card_of(building, foot)
 			if card.has_area():
@@ -106,6 +106,8 @@ func _building_at(at: Vector2) -> Node3D:
 		if camera.is_position_behind(top):
 			continue
 		var foot := camera.unproject_position(top)
+		if _waits(building):
+			continue
 		if _card_of(building, foot).has_point((at - foot).rotated(-deg_to_rad(S.picket_tilt))):
 			return building
 	return null
@@ -133,13 +135,23 @@ func _sign_size(building: Node3D) -> Vector2:
 	return HandSign.size_of(self, _asks_with(building), S.ask_font)
 
 
+## From high up only what stands still for want of money or papers, and what asks to be planned, has a sign.
+func _waits(building: Node3D) -> bool:
+	return frame.is_high and building != _hot and _lacks[building] in [BUILDERS, Economy.Lack.NEEDS, Economy.Lack.WORKERS]
+
+
+## And that is only its number.
+func _is_plate(building: Node3D) -> bool:
+	return frame.is_high and _lacks[building] == Economy.Lack.ROOMS and not _is_asking(building)
+
+
 ## Is it folded: while another paper is open; an invitation, and what homes lack, until it is looked at.
 func _is_folded(building: Node3D) -> bool:
 	return frame.posts.stays(building, POST, _should_fold(building))
 
 
 func _should_fold(building: Node3D) -> bool:
-	if frame.is_open():
+	if frame.is_open() or _is_plate(building):
 		return true
 	if _is_asking(building):   # whoever hangs from the hand has papers of his own at the doors
 		return _is_far(building) or hand.held != null or hand.carried != null or frame.open.by_hand or not frame.open.is_at(building)
@@ -162,7 +174,7 @@ func _find_crowded() -> void:
 	for building: Node3D in _lacks:
 		var top := _foot_of(building)
 		var foot := camera.unproject_position(top)
-		if not camera.is_position_behind(top) and get_rect().has_point(foot):
+		if not camera.is_position_behind(top) and not _waits(building) and get_rect().has_point(foot):
 			if _is_asking(building):
 				signs[building] = frame.open.pin(foot, HandSign.line_size(self, _asks_with(building)))
 			else:
@@ -195,6 +207,9 @@ func _card_alone(building: Node3D, foot: Vector2) -> Rect2:
 		if _is_asking(building):
 			var line := frame.open.pin(foot, S.ask_key_paper if _is_far(building) else HandSign.line_size(self, _asks_with(building)))
 			return Rect2(line.position - foot, line.size)
+		if _is_plate(building):
+			var plate := frame.open.pin(foot, S.plate_size + Vector2.ONE * S.high_plate * 2.0)
+			return Rect2(plate.position - foot, plate.size)
 		var folded := frame.fold(_fold_words(building), foot)
 		return Rect2(folded.position - foot, folded.size)
 	var r := Rect2(Vector2(-S.picket_card.x / 2.0, -S.picket_stick - 6.0), S.picket_card)
@@ -268,7 +283,7 @@ func _draw() -> void:
 		if building == _hot:
 			_draw_hot(foot, building)
 			frame.posts.hang(building, POST, _hot_card(foot))
-		elif not camera.is_position_behind(top) and not _is_covered(building, foot):
+		elif not camera.is_position_behind(top) and not _waits(building) and not _is_covered(building, foot):
 			_draw_picket(foot, _lacks[building], building)
 			var card := _card_of(building, foot)
 			if card.has_area():
@@ -293,6 +308,11 @@ func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
 			else:
 				HandSign.draw_line_on(self, r, _asks_with(building), building == frame.open.building)
 				_hang_key(Vector2(r.end.x - 2.0, r.end.y - S.ask_key_fold * 0.45), S.ask_key_fold)
+		elif _is_plate(building):
+			DeskFrame.tie(self, r, foot)
+			var hot := building == frame.open.building
+			HousePlate.draw_on(self, Ink.button(self, r, S.yellow if hot else Color.WHITE, hot).grow(-S.high_plate),
+					str(districts.number_of(districts.index_of(building))))
 		else:
 			DeskFrame.draw_fold(self, r, _fold_words(building), foot, r.has_point(get_local_mouse_position()), true)
 		return

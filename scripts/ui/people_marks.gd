@@ -1,9 +1,9 @@
 class_name PeopleMarks
 extends Control
 ## Marks over the people who matter out in the street: a red push pin over every Rep (it
-## never means anything else), a scrap of tape with a name over the Fixer and the
-## Secretary, by which the hand can take them. A Fixer on his way to an office has a sign instead: he can be lifted, and
-## when he will be there.
+## never means anything else), a gold ring round the Fixer, and a scrap of tape with the name of the Fixer or the
+## Secretary while the hand is on them, or while they speak or ask something. A Fixer on his way to an office has a sign: he
+## can be lifted, and when he will be there; from high up it is only his head on a small kraft card, until the hand is on it.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const U: UnitSettings = preload("res://data/units.tres")
@@ -106,6 +106,23 @@ func off(r: Rect2) -> Rect2:
 	return r
 
 
+## The rings of the player's own people on the screen.
+func rings() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for r in _marked:
+		if _has_ring(r):
+			out.append(frame.signs.heads.ring_of(r.body, _ring()))
+	return out
+
+
+func _has_ring(r: Resident) -> bool:
+	return r.rank == Resident.Rank.AGENT and is_instance_valid(r.body) and _on_screen(r.body.global_position) and not frame.hanging.shows(r.body)
+
+
+func _ring() -> float:
+	return S.high_ring if frame.is_high else S.alert_ring
+
+
 ## Whose name is at `at`.
 func _named_at(at: Vector2) -> Node3D:
 	for r in _names:
@@ -123,7 +140,10 @@ func _draw() -> void:
 	_names.clear()
 	var caught := hand.hovered as Citizen
 	if caught and caught.resident and caught.resident.rank > Resident.Rank.BELIEVER and hand.held == null:
-		InspectorSigns.draw_ring_on(self, camera, caught.global_position, true)
+		InspectorSigns.draw_ring_on(self, camera, caught.global_position, true, S.own_ring, _ring())
+	for r in _marked:
+		if _has_ring(r) and r.body != caught:
+			InspectorSigns.draw_ring_on(self, camera, r.body.global_position, false, S.own_ring, _ring())
 	var hanging := frame.hanging.rect().grow(S.pin_near)   # nothing is written under who hangs there
 	for r in _marked:
 		if is_instance_valid(r.body) and r.rank != Resident.Rank.MISSIONARY and _on_screen(r.body.global_position) \
@@ -131,6 +151,8 @@ func _draw() -> void:
 			if _is_on_way(r):
 				scraps.append(_draw_way(r))
 				_names[r] = scraps[-1]
+				continue
+			if not _is_named(r):
 				continue
 			scraps.append(_draw_scrap(camera.unproject_position(r.body.global_position), _title_of(r),
 					S.yellow if _asks(r) else S.tape_color, scraps))
@@ -153,15 +175,29 @@ func _draw() -> void:
 			_draw_told(spot)
 
 
+## Is there anything to read under `r`.
+func _is_named(r: Resident) -> bool:
+	return hand.hovered == r.body or _asks(r) or r.body.down_seconds() > 0.0 or frame.mission.said.who_speaks() == r.body
+
+
 ## The sign over a Fixer on his way, on a stick, and the ring round his feet.
 func _draw_way(r: Resident) -> Rect2:
 	var number := get_theme_font(&"font", &"Number")
 	var head := camera.unproject_position(_head(r))
 	var hot := hand.hovered == r.body
 	var card := Rect2(head - Vector2(S.way_sign.x / 2.0, S.way_sign.y + S.way_sign_up), S.way_sign)
-	card = frame.posts.clear(frame.outline.off(card))
+	var foot := camera.unproject_position(r.body.global_position)
+	if frame.is_high:
+		var room := card.size if r == _walks else Vector2(S.high_head + 8.0, S.high_head + S.high_foot + 4.0)
+		var small := frame.signs.heads.beside(foot, room, r.body.get_instance_id(), frame.signs.taken())
+		if not hot and r != _walks:
+			HeadCards.draw_stick(self, camera, small, foot)
+			HeadCards.draw_card(self, small, [S.icon(UiIcon.Kind.FIXER)], S.help_kraft, S.own_foot, false)
+			return small
+		card.position = small.get_center() - card.size / 2.0
+	else:
+		card = frame.posts.clear(frame.outline.off(card))
 	card.position.y = maxf(card.position.y, frame.top_over(card))
-	InspectorSigns.draw_ring_on(self, camera, r.body.global_position, hot)
 	draw_line(card.get_center(), head, S.ink, S.alert_pole + 3.0, true)
 	draw_line(card.get_center(), head, S.sign_pole, S.alert_pole, true)
 	if r == _walks and not frame.tools.is_open():   # his cards say that he is on his way

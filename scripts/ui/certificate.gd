@@ -120,7 +120,7 @@ func _draw() -> void:
 		_draw_strips(border)
 	else:
 		draw_rect(Rect2(border.position + Vector2(1.0, 3.0), border.size), Color(0.24, 0.16, 0.04, 0.45), false, 11.0)
-		draw_rect(border, D.halo_color.darkened(0.08), false, 9.0)
+		draw_rect(border, S.taken_gold.darkened(0.08), false, 9.0)
 		draw_rect(border.grow(1.5), Color(1.0, 0.94, 0.75, 0.6), false, 2.0)
 		draw_rect(border.grow(-14.0), F.line_color, false, 1.5)
 	var from := SIGN_LINE.position

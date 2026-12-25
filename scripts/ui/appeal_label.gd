@@ -6,8 +6,7 @@ extends Control
 ## green and asks for nothing. Once your homes have answered a scrap of tape there
 ## says so for a while. It is the open paper beside the building (OpenPaper) while the hand is on nothing else, and one
 ## line on its roof otherwise. When the building is out of sight the pink one hangs at that edge of the
-## screen, and a click on it flies there; else a click on it, or on the ring over that block's
-## office, gives the answers.
+## screen, and a click on it flies there; else a click on it gives the answers.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const A: AppealSettings = preload("res://data/appeals.tres")
@@ -20,7 +19,6 @@ const POINT := 14.0   # its pointed end
 @export var hand: GodHand
 @export var frame: DeskFrame
 @export var answers: AppealAnswers
-@export var rings: BlockMarks
 @export var yawns: Yawns
 
 var _timer := 0.0
@@ -58,10 +56,7 @@ func _process(delta: float) -> void:
 
 
 func _is_at(at: Vector2) -> bool:
-	if appeals.clerk == null or not ribbon.visible or appeals.is_too_late():
-		return false
-	return _shown.has_point(at) \
-			or not is_far() and rings.is_ring_at(appeals.districts.block_of(appeals.districts.appealed), camera, at)
+	return appeals.clerk != null and ribbon.visible and not appeals.is_too_late() and _shown.has_point(at)
 
 
 ## Where it hangs on the screen; empty when it doesn't.
@@ -114,7 +109,7 @@ func _draw_folded() -> void:
 	var late := appeals.is_too_late()
 	var words := (A.label_fold_closes if late else A.label_fold) % _clock()
 	var knot := camera.unproject_position(ribbon.knot())
-	var r := frame.posts.at(appeals.building(), RoofPosts.Rank.CLERK, frame.fold(words, knot), knot)
+	var r := frame.posts.at(appeals.building(), RoofPosts.Rank.CLERK, frame.signs.heads.off_rings(frame.fold(words, knot)), knot)
 	if frame.is_covered(r, appeals.building()) or answers.visible and answers.get_rect().intersects(r):
 		return
 	_shown = r

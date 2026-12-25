@@ -872,12 +872,11 @@ party = NodePath("../../../BlockParty")
 held = NodePath("../Held")
 help = NodePath("../Help")
 
-[node name="AppealLabel" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("yawns", "appeals", "ribbon", "camera", "hand", "frame", "answers", "rings")]
+[node name="AppealLabel" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("yawns", "appeals", "ribbon", "camera", "hand", "frame", "answers")]
 script = ExtResource("100_label")
 yawns = NodePath("../../../Yawns")
 appeals = NodePath("../../../Appeals")
 ribbon = NodePath("../../../AppealRibbon")
-rings = NodePath("../../../BlockMarks")
 camera = NodePath("../../../CameraRig/Camera3D")
 hand = NodePath("../../../GodHand")
 frame = NodePath("../Frame")

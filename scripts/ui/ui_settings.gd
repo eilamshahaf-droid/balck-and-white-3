@@ -345,6 +345,9 @@ extends Resource
 @export var teach_seconds := 1.1
 ## The arc the column of tags follows, round the fingertip (pixels).
 @export var tag_arc_radius := 230.0
+## A small tag that hangs on another one, from its lower corner on, so far to the side and down.
+@export var tag_small := Vector2(172, 34)
+@export var tag_small_at := Vector2(166, 16)
 ## Pixels between one place in the column and the next.
 @export var tag_spacing := 80.0
 @export var tag_tilt_degrees := 8.0
@@ -357,7 +360,7 @@ extends Resource
 @export var tag_slots := {
 	&"rooms": 0, &"floors": 1, &"sills": 2,
 	&"sign": 0, &"send": 1,
-	&"form": 0, &"last": 0, &"win": 1, &"pen": 2, &"fixer_else": 3, &"fixer": 4,
+	&"form": 0, &"last": 0, &"win": 1, &"fixer_else": 2, &"fixer": 3,
 }
 
 ## A tag that was chosen stays so many seconds with a tick (pixels) on it, and takes the clicks
@@ -746,7 +749,8 @@ extends Resource
 ## The pen that stays (Pen): the button that leaves it, under the one that signs, and the one that takes it back; the dashed
 ## box in place of the first while it lies there, with when it signs and what it waits for.
 @export var petition_pen_leave := "Leave the pen here"
-@export var pen_note := "it signs when\n{paper} are full"
+## And on the tag that signs.
+@export var pen_tag := "Leave the pen"
 @export var petition_pen_take := "Sign by hand"
 @export var petition_pen_button := Vector2(214, 34)
 @export var petition_pen_box := 62.0
@@ -1031,6 +1035,25 @@ extends Resource
 ## Beside the typed name of one who passes for a neighbour.
 @export var moustache: Texture2D
 @export var moustache_size := Vector2(40, 16)
+
+@export_group("From high up")
+## Where a metre in the middle of the view is fewer pixels than this the player looks from high up, where a man's sign
+## would be larger than the house under it (DeskFrame.is_high); and from this many on not any more.
+@export var high_from := 5.0
+@export var high_until := 5.6
+## A man of City Hall's is only his head there (HeadCards): how large, the card's foot, the stick to his ring and its
+## width, the ring; and men so near each other share one card (all in pixels).
+@export var high_head := 36.0
+@export var high_foot := 7.0
+@export var high_stick := 12.0
+@export var high_pole := 4.0
+@export var high_ring := 26.0
+@export var high_near := 60.0
+## The paper round the number of a house that waits to be planned.
+@export var high_plate := 5.0
+## The ring round the player's own people, the card of their Fixer and its foot.
+@export var own_ring := Color("d9a63a")
+@export var own_foot := Color("2b2320")
 
 @export_group("City Hall's tape")
 @export var red_tape := Color("c2281f")

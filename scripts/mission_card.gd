@@ -118,6 +118,11 @@ var _makes_way := false   # it would lie on the house it is about
 var _home := 0.0          # where its top is otherwise
 
 
+## Has the player thrown one of City Hall's men: before that every one shows how he can be lifted.
+func knows_lifting() -> bool:
+	return _threw
+
+
 func _ready() -> void:
 	news = SecretaryNews.new(self)
 	_look = MinutesLookup.new(self)

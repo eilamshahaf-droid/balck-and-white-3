@@ -302,6 +302,8 @@ func _neighbours_of(items: Array[Dictionary]) -> Array[Dictionary]:
 func _on_paper_clicked(what: Node3D) -> void:
 	if what is Sight:
 		(what as Sight).look(hand.rig)
+	elif what is Inspector and not what is Clerk:
+		hand.rig.show_place(what.global_position, false)   # his head from high up, or at the edge
 	elif mission.said.taken().has_point(hand.get_viewport().get_mouse_position()):
 		menus.choose(&"rooms", what)
 	elif petition.frame.outline.is_on_button(hand.get_viewport().get_mouse_position()):

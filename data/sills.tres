@@ -10,14 +10,14 @@ script = ExtResource("2")
 script = ExtResource("2")
 id = &"air"
 price = 20.0
-gives = "+%d%% from its shops"
+gives = "+%d%% from shops"
 files = PackedStringArray("air")
 
 [sub_resource type="Resource" id="cameras"]
 script = ExtResource("2")
 id = &"cameras"
 price = 25.0
-gives = "takes %d%% less"
+gives = "-%d%% per visit"
 files = PackedStringArray("camera")
 
 [resource]

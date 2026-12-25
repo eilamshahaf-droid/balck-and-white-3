@@ -52,6 +52,7 @@ extends Resource
 @export var fade_near_camera := 6.0         # buildings this close to the camera fade too
 @export var fade_max_distance := 40.0         # only buildings this close to the camera ever fade
 @export var near_miss_px := 40.0           # a press this near somebody who can be lifted takes him, not the ground
+@export var own_behind_px := 18.0          # of two in reach it is City Hall's man, unless one of yours is so much nearer
 @export var missed_px := 110.0             # one this near closes the fingers on air for so long
 @export var snatch_seconds := 0.22
 @export var near_house_px := 26.0          # a click this near a building of yours is on it

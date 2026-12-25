@@ -39,6 +39,7 @@ const BURY_AT := 0.55         # exposure at which it buries the file
 const ORDERS := 60.0          # dollars it keeps for what the Fixer does
 const LAWN_FIRST := 100        # goes before any size of block
 const WISH_WEIGHT := 200.0     # dollars of a wish that put a block off as much as one house more
+const HOUSE_WEIGHT := 3        # and of one that asks for a certain house
 const FILLERS: Array[StringName] = [&"small_apartment", &"row_apartment", &"mail", &"corner",
 		&"normal_apartment", &"laundry", &"office"]
 const SHRINE_HOMES := 4
@@ -293,6 +294,8 @@ func _wish(block: int) -> int:
 	var first := _districts.settled_count() == 0 and _first >= 0 and block == _districts.block_of(_districts.keys[_first])
 	var wish := _wishes.of(block)
 	var left := roundi(_wishes.price_of(wish.kind) / WISH_WEIGHT) if wish and not wish.is_true else 0
+	if left == 0 and wish and not wish.is_true and wish.kind.sort == WishKind.Sort.HOUSE:
+		left = HOUSE_WEIGHT
 	return _districts.block_members(block).size() + left - (LAWN_FIRST if lawn or first else 0)
 
 
@@ -310,7 +313,35 @@ func _wish_step() -> bool:
 			WishKind.Sort.FULL_HOUSE:
 				if _fill_step():
 					return true
+			WishKind.Sort.HOUSE:
+				if _house_step(wish.kind):
+					return true
 	return false   # the plot has a step of its own
+
+
+## A flat on a top floor, or a second shop beside the first; what would take thought it leaves to the Fixer (_word_blocks).
+func _house_step(wish: WishKind) -> bool:
+	var index := _wishes.rule.nearest(wish)
+	if index < 0 or _wishes.rule.gap(wish, index) <= HouseRule.PENDING:
+		return false
+	var layout := _rooms.layout_of(index)
+	var wanted: Array[RoomKind] = []
+	match wish.rule:
+		WishKind.Rule.VIEW: wanted = [_rooms.settings.kind(wish.room)]
+		WishKind.Rule.SHOPS: wanted = _rooms.settings.kinds.filter(func(k: RoomKind) -> bool:
+				return k.sort == RoomKind.Sort.SHOP and not layout.pieces.any(func(p: BuildingLayout.Piece) -> bool: return p.kind == k))
+	for kind in wanted:
+		if _rooms.is_locked(kind):
+			continue
+		for x in layout.columns:
+			var origin := Vector2i(x, 0 if wish.rule == WishKind.Rule.SHOPS else layout.rows - 1 - kind.cells.map(func(c: Vector2i) -> int: return c.y).max())
+			var is_free := layout.is_free(kind, origin)
+			if (_rooms.why_not_stand(index, kind, origin) if is_free else _rooms.why_not_swap(index, kind, origin)) == "":
+				if _rooms.is_too_dear(kind):
+					_saving = true
+					return false
+				return _rooms.place(index, kind, origin) if is_free else _rooms.swap(index, kind, origin)
+	return false
 
 
 ## A room of `kind` in the first house that has a place for it, or where others stand.
@@ -353,7 +384,10 @@ func _fill_step() -> bool:
 
 func _word_blocks() -> Array:
 	return _wishes.all.keys().filter(func(block: int) -> bool:
-		return _wishes.of(block).kind.sort == WishKind.Sort.WORD and not _wishes.of(block).is_true)
+		var kind := _wishes.of(block).kind
+		var is_word := kind.sort == WishKind.Sort.WORD or kind.sort == WishKind.Sort.HOUSE and _pull.targets.has(block) \
+				and _wishes.holds_back(block) and _economy.points_to_be >= _pull.price(block) * _wishes.anyway(block)
+		return is_word and not _wishes.of(block).is_true)
 
 
 func _wants_fixer() -> bool:
