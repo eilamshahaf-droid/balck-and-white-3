@@ -37,9 +37,5 @@ extends Resource
 @export var falls := 0.18
 @export var opens_at := 0.55
 @export var opens := 0.2
-## Said by turns.
-@export var approved: Array[String] = ["Approved. Nobody knows by whom.", "Approved. Please don't tell the others."]
-
-
-func approval(count: int) -> String:
-	return approved[count % approved.size()]
+@export var approved: Array[String] = ["Approved. Nobody knows by whom.", "Approved. Please don't tell the others.", "Approved. We've lost the reason.",
+		"Approved in error. Keep it.", "Approved. Page two was blank."]

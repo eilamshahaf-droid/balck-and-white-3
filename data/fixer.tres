@@ -20,6 +20,7 @@ loud = false
 script = ExtResource("2")
 title = "Tick every box"
 joke = "One form, every box ticked 'Yes'. The queue has questions."
+more = PackedStringArray("He signed for the cat as well.", "The pen has given up.", "Triplicate. They've never seen all three.")
 loud = true
 
 [sub_resource type="Resource" id="s5"]

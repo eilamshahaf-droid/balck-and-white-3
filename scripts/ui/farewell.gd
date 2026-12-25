@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 func _wait_for_player(delta: float) -> void:
 	if screens.is_open() or appeals.parting:
 		return
-	var is_busy := not economy.in_city or frame.is_open()
+	var is_busy := not economy.in_city or frame.is_taken()
 	if is_busy:
 		if _knocks == 0.0:
 			Voice.say_as(self, &"secretary", F.knock_words)

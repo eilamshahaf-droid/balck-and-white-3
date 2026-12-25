@@ -78,6 +78,7 @@ extends Resource
 ## The squares for those that count, from one to the next, and the heart once they are full.
 @export var square := 8.0
 @export var square_step := 11.5
+@export var squares_at := 52.0
 @export var heart := 9.0
 ## In the glove is the thing it holds, until it presses: how large, and its middle from the fingertip.
 @export var in_hand := 58.0

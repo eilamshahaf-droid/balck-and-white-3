@@ -49,9 +49,6 @@ func _ready() -> void:
 		else:   # after the blinds and the name
 			get_tree().create_timer(Surprise.S.seen_after, false).timeout.connect(
 					_over.bind(districts.buildings[i], Surprise.S.seen_note, FloatingNote.Look.GAIN)))
-	breaches.left_alone.connect(func(_b: Node3D, who: Resident) -> void:
-		if who and is_instance_valid(who.body):
-			Voice.say(who.body, UI.fixer_left))
 	inspectors.fixer_caught.connect(func(b: Node3D) -> void:
 		_over(b, breaches.settings.caught_note, FloatingNote.Look.BAD))
 	appeals.answered.connect(func(b: Node3D, how: Appeals.How) -> void:

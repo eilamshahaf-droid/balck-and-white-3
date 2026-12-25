@@ -3,11 +3,13 @@ extends Node3D
 ## A building's street door. Knocking on it with the hand swings it open for a moment.
 ## Local +Z faces the street; the door swings inward.
 
+const SIZE := Vector3(1.4, 2.4, 0.12)
 const OPEN_ANGLE := 1.6
 const OPEN_TIME := 2.5
 const SPEED := 6.0
 
 var _hinge := Node3D.new()
+var _leaf: BatchedMesh
 var _open_timer := 0.0
 var _stands := 0.0   # how far it stands open by itself
 
@@ -15,12 +17,28 @@ var _stands := 0.0   # how far it stands open by itself
 func build(mat: Material) -> void:
 	add_to_group("doors")
 	add_child(_hinge)
-	var leaf := BatchedMesh.new()
-	leaf.mesh = SharedMeshes.box(Vector3(1.4, 2.4, 0.12))
-	leaf.material_override = mat
-	leaf.position = Vector3(0.7, 1.2, 0)   # hinge on the left edge
-	_hinge.add_child(leaf)
+	_hang(mat)
 	set_physics_process(false)
+
+
+## It has another colour from now on, and a frame `wide` metres round it.
+func paint(mat: Material, frame: Material, wide: float) -> void:
+	_leaf.queue_free()   # which batch draws it follows from its material
+	_hang(mat)
+	for side in [-1, 0, 1]:
+		var bar := BatchedMesh.new()
+		bar.mesh = SharedMeshes.box(Vector3(wide, SIZE.y, SIZE.z * 2.0) if side else Vector3(SIZE.x + wide * 2.0, wide, SIZE.z * 2.0))
+		bar.material_override = frame
+		bar.position = Vector3(SIZE.x / 2.0 + side * (SIZE.x + wide) / 2.0, SIZE.y / 2.0 if side else SIZE.y + wide / 2.0, 0.0)
+		add_child(bar)
+
+
+func _hang(mat: Material) -> void:
+	_leaf = BatchedMesh.new()
+	_leaf.mesh = SharedMeshes.box(SIZE)
+	_leaf.material_override = mat
+	_leaf.position = Vector3(SIZE.x / 2.0, SIZE.y / 2.0, 0)   # hinge on the left edge
+	_hinge.add_child(_leaf)
 
 
 ## Stay open so far, in radians; 0 shuts it.

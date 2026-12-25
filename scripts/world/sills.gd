@@ -47,9 +47,9 @@ func _ready() -> void:
 		city_props.strip(building)
 
 
-## Can things be hung on house `index`.
+## Can things be hung on house `index`: from the first block won on, when there is money for what is only pretty.
 func is_open(index: int) -> bool:
-	return StageProfile.now().sills and districts.plans(index) and not districts.is_gift(index)
+	return StageProfile.now().sills and districts.has_won() and districts.plans(index) and not districts.is_gift(index)
 
 
 ## The windows on the front of house `index`, floor by floor; the ground floor is an empty row.

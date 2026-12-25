@@ -49,8 +49,10 @@ extends Resource
 @export var remembered_look := 12.0
 @export var pencil_money := "$%d of %d"
 @export var pencil_paper := "%d of %d{paper}"
-## From so many settled blocks on an empty house can have another's plan (HousePlan).
+## From so many settled blocks on, or once so many houses here were furnished by hand, an empty house can have
+## another's plan (HousePlan).
 @export var plans_from := 1
+@export var plans_after := 2
 ## A house of yours lies in an empty one as a plan (HousePlan) only with this share of its places in use.
 @export_range(0.0, 1.0) var plan_least := 0.5
 ## A drawing of this room isn't built by itself any more with so few blocks to go: its ticket asks.

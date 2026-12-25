@@ -14,6 +14,7 @@ const LIGHT_RANGE := 2000.0
 @export var rig: GodCamera
 @export var editor: RoomEditor
 @export var yawn: YawnShow
+@export var chalk: StreetChalk
 
 
 func _ready() -> void:
@@ -40,4 +41,5 @@ func begin() -> void:
 	piece.position = rig.pivot
 	add_child(piece)
 	yawn.warm_up(rig.pivot)
+	add_child(chalk.warm_up(rig.pivot))
 	editor.warm_up()

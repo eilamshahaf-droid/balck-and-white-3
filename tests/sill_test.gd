@@ -59,7 +59,10 @@ func _open() -> void:
 
 
 func _test_places() -> void:
-	_check(_sills.is_open(_home) and not _sills.is_open(_districts.keys[1]), "only on houses of yours")
+	_check(not _sills.is_open(_home), "nothing hangs anywhere before a block is won")
+	for i in _districts.block_members(_districts.block_of(_districts.keys[0])):
+		_districts.join(i)
+	_check(_sills.is_open(_home) and not _sills.is_open(_districts.keys[1]), "then only on houses of yours")
 	_check(_sills.has_place(_home, Vector2i(0, 1)) and not _sills.has_place(_home, Vector2i(0, 0)), "none on the ground floor")
 	var sealed: int = range(_districts.buildings.size()).filter(func(i: int) -> bool: return _sealed_row(i) > 0)[0]
 	var row := _sealed_row(sealed)

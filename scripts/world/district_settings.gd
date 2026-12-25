@@ -74,7 +74,9 @@ extends Resource
 @export var mission_shops_hint := "Shop workers must live in the same building."
 @export var mission_more := "[Another apartment], [another shop]"
 @export var mission_choose := "Choose a block to win over"
-@export var mission_choose_hint := "Click an office with a red sign."
+@export var mission_choose_hint := "Click an office."
+## The picture of one, on the slip.
+@export var mission_office := Vector2(190, 116)
 @export var mission_inspector := "An inspector. Throw him!"
 ## From the first won block on, when a throw is seen (Witnesses).
 @export var mission_inspector_later := "An inspector. He's all yours."

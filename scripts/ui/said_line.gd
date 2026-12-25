@@ -14,7 +14,7 @@ class Line:
 	var words: String
 	var rows := PackedStringArray()   # as it stands on the paper
 	var speaker: Node3D               # null for a voice from nowhere
-	var about: Node3D                 # the house a click opens
+	var about: Node3D                 # the house a click opens, or the Sight it flies to
 	var stays := 0.0
 	var reads := 0.0                  # seconds until it can have been read
 	var waits := 0.0
@@ -82,7 +82,7 @@ func take(voice: StringName, words: String, speaker: Node3D, when: Voice.When, a
 	line.waits = S.answers_wait if line.cuts else S.waits
 	line.rows = _broken("\"%s\"" % words)
 	if about:
-		line.rows.append(S.opens)
+		line.rows.append(S.looks if about is Sight else S.opens)
 	if _now == null or line.cuts and _age >= _now.reads:
 		_start(line)
 	else:

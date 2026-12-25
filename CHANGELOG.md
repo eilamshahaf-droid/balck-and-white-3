@@ -3,6 +3,20 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.40.0 (2026-12-25): what they do with their street
+- **A free block does something nobody asked for.** The first one paints its doors, one after another, each in its own colour. The second opens a cafe with a parasol, and four people sit down. The third draws on the road with chalk; one of the drawings is you. The Secretary says a line about it, and a click on the line flies there. It changes no number, it is saved, and it happens in both districts.
+- **"Shut" says why.** A closed shop has a card on its door: "shut until the first block", "shut: taped, 0:40", "shut: no money" or "shut: no paper". The house you brought along no longer counts people "at work" behind its shutters.
+- **"Like one of these?"** comes with the third house, not with the second. A plan is offered for houses of any size: a room that finds no place in the same spot looks for another one.
+- **The way to a new block is shown as a photograph.** "Click an office." has the office's picture beside it, and the picture is a button that flies there.
+- **A house that said no** says "They'd have to sign again" on the grey tag, instead of only being grey.
+- "PLAN US" of a house that stands behind another one hangs on a string to its own roof, so it no longer looks like the sign of the house in front.
+- The cards of a lawn say all four prices: "$200, 300, 400, 500".
+- **Under the windows** starts when your first block in the second district is won, and the cards say what ten of a kind bring instead of "1% each".
+- **More to hear.** Reps have new lines, and so have inspectors who pass for neighbours, whoever is in an office when it is taken, and a Fixer who comes too late. City Hall has more than one reason to approve a grant.
+- Tags over a house close when there is nothing left to choose in it, and when its block changes hands. Long tags no longer lose their last line.
+- The end of a district no longer waits for a card that only says something.
+- To try it: win a block by its own people (not with a Rep in the office), and wait a few seconds after the party.
+
 ## Trial 0.39.0 (2026-12-25): the last name waits, and a head start
 The answers to Otto, who played through both districts.
 - **The last name waits.** Where your Fixer has done an order you paid for, the last name on that block's petition doesn't sign by itself any more. A sheet asks: "Let them sign" (they stay free, one asks you in) or "Take them" (all of the block is yours to build in). It costs nothing to leave it open: the pin on the last house brings it back.

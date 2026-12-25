@@ -401,7 +401,7 @@ func _pick_next_target() -> void:
 	# Everyone has a neighbourhood: believers gather where they live.
 	var next: int = city.random_neighbor(grid, _came_from)
 	for attempt in 4:
-		if city.node_position(next).distance_to(city.node_position(home)) <= _people.home_range:
+		if city.node_position(next).distance_to(city.node_position(home)) <= _people.home_range + resident.strays:
 			break
 		next = city.random_neighbor(grid, _came_from)
 	_came_from = grid

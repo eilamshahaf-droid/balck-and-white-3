@@ -487,6 +487,7 @@ func _draw_house() -> void:
 		_dim_closed(layout)
 	_draw_people(layout)
 	_draw_tapes(layout)
+	_draw_shut(layout)
 	_strips.draw(layout, away)
 	_drafts.draw_tickets(layout)
 	_seal.draw(index, plan != null)
@@ -632,6 +633,17 @@ func _draw_tapes(layout: BuildingLayout) -> void:
 			var places := RoomTape.cells_of(piece.kind)
 			var r := shape.rect(piece.origin + places.position).merge(shape.rect(piece.origin + places.end - Vector2i.ONE))
 			TapePrint.cross(self, r, shape.bay().y * settings.tape_wide)
+
+
+## The card on the door of every shop that waits for its licence: until when.
+func _draw_shut(layout: BuildingLayout) -> void:
+	if not rooms.districts.is_unlicensed(index):
+		return
+	for piece in layout.pieces:
+		var row := FloorStrips.name_row(piece.kind)
+		if piece.kind.seats() > 0 and row.z > 1 and not away.has(piece):
+			var from := piece.origin + Vector2i(row.x, row.y)
+			_notes.hang_shut(shape.rect(from).merge(shape.rect(from + Vector2i(row.z - 1, 0))))
 
 
 ## Who lives in the homes and works in the rest, as clothes pegs, and dashed whoever is

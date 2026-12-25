@@ -95,6 +95,8 @@ func _ready() -> void:
 	await _open()
 	await _test_last_name()
 	await _open()
+	await _test_street()
+	await _open()
 	_test_plots()
 	await _open()
 	await _test_end()
@@ -572,11 +574,14 @@ func _test_plans() -> void:
 	for id: StringName in [&"corner", &"mail"]:
 		for x in 4:
 			_rooms.place(from, _kind(id), Vector2i(x, 0 if id == &"corner" else 3))
+	for y: int in [1, 2]:
+		_rooms.place(from, _kind(&"row_apartment"), Vector2i(0, y))
 	var plans := HousePlan.all_for(to, _rooms, _economy)
 	_check(plans.size() == 1 and plans[0].source == from, "a house that is the best at everything is there once")
 	var plan := plans[0]
-	_check(plan.to_build().size() + plan.blocked.size() == _rooms.layout_of(from).pieces.size() and not plan.blocked.is_empty()
-			and plan.crossed().all(_rooms.layout_of(to).is_stairs), "the stairs are in the way of some rooms")
+	_check(plan.to_build().size() + plan.blocked.size() == _rooms.layout_of(from).pieces.size() and plan.blocked.size() == 1
+			and plan.crossed() == [Vector2i(2, 1)] and _rooms.layout_of(to).is_stairs(Vector2i(2, 1)),
+			"the stairs are in the way of one room, the others found a place beside them")
 	_check(plan.to_build()[0].kind.id == &"mail", "what homes need goes up first")
 	_rooms.remove(from, plan.to_build()[0].origin)
 	var price := plan.money
@@ -1639,12 +1644,46 @@ func _test_word() -> void:
 
 
 ## The empty plots of the two big blocks: whose they are, what stands there, and who visits.
+## What free blocks do to their street by themselves, and a tag whose block is won meanwhile.
+func _test_street() -> void:
+	print("Their street")
+	var life: StreetLife = _main.get_node("StreetLife")
+	var tools: HandTools = _main.get_node("HandTools")
+	var office := _districts.buildings[_districts.keys[0]]
+	_districts.open_key(_districts.keys[0])
+	tools._open({"collider": office}, Vector2(600, 300))
+	_check(tools.is_open(), "an open office has a tag")
+	_economy.in_city = true
+	for k in 4:
+		_free(k)
+	_check(not tools.is_open(), "which closes once its block is won")
+	(_main.get_node("BlockParty") as BlockParty).clear()
+	for n in 400:
+		life._process(StreetLife.TICK)
+		(_main.get_node("BlockParty") as BlockParty).clear()
+		(_main.get_node("Said") as SaidLine)._process(10.0)
+	var blocks: Array = range(4).map(func(k: int) -> int: return _districts.block_of(_districts.keys[k]))
+	_check(blocks.map(life.thing_of) == [StreetLife.Thing.DOORS, StreetLife.Thing.CAFE, StreetLife.Thing.CHALK, -1],
+			"the first three do one thing each, one after another")
+	_check(_population.priest.strays == life.settings.strays * 3.0, "and the Secretary comes out farther each time")
+	var saved := life.to_save()
+	await _open()
+	life = _main.get_node("StreetLife")
+	for k in 3:
+		_free(k)
+	life._waiting.clear()
+	life.from_save(saved)
+	await _frames(4)
+	_check(life.thing_of(blocks[1]) == StreetLife.Thing.CAFE and _main.get_node("StreetCafe").get_child_count() == 1
+			and (_main.get_node("StreetChalk") as StreetChalk).multimesh.instance_count > 1, "a saved city has it all")
+
+
 ## Nobody shouts what was shouted before, while there is something else to shout.
 func _test_shouts() -> void:
 	var shouts: Shouts = _main.find_children("*", "Shouts", true, false)[0]
 	var lines: Array = Shouts.S.shouts_of(&"hat")
 	var heard := {}
-	Shouts._heard.clear()
+	Voice._heard.clear()
 	for k in lines.size():
 		var who := Node3D.new()
 		_main.add_child(who)

@@ -40,7 +40,7 @@ func brief_of(piece: BuildingLayout.Piece, layout: BuildingLayout) -> String:
 ## What keeps `piece` from giving all it could; "" when nothing does.
 func trouble_of(piece: BuildingLayout.Piece) -> String:
 	if not piece.open:
-		return "Closed"
+		return settings.closed_no_money if piece.closed_for == Economy.MONEY else settings.closed_no_paper
 	if piece.taped > 0.0:
 		return settings.tape_words % Tapes.loss_of(piece)
 	if piece.lacking:

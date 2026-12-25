@@ -5,4 +5,6 @@ extends Resource
 
 @export var title := ""
 @export_multiline var joke := ""
+## What he says instead by turns, once that was heard.
+@export var more: PackedStringArray = []
 @export var loud := false

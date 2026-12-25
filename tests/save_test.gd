@@ -50,6 +50,7 @@ func _ready() -> void:
 				"" if _same(before[piece], after[piece]) else "\n  %s\n  %s" % [before[piece], after[piece]]])
 	_check(_same(roofs, _roofs()), "the raised buildings stand as high as they did")
 	_check(_same(rates, _rates()), "the takings are the same (%s)" % [rates])
+	_check(not (after.street.done as Dictionary).is_empty(), "and the street of a free block keeps what its people did")
 	await _go_on(before)
 	await _win()
 

@@ -12,6 +12,23 @@ enum When {
 ## SaidLine is in this group; a scene without it has nobody to hear.
 const GROUP := &"said_line"
 
+## Lines of a kind (by the first of them) that were heard since all of them were; kept from one city to the next.
+static var _heard: Dictionary[String, Array] = {}
+
+
+## One of `lines` nobody has said since all of them were heard, nor is in `said`; "" for none.
+static func one_of(lines: Array, said: Array = []) -> String:
+	if lines.is_empty():
+		return ""
+	var heard: Array = _heard.get_or_add(lines[0], [])
+	if heard.size() >= lines.size():
+		heard.assign([heard[-1]] if lines.size() > 1 else [])   # not that one twice in a row
+	var open := lines.filter(func(one: String) -> bool: return not heard.has(one) and not said.has(one))
+	if open.is_empty():
+		return ""
+	heard.append(open.pick_random())
+	return heard[-1]
+
 
 ## `speaker` says `words`.
 static func say(speaker: Node3D, words: String, when := When.IN_TURN) -> void:

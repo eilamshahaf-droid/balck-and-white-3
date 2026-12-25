@@ -56,6 +56,7 @@ static var wanted := false
 @export var along: Along
 @export var sills: Sills
 @export var arrival: HouseArrival
+@export var street: StreetLife
 
 ## The last save worked (or none was tried yet).
 var works := true
@@ -128,7 +129,7 @@ func state() -> Dictionary:
 		"pull": pull.to_save(), "events": events.to_save(), "treasury": treasury.to_save(), "faith": faith.to_save(),
 		"population": population.to_save(), "campaigns": campaigns.to_save(),
 		"breaches": breaches.to_save(), "inspectors": inspectors.to_save(), "appeals": appeals.to_save(),
-		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "farewell": farewell.to_save(), "stamps": stamps.to_save(), "plots": plots.to_save(), "tapes": tapes.to_save(), "seals": seals.to_save(), "wishes": wishes.to_save(), "grants": grants.to_save(), "favour": favour.to_save(), "surprise": surprise.to_save(), "shrine": shrine.to_save(), "yawns": yawns.to_save(), "along": along.to_save(), "sills": sills.to_save(),
+		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "farewell": farewell.to_save(), "stamps": stamps.to_save(), "plots": plots.to_save(), "tapes": tapes.to_save(), "seals": seals.to_save(), "wishes": wishes.to_save(), "grants": grants.to_save(), "favour": favour.to_save(), "surprise": surprise.to_save(), "shrine": shrine.to_save(), "yawns": yawns.to_save(), "along": along.to_save(), "sills": sills.to_save(), "street": street.to_save(),
 		"played": played,
 	}
 
@@ -169,6 +170,7 @@ func restore(saved: Dictionary) -> void:
 	yawns.from_save(saved.get("yawns", {}))
 	along.from_save(saved.get("along", {}))
 	sills.from_save(saved.get("sills", {}))
+	street.from_save(saved.get("street", {}))
 	stamps.from_save(saved.get("stamps", {}))
 	farewell.from_save(saved.get("farewell", false))
 	played = saved.played

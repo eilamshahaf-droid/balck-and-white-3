@@ -81,6 +81,7 @@ var _second_at := -1      # the office of yours a second Secret Office fits into
 var _bar := ProgressBar.new()
 var _row := BlockRow.new()
 var _ways := TwoWays.new()
+var _office := OfficePhoto.new(S.mission_office)   # what to look for, while a block is to be chosen
 var _wanted := WishRow.new()
 var _folded := false
 var _aside := false       # another paper needs the room under it
@@ -164,6 +165,8 @@ func _ready() -> void:
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.theme_type_variation = &"SlipText"
 	box.add_child(_hint)
+	_office.asked.connect(func() -> void: way_asked.emit(_look.place_for(0)))
+	box.add_child(_office)
 	_link.text = S.mission_show
 	_link.theme_type_variation = &"KraftButton"
 	_link.focus_mode = Control.FOCUS_NONE
@@ -347,6 +350,7 @@ func _process(delta: float) -> void:
 		_wanted.visible = shows
 		reset_size.call_deferred()
 	_show_ways()
+	_office.show_office(_look.place_for(0) if _task == S.mission_choose and not _aside else null, help.rig)
 	_offer_to_show()
 	_show_uses()
 	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, WISHES, PLOT, GRANT, FAVOUR, GIFT, YAWN, IDLE]

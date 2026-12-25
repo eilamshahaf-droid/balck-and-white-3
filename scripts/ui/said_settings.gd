@@ -21,13 +21,21 @@ extends Resource
 			"Is this your building?"],
 	&"neighbour": ["I live here!"],
 	&"fixer": ["I was never here."],
-	&"rep": ["On my way!"],
+	&"rep": ["On my way!", "Is there a chair?", "I brought leaflets.", "I practised in the lift."],
 	&"secretary": ["That is not in the minutes."],
 	&"driver": ["Meter's running!"],
 }
 ## Whoever has no lines of his own shouts like the first, or with something on his head like the second.
 @export var shouts_like := {&"bare": &"helmet", &"dented": &"helmet"}
-@export var put_down: Array[String] = ["Hm. Noted."]
+@export var put_down: Array[String] = ["Hm. Noted.", "Thank you. That's not on the form.", "I'll need you to do that again."]
+## The hand picks up somebody who passes for a neighbour.
+@export var picked_up: Array[String] = ["I live here. Somewhere.", "Lovely weather for a resident.", "Ask anyone. Not him.",
+		"I have a cat. It's at the office."]
+## The Reps have taken an office.
+@export var office_taken: Array[String] = ["Two of us and one door.", "It was open. In a way."]
+## The Fixer, where the neighbours were first.
+@export var too_late: Array[String] = ["I was nearly in. They were nicer.", "All that for nothing. I liked the stairs.",
+		"They asked. I never thought of asking."]
 
 @export_group("Seconds")
 ## A line stays so long, and so much longer for each word.
@@ -48,6 +56,8 @@ extends Resource
 @export var foot := 20.0
 ## Under a line about a house that a click opens.
 @export var opens := "Open that house"
+## And under one about a place to be seen (Sight).
+@export var looks := "Show me"
 @export var over_hint := 12.0
 @export var widest := 452.0   # of the words
 @export var face_size := 58.0

@@ -152,7 +152,7 @@ func _building_at(at: Vector2) -> Node3D:
 
 
 func _on_action_started(building: Node3D, action: FixerAction) -> void:
-	Voice.say(breaches.fixer_at(building).body, action.joke, Voice.When.NOW)
+	Voice.say(breaches.fixer_at(building).body, Voice.one_of([action.joke] + Array(action.more)), Voice.When.NOW)
 
 
 func _look_at(building: Node3D) -> void:

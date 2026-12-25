@@ -304,6 +304,8 @@ func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
 	var card := _card_of(building, foot)
 	var head := Vector2(card.get_center().x, card.position.y + 6.0)
 	var stands := Vector2(0.0, -_hidden_by(building, foot) if lack == Economy.Lack.ROOMS else 0.0)   # behind that one
+	if stands != Vector2.ZERO:   # a string over the house in front, to the roof it is about
+		Ink.tie(self, stands, Vector2.ZERO)
 	draw_line(stands, head, S.kraft_edge, 7.0, true)
 	draw_line(stands, head, S.picket_wood, 5.0, true)
 	Ink.button(self, card, S.picket_paper)

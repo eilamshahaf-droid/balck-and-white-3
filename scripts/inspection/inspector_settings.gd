@@ -144,8 +144,8 @@ extends Resource
 @export var tape_light := Color(1.0, 0.84, 0.35, 0.6)
 @export var tape_light_seconds := 0.8
 @export var tape_left := "Red tape"
-@export var tape_shut_one := "%s shut"
-@export var tape_shut_many := "%d rooms shut"
+@export var tape_shut_one := "%s taped shut"
+@export var tape_shut_many := "%d rooms taped shut"
 @export var tape_advice := "Pull it off the wall."
 ## So many times the slip says that.
 @export var tape_advises := 2

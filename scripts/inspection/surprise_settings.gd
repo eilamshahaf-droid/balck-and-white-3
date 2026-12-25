@@ -17,6 +17,8 @@ extends Resource
 
 @export_group("Words")
 @export var line := "Surprise inspection."
+## The next ones who pass for neighbours say.
+@export var neighbour_lines: Array[String] = ["Careful, they know me in there.", "Wrong house. Right house. Wrong house."]
 ## What the door says before the first block is won.
 @export var too_early := "Not without an appointment."
 @export var gain := "+1"

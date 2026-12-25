@@ -126,7 +126,12 @@ extends Resource
 @export_group("City Hall's tape")
 ## A strip is so much of a floor high; what the room's edge says, and under the hand.
 @export var tape_wide := 0.24
-@export var tape_words := "shut, %s"
+@export var tape_words := "shut: taped, %s"
+## On the door of a shop that has no licence yet, where it is wide enough: how large.
+@export var shut_font := 17
+@export var shut_pad := Vector2(12.0, 7.0)
+@export var closed_no_money := "shut: no money"
+@export var closed_no_paper := "shut: no {paper}"
 @export var tape_hint := "Click to tear off his tape"
 
 @export_group("Cellar")
@@ -465,5 +470,6 @@ func bare_picture(cell: Vector2i) -> Texture2D:
 @export var last_sharp := 2.0
 @export var last_fov := 40.0
 @export var last_turns := 8
+@export var front_turned := 0.35   # from the front, a little from its side
 @export var last_pitch := 42.0
 @export var last_away := 1.7

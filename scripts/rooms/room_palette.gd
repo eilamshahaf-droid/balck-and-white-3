@@ -123,7 +123,7 @@ func find_places() -> void:
 func refresh() -> void:
 	for k in _cards.size():
 		_dear[k] = rooms.is_too_dear(_cards[k])
-		_why[k] = _no_place[k] if _no_place[k] != "" else ("" if _dear[k] else rooms.why_not_have(_index, _cards[k]))
+		_why[k] = _no_place[k] if _no_place[k] != "" else rooms.why_not_another(_index, _cards[k])
 	queue_redraw()
 
 

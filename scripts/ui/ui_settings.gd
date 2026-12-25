@@ -348,6 +348,7 @@ extends Resource
 @export var early_px := 7.0
 ## The tag that sends Reps to an office the Fixer has opened.
 @export var send_words := "Send %d Reps"
+@export var sign_again := "They'd have to sign again"   # those who had joined there
 @export var send_free := "{rep} %d free"
 @export var send_enough := "enough Reps are on their way"
 
@@ -782,7 +783,6 @@ extends Resource
 @export var heard_flies := 0.8
 @export var heard_string := 12.0
 @export var heard_note := "They heard somebody\nhad a word."
-@export var fixer_left := "I was nearly in. They were nicer."
 
 @export_group("Marks on buildings")
 ## The picket sign on a building with something missing (pixels): its card, how far that
@@ -975,7 +975,7 @@ extends Resource
 @export var tape_aside := 96.0
 @export var tape_hand := 34.0
 @export var tape_name_font := 19
-@export var tape_shut := "shut "
+@export var tape_shut := "shut: taped "
 ## The loose end: at least and at most so wide, made of so many pieces, waving so far (widths) and
 ## so fast. The hand is on it, or on the strips, this near.
 @export var tape_thin := 9.0

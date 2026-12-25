@@ -82,7 +82,7 @@ func look(index: int) -> void:
 	_built = pencil.built_in(index)
 	_remembered = pencil.is_remembered(index)
 	var layout := rooms.layout_of(index)
-	if rooms.reached >= rooms.settings.plans_from and layout.is_untouched() and layout.drawings.is_empty() \
+	if _is_time() and layout.is_untouched() and layout.drawings.is_empty() \
 			and rooms.undo_rooms(index).is_empty():   # first what was taken out can come back
 		_plans = HousePlan.all_for(index, rooms, economy)
 	_stop.visible = _built.y > 0 or _remembered
@@ -97,6 +97,13 @@ func look(index: int) -> void:
 	_hot = -1
 	_large.visible = false
 	queue_redraw()
+
+
+## Has the player won a block, or furnished a few houses by hand: whoever does the same again and again is asked.
+func _is_time() -> bool:
+	return rooms.reached >= rooms.settings.plans_from or rooms.districts.planned_buildings().filter(func(b: Node3D) -> bool:
+		var there := rooms.districts.index_of(b)
+		return not rooms.districts.is_guest(there) and not rooms.layout_of(there).is_untouched()).size() >= rooms.settings.plans_after
 
 
 ## They lie in the `house`, or at `aside` with a room in the hand; the button always lies there.

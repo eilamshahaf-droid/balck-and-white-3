@@ -1,5 +1,9 @@
-[gd_scene load_steps=102 format=3]
+[gd_scene load_steps=106 format=3]
 
+[ext_resource type="Script" path="res://scripts/world/street_life.gd" id="street_life"]
+[ext_resource type="Script" path="res://scripts/props/street_doors.gd" id="street_doors"]
+[ext_resource type="Script" path="res://scripts/props/street_cafe.gd" id="street_cafe"]
+[ext_resource type="Script" path="res://scripts/props/street_chalk.gd" id="street_chalk"]
 [ext_resource type="Script" path="res://scripts/world/early_rooms.gd" id="early_rooms"]
 [ext_resource type="Script" path="res://scripts/ui/last_name.gd" id="last_name"]
 [ext_resource type="Script" path="res://scripts/world/wishes.gd" id="103_wishes"]
@@ -664,8 +668,11 @@ hand = NodePath("../../../GodHand")
 camera = NodePath("../../../CameraRig/Camera3D")
 marks = NodePath("../Marks")
 
-[node name="Shouts" type="Node" parent="HUD/Desk" node_paths=PackedStringArray("hand", "inspectors")]
+[node name="Shouts" type="Node" parent="HUD/Desk" node_paths=PackedStringArray("breaches", "campaigns", "districts", "hand", "inspectors")]
 script = ExtResource("99_shouts")
+breaches = NodePath("../../../Breaches")
+campaigns = NodePath("../../../Campaigns")
+districts = NodePath("../../../Districts")
 hand = NodePath("../../../GodHand")
 inspectors = NodePath("../../../Inspectors")
 
@@ -1084,8 +1091,30 @@ rig = NodePath("../CameraRig")
 screens = NodePath("../StageScreens")
 desk = NodePath("../HUD")
 
-[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("sills", "along", "arrival", "surprise", "shrine", "yawns", "favour", "grants", "wishes", "seals", "tapes", "plots", "stamps", "pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
+[node name="StreetLife" type="Node" parent="." node_paths=PackedStringArray("districts", "economy", "population", "party", "frame", "said")]
+script = ExtResource("street_life")
+districts = NodePath("../Districts")
+economy = NodePath("../Economy")
+population = NodePath("../Population")
+party = NodePath("../BlockParty")
+frame = NodePath("../HUD/Desk/Frame")
+said = NodePath("../Said")
+
+[node name="StreetDoors" type="Node" parent="." node_paths=PackedStringArray("life")]
+script = ExtResource("street_doors")
+life = NodePath("../StreetLife")
+
+[node name="StreetCafe" type="Node3D" parent="." node_paths=PackedStringArray("life")]
+script = ExtResource("street_cafe")
+life = NodePath("../StreetLife")
+
+[node name="StreetChalk" type="MultiMeshInstance3D" parent="." node_paths=PackedStringArray("life")]
+script = ExtResource("street_chalk")
+life = NodePath("../StreetLife")
+
+[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("street", "sills", "along", "arrival", "surprise", "shrine", "yawns", "favour", "grants", "wishes", "seals", "tapes", "plots", "stamps", "pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
 script = ExtResource("95_saving")
+street = NodePath("../StreetLife")
 sills = NodePath("../Sills")
 along = NodePath("../Along")
 arrival = NodePath("../HouseArrival")
@@ -1158,11 +1187,12 @@ breaches = NodePath("../Breaches")
 economy = NodePath("../Economy")
 appeals = NodePath("../Appeals")
 
-[node name="WarmUp" type="Node3D" parent="." node_paths=PackedStringArray("yawn", "rig", "editor")]
+[node name="WarmUp" type="Node3D" parent="." node_paths=PackedStringArray("chalk", "yawn", "rig", "editor")]
 script = ExtResource("96_warm_up")
 yawn = NodePath("../YawnShow")
 rig = NodePath("../CameraRig")
 editor = NodePath("../RoomEditor")
+chalk = NodePath("../StreetChalk")
 
 [node name="Yawn" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("camera", "yawns", "frame", "signs")]
 script = ExtResource("110_papers")

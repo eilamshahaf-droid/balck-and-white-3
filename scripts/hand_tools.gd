@@ -69,6 +69,7 @@ func _ready() -> void:
 		if not _answers_appeal(b):
 			menus.choose(&"rooms", b))
 	menus.last_requested.connect(last_name.open_for)
+	districts.block_changed.connect(_on_block_changed)
 	hand.tapped.connect(func(body: Node3D) -> void:
 		if body is Clerk:
 			answers.open()
@@ -103,10 +104,20 @@ func _process(delta: float) -> void:
 	if _renew_in <= 0.0:
 		_renew_in = UI.refresh
 		var items := menus.items(BuildingBox.building_of(_target.collider))
+		if items.is_empty():
+			_close()   # there is nothing left to do here
+			return
 		if _mode == Mode.BUILDING:
 			_wheel.renew(items)
 		else:
 			cards.renew(_neighbours_of(items))
+
+
+## What is open about a house of `block` is out of date: it was won, or lost.
+func _on_block_changed(block: int, _state: Districts.State) -> void:
+	if _mode != Mode.NONE and is_instance_valid(_target.get("collider")) \
+			and districts.block_of(districts.index_of(BuildingBox.building_of(_target.collider))) == block:
+		_close()
 
 
 ## A hand that rests on a house of a closed block, where only homes and the Fixer do anything, is told so, once.
@@ -280,7 +291,9 @@ func _neighbours_of(items: Array[Dictionary]) -> Array[Dictionary]:
 ## A click on a paper: a sign over a house of yours opens its rooms, the Fixer's card his orders,
 ## and anything else is shown where it is.
 func _on_paper_clicked(what: Node3D) -> void:
-	if mission.said.taken().has_point(hand.get_viewport().get_mouse_position()):
+	if what is Sight:
+		(what as Sight).look(hand.rig)
+	elif mission.said.taken().has_point(hand.get_viewport().get_mouse_position()):
 		menus.choose(&"rooms", what)
 	elif petition.frame.outline.is_on_button(hand.get_viewport().get_mouse_position()):
 		return   # being there is all it takes

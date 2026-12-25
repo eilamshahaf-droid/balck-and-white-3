@@ -1,0 +1,33 @@
+class_name Sight
+extends Node3D
+## A place in the city that a line at the bottom can take the player to (SaidLine): a click on it flies
+## there, to where most of `spots` can be seen.
+
+## The camera is there now, or soon will be.
+signal looked
+
+const TURNS: Array[float] = [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, PI]
+
+var spots: Array[Vector3] = []
+## From how far, how steeply down (degrees), and from which side at best.
+var away := 45.0
+var pitches: Array[float] = []
+var yaw := 0.0
+
+
+func _init(middle: Vector3, what: Array[Vector3], from: Vector3, metres: float, steep: PackedFloat32Array) -> void:
+	position = middle
+	spots = what
+	away = metres
+	yaw = atan2(from.x, from.z)
+	for degrees in steep:
+		pitches.append(deg_to_rad(degrees))
+
+
+func look(rig: GodCamera) -> void:
+	var yaws: Array[float] = []
+	for turn in TURNS:
+		yaws.append(yaw + turn)
+	rig.turn_to(rig.best_view(spots, global_position, away, yaws, pitches, 3.0))
+	rig.fly_to(global_position, false, away)
+	looked.emit()

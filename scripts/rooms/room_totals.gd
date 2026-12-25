@@ -67,9 +67,12 @@ func refresh(index: int, change: Change) -> void:
 		_lines.append(_seen)
 	if now.residents + then.residents > 0:
 		_lines.append(people)
-	if now.working + then.working > 0:
+	var is_shut := economy.districts.is_unlicensed(index)
+	if now.working + then.working > 0 and not is_shut:
 		_lines.append(settings.card_working % working)
-	if sum.money + sum.upkeep + then.money + then.upkeep > 0.0:
+	if is_shut and now.working + then.working > 0:
+		_lines.append("{coin} " + Economy.S.shut_words)
+	elif sum.money + sum.upkeep + then.money + then.upkeep > 0.0:
 		_lines.append("{coin} " + _rates(sum.money - sum.upkeep, then.money - then.upkeep, change, PayScrap.money_a_second))
 	if sum.paperwork + sum.upkeep_paperwork + then.paperwork + then.upkeep_paperwork > 0.0:
 		_lines.append("{paper} " + _rates(sum.paperwork - sum.upkeep_paperwork,

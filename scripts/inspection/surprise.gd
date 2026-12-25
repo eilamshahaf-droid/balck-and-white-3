@@ -93,7 +93,7 @@ func let_in(inspector: Inspector, office: Node3D) -> void:
 	var voice := Voice.of(inspector)
 	inspectors.lose(inspector)
 	inspector.go_in(BuildingBox.door_of(office), office.global_basis.z.normalized(), S)
-	Voice.say_as(self, voice, S.line, Voice.When.NOW)
+	Voice.say_as(self, voice, Voice.one_of(S.neighbour_lines) if voice == &"neighbour" and used.size() > 1 else S.line, Voice.When.NOW)
 	set_physics_process(true)
 	goes_in.emit(office)
 

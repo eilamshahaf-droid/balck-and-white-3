@@ -19,14 +19,16 @@ func _init(room: Vector2) -> void:
 	add_child(_camera)
 
 
-## Take `building` from the side the player last looked from, if it can be seen from there.
-func aim(building: Node3D, rig: GodCamera) -> void:
+## Take `building` from the side the player last looked from, if it can be seen from there; or from its street,
+## where its sign hangs (`front`).
+func aim(building: Node3D, rig: GodCamera, front := false) -> void:
 	var tall := BuildingBox.size_of(building)
 	var spots: Array[Vector3] = [building.to_global(Vector3(0.0, tall.y / 2.0, 0.0)),
 			building.to_global(Vector3(0.0, 0.0, -tall.z / 2.0 - 0.5))]
+	var first := atan2(-building.global_basis.z.x, -building.global_basis.z.z) + S.front_turned if front else rig.yaw
 	var yaws: Array[float] = []
 	for k in S.last_turns:
-		yaws.append(rig.yaw + TAU * k / S.last_turns)
+		yaws.append(first + TAU * k / S.last_turns)
 	var away := tall.length() * S.last_away
 	var view := rig.best_view(spots, building.global_position, away, yaws, [deg_to_rad(S.last_pitch)])
 	var back := Vector3(sin(view.x) * cos(view.y), sin(view.y), cos(view.x) * cos(view.y))

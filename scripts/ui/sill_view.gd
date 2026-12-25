@@ -285,7 +285,7 @@ func _draw_window(window: Vector2i) -> void:
 	draw_polyline(line, U.yellow, 3.0, true)
 
 
-## The thing, its price, what the house has of it, and a square for each that counts.
+## The thing, its price, a square for each that counts, and under them what all of those bring.
 func _draw_card(k: int) -> void:
 	var one := _s.kinds[k]
 	var r := _card_rect(k)
@@ -301,17 +301,16 @@ func _draw_card(k: int) -> void:
 	var shift := EarlyClick.shake(U.early_shakes - _shakes) if is_held and _shakes > 0.0 else 0.0
 	IconText.draw_back(self, Vector2(right + shift, face.position.y + 28.0), "$%d" % roundi(one.price), _number, 20, U.ink)
 	var count := sills.count(house, one)
-	IconText.draw_back(self, Vector2(right, face.position.y + 58.0), one.gives % roundi(sills.share(house, one) * 100.0) if count
-			else one.each % roundi(one.adds * 100.0), _number, 18, U.ink)
-	var foot := face.end.y - 20.0
-	if is_held and _full_for > 0.0:
-		draw_string(_body, Vector2(face.position.x, foot + 10.0), _s.full, HORIZONTAL_ALIGNMENT_CENTER, face.size.x, 16, U.ink)
-		return
-	var x := face.position.x + (face.size.x - _s.square_step * one.most - _s.heart * 2.0) / 2.0
+	var x := right + _s.square_step - _s.square - _s.square_step * one.most
 	for n in one.most:
-		draw_rect(Rect2(Vector2(x + _s.square_step * n, foot), Vector2.ONE * _s.square), U.ink, n < count, -1.0 if n < count else 1.5)
-	if count >= one.most:
-		_draw_heart(Vector2(x + _s.square_step * one.most + _s.heart, foot + _s.square * 0.5))
+		draw_rect(Rect2(Vector2(x + _s.square_step * n, face.position.y + _s.squares_at), Vector2.ONE * _s.square), U.ink, n < count,
+				-1.0 if n < count else 1.5)
+	var foot := face.end.y - 14.0
+	var is_over := is_held and _full_for > 0.0
+	draw_string(_body, Vector2(face.position.x, foot), _s.full if is_over else one.gives % roundi(one.adds * one.most * 100.0),
+			HORIZONTAL_ALIGNMENT_RIGHT, right - face.position.x, 16, U.ink)
+	if count >= one.most and not is_over:
+		_draw_heart(Vector2(face.position.x + 12.0 + _s.heart, foot - _s.heart * 0.6))
 
 
 func _draw_heart(at: Vector2) -> void:

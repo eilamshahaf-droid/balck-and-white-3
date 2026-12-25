@@ -26,9 +26,9 @@ func _ready() -> void:
 	visible = false
 	mouse_entered.connect(_warm.bind(true))
 	mouse_exited.connect(_warm.bind(false))
-	grants.approved.connect(func(count: int) -> void:
+	grants.approved.connect(func(_count: int) -> void:
 		_open_for = G.envelope_seconds
-		Voice.say_as(self, &"city_hall", G.approval(count)))
+		Voice.say_as(self, &"city_hall", Voice.one_of(G.approved)))
 
 
 func _process(delta: float) -> void:

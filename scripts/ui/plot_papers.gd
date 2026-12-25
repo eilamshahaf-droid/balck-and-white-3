@@ -452,7 +452,7 @@ func _draw_card(n: int) -> void:
 				s.no_shop if shops == 0 else kind.gain % [roundi(kind.step), shops, "" if shops == 1 else "s"],
 				HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, ink)
 	var price := plots.price_of(_choosing, 0, kind)
-	var last := s.first_piece % [roundi(price), roundi(s.prices[1])]
+	var last := "$" + ", ".join(([price] + s.prices.slice(1)).map(func(one: float) -> String: return str(roundi(one))))
 	var why := plots.why_not(_choosing, 0, kind)
 	if why == s.too_dear:
 		last = "$%d   %s" % [roundi(price), _wait(price)]

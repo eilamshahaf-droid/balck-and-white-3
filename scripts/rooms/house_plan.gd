@@ -1,7 +1,7 @@
 class_name HousePlan
 extends RefCounted
-## A house you planned, as it would be in an empty one that is as large or larger
-## (PlanPhotos): the rooms that fit there, those the staircase or a tenant is in the way of, what it all
+## A house you planned, as it would be in an empty one, whatever its size (PlanPhotos): the rooms that fit
+## there, if need be in another place, those there is none for, what it all
 ## costs and what it would come to with everybody moved in. Nothing is built by it: Pencil does
 ## that.
 
@@ -91,6 +91,8 @@ func built_now(has_money: float, has_paperwork: float, rooms_of: Rooms) -> int:
 func crossed() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for piece in blocked:
+		if piece.cells().any(func(c: Vector2i) -> bool: return c.x >= layout.columns or c.y >= layout.rows):
+			continue   # that house was larger
 		var taken := piece.cells().filter(func(c: Vector2i) -> bool:
 			return not layout.is_place(c) or layout.piece_at(c) != null)
 		if taken.any(func(c: Vector2i) -> bool: return layout.is_sealed(c.y)):
@@ -101,11 +103,9 @@ func crossed() -> Array[Vector2i]:
 	return out
 
 
-## Has the house `a` rooms of yours, and would they go into building `index`, which may have more
-## places and floors: those stay empty. A house with hardly anything in it is no plan.
+## Has the house `a` rooms of yours that building `index` may have. A house with hardly anything in it is no plan.
 static func _is_like(a: BuildingLayout, is_office: bool, index: int, rooms: Rooms) -> bool:
-	var b := rooms.layout_of(index)
-	return not rooms.districts.is_gift(index) and a.columns <= b.columns and a.rows <= b.rows and not a.is_untouched() \
+	return not rooms.districts.is_gift(index) and not a.is_untouched() \
 			and is_office == rooms.districts.is_office(index) and a.filled() >= rooms.settings.plan_least
 
 
@@ -131,9 +131,9 @@ static func _repeat(like: BuildingLayout, from: int, index: int, rooms: Rooms, e
 			plan.blocked.append(piece)
 			continue
 		plan._take_in(kind, piece.origin, rooms)
-	for piece: BuildingLayout.Piece in plan.blocked.duplicate():   # the mail room is as good elsewhere
+	for piece: BuildingLayout.Piece in plan.blocked.duplicate():   # as good elsewhere
 		var place := plan._place_for(piece.kind, index, rooms)
-		if piece.kind.sort == RoomKind.Sort.UTILITY and place.x >= 0:
+		if place.x >= 0:
 			plan.blocked.erase(piece)
 			plan._take_in(piece.kind, place, rooms)
 	plan.layout.drawings.sort_custom(_goes_up_before)

@@ -20,6 +20,7 @@ const THEME: Theme = preload("res://data/ui_theme.tres")
 const LABEL_SIZE := 20
 const NOTE_SIZE := 16
 const LEADING := 1.12   # a line's height for its letters'
+const TORN := 14.0        # of a tag's height, its edges
 const SHAPE_CHIP := 8.0
 
 var items: Array[Dictionary] = []
@@ -240,14 +241,16 @@ func _write(item: Dictionary, x: float, wide: float, title: Color) -> void:
 	for key: String in ["note", "effect"]:
 		if item.get(key, "") != "":
 			notes.append_array((item[key] as String).split("\n"))
-	var tall := (labels.size() * LABEL_SIZE + notes.size() * NOTE_SIZE) * LEADING
+	var letters := labels.size() * LABEL_SIZE + notes.size() * NOTE_SIZE
+	var leading := minf(LEADING, (S.tag_size.y - TORN) / letters)
+	var tall := letters * leading
 	var y := -tall / 2.0
 	for line in labels:
-		y += LABEL_SIZE * LEADING
+		y += LABEL_SIZE * leading
 		draw_string(head, Vector2(x, y - 4.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
 				_fitting(head, line, LABEL_SIZE, wide), title)
 	for k in notes.size():
-		y += NOTE_SIZE * LEADING
+		y += NOTE_SIZE * leading
 		var from := x
 		if k == 0 and item.has("shape"):
 			from += _draw_shape(item.shape, Vector2(x, y - 1.0)) + 6.0

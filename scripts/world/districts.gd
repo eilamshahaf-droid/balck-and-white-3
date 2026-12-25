@@ -197,7 +197,7 @@ func is_guest(index: int) -> bool:
 ## Building `index` came along, and its licence isn't valid here before the first block is won: nothing is sold or
 ## pulls there. Once it was won it stays so.
 func is_unlicensed(index: int) -> bool:
-	return is_carried(index) and not Array(_was_won).has(1)
+	return is_carried(index) and not has_won()
 
 
 ## House `index` stands at `to` now, with all that hangs on it (Carriers).
@@ -405,6 +405,11 @@ func lose(index: int) -> void:
 ## Was `block` ever won: City Hall may have it back since.
 func was_won(block: int) -> bool:
 	return _was_won[block] == 1
+
+
+## Was any block ever won.
+func has_won() -> bool:
+	return _was_won.has(1)
 
 
 ## Are there buildings of yours in `block`.
