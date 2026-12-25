@@ -335,7 +335,7 @@ func _house_step(wish: WishKind) -> bool:
 			continue
 		for x in layout.columns:
 			var origin := Vector2i(x, 0 if wish.rule == WishKind.Rule.SHOPS else layout.rows - 1 - kind.cells.map(func(c: Vector2i) -> int: return c.y).max())
-			var is_free := layout.is_free(kind, origin)
+			var is_free := layout.touched(kind, origin).is_empty()
 			if (_rooms.why_not_stand(index, kind, origin) if is_free else _rooms.why_not_swap(index, kind, origin)) == "":
 				if _rooms.is_too_dear(kind):
 					_saving = true

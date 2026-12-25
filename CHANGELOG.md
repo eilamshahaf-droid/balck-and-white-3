@@ -14,7 +14,7 @@ Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-
 - A lawn that came over by itself says "Theirs. They like it empty." Drawing over a room without the money says "$15 short. The old one stays until then."
 - With a room in the hand the arrow on the pull's card in the planner shows only what that room does. With two blocks the words over the pull speak of both, and their halves add up.
 - **Quieter free streets**, by the Sound Designer: houses that join together ring once, and the band takes its chairs with one sound.
-- To try it: win the first block of the second district and see what the neighbours want. Then turn the wheel until the houses are small.
+- To try it: win three blocks of the second district and see what the neighbours want. Then turn the wheel until the houses are small.
 
 ## Trial 0.47.2 (2026-12-25): the city hums
 - **The city has a sound of its own**, by the Sound Designer: the street far off, without the hole every few seconds and never as loud as the song.
