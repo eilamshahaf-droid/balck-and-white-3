@@ -134,6 +134,10 @@ func _check_early() -> void:
 	_check(drawn > 2 and drawn == layout.remembered.size() and pencil.is_remembered(home), "the rest lies there in thin pencil (%d)" % drawn)
 	_run(pencil, 90.0)
 	_check(pencil.line.is_empty() and layout.pieces.size() == 3, "nothing of it is built by itself")
+	var sum := 0.0
+	for plan in pencil.remembered:
+		sum += pencil.rooms.money_of(plan.drawing.kind)
+	_check(sum > 0.0 and pencil.price_of_remembered().x == sum, "and the button says what all of it costs ($%d)" % sum)
 	var one := pencil.remembered[0].drawing
 	_check(pencil.take_up(one) and pencil.next().drawing == one, "a click has one built")
 	_run(pencil, 2.0)

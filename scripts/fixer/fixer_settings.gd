@@ -38,6 +38,12 @@ extends Resource
 ## is sent back.
 @export_range(0.0, 1.0) var caught_loss := 0.3
 
+@export_group("They have heard of him")
+## So much more of what an order fills for every office you hold; not of the envelope.
+@export var heard_share := 0.25
+## Over his cards, by how many offices that is.
+@export var heard_of_him: PackedStringArray = ["Known from one office.", "Known from %s offices."]
+
 @export_group("What he says")
 ## With every second job he starts he says something: the job's own joke, and once that was heard one of these.
 @export var jokes: PackedStringArray = ["I was never here. Sign that.", "The lock was a formality.",
@@ -58,7 +64,9 @@ extends Resource
 ## On its yellow button.
 @export var case_orders := "Orders for the Fixer"
 @export var card_opens := "Opens %d%%"
-@export var card_paperwork := "-%d paperwork"
+## The same with what it would be if nobody had heard of him.
+@export var card_opens_more := "Opens {~%d} %d%%"
+@export var card_paperwork := "-%d{paper}"
 ## What the action does to the exposure: an open eye, or a closed one for nothing.
 @export var card_exposure := "{eye} +%d%%"
 @export var card_clean := "{shut_eye}"
@@ -87,7 +95,7 @@ func exposure(a: FixerAction) -> float:
 	return loud_exposure if a.loud else quiet_exposure
 
 
-## Share of the key building's bar `a` fills.
+## Share of the key building's bar `a` fills when nobody has heard of him (else Breaches.progress).
 func progress(a: FixerAction) -> float:
 	var stage := StageProfile.now()
 	if a == envelope:

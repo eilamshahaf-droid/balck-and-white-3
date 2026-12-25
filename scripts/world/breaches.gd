@@ -89,7 +89,7 @@ func _work(building: Node3D, job: Job) -> void:
 	job.left -= settings.tick * plots.haste() * (E.attention if hand.pointed_part == building else 1.0)
 	if job.left > 0.0:
 		return
-	var more := settings.progress(job.doing)
+	var more := progress(job.doing)
 	job.doing = null
 	if not _was_for_wish(building):
 		_worked[building] = true
@@ -112,6 +112,12 @@ func _was_for_wish(building: Node3D) -> bool:
 ## not for a wish or a favour alone.
 func has_worked(building: Node3D) -> bool:
 	return _worked.has(building) and bar_of(building) > 0.0
+
+
+## Share of an office's bar `action` fills: more for every office you hold, for they have heard of him.
+func progress(action: FixerAction) -> float:
+	var share := settings.progress(action)
+	return share if action == settings.envelope else share * (1.0 + settings.heard_share * districts.taken_count())
 
 
 ## `share` more of the bar of `building`; each part it fills has somebody there hear of it.

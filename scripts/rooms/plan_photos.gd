@@ -5,7 +5,8 @@ extends Control
 ## at. The one under the hand is yellow and lies large beside the house, as it would stand in this one, and its
 ## rooms stand there in pencil; a click sends the builders, who put them up one by one (Pencil). With a room in
 ## the hand the photographs lie beside the house, out of the way, and so does the button that stops the builders.
-## In a new headquarters that button rubs out what is remembered of the last one, and one over it has all of it built.
+## In a new headquarters that button rubs out what is remembered of the last one, and one over it has all of it built and says
+## what that comes to, with a pencil while there isn't enough for all.
 
 ## The hand is on `plan` now (null: on none).
 signal pointed(plan: HousePlan)
@@ -16,6 +17,7 @@ const U: UiSettings = preload("res://data/ui.tres")
 const TITLE := 40.0
 const TITLE_TWO := 74.0   # of two lines
 const TEXT := 16
+const PRICE_LINE := 24.0   # under the words on that button
 
 var settings: DollhouseSettings
 var rooms: Rooms
@@ -57,7 +59,8 @@ func _ready() -> void:
 	for button: Button in [_all, _stop]:
 		button.theme_type_variation = &"TapeButton"
 		button.focus_mode = Control.FOCUS_NONE
-	_all.text = settings.plan_build_all
+	_all.text = settings.plan_build_all + "\n "
+	_all.draw.connect(_draw_price)
 	_all.pressed.connect(func() -> void:
 		Sfx.ui(get_tree(), &"pencil")
 		pencil.take_up_all())
@@ -93,9 +96,13 @@ func look(index: int) -> void:
 		_plans = HousePlan.all_for(index, rooms, economy)
 	_stop.visible = _built.y > 0 or _remembered
 	_stop.text = settings.plan_rub_out if _remembered else settings.plan_stop
-	_stop.reset_size()
+	_stop.custom_minimum_size.x = 0.0
 	_all.visible = _remembered
+	_all.custom_minimum_size.x = IconText.width(_price(), _number, TEXT) + 32.0
 	_all.reset_size()
+	if _remembered:
+		_stop.custom_minimum_size.x = _all.size.x
+	_stop.reset_size()
 	_all.position = Vector2((size.x - _all.size.x) / 2.0, _head() + 8.0)
 	_stop.position = Vector2((size.x - _stop.size.x) / 2.0, (_all.get_rect().end.y if _remembered else _head()) + 8.0)
 	_title.text = settings.plan_remembered if _remembered else settings.plan_built % [_built.x, _built.y] if _stop.visible \
@@ -145,7 +152,8 @@ func _head() -> float:
 
 ## The photographs, or only the button.
 func tall() -> float:
-	return _head() + (settings.plan_small.y + 12.0 if not _stop.visible else (_stop.get_combined_minimum_size().y + 8.0) * (2.0 if _remembered else 1.0))
+	return _head() + (settings.plan_small.y + 12.0 if not _stop.visible else _stop.get_combined_minimum_size().y + 8.0 \
+			+ (_all.get_combined_minimum_size().y + 8.0 if _remembered else 0.0))
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -229,6 +237,19 @@ func _draw_large() -> void:
 	var now := plan.built_now(economy.treasury.money, economy.faith.belief_pool, rooms)
 	_write_back(_large, Vector2(right, y + 90.0), settings.plan_all_now if now == count
 			else settings.plan_now % [now, count - now], _body, U.ink, 17)
+
+
+## All that is remembered, and what it comes to.
+func _price() -> String:
+	var sum := pencil.price_of_remembered()
+	var words := settings.plan_all_price % roundi(sum.x) if sum.y <= 0.0 else settings.plan_all_price_paper % [roundi(sum.x), roundi(sum.y)]
+	return words if economy.treasury.can_afford(sum.x) and economy.faith.belief_pool >= sum.y else "{pencil}" + words
+
+
+func _draw_price() -> void:
+	var words := _price()
+	IconText.draw(_all, Vector2((_all.size.x - IconText.width(words, _number, TEXT)) / 2.0, _all.size.y / 2.0 + PRICE_LINE - 6.0),
+			words, _number, TEXT, U.ink)
 
 
 func _draw_paper(on: CanvasItem, r: Rect2, hot: bool) -> void:

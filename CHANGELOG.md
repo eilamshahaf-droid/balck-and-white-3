@@ -3,6 +3,12 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.45.3 (2026-12-25): the taker's second half
+- **They have heard of your Fixer.** Every office you hold adds a quarter to what each of his orders opens: with three offices 35% in place of 20%. His cards show both numbers, and the slip over them says why. The envelope opens what it always did, and freed blocks don't count.
+- **The Secretary says when a second Fixer is worth it**, from the second office you take: "There's work for two Fixers. Desks first." while he would eat more paper than comes in, and "There's work for two Fixers." once he wouldn't and can be paid. The line opens the house where to do it. It takes the place of the old note in the minutes, which came too early.
+- **Your last headquarters in pencil:** nobody works in its rooms any more before they are built, the Secret Office in the cellar has its name, and "Build them all" says what all of it costs.
+- To try it: take two offices with the Fixer and look at his cards at the third.
+
 ## Trial 0.45.2 (2026-12-25): eight small things on the screen
 - **A note about a number on the strip** lies under what hangs there, so both can be read.
 - **One sign on each side of the screen** for City Hall's men out of sight: whoever is at his door first, with "+2" for the others. Its arrow stands beside the face and turns toward him.

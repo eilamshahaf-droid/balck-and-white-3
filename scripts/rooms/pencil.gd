@@ -171,7 +171,15 @@ func take_up(drawing: BuildingLayout.Piece) -> bool:
 	return false
 
 
-## All of it, in its order.
+## What all of it comes to: dollars and paper.
+func price_of_remembered() -> Vector2:
+	var sum := Vector2.ZERO
+	for plan in remembered:
+		sum += price(plan)
+	return sum
+
+
+## All of it is to be built, in its order.
 func take_up_all() -> void:
 	if remembered.is_empty():
 		return

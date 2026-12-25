@@ -267,11 +267,11 @@ func _draw_card(building: Node3D) -> void:
 	var would := 0.0
 	var doing := breaches.doing_at(building)
 	if foreseen and in_use == building:
-		would = minf(bar + f.progress(foreseen), 1.0)
+		would = minf(bar + breaches.progress(foreseen), 1.0)
 		line = f.case_foreseen % roundi(f.seconds(foreseen))
 	elif doing:
 		# The bar moves on while he works; what is not yet done stays hatched.
-		would = minf(breaches.bar_of(building) + f.progress(doing), 1.0)
+		would = minf(breaches.bar_of(building) + breaches.progress(doing), 1.0)
 		line = f.case_doing % [doing.title, ceili(breaches.seconds_left(building))]
 		if fast:
 			line += " · " + S.strip_fast

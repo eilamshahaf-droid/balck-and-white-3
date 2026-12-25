@@ -6,6 +6,7 @@ extends Control
 ## it would change. A card that can't be had is grey and says why. With too many eyes on him
 ## all of them say so, and under them hangs the way out: bury the file (BuryButton). While the
 ## homes pull at that block the buttons that sign for its next house and stop its neighbours lie over them (`tags`).
+## Over them it says that they have heard of him, once you hold an office: every order opens more.
 ## While he is still on his way one dashed line stands in their place.
 ## HandTools opens and closes them and asks which one was chosen.
 
@@ -32,6 +33,7 @@ var _actions: Array[FixerAction] = []
 var _rects: Array[Rect2] = []
 var _timer := 0.0
 var _waits := Rect2()   # that line; empty once he is there
+var _heard := Rect2()   # and what is said there of him then
 var _low := false   # too many eyes on him
 var _warn := ""      # what a loud one would bring (ExposureDial.warning)
 var _bury := BuryButton.new()
@@ -180,6 +182,9 @@ func _lay_out() -> void:
 		tall += _sign_height(tag) + S.fixer_gap
 	if not is_there:
 		tall += S.fixer_waits + S.fixer_gap
+	var is_heard := is_there and not _low and breaches.districts.taken_count() > 0
+	if is_heard:
+		tall += S.fixer_heard + S.fixer_gap
 	for action in _actions if is_there else [] as Array[FixerAction]:
 		tall += _height(action) + S.fixer_gap
 	var left := minf(box.position.x - S.fixer_clear, card.position.x - S.fixer_gap) - S.fixer_width
@@ -194,8 +199,11 @@ func _lay_out() -> void:
 		y += _sign_height(tag) + S.fixer_gap
 	_rects.clear()
 	_waits = Rect2(x, y, S.fixer_width, S.fixer_waits) if not is_there else Rect2()
+	_heard = Rect2(x, y, S.fixer_width, S.fixer_heard) if is_heard else Rect2()
 	if not is_there:
 		return
+	if is_heard:
+		y += S.fixer_heard + S.fixer_gap
 	for action in _actions:
 		_rects.append(Rect2(x, y, S.fixer_width, _height(action)))
 		y += _height(action) + S.fixer_gap
@@ -229,6 +237,10 @@ func _draw() -> void:
 		var words := S.fixer_waits_words % S.number_word(_actions.size()).to_lower()
 		_write(_waits.position + Vector2(18.0, 31.0), words, &"Label", 18, S.card)
 	var f := breaches.settings
+	if _heard.has_area():
+		Ink.paper(self, _heard, S.card)
+		var n := breaches.districts.taken_count()
+		_write(_heard.position + Vector2(18.0, 24.0), f.heard_of_him[0] if n == 1 else f.heard_of_him[1] % S.number_word(n).to_lower(), &"Label", 17, S.ink)
 	for i in _rects.size():
 		var action := _actions[i]
 		var r := _rects[i]
@@ -249,7 +261,10 @@ func _draw() -> void:
 		if _low:
 			IconText.draw(self, Vector2(x, y), S.fixer_eyes, get_theme_font(&"font", &"Label"), 17, ink)
 			continue
-		_write(Vector2(x, y), f.card_opens % roundi(f.progress(action) * 100.0), &"Number", 19, ink)
+		var opens := roundi(breaches.progress(action) * 100.0)
+		var alone := roundi(f.progress(action) * 100.0)
+		IconText.draw(self, Vector2(x, y), f.card_opens % opens if opens == alone else f.card_opens_more % [alone, opens],
+				get_theme_font(&"font", &"Number"), 19, ink)
 		# What costs only money says it here, where it still is on a card that can't be picked.
 		var paper := f.paperwork(action)
 		_right(r, y, f.card_paperwork % roundi(paper) if paper > 0.0 else f.card_money % roundi(f.money(action)), ink)
@@ -288,8 +303,7 @@ func _draw_tag(i: int) -> void:
 
 
 func _right(r: Rect2, y: float, text: String, color: Color) -> void:
-	var wide := get_theme_font(&"font", &"Number").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 19).x
-	_write(Vector2(r.end.x - 18.0 - wide, y), text, &"Number", 19, color)
+	IconText.draw_back(self, Vector2(r.end.x - 18.0, y), text, get_theme_font(&"font", &"Number"), 19, color)
 
 
 func _write(at: Vector2, text: String, face: StringName, px: int, color: Color) -> void:

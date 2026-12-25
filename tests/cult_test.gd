@@ -1247,6 +1247,35 @@ func _test_house_tag() -> void:
 	var S: DistrictSettings = MissionCard.S
 	_check(absf(told * MissionCard.UI.refresh - S.mission_idle_seconds) < 1.0 and mission._idle < 0.0,
 			"after ten seconds the slip says once where he would help")
+	_check_second_fixer(mission.news)
+
+
+## They have heard of a Fixer in every office you hold, and with two of them there is work for a second one.
+func _check_second_fixer(news: SecretaryNews) -> void:
+	var before := _districts._state.duplicate()
+	var yours := _districts._yours.duplicate()
+	var alone := _districts.taken_count()
+	var quiet: FixerAction = _breaches.settings.sets[0].actions[0]
+	var envelope := _breaches.settings.envelope
+	for index in _districts.keys.slice(0, 2):
+		_districts._state[_districts.block_of(index)] = Districts.State.TAKEN
+		_districts._yours[index] = 1
+	var held := _districts.taken_count()
+	_check(held > alone and is_equal_approx(_breaches.progress(quiet), _breaches.settings.progress(quiet) * (1.0 + 0.25 * held))
+			and _breaches.progress(envelope) == _breaches.settings.progress(envelope), "every office held adds a quarter to what his orders fill, not to the envelope")
+	_rich()
+	_treasury.money = Economy.S.money_cap
+	var rate := _economy.paperwork_rate
+	_economy.paperwork_rate = 0.5
+	news._look_for_second()
+	news._look_for_second()
+	_check(news._is_work_for_two() and news._told_desks and not news._told_fixers, "two offices are work for two Fixers, but desks come first")
+	_economy.paperwork_rate = 3.0
+	news._look_for_second()
+	_check(news._told_fixers, "and with paper to spare the Secretary says so")
+	_economy.paperwork_rate = rate
+	_districts._state = before
+	_districts._yours = yours
 
 
 func _test_grant() -> void:

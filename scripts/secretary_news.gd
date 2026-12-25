@@ -1,13 +1,15 @@
 class_name SecretaryNews
 extends RefCounted
 ## What the Secretary says by themselves, each once: what the first Reps are for, how many blocks it takes,
-## why the next one asks for more, that paper alone buys nothing. And, asked again, the next of their news.
+## why the next one asks for more, that paper alone buys nothing, when a second Fixer would be worth it.
+## And, asked again, the next of their news.
 
 const S: DistrictSettings = preload("res://data/districts.tres")
 
 var economy: Economy
 var districts: Districts
 var population: Population
+var treasury: Treasury
 var rooms: Rooms
 var inspectors: Inspectors
 var appeals: Appeals
@@ -22,6 +24,8 @@ var _told_paper := false   # one office is plenty before the first shop
 var _told_reps := false    # what a Rep is
 var _told_goal := false    # how many blocks it takes
 var _told_dearer := false  # why the next one asks for more
+var _told_desks := false   # there is work for two Fixers, but not the paper yet
+var _told_fixers := false  # and now there is
 var _candles_in := 0.0     # the time from which they speak of candles again
 
 
@@ -29,6 +33,7 @@ func _init(card: MissionCard) -> void:
 	economy = card.economy
 	districts = card.districts
 	population = card.population
+	treasury = card.treasury
 	rooms = card.rooms
 	inspectors = card.inspectors
 	appeals = card.appeals
@@ -65,6 +70,8 @@ func look(clock: float) -> void:
 	elif _candles_in <= clock and _is_crowd():
 		_candles_in = clock + S.candles_again
 		Voice.say_about(population.priest.body, S.candles_news, shrine.house())
+	elif not _told_fixers and _is_work_for_two():
+		_look_for_second()
 
 
 ## A room of `kind` was taken in the hand: paper alone buys nothing, said once.
@@ -80,6 +87,28 @@ func on_room_taken(kind: RoomKind) -> void:
 		tell(S.paper_news, Voice.When.NOW)
 
 
+## Several offices are yours, one Fixer does all of it, and there is something left for another.
+func _is_work_for_two() -> bool:
+	return population.agent_count == 1 and districts.taken_count() >= S.fixers_from \
+			and districts.settled_count() < StageProfile.now().blocks_to_win
+
+
+## Desks first, while he would eat more paper than comes in; once he wouldn't, and can be paid, where he would sit:
+## each office of yours has room for one.
+func _look_for_second() -> void:
+	var secret := rooms.settings.kind(&"secret")
+	var where := -1
+	for index in districts.keys:
+		if where < 0 and districts.is_yours(index) and rooms.has_place(index, secret) and rooms.why_not_another(index, secret) == "":
+			where = index
+	if not _told_desks and economy.paperwork_rate <= secret.upkeep_paperwork:
+		_told_desks = true
+		Voice.say_about(population.priest.body, S.desks_news, districts.start_building())
+	elif where >= 0 and economy.paperwork_after(where, secret) > 0.0 and treasury.can_afford(rooms.money_of(secret)):
+		_told_fixers = true
+		Voice.say_about(population.priest.body, S.fixers_news, districts.buildings[where])
+
+
 ## More are out for City Hall than a hand can hold, a yawn is not far, and in the Shrine's house is room for
 ## more people.
 func _is_crowd() -> bool:
@@ -90,7 +119,8 @@ func _is_crowd() -> bool:
 
 ## What a saved city keeps of this, in the minutes' own (MissionCard).
 func to_save() -> Dictionary:
-	return {"news": _next, "told_paper": _told_paper, "told_reps": _told_reps, "told_goal": _told_goal, "told_dearer": _told_dearer}
+	return {"news": _next, "told_paper": _told_paper, "told_reps": _told_reps, "told_goal": _told_goal, "told_dearer": _told_dearer,
+			"told_desks": _told_desks, "told_fixers": _told_fixers}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -99,3 +129,5 @@ func from_save(saved: Dictionary) -> void:
 	_told_reps = saved.get("told_reps", population.missionary_count > 0)
 	_told_goal = saved.get("told_goal", districts.settled_count() > 0)
 	_told_dearer = saved.get("told_dearer", districts.settled_count() > 0)
+	_told_desks = saved.get("told_desks", false)
+	_told_fixers = saved.get("told_fixers", false)

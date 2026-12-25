@@ -114,7 +114,7 @@ func _ready() -> void:
 	_names.body = _body
 	pictures.taken.connect(func(_id: StringName) -> void: queue_redraw())
 	resized.connect(queue_redraw)
-	_drafts = DraftPainter.new(self, shape.rect, shape.slot, _number)
+	_drafts = DraftPainter.new(self, shape.rect, shape.slot, _number, _head)
 	_mark = TakeOutMark.new(self, shape.rect)
 	_mark.settings = settings
 	_mark.words = _words.back_of
@@ -694,7 +694,7 @@ func _draw_first_people(layout: BuildingLayout) -> void:
 	for y in layout.rows:
 		for x in layout.columns:
 			var cell := Vector2i(x, y)
-			if left <= 0 or not layout.is_free(cell):
+			if left <= 0 or not layout.is_free(cell) or layout.remembered_at(cell):   # they would look like its workmen
 				continue
 			var here := mini(left, Economy.S.plain_per_place)
 			var seats: Array[Vector2i] = []

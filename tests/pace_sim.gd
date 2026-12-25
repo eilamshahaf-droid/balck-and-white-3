@@ -520,7 +520,7 @@ func _fix(office: Node3D) -> void:
 			continue
 		if action.loud and _faith.belief_pool < fs.paperwork(action) + _inspectors.demand_cost():
 			continue
-		if best == null or fs.progress(action) > fs.progress(best):
+		if best == null or _breaches.progress(action) > _breaches.progress(best):
 			best = action
 	if best:
 		_breaches.act(office, best)

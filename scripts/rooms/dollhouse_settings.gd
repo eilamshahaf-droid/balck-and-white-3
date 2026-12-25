@@ -370,6 +370,9 @@ extends Resource
 @export var plan_built := "%d of %d rooms built"
 @export var plan_remembered := "Your last rooms,\nin pencil"
 @export var plan_build_all := "Build them all"
+## And under it, without or with paper.
+@export var plan_all_price := "$%d"
+@export var plan_all_price_paper := "$%d and %d{paper}"
 @export var plan_rub_out := "Rub them out"
 @export var plan_stairs := "The stairs"
 ## How far the cross over a place that is taken stays off its edge.

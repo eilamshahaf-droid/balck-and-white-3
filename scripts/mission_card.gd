@@ -10,7 +10,6 @@ extends PanelContainer
 
 const FIRST_FIT := 3   # what a new building has first: a mail room, a home, a shop
 const WIN := 5   # the two ways to win a block
-const SECOND := 7   # room for a second Fixer: said once
 const BLOCKS := 8   # the way to the end: it shows the row of blocks
 const TWO := 9      # the homes can win two blocks at once: said once, on the way
 const WISHES := 10  # what the closed blocks want: said once, and while the pull waits for it
@@ -79,7 +78,6 @@ var _grant_link: Button        # and the other
 var _about: Node3D        # the house the step is about
 var _is_out := false      # and it is out of sight
 var _helps := false       # the link brings what a block waits for
-var _second_at := -1      # the office of yours a second Secret Office fits into
 var _bar := ProgressBar.new()
 var _row := BlockRow.new()
 var _ways := TwoWays.new()
@@ -100,8 +98,7 @@ var _idle_at: Node3D      # the office to send him to
 var _was_appeal := false  # City Hall's first appeal is on
 var _appealed := false    # and over
 var _furnished := false   # a room in a house of a block that was won
-var _second := S.mission_second_seconds   # seconds the hint about a second Fixer still has
-var _two := S.mission_two_seconds         # and the one about two blocks at once
+var _two := S.mission_two_seconds         # seconds the hint about two blocks at once still has
 var _two_done := false
 var _two_chosen := false
 var _joined: Dictionary[int, float] = {}   # block -> when a house of it joined last
@@ -113,7 +110,6 @@ var _heard := 0.0         # and the one that somebody has it
 var _heard_what := ""
 var _heard_in := -1       # which block
 var _waits := -1          # the block whose wish the slip points to
-var _second_done := false # it was trained, not put off
 var _open_for := {}       # office index -> seconds the slip has said that it is open
 var _said := ""           # the task the Secretary told last
 var _open_room := Vector2.ZERO   # its size while it isn't folded on its peg
@@ -335,9 +331,6 @@ func _process(delta: float) -> void:
 	elif _waits >= 0:
 		_show(WISHES, S.mission_waits % [districts.joined_in(_waits), districts.block_members(_waits).size()],
 				S.mission_waits_hint % wishes.says(_waits).wanted, 0.0)
-	elif _is_room_for_second():
-		_second -= UI.refresh
-		_show(SECOND, S.mission_second, S.mission_second_hint, 0.0)
 	elif _is_plot_near(won):
 		_plot -= UI.refresh
 		_show(PLOT, S.mission_plot % districts.block_name(_look.near_plot()), S.mission_plot_hint, 0.0)
@@ -363,7 +356,7 @@ func _process(delta: float) -> void:
 	_office.show_office(_look.place_for(0) if _task == S.mission_choose and not _aside else null, help.rig)
 	_offer_to_show()
 	_show_uses()
-	_bar.visible = not _item in [BLOCKS, WIN, SECOND, TWO, WISHES, PLOT, GRANT, FAVOUR, GIFT, YAWN, IDLE]
+	_bar.visible = not _item in [BLOCKS, WIN, TWO, WISHES, PLOT, GRANT, FAVOUR, GIFT, YAWN, IDLE]
 
 
 ## How many blocks are still needed.
@@ -452,7 +445,6 @@ func _house_to_show() -> Node3D:
 		S.mission_last: return _look.last_place() if _hint.text != S.mission_wishes_hint else null   # there the photographs go to the blocks
 		S.mission_last_name: return districts.buildings[pull.next_building(pull.asking())] if pull.asking() >= 0 else null
 		S.mission_last_house: return _look.last_house()
-		S.mission_second: return districts.buildings[_second_at] if _second_at >= 0 else null
 	if _item == GIFT:
 		return shrine.house()
 	if _item == IDLE:
@@ -509,27 +501,6 @@ func _open_office() -> int:
 	return -1
 
 
-## A taken office stands open, there is money, and one Secret Office at most: worth saying for
-## a while, and then never again.
-func _is_room_for_second() -> bool:
-	if _second <= 0.0 or districts.settled_count() >= StageProfile.now().blocks_to_win or _second == S.mission_second_seconds and treasury.money < S.mission_second_from:
-		return false
-	var secret := int(_look.has_secret(districts.headquarters))
-	var place := false
-	for index in districts.keys:
-		var there := _look.has_secret(index)
-		if not place and districts.is_yours(index) and not there:
-			place = true
-			_second_at = index
-		secret += int(there)
-	if secret < 2 and place:
-		return true
-	_second_done = secret >= 2
-	if _second < S.mission_second_seconds:   # it was on the slip, and is done
-		_second = 0.0
-	return false
-
-
 ## An empty lawn could be won: worth saying for a while.
 func _is_plot_near(won: int) -> bool:
 	return _plot > 0.0 and won >= S.mission_plot_from and _look.near_plot() >= 0
@@ -571,7 +542,7 @@ func fixer_place() -> Node3D:
 ## in square brackets those that are `done` are struck through.
 func _show(item: int, title: String, hint: String, value: float, done: Array = []) -> void:
 	if _task != title:
-		if title == S.mission_idle or title != S.mission_answered and (item == 0 or _item == 0 and not _threw or _item == SECOND and not _second_done \
+		if title == S.mission_idle or title != S.mission_answered and (item == 0 or _item == 0 and not _threw \
 				or _item == TWO and not _two_done or _item in [BLOCKS, WISHES, PLOT, GRANT, FAVOUR, GIFT, IDLE]):   # put off, not done
 			_done.text = ""
 		elif _task != "":
@@ -667,7 +638,7 @@ func to_save() -> Dictionary:
 	return {"item": _item, "title": _task,
 			"signed": _signed,
 			"shop": _shop, "shops": _shops, "chose": _chose, "threw": _threw,
-			"appeal": _was_appeal, "appealed": _appealed, "furnished": _furnished, "second": _second,
+			"appeal": _was_appeal, "appealed": _appealed, "furnished": _furnished,
 			"two": _two, "wishes": _wishes, "plot": _plot, "surprise": _surprise, "idle": _idle}.merged(news.to_save())
 
 
@@ -684,7 +655,6 @@ func from_save(saved: Dictionary) -> void:
 	_furnished = saved.get("furnished", false)
 	_was_appeal = saved.get("appeal", false)
 	_appealed = saved.get("appealed", false)
-	_second = saved.get("second", _second)
 	_two = saved.get("two", _two)
 	_wishes = saved.get("wishes", _wishes)
 	_plot = saved.get("plot", _plot)

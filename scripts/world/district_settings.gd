@@ -124,6 +124,11 @@ extends Resource
 @export var candles_news := "More people in the drawers would light more candles."
 @export var candles_crowd := 2
 @export var candles_again := 300.0
+## With so many offices taken and one Fixer: when he would eat more paper than comes in, and when a second one
+## can be had.
+@export var fixers_from := 2
+@export var desks_news := "There's work for two Fixers. Desks first."
+@export var fixers_news := "There's work for two Fixers."
 ## What the Secretary has to say after what is on the slip, a line for every further click, in turn.
 @export var secretary_news: Array[String] = [
 	"Someone asked what we believe in. I said: lunch.",
@@ -138,12 +143,6 @@ extends Resource
 @export var mission_open_hint := "%s Reps can take it."
 @export var mission_open_none := "%s Reps can take it. Fit a Rep Center."
 @export var mission_open_seconds := 60.0
-## The first time a taken office stands open with nothing in it for a second Fixer, and there is
-## money for him (dollars); it goes when he is trained, or after a while (seconds).
-@export var mission_second := "A second Fixer fits in here."
-@export var mission_second_hint := "Click the office. Give it a Secret Office."
-@export var mission_second_from := 800.0
-@export var mission_second_seconds := 120.0
 ## So many blocks won, and one with an empty plot within reach (the name of its office); it goes
 ## when that one is being won, or after a while (seconds).
 @export var mission_plot := "%s has an empty lawn"

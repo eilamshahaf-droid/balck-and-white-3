@@ -23,14 +23,16 @@ var _on: CanvasItem
 var _place: Callable   # a place -> where its picture is
 var _slot: Callable    # a place -> the same with the edge of the floor under it
 var _number: Font
+var _head: Font
 var _rising := {}      # a room just built -> [its drawing, how far, 0 to 1]
 
 
-func _init(on: CanvasItem, place: Callable, slot: Callable, number: Font) -> void:
+func _init(on: CanvasItem, place: Callable, slot: Callable, number: Font, head: Font) -> void:
 	_on = on
 	_place = place
 	_slot = slot
 	_number = number
+	_head = head
 
 
 ## The drawings themselves: on the walls, under the names.
@@ -52,9 +54,11 @@ func draw_tickets(layout: BuildingLayout) -> void:
 		_draw_edge(old, settings.thin_edge)
 		_draw_ticket(old, _sum(Pencil.Plan.new(-1, old)), false, 0.0)
 		_draw_eraser(old)
+		_write_in_cellar(old)
 	for drawing in _in_sight(layout.drawings):
 		_draw_edge(drawing, settings.pencil_edge)
 		_draw_tapes(drawing, 0.0)
+		_write_in_cellar(drawing)
 	for drawing in _in_sight(layout.drawings):
 		var place := pencil.place_of(drawing)
 		if place < 0:   # only shown, not in the line (HousePlan)
@@ -64,6 +68,21 @@ func draw_tickets(layout: BuildingLayout) -> void:
 		var seconds := pencil.waits_for_hand(pencil.line[place])
 		if seconds > 0:
 			_draw_waiting(drawing, settings.ticket_waits % seconds)
+
+
+## Its name where the chalk had it, which it covers: no wood runs under the rooms down there.
+func _write_in_cellar(drawing: BuildingLayout.Piece) -> void:
+	if drawing.origin.y >= 0:
+		return
+	var row := pencil.rooms.settings.cellar_words[drawing.kind.id]
+	var room: Rect2 = _place.call(drawing.origin + Vector2i(row.x, row.y))
+	room.size.x *= row.z
+	var wide := _head.get_string_size(drawing.kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FloorStrips.TEXT).x
+	var strip := Rect2(minf(room.get_center().x - wide / 2.0, room.end.x - wide - FloorStrips.PAD) - FloorStrips.PAD,
+			room.end.y - settings.strip_height, wide + FloorStrips.PAD * 2.0, settings.strip_height)
+	_on.draw_rect(strip, settings.pencil_wood)
+	_on.draw_string(_head, Vector2(strip.position.x + FloorStrips.PAD, strip.get_center().y + FloorStrips.TEXT * 0.36),
+			drawing.kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FloorStrips.TEXT, settings.pencil_name)
 
 
 ## All of `drawings` but those in the cellar while they stand rolled up.

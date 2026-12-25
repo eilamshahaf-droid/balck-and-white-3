@@ -276,6 +276,11 @@ func is_open(block: int) -> bool:
 	return _state[block] == State.OPEN or _state[block] == State.TAKEN
 
 
+## Offices of City Hall's you hold.
+func taken_count() -> int:
+	return _state.count(State.TAKEN)
+
+
 ## Blocks that started closed and are taken or free now.
 func settled_count() -> int:
 	var n := 0

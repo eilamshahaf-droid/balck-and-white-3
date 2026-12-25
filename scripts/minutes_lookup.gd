@@ -124,7 +124,7 @@ func forced(soon := false) -> float:
 		var building := districts.buildings[index]
 		var bar := 1.0 if districts.is_key_open(index) else breaches.bar_of(building)
 		if soon and breaches.doing_at(building):
-			bar = minf(bar + breaches.settings.progress(breaches.doing_at(building)), 1.0)
+			bar = minf(bar + breaches.progress(breaches.doing_at(building)), 1.0)
 		best = maxf(best, (bar + campaigns.progress_of(index)) / 2.0)
 	return best
 
@@ -141,11 +141,6 @@ func near_plot() -> int:
 		if near < 0 and pull.why_not(block) == "":
 			near = block
 	return near
-
-
-## Has building `index` its Secret Office.
-func has_secret(index: int) -> bool:
-	return economy.has_kinds(index, [&"secret"])[0]
 
 
 ## Said when the pull is too short for the next building and no small home fits anywhere any more.
