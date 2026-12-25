@@ -65,6 +65,7 @@ volumes = {
 }
 use_desk_set = true
 desk_files = {
+&"line_thrown": PackedStringArray("lifted_1.ogg", "lifted_2.ogg", "lifted_3.ogg"),
 &"door_painted_1": PackedStringArray("door_painted_1.ogg"),
 &"door_painted_2": PackedStringArray("door_painted_2.ogg"),
 &"door_painted_3": PackedStringArray("door_painted_3.ogg"),
@@ -176,6 +177,7 @@ desk_spreads = {
 &"snore": 0.03
 }
 desk_volumes = {
+&"line_thrown": -8.0,
 &"door_painted_1": -1.0,
 &"door_painted_2": -1.0,
 &"door_painted_3": -1.0,

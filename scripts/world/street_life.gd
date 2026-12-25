@@ -1,14 +1,16 @@
 class_name StreetLife
 extends Node
 ## What the neighbours of a free block do to their street by themselves, a little after the party for it: the
-## first one paints its doors, the next has a cafe, the third chalks on the road. Nobody asks the player and no
+## first one paints its doors, the next has a cafe, the third chalks on the road; then come washing and flags across the
+## street, a band on a roof, and a door painted on the pavement. Nobody asks the player and no
 ## number changes; the Secretary says a line, and a click on it flies there. What was done stays, whoever gets
-## the block later. StreetDoors, StreetCafe and StreetChalk show it.
+## the block later. StreetDoors, StreetCafe, StreetChalk, StreetLines,
+## RoofBand and PaintedDoor show it.
 
 ## The people of `block` begin with `thing`; `at_once` in a city that comes out of a file.
 signal began(block: int, thing: Thing, at_once: bool)
 
-enum Thing { DOORS, CAFE, CHALK }
+enum Thing { DOORS, CAFE, CHALK, LINES, BAND, DOOR }
 
 const TICK := 0.5
 
@@ -42,6 +44,11 @@ func thing_of(block: int) -> int:
 func set_sight(block: int, sight: Sight) -> void:
 	_sights[block] = sight
 	add_child(sight)
+
+
+## Every place where something was done.
+func sights() -> Array[Sight]:
+	return _sights.values()
 
 
 func _on_block_changed(block: int, state: Districts.State) -> void:

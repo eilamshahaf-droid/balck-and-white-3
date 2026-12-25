@@ -91,6 +91,15 @@ extends Resource
 @export var tune_after := 4.0
 @export var confetti := 90
 
+@export_group("The photograph")
+## Of the street with the most of what was done: its paper, tilt and white edge; how far off a thing may be to
+## count; and after how many seconds it is taken again.
+@export var photo := Rect2(1140, 150, 400, 330)
+@export var photo_tilt := 3.0
+@export var photo_edge := 14.0
+@export var photo_reach := 75.0
+@export var photo_again := 5.0
+
 @export_group("The stamps")
 ## In the order of Stamps.Stamp: the words, a line each, and what each is for.
 @export var stamp_words: Array[String] = ["ALL\nFREE", "ALL\nOURS", "NOTHING\nTO\nDECLARE", "TWO\nAT\nONCE",

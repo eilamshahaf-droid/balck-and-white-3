@@ -1,6 +1,6 @@
 class_name StreetLifeSettings
 extends Resource
-## What a freed block does to its street by itself (StreetLife, StreetDoors, StreetCafe, StreetChalk). Load it
+## What a freed block does to its street by itself (StreetLife and the nodes that show it). Load it
 ## with `load()` or ask through the functions.
 
 ## What the Secretary says of each, in the order of StreetLife.Thing.
@@ -8,6 +8,9 @@ extends Resource
 	"They painted their doors. Nobody filled anything in.",
 	"A cafe without a permit. The coffee is good, I'm told.",
 	"Chalk, on a public road. I walked round it.",
+	"Flags. I looked them up. They stand for nothing.",
+	"A concert. I stayed for one song. Four.",
+	"I tried to open it. Tell nobody.",
 ])
 ## Seconds after the party for it, with nothing open and nobody speaking.
 @export var after := 3.0
@@ -73,6 +76,58 @@ extends Resource
 @export var chalk_lift := 0.1
 @export var chalk_seconds := 1.4
 @export var chalk_gap := 0.5
+
+@export_group("Lines")
+## So many at most, so far from each other, from wall to wall no shorter and no longer than this, and so high over the street
+## (lower between low houses, but never lower than the second).
+@export var lines_most := 6
+@export var lines_apart := 3.6
+@export var lines_within := 22.0   # of the one in the middle
+@export var line_shortest := 7.0
+@export var line_longest := 30.0
+@export var line_high := 11.0
+@export var line_low := 6.0
+@export var line_sags := 0.07    # of its length
+@export var line_gap := 0.45     # seconds between two
+@export var line_color := Color("f4efe0")
+## Flags and washing, by turns: a shape is an outline from the line (y 0) down.
+@export var flag_size := Vector2(0.75, 1.0)
+@export var flag_apart := 1.0
+@export var flag_shape := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(0.5, 1)])
+@export var flag_colors := PackedColorArray([Color("e2574c"), Color("fff6dc"), Color("2f9fb5"), Color("f0b429"), Color("ef7fa8"), Color("4fa35a")])
+@export var cloth_size := Vector2(1.5, 1.7)
+@export var cloth_apart := 1.9
+@export var shirt_shape := PackedVector2Array([Vector2(0.28, 0), Vector2(0.72, 0), Vector2(1, 0.3), Vector2(0.86, 0.46),
+		Vector2(0.75, 0.34), Vector2(0.75, 0.9), Vector2(0.25, 0.9), Vector2(0.25, 0.34), Vector2(0.14, 0.46), Vector2(0, 0.3)])
+@export var trousers_shape := PackedVector2Array([Vector2(0.24, 0), Vector2(0.76, 0), Vector2(0.86, 1), Vector2(0.58, 1),
+		Vector2(0.5, 0.36), Vector2(0.42, 1), Vector2(0.14, 1)])
+@export var sheet_shape := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.8), Vector2(0, 0.8)])
+@export var cloth_colors := PackedColorArray([Color("fffaf0"), Color("2f62c4"), Color("f0b429"), Color("e2574c"), Color("fffaf0"), Color("6a4fb3"), Color("7fc8d8")])
+@export var lines_from := 34.0
+@export var lines_pitches := PackedFloat32Array([26.0, 34.0, 44.0])
+
+@export_group("Band")
+@export var band_apart := 2.0
+@export var band_size := 1.3     # times life size: they are far up
+@export var band_edge := 2.4     # metres from the front of the roof
+@export var band_step := 0.5     # seconds between two of them
+@export var band_beat := 0.55    # seconds
+@export var band_hop := 0.22
+@export var guitar := Color("c9772e")
+@export var horn := Color("f2b01e")
+@export var dustbin := Color("8f9aa3")
+@export var band_from := 14.0
+@export var band_pitches := PackedFloat32Array([34.0, 42.0, 52.0])
+
+@export_group("Painted door")
+@export var painted_size := Vector2(1.45, 2.8)
+@export var painted_frame := 0.16
+@export var painted_out := 1.3   # its middle from the wall
+@export var painted_color := Color("2f62c4")
+@export var painted_frame_color := Color("fffaf0")
+@export var painted_knob := Color("f5c33b")
+@export var painted_from := 13.0
+@export var painted_pitches := PackedFloat32Array([50.0, 60.0, 70.0])
 
 
 func line(thing: int) -> String:

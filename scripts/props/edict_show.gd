@@ -89,6 +89,11 @@ func sight_of(block: int, edict: Edicts.Edict) -> Sight:
 	return sight
 
 
+## Every place where a decree was carried out.
+func sights() -> Array[Sight]:
+	return _sights.values()
+
+
 func _on_issued(block: int, edict: Edicts.Edict, at_once: bool) -> void:
 	offer_none()
 	var level := edicts.level(edict)

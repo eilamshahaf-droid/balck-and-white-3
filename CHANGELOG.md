@@ -3,6 +3,12 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.42.0 (2026-12-25): six streets, six ideas
+- **Three more things that free blocks do by themselves.** The fourth hangs washing and paper flags across its street, the fifth gives a concert on a roof (a guitar, a horn and a dustbin), and the sixth paints a door on the pavement. The Secretary tried to open it. As before a click on the line flies there, nothing costs or gives anything, and it is saved. Six free blocks now do six different things, in both districts.
+- **A photograph hangs beside the certificate:** the street in which most is to be seen of what the blocks did and what you decreed.
+- **One name ahead.** With the papers full the yellow button of the petition signs for the next one before your homes pull enough: "Sign ahead for Gil". The name stands there in pencil, "Paid. Signs at 80", and is inked the moment the pull gets there. One at a time, and the papers come back if the block is won another way.
+- To try it: free a fourth block; or fill the papers to 150 of 150 and put the hand on the petition.
+
 ## Trial 0.41.0 (2026-12-25): the god decrees
 - **A block you took gets a decree.** Three cards come up: a statue of the glove, a gold stamp over every door, or a queue. The hand on a card shows in violet, on the real street, what it would do; a click puts it there. It changes no number.
 - **The same again makes it bigger, everywhere.** One statue at the corner, then one on every corner, then one as tall as the houses, on which a pigeon sits down. The stamps come to the doors, the pavement, the taxis and the inspectors' coats. The queue goes round the corner, and in the end all the way round the block.

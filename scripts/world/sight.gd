@@ -24,10 +24,15 @@ func _init(middle: Vector3, what: Array[Vector3], from: Vector3, metres: float, 
 		pitches.append(deg_to_rad(degrees))
 
 
-func look(rig: GodCamera) -> void:
+## From which side and how steeply down it is seen best.
+func view(rig: GodCamera) -> Vector2:
 	var yaws: Array[float] = []
 	for turn in TURNS:
 		yaws.append(yaw + turn)
-	rig.turn_to(rig.best_view(spots, global_position, away, yaws, pitches, 3.0))
+	return rig.best_view(spots, global_position, away, yaws, pitches, 3.0)
+
+
+func look(rig: GodCamera) -> void:
+	rig.turn_to(view(rig))
 	rig.fly_to(global_position, false, away)
 	looked.emit()

@@ -82,12 +82,12 @@ func _dress() -> void:
 	_draw_placements()
 	for building: Node3D in _papered:
 		_hang(building)
-	districts.building_changed.connect(func(index: int, _yours: bool) -> void: _make_room(index))
-	districts.house_asked.connect(_make_room)
+	districts.building_changed.connect(func(index: int, _yours: bool) -> void: make_room(index))
+	districts.house_asked.connect(make_room)
 	if districts.buildings.is_empty():
 		await districts.layout_ready
 	for building in districts.planned_buildings():
-		_make_room(districts.index_of(building))
+		make_room(districts.index_of(building))
 	dressed.emit()
 
 
@@ -200,9 +200,9 @@ func _dress_roof(building: Node3D, size: Vector3) -> void:
 	_roofs[building] = [p]
 
 
-## A house of yours has its number on the roof: what stands there goes to the back corner
+## A house of yours has its number on the roof, and one has a band there: what stands there goes to the back corner
 ## across from the flag.
-func _make_room(index: int) -> void:
+func make_room(index: int) -> void:
 	var building := districts.buildings[index]
 	for p: Placement in _roofs.get(building, []):
 		var corner := p.room + Vector2.ONE * (_s.roof_margin - _s.roof_corner)

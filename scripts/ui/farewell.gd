@@ -36,6 +36,8 @@ enum Part { NONE, WAITS, SHOW, CERTIFICATE }
 @export var hand: GodHand
 @export var rooms: Rooms
 @export var favour: Favour
+@export var life: StreetLife
+@export var decrees_show: EdictShow
 
 var _part := Part.NONE
 var _read := false        # the certificate was on the desk, and put away
@@ -349,6 +351,9 @@ func show_certificate() -> void:
 			districts.settled_count() - free, F.played_line(stamps.housed(), stamps.thrown, floori(stamps.won_at / 60.0)),
 			stamps.before, stamps.fresh)
 	_papers.add_child(sheet)
+	var photo := StreetPhoto.new(life.sights() + decrees_show.sights(), rig)
+	_papers.add_child(photo)
+	_follow(photo, 1)
 	_add_card(F.line_for(free))
 	_add_buttons()
 	sheet.play()

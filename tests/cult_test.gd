@@ -1692,7 +1692,7 @@ func _test_street() -> void:
 	tools._open({"collider": office}, Vector2(600, 300))
 	_check(tools.is_open(), "an open office has a tag")
 	_economy.in_city = true
-	for k in 4:
+	for k in 6:
 		_free(k)
 	_check(not tools.is_open(), "which closes once its block is won")
 	(_main.get_node("BlockParty") as BlockParty).clear()
@@ -1700,20 +1700,35 @@ func _test_street() -> void:
 		life._process(StreetLife.TICK)
 		(_main.get_node("BlockParty") as BlockParty).clear()
 		(_main.get_node("Said") as SaidLine)._process(10.0)
-	var blocks: Array = range(4).map(func(k: int) -> int: return _districts.block_of(_districts.keys[k]))
-	_check(blocks.map(life.thing_of) == [StreetLife.Thing.DOORS, StreetLife.Thing.CAFE, StreetLife.Thing.CHALK, -1],
-			"the first three do one thing each, one after another")
-	_check(_population.priest.strays == life.settings.strays * 3.0, "and the Secretary comes out farther each time")
+	var blocks: Array = range(6).map(func(k: int) -> int: return _districts.block_of(_districts.keys[k]))
+	_check(blocks.map(life.thing_of) == range(6), "every free block does one thing, one after another")
+	_check(life.sights().size() == 6, "and each can be flown to")
+	_check(_population.priest.strays == life.settings.strays * 6.0, "and the Secretary comes out farther each time")
 	var saved := life.to_save()
 	await _open()
 	life = _main.get_node("StreetLife")
-	for k in 3:
+	for k in 6:
 		_free(k)
 	life._waiting.clear()
 	life.from_save(saved)
 	await _frames(4)
 	_check(life.thing_of(blocks[1]) == StreetLife.Thing.CAFE and _main.get_node("StreetCafe").get_child_count() == 1
-			and (_main.get_node("StreetChalk") as StreetChalk).multimesh.instance_count > 1, "a saved city has it all")
+			and (_main.get_node("StreetChalk") as StreetChalk).multimesh.instance_count > 1
+			and _main.get_node("RoofBand").get_child_count() == 1 and _main.get_node("PaintedDoor").get_child_count() == 1,
+			"a saved city has it all")
+	for k in _districts.keys:
+		var block := _districts.block_of(k)
+		var spans := (_main.get_node("StreetLines") as StreetLines).spans_of(block)
+		var roof := (_main.get_node("RoofBand") as RoofBand).roof_in(block)
+		var door := (_main.get_node("PaintedDoor") as PaintedDoor).place_in(block).origin
+		_check(spans.size() >= 2 and spans.all(func(s: StreetLines.Span) -> bool: return s.length() < life.settings.line_longest)
+				and not _districts.is_office(_districts.index_of(roof)) and _districts.block_of(_districts.index_of(roof)) == block
+				and door.distance_to(_districts.buildings[k].global_position) < 90.0,
+				"%s has room for washing, a band and a painted door" % _districts.key_name(k))
+	var photo := StreetPhoto.new(life.sights(), _main.get_node("CameraRig") as GodCamera)
+	_main.add_child(photo)
+	_check(photo.visible, "and the certificate a photograph")
+	photo.free()
 
 
 ## A block you took gets one of the god's three decrees; the same again is bigger in all that have it.

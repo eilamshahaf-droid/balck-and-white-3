@@ -4,6 +4,9 @@
 [ext_resource type="Script" path="res://scripts/props/street_doors.gd" id="street_doors"]
 [ext_resource type="Script" path="res://scripts/props/street_cafe.gd" id="street_cafe"]
 [ext_resource type="Script" path="res://scripts/props/street_chalk.gd" id="street_chalk"]
+[ext_resource type="Script" path="res://scripts/props/street_lines.gd" id="street_lines"]
+[ext_resource type="Script" path="res://scripts/props/roof_band.gd" id="roof_band"]
+[ext_resource type="Script" path="res://scripts/props/painted_door.gd" id="painted_door"]
 [ext_resource type="Script" path="res://scripts/world/early_rooms.gd" id="early_rooms"]
 [ext_resource type="Script" path="res://scripts/ui/last_name.gd" id="last_name"]
 [ext_resource type="Script" path="res://scripts/world/edicts.gd" id="edicts"]
@@ -1058,7 +1061,7 @@ script = ExtResource("75_pause")
 keep_awake = [NodePath("../CameraRig"), NodePath("../GodHand"), NodePath("../HandTools"), NodePath("../RoomEditor"), NodePath("../HUD")]
 screens = NodePath("../StageScreens")
 
-[node name="Farewell" type="CanvasLayer" parent="." node_paths=PackedStringArray("hand", "rooms", "favour", "pull", "districts", "economy", "rig", "city", "party", "boards", "marks", "desk", "saving", "screens", "stamps", "appeals", "editor", "frame")]
+[node name="Farewell" type="CanvasLayer" parent="." node_paths=PackedStringArray("hand", "rooms", "favour", "pull", "districts", "economy", "rig", "city", "party", "boards", "marks", "desk", "saving", "screens", "stamps", "appeals", "editor", "frame", "life", "decrees_show")]
 layer = 6
 script = ExtResource("98_farewell")
 hand = NodePath("../GodHand")
@@ -1079,6 +1082,8 @@ desk = NodePath("../HUD")
 saving = NodePath("../Saving")
 screens = NodePath("../StageScreens")
 pull = NodePath("../Pull")
+life = NodePath("../StreetLife")
+decrees_show = NodePath("../EdictShow")
 
 [node name="Stamps" type="Node" parent="." node_paths=PackedStringArray("districts", "inspectors", "rooms", "hand", "events")]
 script = ExtResource("99_stamps")
@@ -1132,6 +1137,21 @@ life = NodePath("../StreetLife")
 
 [node name="StreetCafe" type="Node3D" parent="." node_paths=PackedStringArray("life")]
 script = ExtResource("street_cafe")
+life = NodePath("../StreetLife")
+
+[node name="StreetLines" type="Node3D" parent="." node_paths=PackedStringArray("life")]
+script = ExtResource("street_lines")
+life = NodePath("../StreetLife")
+
+[node name="RoofBand" type="Node3D" parent="." node_paths=PackedStringArray("life", "decrees", "rig", "props")]
+script = ExtResource("roof_band")
+props = NodePath("../CityProps")
+life = NodePath("../StreetLife")
+decrees = NodePath("../Decrees")
+rig = NodePath("../CameraRig")
+
+[node name="PaintedDoor" type="Node3D" parent="." node_paths=PackedStringArray("life")]
+script = ExtResource("painted_door")
 life = NodePath("../StreetLife")
 
 [node name="StreetChalk" type="MultiMeshInstance3D" parent="." node_paths=PackedStringArray("life")]
