@@ -249,9 +249,10 @@ func _test_last_seal() -> void:
 			_press(last._crack() + Vector2(120.0, 0.0), false)
 			await _frames(30)
 			_check(last._part == LastSeal.Part.KNOCKS and not last.is_held(), "let go too early it hangs there")
-			_press(last._tip, true)
-			await _move(last._tip)
-			_press(last._tip, false)
+			var end := last._tip   # held, it goes to the glove's fist
+			_press(end, true)
+			await _move(end)
+			_press(end, false)
 			await _until(func() -> bool: return last._part == LastSeal.Part.FREE, 3.0)
 			_check(last._part == LastSeal.Part.FREE and last._seal_at.is_finite(), "a click pulls it out, wax and all")
 			_press(Vector2(400.0, 300.0), true)
