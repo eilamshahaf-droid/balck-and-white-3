@@ -29,6 +29,8 @@ const ENOUGH_MORE := 1.2      # and so much more for each one won
 ## Where the conqueror puts things in the headquarters, so everything fits (grid 5 x 5).
 const HQ_TAKE: Array[Array] = [[&"mail", Vector2i(2, 0)], [&"small_apartment", Vector2i(0, 0)],
 		[&"office", Vector2i(3, 3)]]
+const HQ_REP := Vector2i(0, 3)
+const HQ_SECRET := Vector2i(0, 1)
 const FIXERS := 2             # Secret Offices the conqueror wants
 const PAPER := 2.0            # paperwork a second before it sends them
 const PAPER_MORE := 1.0       # and so much more for each block won
@@ -369,17 +371,17 @@ func _word_step() -> bool:
 
 func _take_step() -> bool:
 	var hq := _districts.headquarters
-	for wanted in HQ_TAKE if _count_in(hq, &"mail") == 0 else ([] as Array[Array]):   # the second district begins with them
-		if _rooms.layout_of(hq).is_free(wanted[1]):
+	for wanted in HQ_TAKE if _count_in(hq, &"secret") == 0 else ([] as Array[Array]):   # later the desk may have made way
+		if _count_in(hq, wanted[0]) == 0 and _rooms.layout_of(hq).is_free(wanted[1]):
 			if _rooms.place(hq, _rooms.settings.kind(wanted[0]), wanted[1]):
 				return true
 			return false
 	if _economy.money_rate < _enough():
 		return _earn_step()
 	if _count_in(hq, &"secret") == 0:
-		return _fit(hq, &"secret")
+		return _fit(hq, &"secret", HQ_SECRET)
 	if _count_in(hq, &"rep_center") == 0:
-		return _fit(hq, &"rep_center")
+		return _fit(hq, &"rep_center", HQ_REP)
 	if _districts.settled_count() > 0 and _economy.paperwork_rate < PAPER + PAPER_MORE * _districts.settled_count():
 		var done := _desk_step()
 		if done or _saving:
@@ -398,8 +400,8 @@ func _take_step() -> bool:
 	return _earn_step()
 
 
-## The Fixer's and the Reps' rooms wherever they go; the desk makes way when there is no place.
-func _fit(hq: int, id: StringName) -> bool:
+## The Fixer's and the Reps' rooms at `spot`, or wherever they go; the desk makes way when there is no place.
+func _fit(hq: int, id: StringName, spot: Vector2i) -> bool:
 	var kind := _rooms.settings.kind(id)
 	if not _rooms.has_place(hq, kind):
 		for piece in _rooms.layout_of(hq).pieces:
@@ -410,7 +412,7 @@ func _fit(hq: int, id: StringName) -> bool:
 	if _treasury.money < _rooms.money_of(kind):
 		_saving = true
 		return false
-	return _rooms.place(hq, kind, _rooms.first_place(hq, kind))
+	return _rooms.place(hq, kind, spot if _rooms.why_not_stand(hq, kind, spot) == "" else _rooms.first_place(hq, kind))
 
 
 ## One more office at work, or the home (and mail room) for its people: the Fixer waits for papers.

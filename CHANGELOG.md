@@ -8,6 +8,7 @@ Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-
 - **Two neighbours say what they want as soon as you won the first block** of the second district, and both can be done with what you have by then. The others follow with the third block, as before.
 - **The house somebody works at keeps its yellow ring** from the moment he hangs from your hand, also over the headquarters, until he stands on his feet.
 - A house number that turns while its house changes hands no longer trips over itself.
+- The hand no longer rings a passer-by who stands under a paper: a click there is the paper's.
 - For us: the bot that takes offices builds its Fixer's and Reps' rooms wherever they fit, so its times for the second district count again.
 - To try it: "Start in the second district", or "Next district" on the certificate (the pencil is only there if you had a headquarters before).
 

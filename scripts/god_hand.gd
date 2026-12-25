@@ -133,8 +133,9 @@ func _physics_process(delta: float) -> void:
 	var on_paper := get_viewport().gui_get_hovered_control() != null   # what lies under it is out of reach
 	if not on_paper and _press != Press.PULLING and first_wall and BuildingBox.building_of(first_wall.collider):
 		pointed_part = first_wall.collider
-	if held == null and carried == null and paper_at(get_viewport().get_mouse_position()):   # a paper is what it stands for
-		pointed_part = BuildingBox.building_of(paper_at(get_viewport().get_mouse_position()))
+	var paper := paper_at(get_viewport().get_mouse_position()) if held == null and carried == null else null
+	if paper:   # it is what it stands for
+		pointed_part = BuildingBox.building_of(paper)
 	# While holding, ride over streets and buildings only: hopping onto every tree
 	# crown or taxi roof under the cursor would jerk the held thing (and fling it).
 	var surface_hit := reach.ray(LAYER_WORLD) if held else hit
@@ -143,7 +144,7 @@ func _physics_process(delta: float) -> void:
 	_update_press()
 	var target: Node3D = null
 	if not held and carried == null and not on_paper and _press != Press.DRAG_GROUND and _point_anchor == Vector3.INF:
-		target = _wanted(hit)
+		target = null if paper else _wanted(hit)   # as a press would have it
 		if target == null and not get_tree().paused:
 			target = reach.near_man()
 

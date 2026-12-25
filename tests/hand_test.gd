@@ -87,9 +87,7 @@ func _test_near_miss() -> void:
 
 
 func _test_focus_loss_while_holding() -> void:
-	var standing := _people_alone().filter(
-			func(c: Node) -> bool: return c.velocity.length() < 5.0)
-	var person := await _hover_one_of(standing)
+	var person := await _hover_one_of(_people_alone())
 	if person == null:
 		_check(false, "hover a person to hold")
 		return
@@ -420,10 +418,13 @@ func _hover_one_of(candidates: Array) -> Node3D:
 
 
 ## People with nobody else within arm's reach, so the hand can only mean them (every
-## building keeps someone on its corner, and neighbours stand close together).
+## building keeps someone on its corner, and neighbours stand close together), and nobody who still
+## slides along from an earlier throw: he is gone before the button is down.
 func _people_alone() -> Array:
 	var all := get_tree().get_nodes_in_group("citizens")
-	return all.filter(func(c: Node3D) -> bool:
+	return all.filter(func(c: Citizen) -> bool:
+		if c.state != Citizen.State.WALKING:
+			return false
 		for other: Node3D in all:
 			if other != c and other.global_position.distance_to(c.global_position) < ALONE:
 				return false
