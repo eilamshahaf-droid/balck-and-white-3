@@ -27,6 +27,8 @@ extends Resource
 @export var door := Vector2(2.0, 2.8)
 @export var door_color := Color("ffe9a0")
 @export var clerk_at := 4.0
+## In a district full of seals the camera goes to the door first, in so many seconds (`LastSeal`).
+@export var near_takes := 1.2
 @export var keys_at := 5.0
 @export var turns_at := 5.8
 @export var turn_takes := 0.4

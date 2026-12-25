@@ -35,10 +35,10 @@ static func play(tree: SceneTree, where: Vector3, event: StringName, loudness :=
 	return player
 
 
-## Play `event` as part of the screen (a click, a confirmation), not from a place.
-static func ui(tree: SceneTree, event: StringName, loudness := 1.0) -> void:
+## Play `event` as part of the screen (a click, a confirmation), not from a place. What plays it, to be stopped, or null.
+static func ui(tree: SceneTree, event: StringName, loudness := 1.0) -> AudioStreamPlayer:
 	if muted:
-		return
+		return null
 	var s := settings()
 	var player := AudioStreamPlayer.new()
 	player.stream = _stream(event)
@@ -49,6 +49,7 @@ static func ui(tree: SceneTree, event: StringName, loudness := 1.0) -> void:
 	tree.root.add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()
+	return player
 
 
 ## Every button that enters `tree` from now on clicks when pressed.

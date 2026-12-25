@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="LastSealSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/last_seal_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+raps = Array[PackedFloat32Array]([PackedFloat32Array(0, 0.27, 0.53), PackedFloat32Array(0, 0.19, 0.38), PackedFloat32Array(0, 0.44, 0.98)])
+near_asides = PackedFloat32Array(0, 14, -14, 28, -28)
+far_pitches = PackedFloat32Array(26, 34, 42)

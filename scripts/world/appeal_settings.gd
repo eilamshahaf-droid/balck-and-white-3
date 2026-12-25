@@ -114,6 +114,9 @@ extends Resource
 @export_group("On the desk")
 @export var label_size := Vector2(236.0, 58.0)
 @export var label_string := 46.0
+@export var paper_ink := Color("4a3018")
+## Seconds his hand stays at his hat when he salutes (LastSeal).
+@export var salutes := 1.7
 @export var cream := Color("f8f0dc")
 @export var cell := Vector2(130.0, 96.0)
 @export var cell_gap := 6.0

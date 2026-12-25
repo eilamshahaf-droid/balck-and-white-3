@@ -243,7 +243,7 @@ func _draw_seal(index: int, seal: FloorSeal, shown: bool) -> void:
 	_draw_hole(seal, sheet)
 	_draw_dashes(seal, sheet)
 	_draw_words(seal, sheet)
-	_draw_wax(sheet.wax, sheet.wax_scale)
+	draw_wax(_on, sheet.wax, sheet.wax_scale)
 	if shown:
 		return
 	_draw_slips(index, sheet)
@@ -275,7 +275,7 @@ func _draw_going(index: int) -> void:
 		_draw_hole(_gone, sheet)
 	_draw_dust(sheet.paper, slid)
 	for half: float in [-1.0, 1.0]:
-		_draw_wax(sheet.wax + Vector2(half * S.crack_wide * crack, S.wax_falls * slid * slid), sheet.wax_scale,
+		draw_wax(_on, sheet.wax + Vector2(half * S.crack_wide * crack, S.wax_falls * slid * slid), sheet.wax_scale,
 				half, half * crack * 0.12 + half * slid)
 
 
@@ -290,10 +290,10 @@ func _draw_peeled(index: int, seal: FloorSeal, sheet: Sheet, peel: float) -> voi
 		_draw_paper(left)
 		_draw_curl(left, right)
 	if seal == _gone:
-		_draw_wax(sheet.wax + Vector2(signf(_pull.x) * peel, -sin(peel * PI)) * S.wax_flies, sheet.wax_scale, 0.0, peel * TAU)
+		draw_wax(_on, sheet.wax + Vector2(signf(_pull.x) * peel, -sin(peel * PI)) * S.wax_flies, sheet.wax_scale, 0.0, peel * TAU)
 		_draw_dust(sheet.paper, peel)
 	elif absf(sheet.wax.x - (sheet.paper.position.x if right else sheet.paper.end.x)) > sheet.paper.size.x * peel:
-		_draw_wax(sheet.wax, sheet.wax_scale)
+		draw_wax(_on, sheet.wax, sheet.wax_scale)
 
 
 ## The torn edge of what is left of the paper, rolled up.
@@ -396,8 +396,8 @@ static func gives_of(kind: RoomKind) -> String:
 	return "+%d{person}+%d{pull}" % [kind.residents, roundi(kind.points)] if kind.residents > 0 else RoomSigns.made(kind)
 
 
-## `half` -1 or 1 is one side of it where it cracked, 0 the whole.
-func _draw_wax(at: Vector2, large: float, half := 0.0, turn := 0.0) -> void:
+## City Hall's wax on `on`; `half` -1 or 1 is one side of it where it cracked, 0 the whole.
+static func draw_wax(on: CanvasItem, at: Vector2, large: float, half := 0.0, turn := 0.0) -> void:
 	var round_it := PackedVector2Array(WAX)
 	if half != 0.0:
 		var crack := PackedVector2Array(CRACK)   # from the top down; round the right side it comes back up
@@ -405,19 +405,19 @@ func _draw_wax(at: Vector2, large: float, half := 0.0, turn := 0.0) -> void:
 			crack.reverse()
 		round_it = PackedVector2Array(WAX.slice(1, 8) if half > 0.0 else WAX.slice(8))
 		round_it.append_array(crack)
-	_on.draw_set_transform(at + Vector2(3.0, 5.0) * large, turn, Vector2.ONE * large)
-	_on.draw_colored_polygon(round_it, Color(0.0, 0.0, 0.0, 0.4))
-	_on.draw_set_transform(at, turn, Vector2.ONE * large)
-	_on.draw_colored_polygon(round_it, S.wax_planner)
+	on.draw_set_transform(at + Vector2(3.0, 5.0) * large, turn, Vector2.ONE * large)
+	on.draw_colored_polygon(round_it, Color(0.0, 0.0, 0.0, 0.4))
+	on.draw_set_transform(at, turn, Vector2.ONE * large)
+	on.draw_colored_polygon(round_it, S.wax_planner)
 	if half == 0.0:
-		_on.draw_circle(Vector2.ZERO, 24.0, S.wax_planner_dark)
-		_on.draw_arc(Vector2.ZERO, 24.0, 0.0, TAU, 32, S.wax_planner_ring, 2.0, true)
-		_on.draw_polyline(PackedVector2Array([Vector2(-28, -16), Vector2(-20, -26), Vector2(-8, -31), Vector2(6, -31)]),
+		on.draw_circle(Vector2.ZERO, 24.0, S.wax_planner_dark)
+		on.draw_arc(Vector2.ZERO, 24.0, 0.0, TAU, 32, S.wax_planner_ring, 2.0, true)
+		on.draw_polyline(PackedVector2Array([Vector2(-28, -16), Vector2(-20, -26), Vector2(-8, -31), Vector2(6, -31)]),
 				Color(S.wax_planner_light, 0.8), 4.0, true)
 	for k in range(0, COLUMNS.size(), 2):
 		if half == 0.0 or (COLUMNS[k].x + COLUMNS[k + 1].x) * half > 0.0:
-			_on.draw_line(COLUMNS[k], COLUMNS[k + 1], S.wax_planner_light, 2.6, true)
-	_on.draw_set_transform(Vector2.ZERO)
+			on.draw_line(COLUMNS[k], COLUMNS[k + 1], S.wax_planner_light, 2.6, true)
+	on.draw_set_transform(Vector2.ZERO)
 
 
 ## The dust that blows out as the paper goes.

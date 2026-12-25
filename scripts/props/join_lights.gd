@@ -23,6 +23,17 @@ static func over(building: Node3D) -> float:
 	return floors * S.join_light_step
 
 
+## Light only floor `f` of `building`, where there are windows to light, and let it stay a good while.
+static func on_floor(building: Node3D, f: int) -> void:
+	var size := BuildingBox.size_of(building)
+	if f < 1 or f > BuildingVisual.floors_of(size) - 2:
+		return
+	var lights := JoinLights.new()
+	lights.multimesh = BuildingVisual.panes(size, hash(building.position), building.get_meta("surface") == &"glass", f, f + 1)
+	building.add_child(lights)
+	lights._go_out_after(S.floor_light_holds)
+
+
 func _init() -> void:
 	_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -34,11 +45,16 @@ func _init() -> void:
 
 func _show(floors: int) -> void:
 	multimesh.visible_instance_count = 0
-	var on_floor := multimesh.instance_count / float(floors)
+	var each := multimesh.instance_count / float(floors)
 	var tween := create_tween()
 	for f in floors:
 		tween.tween_interval(S.join_light_step)
-		tween.tween_callback(func() -> void: multimesh.visible_instance_count = roundi(on_floor * (f + 1)))
-	tween.tween_interval(S.join_light_holds)
+		tween.tween_callback(func() -> void: multimesh.visible_instance_count = roundi(each * (f + 1)))
+	tween.tween_callback(_go_out_after.bind(S.join_light_holds))
+
+
+func _go_out_after(seconds: float) -> void:
+	var tween := create_tween()
+	tween.tween_interval(seconds)
 	tween.tween_property(_paint, ^"albedo_color:a", 0.0, S.join_light_fades)
 	tween.tween_callback(queue_free)

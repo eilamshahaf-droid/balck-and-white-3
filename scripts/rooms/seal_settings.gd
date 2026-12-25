@@ -22,11 +22,18 @@ extends Resource
 ## So many of the first have a sound of their own, each higher; and so many more are heard.
 @export var falls_climb := 6
 @export var falls_heard := 12
-## How long one takes to the pavement, how much wider it gets on the way, and how far the halves of
-## the wax fly (metres).
+## How long one takes to the pavement; its landing begins to be heard so long before.
 @export var fall_seconds := 0.6
-@export var fall_wide := 1.18
-@export var fall_wax_flies := 3.0
+@export var lands_before := 0.4
+## What lies there afterwards (metres): a piece of the paper, one for so many metres of the front and no more than
+## that; how far from the wall, how crooked (radians), and its wax.
+@export var piece := Vector2(5.2, 1.5)
+@export var piece_every := 7.5
+@export var pieces_most := 3
+@export var piece_from_wall := Vector2(1.2, 3.0)
+@export var piece_turns := 0.5
+@export var piece_wax := 0.62
+@export var piece_color := Color("a98757")
 
 @export_group("What is sealed")
 ## So many houses, the first to sign over, have it above the ground floor.

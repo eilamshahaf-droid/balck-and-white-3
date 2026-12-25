@@ -84,6 +84,8 @@ var paper_left := Callable()
 var shields: Array[Callable] = []
 ## What comes off with one pull (Vector2 on the screen -> Node3D or null), whatever is behind it: TapeScraps.
 var ends: Array[Callable] = []
+## The glove beside its usual size: smaller where the camera stands before a single door.
+var glove := 1.0
 
 ## What it can get hold of.
 var reach := HandReach.new(self)
@@ -148,7 +150,7 @@ func _physics_process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	var ray_dir := camera.project_ray_normal(get_viewport().get_mouse_position())
 	var lift: float = S.hold_height if held else S.hover_height
-	var goal := _surface - ray_dir * clampf(lift / maxf(-ray_dir.y, 0.15), 0.0, 25.0)
+	var goal := _surface - ray_dir * clampf(lift / maxf(-ray_dir.y, 0.15), 0.0, 25.0 if glove == 1.0 else S.close_lift)
 	if target and (not hit or hit.collider != target):
 		# Lean gently toward a nearby target without jumping onto it.
 		goal += (reach.aim_point(target) - _surface) * S.magnet_strength
@@ -228,7 +230,7 @@ func stop_pointing() -> void:
 ## fingertip) sits on the wheel's centre, so the finger reaches out to a slice.
 func _update_point_zoom(delta: float) -> void:
 	var w := 1.0 - exp(-12.0 * delta)
-	var size: float = lerpf(_visual.scale.x, S.hand_scale * _point_zoom, w)
+	var size: float = lerpf(_visual.scale.x, S.hand_scale * _point_zoom * glove, w)
 	var offset := HandVisual.FINGERTIP_OFFSET
 	if _point_anchor != Vector3.INF:
 		offset.z -= HandVisual.LENGTH * 0.5

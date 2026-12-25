@@ -63,6 +63,8 @@ extends Resource
 @export var hover_height := 1.5
 @export var hold_height := 5.0
 @export var follow_rate := 40.0
+## Where the camera stands before a single door the glove is this far from it at most (metres).
+@export var close_lift := 1.0
 @export var hand_scale := 1.6
 @export var tap_max_time := 0.2             # a press shorter than this, without moving, is a tap
 @export var hold_frames := 3              # a press seen for fewer frames is never holding

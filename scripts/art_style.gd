@@ -24,6 +24,8 @@ const DOF_PRIORITY := Material.RENDER_PRIORITY_MAX - 2
 const SCREEN_LAYER := 1 << 19   # visual layer of what is drawn over the whole view; other cameras leave it out
 
 var enabled := true
+## Nothing behind is blurred while this is on: something near fills the screen.
+var is_all_sharp := false
 
 var _screen_mat := ShaderMaterial.new()
 var _layer := CanvasLayer.new()
@@ -266,7 +268,7 @@ func _build_dof() -> void:
 ## own child (not the camera's), so a scene change that frees the camera leaves it be.
 func _follow_camera() -> void:
 	var cam := get_viewport().get_camera_3d()
-	_dof.visible = cam != null and enabled and S.dof_blur > 0.0
+	_dof.visible = cam != null and enabled and S.dof_blur > 0.0 and not is_all_sharp
 	if cam:
 		_dof.global_transform = cam.global_transform.translated_local(Vector3(0.0, 0.0, -1.0))
 

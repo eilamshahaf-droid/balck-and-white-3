@@ -3,12 +3,14 @@ extends Node3D
 ## City Hall's seals as they are seen from the street: old brown paper round the sealed floor on
 ## every side, the windows only darker patches behind it, and one lump of wax on the front with
 ## City Hall's columns pressed in. One mesh a house, coloured by its corners, gone with the seal.
-## The houses of a free block have thrown the wax away. When City Hall gives up the papers fall to
-## the pavement one by one, and their wax breaks in two.
+## The houses of a free block have thrown the wax away. When City Hall gives up the papers fall flat on
+## the pavement, house by house, and stay there.
 
 const S: SealSettings = preload("res://data/seals.tres")
 const Sfx := preload("res://scripts/sfx.gd")
 const ROUND := 22   # corners of the wax
+
+static var _pieces: Dictionary[bool, ArrayMesh] = {}
 
 @export var seals: Seals
 @export var districts: Districts
@@ -75,53 +77,74 @@ func _look_at_wax(block: int) -> void:
 			_papers[index].mesh = _mesh_of(index, seals.on[index].row, not _bare[index])
 
 
-## The paper of house `index` slides to the pavement, as number `turn`; the wax breaks before it.
+## The paper of house `index` comes off, as number `turn`: its pieces fall flat on the pavement and stay there, and
+## behind the floor the light goes on.
 func _let_fall(index: int, turn: int) -> void:
 	if not _papers.has(index):
 		return
-	var paper := _papers[index]
-	_papers.erase(index)
-	city_props.cover(districts.buildings[index], 0.0, 0.0)
 	var building := districts.buildings[index]
+	var is_heard := turn < S.falls_climb + S.falls_heard
 	if turn < S.falls_climb:
 		Sfx.play(get_tree(), building.global_position, StringName("seal_climb_%d" % (turn + 1)))
-	elif turn < S.falls_climb + S.falls_heard:
+	elif is_heard:
 		Sfx.play(get_tree(), building.global_position, &"seal_falls")
 	var size := districts.sizes[index]
-	var high := _floor_of(index)
-	var row := roundi((paper.mesh.get_aabb().get_center().y + size.y / 2.0) / high - 0.5)
-	if not _bare[index]:
-		for half in 2:
-			_throw_wax(index, Vector3(0.0, (row + 0.5) * high - size.y / 2.0, -size.z / 2.0 - S.street_off), half)
-	paper.mesh = _mesh_of(index, row, false)
-	var fall := create_tween().set_parallel()
-	# It is as high as the pavement when it has no height left: the mesh is about the house's middle.
-	var flat := 0.02
-	fall.tween_property(paper, ^"scale", Vector3(S.fall_wide, flat, S.fall_wide), S.fall_seconds).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	fall.tween_property(paper, ^"position:y", paper.position.y - size.y / 2.0 + 0.3, S.fall_seconds) \
-			.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	fall.chain().tween_callback(paper.queue_free)
+	var row := seals.on[index].row
+	var up := (row + 0.5) * _floor_of(index) - size.y / 2.0
+	_papers[index].queue_free()
+	_papers.erase(index)
+	city_props.cover(building, 0.0, 0.0)
+	var count := clampi(roundi(size.x / S.piece_every), 1, S.pieces_most)
+	for k in count:
+		_drop_piece(building, Vector3(((k + 0.5) / count - 0.5) * size.x, up, -size.z / 2.0 - S.street_off), size,
+				_piece_of(k * 2 + 1 == count and not _bare[index]))
+	JoinLights.on_floor(building, row)
+	if is_heard:
+		get_tree().create_timer(S.fall_seconds - S.lands_before, false).timeout.connect(func() -> void:
+			Sfx.play(get_tree(), BuildingBox.door_of(building), &"seal_lands"))
 
 
-## Half of the wax at `at` on house `index` flies off to its side.
-func _throw_wax(index: int, at: Vector3, half: int) -> void:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	@warning_ignore("integer_division")
-	_wax(tool, Vector3.ZERO, _floor_of(index) * S.street_wax_floors / 2.0, half * ROUND / 2 + ROUND / 4, ROUND / 2)
-	var piece := _add(tool.commit(), index)
-	var building := districts.buildings[index]
-	piece.global_position = building.to_global(at)
-	var side := 1.0 if half == 1 else -1.0
-	var ground := building.global_position.y - districts.sizes[index].y / 2.0
-	var from := piece.position
-	var away := building.global_basis.orthonormalized() * Vector3(S.fall_wax_flies * side, 0.0, -S.fall_wax_flies)
-	var fly := create_tween()
-	fly.tween_method(func(far: float) -> void:
-		piece.position = from + away * far
-		piece.position.y = lerpf(from.y, ground + 0.3, far * far)
-		piece.rotation.z = side * far * PI, 0.0, 1.0, S.fall_seconds)
-	fly.tween_callback(piece.queue_free)
+## A piece of paper at `from` on `building` turns over onto the pavement before it.
+func _drop_piece(building: Node3D, from: Vector3, size: Vector3, mesh: ArrayMesh) -> void:
+	var piece := BatchedMesh.new()   # it stays, like all the others
+	piece.mesh = mesh
+	piece.material_override = _paint
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(piece)
+	var to := Vector3(from.x + randf_range(-1.0, 1.0), -size.y / 2.0 + randf_range(0.12, 0.2),
+			-size.z / 2.0 - randf_range(S.piece_from_wall.x, S.piece_from_wall.y))
+	var turn := randf_range(-S.piece_turns, S.piece_turns)
+	var over := building.global_transform.orthonormalized()
+	var move := func(far: float) -> void:
+		var at := from.lerp(to, far)
+		at.y = lerpf(from.y, to.y, far * far)
+		var tilt := Basis(Vector3.UP, turn * far) * Basis(Vector3.RIGHT, PI / 2.0 * far + sin(far * PI) * 0.5)
+		piece.global_transform = over * Transform3D(tilt, at)
+	move.call(0.0)
+	create_tween().tween_method(move, 0.0, 1.0, S.fall_seconds)
+
+
+## A piece of the paper, with City Hall's wax on it or without; its front looks along -z as it hangs.
+static func _piece_of(waxed: bool) -> ArrayMesh:
+	if not _pieces.has(waxed):
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var folds := 6
+		for k in folds:
+			var corners: Array[Vector3] = []
+			for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+				var far := (k + corner.x) / folds
+				var torn := 0.12 * sin(far * 17.0 + corner.y * 2.0)
+				corners.append(Vector3((far - 0.5) * S.piece.x, (corner.y - 0.5) * S.piece.y + torn, -0.09 * float((k + int(corner.x)) % 2)))
+			var color := S.piece_color if k % 2 == 0 else S.piece_color.darkened(0.12)
+			for back in 2:
+				var out := Vector3.FORWARD if back == 0 else Vector3.BACK
+				_triangle(tool, corners[0], corners[1], corners[2], out, color)
+				_triangle(tool, corners[0], corners[2], corners[3], out, color)
+		if waxed:
+			_wax(tool, Vector3(0.0, 0.0, -0.05), S.piece_wax)
+		_pieces[waxed] = tool.commit()
+	return _pieces[waxed]
 
 
 ## A building the camera looks through is bare meanwhile.
@@ -169,10 +192,10 @@ static func _quad(tool: SurfaceTool, turn: Basis, r: Rect2, out: float, color: C
 	_triangle(tool, corners[0], corners[2], corners[3], turn * Vector3.FORWARD, color)
 
 
-## A lump of wax `wide` metres to its edge, pressed on at `at`; or only `corners` of it from `first` on.
-static func _wax(tool: SurfaceTool, at: Vector3, wide: float, first := 0, corners := ROUND) -> void:
+## A lump of wax `wide` metres to its edge, pressed on at `at`.
+static func _wax(tool: SurfaceTool, at: Vector3, wide: float) -> void:
 	var top := at + Vector3.FORWARD * S.street_wax_deep
-	for k in range(first, first + corners):
+	for k in ROUND:
 		var a := _rim(k, wide)
 		var b := _rim(k + 1, wide)
 		var out := (a + b).normalized()
@@ -183,8 +206,6 @@ static func _wax(tool: SurfaceTool, at: Vector3, wide: float, first := 0, corner
 		var round_a := Vector3(cos(TAU * k / ROUND), sin(TAU * k / ROUND), 0.0) * wide * 0.68
 		var round_b := Vector3(cos(TAU * (k + 1) / ROUND), sin(TAU * (k + 1) / ROUND), 0.0) * wide * 0.68
 		_triangle(tool, press, press + round_a, press + round_b, Vector3.FORWARD, S.wax_dark)
-	if corners < ROUND:
-		return
 	# City Hall: a roof, three columns and a step.
 	var unit := wide * 0.1
 	var on := at.z - S.street_wax_deep - 0.05

@@ -216,6 +216,8 @@ extends Resource
 ## stay lit, and how long they take to go out.
 @export var join_light_step := 0.1
 @export var join_light_holds := 3.0
+## And those behind a floor that was sealed.
+@export var floor_light_holds := 14.0
 @export var join_light_fades := 1.5
 ## The neighbour on the roof of a free house that asks for you (metres): how far to the front
 ## of it, how the arms stand (degrees from straight up), how far and how often a second they wave.

@@ -88,6 +88,15 @@ func nearest_node(p: Vector3) -> int:
 	return plan.nearest_node(Vector2(p.x, p.z))
 
 
+## The one farthest from `p`: a long way home.
+func farthest_node(p: Vector3) -> int:
+	var best := 0
+	for n in plan.nodes.size():
+		if node_position(n).distance_squared_to(p) > node_position(best).distance_squared_to(p):
+			best = n
+	return best
+
+
 ## A node next to `n` along a street, other than `back` when there is a choice.
 func random_neighbor(n: int, back := -1) -> int:
 	var options := plan.neighbours[n]

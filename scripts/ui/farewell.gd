@@ -30,6 +30,7 @@ enum Part { NONE, WAITS, SHOW, CERTIFICATE }
 @export var saving: Saving
 @export var screens: StageScreens
 @export var stamps: Stamps
+@export var seals: Seals
 @export var appeals: Appeals
 @export var editor: RoomEditor
 @export var frame: DeskFrame
@@ -54,6 +55,7 @@ var _papers: Control      # the certificate and what goes with it
 var _dark: MeshInstance3D
 var _door: MeshInstance3D
 var _clerk: Clerk
+var _last: LastSeal       # the end of a district full of seals
 var _along: Carried       # what goes to the next district
 var _before := Vector3.INF   # where the player looked before: how it was turned, and how far away
 var _before_at := Vector3.ZERO   # and at what
@@ -80,7 +82,9 @@ func _on_block_changed(_block: int, state: Districts.State) -> void:
 		return
 	if FloatingNote.quiet:   # a city filed after that
 		_darken(1.0)
-	elif DisplayServer.get_name() != "headless":   # the checks begin it themselves
+	elif DisplayServer.get_name() == "headless":   # the checks begin it themselves
+		seals.let_fall(seals.S.falls_after)
+	else:
 		_part = Part.WAITS
 		_wait = F.starts_after
 		set_process(true)
@@ -117,6 +121,15 @@ func _wait_for_player(delta: float) -> void:
 
 ## A press is no press on the city while the office gives up: it goes on to the certificate.
 func _input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if _part == Part.SHOW and _last and button and button.button_index == MOUSE_BUTTON_LEFT:
+		if not button.pressed:
+			_last.release(button.position)
+			return
+		if _last.press(button.position):
+			if not _last.is_held():   # else the glove closes on it, too
+				get_viewport().set_input_as_handled()
+			return
 	if _part != Part.SHOW or not event.is_pressed() or event.is_echo():
 		return
 	if event is InputEventMouseButton or event is InputEventKey:
@@ -143,11 +156,22 @@ func begin() -> void:
 	_clear_view(office)
 	_show = create_tween()
 	_show.tween_interval(F.lights_at)
-	_show.tween_callback(_hang_sign)
+	if StageProfile.now().sealed:
+		_last = LastSeal.new(seals, rig, city, hand, office)
+		_last.over.connect(show_certificate)
+		_root.add_child(_last)
+	else:
+		_show.tween_callback(_hang_sign)
 	var floors := city.plan.buildings[districts.left_office()].stairs.size()
 	for k in floors:
 		_show.tween_callback(_darken.bind((k + 1.0) / floors))
 		_show.tween_interval(F.lights_take / floors)
+	set_process(true)
+	if _last:
+		_show.tween_callback(_last.go_near.bind(_door_of(office)))
+		_show.tween_interval(F.near_takes)
+		_show.tween_callback(_last.begin)
+		return
 	_show.tween_interval(F.clerk_at - F.lights_at - F.lights_take)
 	_show.tween_callback(_let_clerk_out.bind(office))
 	_show.tween_interval(F.keys_at - F.clerk_at)
@@ -158,7 +182,6 @@ func begin() -> void:
 	_show.tween_callback(_send_keys)
 	_show.tween_interval(F.ends_at - F.keys_fly_at)
 	_show.tween_callback(show_certificate)
-	set_process(true)
 
 
 ## To where the front of `office` can be seen whole.
@@ -284,16 +307,7 @@ func _let_clerk_out(office: Node3D) -> void:
 	_clerk.scale_by(F.clerk_scale)
 	var step := office.to_global(foot + Vector3.FORWARD)
 	_clerk.global_position = Vector3(step.x, 0.0, step.z)
-	_clerk.go_home(city, city.node_position(_far_from(step)), 0.0)
-
-
-## The corner of the streets furthest from `from`: he has a long way home.
-func _far_from(from: Vector3) -> int:
-	var best := 0
-	for n in city.plan.nodes.size():
-		if city.node_position(n).distance_squared_to(from) > city.node_position(best).distance_squared_to(from):
-			best = n
-	return best
+	_clerk.go_home(city, city.node_position(city.farthest_node(step)), 0.0)
 
 
 func _drop_keys() -> void:
@@ -337,6 +351,8 @@ func show_certificate() -> void:
 		if thing:
 			thing.visible = false
 	_root.queue_redraw()
+	if _last:
+		_last.put_away()
 	_clear_view(null)
 	_darken(1.0)
 	_papers = Control.new()

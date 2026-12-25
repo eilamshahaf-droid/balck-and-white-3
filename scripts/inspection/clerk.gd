@@ -14,6 +14,12 @@ const CASE_BASE := Vector3(0.6, 0.14, 0.8)
 const CASE_LID := Vector3(0.08, 0.6, 0.8)
 const CASE_AT := Vector3(0.0, 0.07, 0.95)
 const HAT_IN := Vector3(0.04, 0.2, 0.95)
+## The paper he seals with, under his arm (LastSeal), and the hand he salutes with.
+const ROLL := Vector3(0.17, 0.62, 0.17)
+const ROLL_AT := Vector3(0.3, 1.02, 0.36)
+const ROLL_END := Vector3(0.85, 0.42, 0.02)
+const ARM := Vector3(0.15, 0.62, 0.15)
+const ARM_AT := Vector3(0.34, 1.4, 0.1)
 
 ## He gets to his door no sooner than so many seconds after he stepped out.
 var walk_for := 0.0
@@ -23,6 +29,7 @@ var _from_corner := 0.0   # and how many metres that is
 var _papers: MeshInstance3D   # in his hands while he reads
 var _case := Node3D.new()     # at his side,
 var _open := Node3D.new()     # or open on the street
+var _roll: Node3D
 
 
 ## The clerk comes with a suit of his own.
@@ -81,6 +88,60 @@ func pack(seconds: float) -> void:
 	tween.tween_interval(seconds * 0.4)
 	tween.tween_property(_hat, ^"position", HAT_AT + Vector3(0.0, 0.5, 0.4), seconds * 0.25)
 	tween.tween_property(_hat, ^"position", HAT_IN, seconds * 0.35).set_ease(Tween.EASE_IN)
+
+
+## A roll of brown paper with its end hanging open and `words` on that, in his other hand.
+func carry_roll(color: Color, words: String, font: Font) -> void:
+	_roll = Node3D.new()
+	_roll.position = ROLL_AT
+	_body.add_child(_roll)
+	var roll := InspectorLooks.box(_roll, ROLL, Vector3.ZERO, color.darkened(0.12))
+	roll.mesh = SharedMeshes.disc()
+	InspectorLooks.box(_roll, ROLL_END, Vector3(ROLL_END.x / 2.0, 0.0, ROLL.z), color)
+	var word := Label3D.new()
+	word.text = words
+	word.font = font
+	word.font_size = 64
+	word.pixel_size = 0.0028
+	word.modulate = A.paper_ink
+	word.outline_size = 0
+	word.position = Vector3(ROLL_END.x * 0.55, 0.0, ROLL.z + 0.02)
+	_roll.add_child(word)
+
+
+func drop_roll() -> void:
+	if _roll:
+		_roll.queue_free()
+		_roll = null
+
+
+## His hand goes to the brim of his hat, in so many seconds, and stays there a while.
+func salute(seconds: float) -> void:
+	var arm := Node3D.new()
+	arm.position = ARM_AT
+	_body.add_child(arm)
+	InspectorLooks.box(arm, ARM, Vector3(0.0, -ARM.y / 2.0, 0.0), F.suit.darkened(0.1))
+	InspectorLooks.box(arm, Vector3.ONE * ARM.x * 1.1, Vector3(0.0, -ARM.y, 0.0), F.skin)
+	var up := create_tween()
+	up.tween_property(arm, ^"rotation:z", PI + 0.3, seconds).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	up.tween_interval(A.salutes)
+	up.tween_property(arm, ^"rotation:z", 0.0, seconds)
+	up.tween_callback(arm.queue_free)
+
+
+## His suitcase goes ahead of him: one like it, for whoever throws it.
+func throw_case() -> Node3D:
+	_case.visible = false
+	var out := Node3D.new()
+	InspectorLooks.give_case(out)
+	for part: Node3D in out.get_children():
+		part.position -= InspectorLooks.CASE_AT
+	out.scale = _body.scale
+	return out
+
+
+func take_case() -> void:
+	_case.visible = true
 
 
 ## He stands there with his papers.

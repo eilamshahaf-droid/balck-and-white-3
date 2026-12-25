@@ -1061,7 +1061,7 @@ script = ExtResource("75_pause")
 keep_awake = [NodePath("../CameraRig"), NodePath("../GodHand"), NodePath("../HandTools"), NodePath("../RoomEditor"), NodePath("../HUD")]
 screens = NodePath("../StageScreens")
 
-[node name="Farewell" type="CanvasLayer" parent="." node_paths=PackedStringArray("hand", "rooms", "favour", "pull", "districts", "economy", "rig", "city", "party", "boards", "marks", "desk", "saving", "screens", "stamps", "appeals", "editor", "frame", "life", "decrees_show")]
+[node name="Farewell" type="CanvasLayer" parent="." node_paths=PackedStringArray("hand", "rooms", "favour", "pull", "districts", "economy", "rig", "city", "party", "boards", "marks", "desk", "saving", "screens", "stamps", "seals", "appeals", "editor", "frame", "life", "decrees_show")]
 layer = 6
 script = ExtResource("98_farewell")
 hand = NodePath("../GodHand")
@@ -1071,6 +1071,7 @@ editor = NodePath("../RoomEditor")
 frame = NodePath("../HUD/Desk/Frame")
 appeals = NodePath("../Appeals")
 stamps = NodePath("../Stamps")
+seals = NodePath("../Seals")
 districts = NodePath("../Districts")
 economy = NodePath("../Economy")
 rig = NodePath("../CameraRig")

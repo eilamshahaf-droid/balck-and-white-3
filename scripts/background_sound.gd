@@ -62,10 +62,16 @@ func until_beat() -> float:
 
 
 ## A tune is about to close on a chord of its own: the song makes room, and the next one
-## comes after the usual rest.
+## comes after the usual rest, which begins again if there is none.
 func make_room() -> void:
-	if _music.playing:
+	if _s:
 		_fade_out(_s.song_makes_room)
+
+
+## The city holds its breath, or goes on.
+func still_hum(still: bool) -> void:
+	if _s:
+		_hum.stream_paused = still
 
 
 ## Everything here stops, and goes on from where it stopped a while later.

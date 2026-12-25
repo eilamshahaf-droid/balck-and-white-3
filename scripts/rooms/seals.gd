@@ -13,6 +13,8 @@ signal opened(index: int, seal: FloorSeal, torn: bool)
 signal sealed
 ## City Hall gave up, and the seal of house `index` fell, as number `turn` (0 the first).
 signal fell(index: int, turn: int)
+## And that was the last of them.
+signal all_fell
 
 const S: SealSettings = preload("res://data/seals.tres")
 ## A house that has one carries this (Decrees).
@@ -37,9 +39,6 @@ func _ready() -> void:
 	set_process(false)
 	if StageProfile.now().sealed:
 		districts.layout_ready.connect(_seal_all)
-		districts.block_changed.connect(func(_block: int, _state: Districts.State) -> void:
-			if districts.is_won():
-				_let_fall())
 
 
 func _process(delta: float) -> void:
@@ -48,6 +47,7 @@ func _process(delta: float) -> void:
 		return
 	if _falling.is_empty():
 		set_process(false)
+		all_fell.emit()
 		return
 	var index: int = _falling.pop_back()
 	if on.has(index):
@@ -62,14 +62,15 @@ func _process(delta: float) -> void:
 	_next_falls = lerpf(S.falls_apart, S.falls_apart_last, far)
 
 
-## City Hall is gone: what it sealed opens, down the street from its last office on.
-func _let_fall() -> void:
+## City Hall is gone, and so is the last seal (Farewell): what it sealed opens, down the street from its last
+## office on, the first after so many seconds.
+func let_fall(after: float) -> void:
 	_falling.assign(on.keys())
 	var from := districts.buildings[districts.left_office()].global_position
 	_falling.sort_custom(func(a: int, b: int) -> bool:
 		return districts.buildings[a].global_position.distance_squared_to(from) \
 				> districts.buildings[b].global_position.distance_squared_to(from))
-	_next_falls = S.falls_after
+	_next_falls = after
 	set_process(true)
 
 
@@ -187,4 +188,4 @@ func from_save(saved: Dictionary) -> void:
 		_put(index, FloorSeal.new(origin.y, _kinds.kind(left[index][0]), origin))
 	sealed.emit()
 	if districts.is_won():   # saved while they were falling
-		_let_fall()
+		let_fall(S.falls_after)
