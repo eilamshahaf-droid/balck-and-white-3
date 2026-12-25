@@ -58,6 +58,7 @@ tenants = Array[ExtResource("3")]([SubResource("shrine"), SubResource("shrine_ma
 [resource]
 script = ExtResource("1")
 id = &"workers"
+early_rooms = Array[StringName]([&"small_apartment", &"mail", &"office"])
 title = "The Workers"
 board = "THE\nWORKERS"
 map_path = "res://data/maps/workers/map.json"

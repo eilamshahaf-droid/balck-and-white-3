@@ -238,5 +238,7 @@ func _on_cult_founded(_office: Node3D) -> void:
 		restore(saved)
 	elif Carried.now():
 		arrival.begin()
+	else:
+		along.arrive()
 	# The checks and the balance bot run headless and must not touch the player's city.
 	_ready_to_save = DisplayServer.get_name() != "headless"

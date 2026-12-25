@@ -54,7 +54,7 @@ func draw_tickets(layout: BuildingLayout) -> void:
 		_draw_eraser(drawing)
 		var seconds := pencil.waits_for_hand(pencil.line[place])
 		if seconds > 0:
-			_draw_waiting(drawing, settings.ticket_waits % seconds)
+			_draw_waiting(drawing, (settings.ticket_early if pencil.line[place].remembered else settings.ticket_waits) % seconds)
 
 
 ## All drawings of the house but those in the cellar while they stand rolled up.

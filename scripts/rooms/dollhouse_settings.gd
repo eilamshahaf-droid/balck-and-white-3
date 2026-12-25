@@ -110,6 +110,7 @@ extends Resource
 @export var ticket_size := Vector2(50, 26)
 ## Over the edge of a drawing that is paid for, while a room in the hand holds it up.
 @export var ticket_waits := "waits for your hand, %d s"
+@export var ticket_early := "built in %d s"
 @export var ticket_degrees := -3.0
 ## Paid: the seconds the colour takes from the floor to the ceiling, and how far the ticket falls.
 @export var rise_seconds := 0.4
@@ -346,6 +347,8 @@ extends Resource
 @export var plan_all_now := "all of them now"
 @export var plan_stop := "Stop the builders"
 @export var plan_built := "%d of %d rooms built"
+@export var plan_remembered := "Drawings: built\nas money comes"
+@export var plan_rub_out := "Rub them out"
 @export var plan_stairs := "The stairs"
 ## How far the cross over a place that is taken stays off its edge.
 @export var blocked_inset := 14.0

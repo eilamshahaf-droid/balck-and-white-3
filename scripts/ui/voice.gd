@@ -24,8 +24,8 @@ static func say_about(speaker: Node3D, words: String, about: Node3D) -> void:
 
 
 ## Somebody who isn't in sight says it; `from` is any node of the scene.
-static func say_as(from: Node, voice: StringName, words: String, when := When.IN_TURN) -> void:
-	_hear(from, voice, words, null, when)
+static func say_as(from: Node, voice: StringName, words: String, when := When.IN_TURN, about: Node3D = null) -> void:
+	_hear(from, voice, words, null, when, about)
 
 
 static func _hear(from: Node, voice: StringName, words: String, speaker: Node3D, when: When,

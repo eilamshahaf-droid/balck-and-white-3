@@ -9,6 +9,7 @@ const S: AlongSettings = preload("res://data/along.tres")
 @export var districts: Districts
 @export var population: Population
 @export var breaches: Breaches
+@export var early: EarlyRooms
 
 ## The Fixer on loan, or null.
 var fixer: Resident
@@ -33,8 +34,11 @@ func _process(delta: float) -> void:
 	fixer = null
 
 
-## A new city, and the house stands (Saving, HouseArrival).
+## A new city, and whatever house came stands (Saving, HouseArrival).
 func arrive() -> void:
+	early.stand()
+	if Carried.now() == null:
+		return
 	if Carried.now().how == Carried.How.CONTROL:
 		fixer = population.recruit(districts.start_building())
 		population.convert_to(fixer, Resident.Rank.AGENT)

@@ -34,7 +34,8 @@ func earns() -> float:
 
 
 ## The plans that could be repeated in the empty building `index`: the best earner, the one with
-## the most points and the last one you planned, each house only once.
+## the most points and the last one you planned, each house only once. One that loses money never lies first while there
+## is one that doesn't.
 static func all_for(index: int, rooms: Rooms, economy: Economy) -> Array[HousePlan]:
 	var found: Array[HousePlan] = []
 	for building in rooms.districts.planned_buildings():
@@ -59,9 +60,11 @@ static func all_for(index: int, rooms: Rooms, economy: Economy) -> Array[HousePl
 	if out.is_empty():
 		return out
 	var last: HousePlan = out.reduce(func(a: HousePlan, b: HousePlan) -> HousePlan: return b if b.stood < a.stood else a)
-	return out.filter(func(plan: HousePlan) -> bool:   # one that brings just the same as the last says nothing
+	out = out.filter(func(plan: HousePlan) -> bool:   # one that brings just the same as the last says nothing
 		return plan == last or not is_equal_approx(plan.earns(), last.earns()) \
 				or not is_equal_approx(plan.sum.points, last.sum.points))
+	return out.filter(func(plan: HousePlan) -> bool: return plan.earns() >= 0.0) \
+			+ out.filter(func(plan: HousePlan) -> bool: return plan.earns() < 0.0)
 
 
 func _worth(at: Why) -> float:

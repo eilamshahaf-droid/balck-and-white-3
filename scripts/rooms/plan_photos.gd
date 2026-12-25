@@ -5,14 +5,17 @@ extends Control
 ## under the hand is yellow and lies large beside the house, as it would stand in this one, and its rooms
 ## stand there in pencil; a click sends the builders, who put them up one by one (Pencil). With a room in
 ## the hand the photographs lie beside the house, out of the way, and so does the button that stops the
-## builders. They go when a room of the player's own stands in the house.
+## builders. They go when a room of the player's own stands in the house. In a new headquarters the button rubs out what
+## is remembered of the last one.
 
 ## The hand is on `plan` now (null: on none).
 signal pointed(plan: HousePlan)
 signal chosen(plan: HousePlan)
 
+const Sfx := preload("res://scripts/sfx.gd")
 const U: UiSettings = preload("res://data/ui.tres")
 const TITLE := 40.0
+const TITLE_TWO := 74.0   # of two lines
 const TEXT := 16
 
 var settings: DollhouseSettings
@@ -30,6 +33,7 @@ var _in_house := false
 var _aside := Vector2.ZERO   # its place beside the house
 var _goal := Vector2.ZERO
 var _built := Vector2i.ZERO
+var _remembered := false
 var _stop := Button.new()
 var _title := Label.new()
 var _large := Control.new()   # over the papers above
@@ -51,9 +55,13 @@ func _ready() -> void:
 	_title.resized.connect(queue_redraw)
 	add_child(_title)
 	_stop.theme_type_variation = &"TapeButton"
-	_stop.text = settings.plan_stop
 	_stop.focus_mode = Control.FOCUS_NONE
-	_stop.pressed.connect(func() -> void: pencil.stop_builders(_index))
+	_stop.pressed.connect(func() -> void:
+		if _remembered:
+			Sfx.ui(get_tree(), &"room_removed")
+			pencil.forget()
+		else:
+			pencil.stop_builders(_index))
 	add_child(_stop)
 	_large.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_large.size = settings.plan_large
@@ -72,13 +80,18 @@ func look(index: int) -> void:
 	_index = index
 	_plans.clear()
 	_built = pencil.built_in(index)
+	_remembered = pencil.is_remembered(index)
 	var layout := rooms.layout_of(index)
 	if rooms.reached >= rooms.settings.plans_from and layout.is_untouched() and layout.drawings.is_empty() \
 			and rooms.undo_rooms(index).is_empty():   # first what was taken out can come back
 		_plans = HousePlan.all_for(index, rooms, economy)
-	_stop.visible = _built.y > 0
-	_stop.position = Vector2((size.x - _stop.get_combined_minimum_size().x) / 2.0, TITLE + 8.0)
-	_title.text = settings.plan_built % [_built.x, _built.y] if _stop.visible else settings.plan_title
+	_stop.visible = _built.y > 0 or _remembered
+	_stop.text = settings.plan_rub_out if _remembered else settings.plan_stop
+	_stop.reset_size()
+	_stop.position = Vector2((size.x - _stop.size.x) / 2.0, _head() + 8.0)
+	_title.text = settings.plan_remembered if _remembered else settings.plan_built % [_built.x, _built.y] if _stop.visible \
+			else settings.plan_title
+	_title.size.y = _head()
 	visible = _stop.visible or not _plans.is_empty()
 	size.y = tall()
 	_hot = -1
@@ -89,7 +102,7 @@ func look(index: int) -> void:
 ## They lie in the `house`, or at `aside` with a room in the hand; the button always lies there.
 func lie(house: Rect2, aside: Vector2, is_busy: bool) -> void:
 	var was := _in_house
-	_in_house = not is_busy and not is_aside and _built.y == 0 and not _plans.is_empty()
+	_in_house = not is_busy and not is_aside and not _stop.visible and not _plans.is_empty()
 	_aside = aside
 	size.x = settings.plan_gap * 2.0 + (settings.plan_small.x + settings.plan_gap) * maxi(_plans.size(), 2) if _in_house else settings.card_width
 	size.y = tall() + (settings.plan_gap if _in_house else 0.0)
@@ -110,9 +123,13 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+func _head() -> float:
+	return TITLE_TWO if _remembered else TITLE
+
+
 ## The photographs, or only the button.
 func tall() -> float:
-	return TITLE + (settings.plan_small.y + 12.0 if _built.y == 0 else _stop.get_combined_minimum_size().y + 8.0)
+	return _head() + (settings.plan_small.y + 12.0 if not _stop.visible else _stop.get_combined_minimum_size().y + 8.0)
 
 
 func _gui_input(event: InputEvent) -> void:

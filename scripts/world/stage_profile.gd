@@ -58,6 +58,8 @@ static var _now: StageProfile
 @export var sealed := false
 ## Can things be hung under the windows (Sills).
 @export var sills := false
+## Kinds of room that stand in the headquarters when you come (EarlyRooms).
+@export var early_rooms: Array[StringName] = []
 ## Who has a room in a building from the moment it signs over or asks you in, and stays: by the
 ## building's index in the map.
 @export var tenants: Dictionary[int, HouseTenant] = {}

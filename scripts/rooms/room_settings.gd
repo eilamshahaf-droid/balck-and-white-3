@@ -43,6 +43,10 @@ extends Resource
 @export var pencil_look := 0.2
 ## A room taken in the hand, or put down from it, holds the line up for so many seconds.
 @export var pencil_holds := 10.0
+## What is remembered from the last headquarters waits so many seconds before the first of it is built, or fewer
+## once the house was opened: time to rub it out.
+@export var remembered_holds := 60.0
+@export var remembered_look := 12.0
 @export var pencil_money := "$%d of %d"
 @export var pencil_paper := "%d of %d{paper}"
 ## From so many settled blocks on an empty house can have another's plan (HousePlan).

@@ -23,6 +23,8 @@ var from := StageProfile.FIRST
 var rooms: Array[StringName] = []
 ## The rooms of the houses planned there: "columns", "stairs", "rooms", and "office" for an office building.
 var plans: Array[Dictionary] = []
+## The rooms of the headquarters there, as BuildingLayout keeps them; empty for who starts here.
+var home := {}
 ## There was a Fixer, whoever sent him.
 var had_fixer := false
 
@@ -82,7 +84,7 @@ func tenant() -> HouseTenant:
 
 
 func to_save() -> Dictionary:
-	return {"how": how, "house": house, "from": from, "rooms": rooms, "plans": plans, "had_fixer": had_fixer}
+	return {"how": how, "house": house, "from": from, "rooms": rooms, "plans": plans, "home": home, "had_fixer": had_fixer}
 
 
 ## What a save says of it; null for none.
@@ -95,5 +97,6 @@ static func from_save(saved: Dictionary) -> Carried:
 	out.from = saved.from
 	out.rooms.assign(saved.rooms)
 	out.plans.assign(saved.plans)
+	out.home = saved.get("home", {})
 	out.had_fixer = saved.had_fixer
 	return out

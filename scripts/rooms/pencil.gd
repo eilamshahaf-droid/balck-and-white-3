@@ -4,7 +4,8 @@ extends Node
 ## (BuildingLayout.drawings) and take their places, and are built by themselves, one at a time:
 ## the next is whichever can be paid soonest, so a dear one never stops the cheap ones, or the
 ## one the player chose. For a moment after they took a room in the hand, or put one down, nothing is built. One line for all
-## your buildings. The player takes a drawing away for nothing. The rooms of a whole house that repeats
+## your buildings. The player takes a drawing away for nothing. What the Secretary remembers of the last headquarters
+## (EarlyRooms) comes after all of that, in the order it was built there. The rooms of a whole house that repeats
 ## another's plan (HousePlan) wait in the same line, but its builders never spend the last money.
 
 ## The line, or what it waits for, changed.
@@ -22,6 +23,7 @@ class Plan:
 	var index: int
 	var drawing: BuildingLayout.Piece
 	var by_builders := false   # one room of a whole house
+	var remembered := false   # as it was in the last headquarters
 
 	func _init(i: int, d: BuildingLayout.Piece, whole := false) -> void:
 		index = i
@@ -51,6 +53,7 @@ var _next: Plan    # whose ticket says that it is next
 var _houses: Dictionary[int, int] = {}   # building the builders are at -> how many rooms it will have
 var _rest := 0.0   # seconds until it looks again
 var _held := 0.0   # seconds the room in the hand still holds the line up
+var _early := 0.0   # seconds before the first remembered room is built
 var _is_building := false
 
 
@@ -64,7 +67,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_rest -= delta
 	_held -= delta
-	if _rest > 0.0 or line.is_empty() or _held > 0.0:
+	_early -= delta
+	if _rest > 0.0 or line.is_empty() or _held > 0.0 or _is_early(next()):
 		return
 	_rest = rooms.settings.pencil_look
 	if is_asking(next()):
@@ -85,7 +89,7 @@ func why_not(index: int, kind: RoomKind, origin: Vector2i) -> String:
 func why_not_wait() -> String:
 	var most := rooms.settings.pencil_most
 	return rooms.settings.pencil_full % most if line.filter(func(p: Plan) -> bool:
-		return not p.by_builders).size() >= most else ""
+		return not p.by_builders and not p.remembered).size() >= most else ""
 
 
 ## Pencil `kind` in at the end of the line; null when it can't be done.
@@ -115,6 +119,36 @@ func draw_house(index: int, plan: HousePlan) -> bool:
 		house_drawn.emit(index, plan)
 	_tell(index)
 	return _houses.has(index)
+
+
+## `last` (as BuildingLayout keeps rooms) lies in building `index`, as far as it goes there.
+func remember(index: int, last: Array) -> void:
+	for room: Dictionary in last:
+		var kind := rooms.settings.kind(room.kind)
+		if kind and rooms.why_not_stand(index, kind, room.origin) == "":
+			line.append(Plan.new(index, rooms.layout_of(index).draw_in(kind, room.origin)))
+			line[-1].remembered = true
+	_early = rooms.settings.remembered_holds
+	_tell(index)
+
+
+## Is any of what waits in building `index` remembered from the last headquarters.
+func is_remembered(index: int) -> bool:
+	return line.any(func(p: Plan) -> bool: return p.index == index and p.remembered)
+
+
+## The player sees what is remembered: soon the first of it is built.
+func look_at_remembered() -> void:
+	_early = minf(_early, rooms.settings.remembered_look)
+
+
+## Rub out all that is remembered.
+func forget() -> void:
+	var all := line.filter(func(p: Plan) -> bool: return p.remembered)
+	for plan: Plan in all:
+		_drop(plan)
+	if not all.is_empty():
+		_tell(all[0].index)
 
 
 ## Are there builders at building `index`, or on their way.
@@ -164,12 +198,13 @@ func put_next(drawing: BuildingLayout.Piece) -> bool:
 	return true
 
 
-## Seconds the room in the hand still keeps `plan` from being built, which is paid for already; 0 when it waits for
-## anything else.
+## Seconds the room in the hand, or its being only remembered, still keeps `plan` from being built, which is paid for
+## already; 0 when it waits for anything else.
 func waits_for_hand(plan: Plan) -> int:
-	if _held <= 0.0 or line.is_empty() or plan != next() or is_asking(plan) or wait(plan).share < 1.0:
+	var held := maxf(_held, _early if _is_early(plan) else 0.0)
+	if held <= 0.0 or line.is_empty() or plan != next() or is_asking(plan) or wait(plan).share < 1.0:
 		return 0
-	return ceili(_held)
+	return ceili(held)
 
 
 ## The one that is built next: what the player chose, or the one whose ticket says so. That is whichever
@@ -177,7 +212,8 @@ func waits_for_hand(plan: Plan) -> int:
 func next() -> Plan:
 	if saving_for:
 		return saving_for
-	if not line.has(_next) or wait(_next).seconds == INF or is_asking(_next):
+	if not line.has(_next) or wait(_next).seconds == INF or is_asking(_next) \
+			or _next.remembered and line.any(_is_drawn_here):
 		_next = _soonest()
 	return _next
 
@@ -189,15 +225,28 @@ func is_asking(plan: Plan) -> bool:
 			and to_go <= rooms.settings.pencil_late_blocks
 
 
+## Does `plan` still wait for the player to see it: it is remembered, and they didn't choose it.
+func _is_early(plan: Plan) -> bool:
+	return plan.remembered and plan != saving_for and _early > 0.0
+
+
+func _is_drawn_here(plan: Plan) -> bool:
+	return not plan.remembered
+
+
 func _soonest() -> Plan:
-	var best := line[0]
+	var drawn := line.filter(_is_drawn_here)
+	if drawn.is_empty():   # in the order they were built there
+		var sure := line.filter(func(p: Plan) -> bool: return not is_asking(p))
+		return line[0] if sure.is_empty() else sure[0]
+	var best: Plan = drawn[0]
 	var least := INF if is_asking(best) else wait(best).seconds
-	for k in range(1, line.size()):
+	for plan: Plan in drawn.slice(1):
 		if least <= 0.0:
 			break
-		var seconds := INF if is_asking(line[k]) else wait(line[k]).seconds
+		var seconds := INF if is_asking(plan) else wait(plan).seconds
 		if seconds < least:
-			best = line[k]
+			best = plan
 			least = seconds
 	return best
 
@@ -270,8 +319,8 @@ func to_save() -> Dictionary:
 	var out: Array[Dictionary] = []
 	for plan in line:
 		out.append({"building": plan.index, "kind": plan.drawing.kind.id, "origin": plan.drawing.origin,
-				"of": _houses[plan.index] if plan.by_builders else 0})   # of so many rooms in the house
-	return {"line": out, "drawn": has_drawn, "saving": line.find(saving_for), "next": line.find(_next)}
+				"of": _houses[plan.index] if plan.by_builders else 0, "remembered": plan.remembered})   # of so many rooms in the house
+	return {"line": out, "early": _early, "drawn": has_drawn, "saving": line.find(saving_for), "next": line.find(_next)}
 
 
 ## Back to a saved city, after Rooms.
@@ -284,8 +333,10 @@ func from_save(saved: Dictionary) -> void:
 		if kind and rooms.why_not_stand(room.building, kind, room.origin) == "":
 			var of: int = room.get("of", 0)
 			line.append(Plan.new(room.building, rooms.layout_of(room.building).draw_in(kind, room.origin), of > 0))
+			line[-1].remembered = room.get("remembered", false)
 			if of > 0:
 				_houses[room.building] = of
+	_early = saved.get("early", 0.0)
 	var kept: int = saved.get("saving", -1)
 	saving_for = line[kept] if kept >= 0 and kept < line.size() else null
 	var first: int = saved.get("next", -1)

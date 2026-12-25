@@ -9,6 +9,7 @@ static func carry(index: int, districts: Districts, kinds: Rooms, fixer: bool) -
 	out.from = StageProfile.now().id
 	out.how = how_it_ended(districts)
 	out.had_fixer = fixer
+	out.home = kinds.layout_of(districts.headquarters).to_save()
 	for kind in kinds.settings.kinds:
 		if not kinds.is_locked(kind):
 			out.rooms.append(kind.id)

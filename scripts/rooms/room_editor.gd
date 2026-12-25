@@ -557,6 +557,8 @@ func _look_at_plans() -> void:
 		return
 	_view.plan = null
 	_likes.look(_index)
+	if pencil.is_remembered(_index):
+		pencil.look_at_remembered()
 	var layout := rooms.layout_of(_index)
 	_take_out.visible = not layout.drawings.is_empty() \
 			or layout.pieces.any(func(p: BuildingLayout.Piece) -> bool: return not p.tenant)

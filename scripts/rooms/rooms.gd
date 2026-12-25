@@ -351,9 +351,19 @@ func _fit(index: int, kind: RoomKind, origin: Vector2i, living := 0) -> Building
 	var money := money_of(kind)
 	treasury.spend_money(money)
 	faith.spend(paperwork, &"room")
+	return _stand(index, kind, origin, living, Vector2(money, paperwork))
+
+
+## `kind` stands in building `index` for nothing, and gives nothing back.
+func give(index: int, kind: RoomKind, origin: Vector2i) -> void:
+	_stand(index, kind, origin, 0, Vector2.ZERO)
+
+
+## The room is there, and all that comes with it; `paid` is the money and the paperwork it cost.
+func _stand(index: int, kind: RoomKind, origin: Vector2i, living: int, paid: Vector2) -> BuildingLayout.Piece:
 	var piece := layout_of(index).add(kind, origin)
-	piece.paid = money
-	piece.paid_paperwork = paperwork
+	piece.paid = paid.x
+	piece.paid_paperwork = paid.y
 	if kind.residents > 0 and living > 0:
 		var most := Economy.housed_by(kind, not layout_of(index).has_all(kind.needs))
 		piece.moved_in = minf((living + 0.01) / most, 1.0)

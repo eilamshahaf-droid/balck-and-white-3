@@ -237,6 +237,7 @@ func from_save(saved: Dictionary, settings: RoomSettings) -> void:
 	rows = stairs.size()
 	looked_at = saved.get("looked_at", 0.0)
 	pieces.clear()
+	drawings.clear()   # Pencil draws its own again
 	for room: Dictionary in saved.rooms:
 		var kind := settings.kind(room.kind)
 		if kind == null or not has_space(kind, room.origin):

@@ -1,5 +1,6 @@
 [gd_scene load_steps=102 format=3]
 
+[ext_resource type="Script" path="res://scripts/world/early_rooms.gd" id="early_rooms"]
 [ext_resource type="Script" path="res://scripts/ui/last_name.gd" id="last_name"]
 [ext_resource type="Script" path="res://scripts/world/wishes.gd" id="103_wishes"]
 [ext_resource type="Script" path="res://scripts/ui/wish_help.gd" id="103_help"]
@@ -1062,8 +1063,15 @@ economy = NodePath("../Economy")
 party = NodePath("../BlockParty")
 cases = NodePath("../HUD/Desk/Cases")
 
-[node name="Along" type="Node" parent="." node_paths=PackedStringArray("districts", "population", "breaches")]
+[node name="EarlyRooms" type="Node" parent="." node_paths=PackedStringArray("rooms", "pencil", "districts")]
+script = ExtResource("early_rooms")
+rooms = NodePath("../Rooms")
+pencil = NodePath("../Pencil")
+districts = NodePath("../Districts")
+
+[node name="Along" type="Node" parent="." node_paths=PackedStringArray("early", "districts", "population", "breaches")]
 script = ExtResource("w3_along")
+early = NodePath("../EarlyRooms")
 districts = NodePath("../Districts")
 population = NodePath("../Population")
 breaches = NodePath("../Breaches")

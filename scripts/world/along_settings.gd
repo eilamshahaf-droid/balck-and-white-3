@@ -110,6 +110,8 @@ extends Resource
 @export var fixer_stays := 12.0
 ## Freedom's neighbours, on their sign.
 @export var heard_words := "We heard about\nyou. Would you\ndo ours?"
+## The Secretary, of the rooms that stand already (EarlyRooms).
+@export var came_early := "I came early. I remembered where things go."
 
 @export_group("The road between")
 @export var road_card := Vector2(1300, 290)

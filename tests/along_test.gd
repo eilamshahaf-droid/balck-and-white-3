@@ -31,6 +31,7 @@ func _ready() -> void:
 	StageProfile.choose(StageProfile.FIRST)
 	await _open()
 	_check(_districts.carried < 0 and _districts.heard < 0, "nothing comes along to the first district")
+	_check(_rooms.layout_of(_districts.headquarters).pieces.is_empty(), "and nothing stands in its headquarters")
 	print("ALONG TEST: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -100,7 +101,7 @@ func _test_free() -> void:
 	var decrees: Decrees = _main.get_node("Decrees")
 	_check(not decrees.issue(&"floors", _districts.buildings[house]), "it gets no more floors")
 	_check((_main.get_node("Seals") as Seals).of(house) == null, "and has no seal")
-	_check(HousePlan.all_for(_districts.headquarters, _rooms, _economy).size() > 0, "the plans of the first district lie in an empty house")
+	_check_early()
 	var heard := _districts.heard
 	_check(heard >= 0 and _districts.asks(heard) and _districts.plans(heard), "a neighbour has heard about you, and asks from the start")
 	_check(not _districts.is_yours(heard) and _districts.joined_in(_districts.block_of(heard)) == 0, "which doesn't count for its block")
@@ -112,6 +113,43 @@ func _test_free() -> void:
 	await _frames(60)
 	_check(_economy.sum_of(house).points > 0.0, "the first block won, its homes pull (%d)" % _economy.sum_of(house).points)
 	_check(not _districts.is_unlicensed(house) and _districts.asks(heard), "its licence is good, and the neighbour still asks")
+	_districts.take(_districts.keys[1])
+	_check(not HousePlan.all_for(_districts.keys[1], _rooms, _economy).is_empty(), "the plan of the last headquarters lies in the first office you take")
+
+
+## Three rooms stand in the headquarters, and the rest of the last one lies there in pencil.
+func _check_early() -> void:
+	var pencil: Pencil = _main.get_node("Pencil")
+	var home := _districts.headquarters
+	var layout := _rooms.layout_of(home)
+	var ids := layout.pieces.map(func(p: BuildingLayout.Piece) -> StringName: return p.kind.id)
+	_check(ids == [&"small_apartment", &"mail", &"office"], "three rooms stand in the headquarters (%s)" % [ids])
+	var last: Array = Carried.now().home.rooms
+	_check(last.any(func(r: Dictionary) -> bool: return r.kind == &"mail" and r.origin == layout.pieces[1].origin),
+			"the mail room where it was in the last one")
+	_check(layout.pieces.all(func(p: BuildingLayout.Piece) -> bool: return _rooms.money_back(p) == 0.0), "they give no money back")
+	_check(_economy.fitted, "so the first step is done")
+	var drawn := pencil.line.size()
+	_check(drawn > 2 and drawn == layout.drawings.size() and pencil.is_remembered(home), "the rest lies there in pencil (%d)" % drawn)
+	_check(pencil.next() == pencil.line[0] and pencil.why_not_wait() == "", "in its order, and the player's own line has room")
+	_run(pencil, 1.0)
+	_check(pencil.line.size() == drawn, "for a while nothing of it is built")
+	pencil.look_at_remembered()
+	_run(pencil, _rooms.settings.remembered_look + 0.5)
+	_check(pencil.line.size() == drawn - 1 and layout.pieces.size() == 4, "seen for a moment, the first is")
+	var own := range(_districts.buildings.size()).filter(_districts.asks)[0] as int
+	var flat := _rooms.settings.kind(&"small_apartment")
+	pencil.draw(own, flat, _rooms.first_place(own, flat))
+	_check(pencil.next().index == own, "what the player draws comes before all of it")
+	pencil.forget()
+	_check(pencil.line.size() == 1 and layout.drawings.is_empty() and layout.pieces.size() == 4, "one click rubs it out, and only that")
+	pencil.rub_out(pencil.line[0].drawing)
+	pencil.remember(home, last)   # for the save
+
+
+func _run(node: Node, seconds: float) -> void:
+	for i in ceili(seconds * 60.0):
+		node._physics_process(1.0 / 60.0)
 
 
 func _test_saved() -> void:
@@ -126,7 +164,7 @@ func _test_saved() -> void:
 	saving.restore(Saving.read(PATH))
 	DirAccess.remove_absolute(PATH)
 	_check(_districts.carried == house and not _districts.is_unlicensed(house), "it stands in the saved city, its licence good")
-	for piece: String in ["districts", "rooms", "along"]:
+	for piece: String in ["districts", "rooms", "along", "pencil"]:
 		_check(before[piece] == bytes_to_var(var_to_bytes(saving.state()))[piece], "%s comes back as it was" % piece)
 
 
@@ -158,6 +196,8 @@ func _test_stray() -> void:
 	_check(house >= 0 and _districts.heard >= 0, "a stray house follows who starts in the second district, and a neighbour has heard")
 	_check(_rooms.layout_of(house).pieces.size() == StageProfile.now().stray.rooms.size() + 1, "with all of its rooms")
 	_check(_rooms.tenant_of(house) == StageProfile.now().stray.tenant, "and somebody in it")
+	_check(_rooms.layout_of(_districts.headquarters).pieces.size() == 3 and (_main.get_node("Pencil") as Pencil).line.is_empty(),
+			"three rooms stand in the headquarters, and there is nothing to remember")
 
 
 func _frames(n: int) -> void:
