@@ -52,6 +52,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 var posts := RoofPosts.new()
 
 var _open := false
+var _rush_for := 0.0   # seconds it still counts as one
 
 
 func _ready() -> void:
@@ -64,10 +65,21 @@ func _ready() -> void:
 		paper.connect(&"opened", _put_away_but.bind(paper))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_rush_for = S.rush_goes if _is_rush() else _rush_for - delta
 	if is_open() != _open:
 		_open = not _open
 		turned.emit()
+
+
+## So many of City Hall's men are out that only what concerns them opens by itself, or their clerk is. Whatever
+## else has something to say waits as its pin, or comes afterwards.
+func is_rush() -> bool:
+	return _rush_for > 0.0
+
+
+func _is_rush() -> bool:
+	return appeals.clerk != null or forms.inspectors.out.filter(func(man: Inspector) -> bool: return not man.is_asleep).size() >= S.rush_men
 
 
 ## Is a paper open: then the others are folded.

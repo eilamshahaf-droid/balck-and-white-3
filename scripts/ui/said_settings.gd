@@ -47,6 +47,10 @@ extends Resource
 @export var goes := 0.2
 ## The next one waits so long for its turn, an answer to the hand so long; then it is dropped.
 @export var waits := 15.0
+## Who only has something to tell: with City Hall's men all over the place these wait so long, so many of them.
+@export var chatters: Array[StringName] = [&"secretary", &"city_hall"]
+@export var later_waits := 90.0
+@export var later_most := 2
 @export var answers_wait := 3.0
 ## What somebody mumbles at a door is said again only after so long.
 @export var mumbles_again := 90.0

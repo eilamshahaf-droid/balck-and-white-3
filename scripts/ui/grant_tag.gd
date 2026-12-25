@@ -10,6 +10,7 @@ const G: GrantSettings = preload("res://data/grants.tres")
 
 var grants: Grants
 var economy: Economy
+var frame: DeskFrame
 var sheet: LastName   # it lies where the form would unroll
 
 var _hot := false
@@ -42,7 +43,7 @@ func _process(delta: float) -> void:
 
 ## Hang it at `at`, as it stands now.
 func refresh(at: Vector2) -> void:
-	var asks := grants.can_apply() and not grants.is_paying()
+	var asks := grants.can_apply() and not grants.is_paying() and (_hot or not frame.is_rush())
 	if asks:   # the drawer is full again: the next one can go at once
 		_open_for = 0.0
 	visible = economy.in_city and (asks or grants.left > 0.0 or _open_for > 0.0)

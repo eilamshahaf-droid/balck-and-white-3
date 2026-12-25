@@ -30,6 +30,7 @@ enum Item { PAPERWORK, MONEY, PULL, CANDLES, REPS, BLOCKS }
 @export var inspectors: Inspectors
 @export var tapes: Tapes
 @export var grants: Grants
+@export var frame: DeskFrame
 @export var pencil: Pencil
 @export var rig: GodCamera
 @export var shrine: Shrine
@@ -146,6 +147,7 @@ func _ready() -> void:
 	_grant.grants = grants
 	_grant.economy = economy
 	_grant.sheet = last_name
+	_grant.frame = frame
 	add_child(_grant)
 	_coming.pencil = pencil
 	_coming.editor = editor

@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 		else:
 			_arm.rotation.z = deg_to_rad(S.quiet_arm + S.quiet_wave * sin(_clock * TAU * S.quiet_waves))
 		return
-	if not economy.in_city or frame.is_open() or districts.is_won():
+	if not economy.in_city or frame.is_open() or frame.is_rush() or districts.is_won():
 		_quiet = 0.0
 		return
 	if _comes > 0.0:

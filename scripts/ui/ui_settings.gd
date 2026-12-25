@@ -3,6 +3,11 @@ extends Resource
 ## The interface's numbers and colours (the UI brief "the god's desk"); its looks
 ## (paper, tape, fonts) are in data/ui_theme.tres.
 
+@export_group("Fewer papers at once")
+## With so many of City Hall's men out only what concerns them opens by itself, and for so many seconds after.
+@export var rush_men := 2
+@export var rush_goes := 2.0
+
 @export_group("Colours")
 @export var ink := Color("2b2620")
 @export var muted := Color("6f665a")
@@ -656,6 +661,9 @@ extends Resource
 ## With somebody there who came over by himself.
 @export var strip_again := ", %d sign again"
 @export var strip_joining := "joins in %d s"
+## After those: what the School and the Health Centre take off it.
+@export var strip_school := "  {school}-%d s"
+@export var strip_health := "  {health}-%d s"
 @export var strip_watched := "waiting: inspector watching"
 @export var strip_joined := "%d of %d joined"
 @export var strip_waiting := "%d of %d joined, {pull}%s"

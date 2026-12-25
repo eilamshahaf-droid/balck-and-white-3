@@ -725,10 +725,11 @@ inspectors = NodePath("../../../Inspectors")
 camera = NodePath("../../../CameraRig/Camera3D")
 hand = NodePath("../../../GodHand")
 
-[node name="Stats" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("last_name", "editor", "marks", "menus", "shrine", "grants", "wishes", "appeals", "tapes", "pencil", "rig", "faith", "economy", "pull", "treasury", "districts", "population", "breaches", "training", "inspectors")]
+[node name="Stats" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("frame", "last_name", "editor", "marks", "menus", "shrine", "grants", "wishes", "appeals", "tapes", "pencil", "rig", "faith", "economy", "pull", "treasury", "districts", "population", "breaches", "training", "inspectors")]
 offset_left = 14.0
 offset_top = 8.0
 script = ExtResource("5_hud")
+frame = NodePath("../Frame")
 last_name = NodePath("../LastName")
 marks = NodePath("../Marks")
 editor = NodePath("../../../RoomEditor")
@@ -1015,8 +1016,9 @@ faith = NodePath("../Faith")
 hand = NodePath("../GodHand")
 treasury = NodePath("../Treasury")
 
-[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("population", "campaigns", "yawns", "shrine", "favour", "wish_cards", "appeals", "tapes", "pencil", "rooms", "menus", "districts", "economy", "treasury", "faith", "pull", "inspectors", "mission", "rig")]
+[node name="RoomEditor" type="CanvasLayer" parent="." node_paths=PackedStringArray("frame", "population", "campaigns", "yawns", "shrine", "favour", "wish_cards", "appeals", "tapes", "pencil", "rooms", "menus", "districts", "economy", "treasury", "faith", "pull", "inspectors", "mission", "rig")]
 script = ExtResource("74_editor")
+frame = NodePath("../HUD/Desk/Frame")
 population = NodePath("../Population")
 campaigns = NodePath("../Campaigns")
 yawns = NodePath("../Yawns")

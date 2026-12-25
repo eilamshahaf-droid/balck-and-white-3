@@ -3,7 +3,8 @@ extends CanvasLayer
 ## The one place where anybody in the city speaks: a paper at the bottom of the screen, in the middle (in a house
 ## at its right, under the numbers), with a face, a name and what they say; the speaker has a speech mark over them meanwhile. One line at a
 ## time. One more waits for its turn, and is dropped when that doesn't come in time. A line doesn't lie on
-## another paper either: while one is open there, and while the desk is hushed, it waits.
+## another paper either: while one is open there, and while the desk is hushed, it waits. What the Secretary or
+## City Hall says for no reason of the hand's waits until its men are fewer (DeskFrame.is_rush).
 
 const S: SaidSettings = preload("res://data/said.tres")
 const U: UiSettings = preload("res://data/ui.tres")
@@ -32,6 +33,7 @@ class Line:
 
 var _now: Line
 var _next: Line
+var _later: Array[Line] = []   # until City Hall's men are fewer
 var _age := 0.0
 var _hidden := 0.0   # seconds the line couldn't be seen
 var _mumbled: Dictionary[String, float] = {}
@@ -89,8 +91,6 @@ func take(voice: StringName, words: String, speaker: Node3D, when: Voice.When, a
 		_mumbled[words] = _clock
 	if _now and _now.words == words or _next and _next.words == words:
 		return
-	if _next and when == Voice.When.IN_TURN:
-		return
 	var line := Line.new()
 	line.voice = voice
 	line.words = words
@@ -101,6 +101,14 @@ func take(voice: StringName, words: String, speaker: Node3D, when: Voice.When, a
 	line.reads = S.read_word * count
 	line.cuts = when == Voice.When.NOW
 	line.waits = S.answers_wait if line.cuts else S.waits
+	if when == Voice.When.IN_TURN and frame.is_rush() and S.chatters.has(voice):
+		line.waits = S.later_waits
+		_later.append(line)
+		if _later.size() > S.later_most:
+			_later.pop_front()
+		return
+	if _next and when == Voice.When.IN_TURN:
+		return
 	_break(line)
 	if _now == null or line.cuts and _age >= _now.reads:
 		_start(line)
@@ -145,6 +153,13 @@ func _process(delta: float) -> void:
 		_next.waits -= delta
 		if _next.waits <= 0.0:
 			_next = null
+	for line in _later:
+		line.waits -= delta
+	if not _later.is_empty() and is_free() and not frame.is_rush():
+		var line: Line = _later.pop_front()
+		if line.waits > 0.0:
+			_break(line)
+			_start(line)
 	if _now == null:
 		return
 	if _is_blocked():

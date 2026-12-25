@@ -109,7 +109,7 @@ func _process(delta: float) -> void:
 
 ## The player is at something else, or somebody speaks: they wait.
 func _is_busy() -> bool:
-	return not economy.in_city or party.is_on() or hand.held != null or hand.carried != null or frame.is_open() \
+	return not economy.in_city or party.is_on() or hand.held != null or hand.carried != null or frame.is_open() or frame.is_rush() \
 			or not said.is_free() or edicts.districts.is_won() or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
 

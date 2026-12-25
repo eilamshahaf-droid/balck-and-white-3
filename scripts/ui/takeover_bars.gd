@@ -166,7 +166,7 @@ func _read_pull(block: int) -> void:
 		strip.coming = true
 		if not inspectors.is_watching():
 			strip.left = (1.0 - strip.share) * pull.join_seconds(block)
-		strip.line = S.strip_joining % ceili(strip.left) if strip.left < INF else S.strip_watched
+		strip.line = S.strip_joining % ceili(strip.left) + _helped(strip.left) if strip.left < INF else S.strip_watched
 		if pull.waits_last(block):
 			strip.line = S.strip_last
 			strip.asks = true
@@ -174,6 +174,14 @@ func _read_pull(block: int) -> void:
 	elif says:
 		counted.append(pull.words(block))
 		_strips.append(_count_at(office, S.strip_waiting % counted))
+
+
+## What the School takes off something that lasts `left` seconds more, and the Health Centre where Reps are `taking`
+## an office; nothing below a second.
+func _helped(left: float, taking := false) -> String:
+	var school := roundi(left * (campaigns.plots.haste() - 1.0))
+	var health := roundi(left * campaigns.plots.haste() * (campaigns.plots.taking() - 1.0)) if taking else 0
+	return (S.strip_school % school if school > 0 else "") + (S.strip_health % health if health > 0 else "")
 
 
 ## The closed block the hand is over, but for its office, or -1.
@@ -205,7 +213,7 @@ func _add(index: int, line: String) -> void:
 	strip.fast = strip.by_hand and campaigns.is_watched(index)
 	if campaigns.is_at_work(index):
 		strip.left = campaigns.seconds_left(index)
-	strip.line = line % ceili(strip.left) if strip.left < INF \
+	strip.line = line % ceili(strip.left) + _helped(strip.left, districts.is_key(index)) if strip.left < INF \
 			else S.strip_watched if not districts.is_key(index) and inspectors.is_watching() \
 			else S.strip_rep_comes if strip.coming_pins > 0 else S.strip_rep
 	strip.asks = strip.line == S.strip_rep

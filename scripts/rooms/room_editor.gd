@@ -14,6 +14,7 @@ const UI: UiSettings = preload("res://data/ui.tres")
 const HINT := "LEFT CLICK place   ·   RIGHT CLICK or ESC put it down"
 const HINT_TOUCH := "TAP a card, then a place"
 
+@export var frame: DeskFrame
 @export var rooms: Rooms
 @export var menus: BuildingMenus
 @export var districts: Districts
@@ -173,7 +174,7 @@ func _hint_place() -> String:
 
 func open(building: Node3D) -> void:
 	_index = districts.index_of(building)
-	_likes.is_aside = false
+	_likes.is_aside = frame.is_rush()
 	last_planned = _index
 	_view.index = _index
 	_write_title()

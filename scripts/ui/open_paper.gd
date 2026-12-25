@@ -2,7 +2,7 @@ class_name OpenPaper
 extends Node
 ## Which building of the city has its paper open: one at a time, beside the house and never on it, with an
 ## edge that points at it. That is the one under the hand (or under whose pin the hand is); with the hand on
-## nothing the one City Hall wants back, then the office where the Fixer waits for orders, then the last where
+## nothing the one City Hall wants back, then, unless its men are all over the place (DeskFrame.is_rush), the office where the Fixer waits for orders, then the last where
 ## something happened. Everything else is a pin on its roof. That one is never on the sign of a man who can be
 ## lifted, on another house's sign or on the roof of the headquarters: with no side free it stays folded. While a paper that the player opened
 ## lies on the desk (DeskFrame.is_open) there is none. Nor when the hand has just let somebody go, so that he can be seen
@@ -248,7 +248,7 @@ func _under_hand() -> Node3D:
 func _waiting() -> Node3D:
 	if not economy.in_city:
 		return null
-	if appeals.building():
+	if appeals.building() or frame.is_rush():
 		return appeals.building()
 	var office := cases.waiting()
 	return office if office else null if frame.surprise.hides(_last) else _last
