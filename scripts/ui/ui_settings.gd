@@ -154,7 +154,7 @@ extends Resource
 @export_group("Help (H)")
 @export var help_click := "CLICK a building"
 @export var help_lift := "LIFT Reps and inspectors"
-@export var help_eye := "The eye: rest your hand on it. Bury the file, {paper} %d."
+@export var help_eye := "The eye sends inspectors. Bury the file under it."
 @export var help_more := "Help"
 @export var help_more_font := 16
 @export var help_gap := 8.0
@@ -517,6 +517,8 @@ extends Resource
 @export var button_off := Color("c9c2b6")
 ## The one that lowers the exposure: with paper enough for it, and without.
 @export var bury_size := Vector2(330, 52)
+@export var bury_brief := Vector2(168, 40)
+@export var bury_it := "Bury it {paper} %d"
 @export var bury_words := "Bury the file {paper} %d  {eye} %d%% {arrow} %d%%"
 @export var bury_short := "Bury the file {paper} %d, you have %d"
 

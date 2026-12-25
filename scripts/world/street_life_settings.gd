@@ -12,6 +12,9 @@ extends Resource
 	"A concert. I stayed for one song. Four.",
 	"I tried to open it. Tell nobody.",
 ])
+## And what is written under a photograph of it.
+@export var captions := PackedStringArray(["They painted their doors.", "Good coffee. No permit.", "They drew on it.",
+	"Flags. For nothing.", "The band on the roof.", "It doesn't open. I tried."])
 ## Seconds after the party for it, with nothing open and nobody speaking.
 @export var after := 3.0
 ## With each the Secretary walks so many metres farther from the office.
@@ -113,6 +116,10 @@ extends Resource
 
 func line(thing: int) -> String:
 	return lines[thing]
+
+
+func caption(thing: int) -> String:
+	return captions[thing]
 
 
 ## The Secretary says something about `thing` so many seconds after it has begun: the painted door she tried first.

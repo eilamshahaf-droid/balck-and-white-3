@@ -41,7 +41,7 @@ func _draw() -> void:
 		for n in lines.size():
 			_centred(r.get_center().x, r.position.y + 170.0 + n * 18.0, lines[n], &"Label", LINE_SIZE)
 	var last := S.help_keys.find(S.help_home) + 1   # the keys that move the view come first
-	_centred(size.x / 2.0, size.y - 90.0, S.help_eye % roundi(Inspectors.I.bury_paperwork), &"Label", LINE_SIZE)
+	_centred(size.x / 2.0, size.y - 90.0, S.help_eye, &"Label", LINE_SIZE)
 	_draw_keys(S.help_keys.slice(0, last), size.y - 62.0)
 	_draw_keys(S.help_keys.slice(last), size.y - 28.0)
 

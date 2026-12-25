@@ -1,8 +1,8 @@
 class_name BuryButton
 extends Control
 ## "Bury the file": a hundred papers take a quarter of the exposure away. It hangs under the
-## Fixer's cards when too many eyes stop him (FixerCards) and under the exposure dial while the
-## hand is on that. While the hand is on it the dial shows what would go.
+## Fixer's cards when too many eyes stop him (FixerCards) and under the exposure dial as long as it would send
+## fewer inspectors, or while the hand is on that. While the hand is on it the dial shows what would go.
 
 const Sfx := preload("res://scripts/sfx.gd")
 const S: UiSettings = preload("res://data/ui.tres")
@@ -14,6 +14,11 @@ signal pressed
 var inspectors: Inspectors
 var faith: Faith
 var dial: ExposureDial
+## Only "Bury it" and the price: the dial over it says the rest.
+var is_brief := false:
+	set(brief):
+		is_brief = brief
+		size = S.bury_brief if brief else S.bury_size
 
 var _hot := false
 var _spent := false   # it was pressed: the next one is shown when the hand has been away
@@ -85,6 +90,9 @@ func _on_shown() -> void:
 
 func _draw() -> void:
 	var cost := roundi(I.bury_paperwork)
+	if is_brief:
+		PayButton.draw(self, Rect2(Vector2.ZERO, size), S.bury_it % cost, inspectors.why_not_bury() == "", _hot, S.yellow if _hot else S.help_kraft)
+		return
 	var short := faith.belief_pool < I.bury_paperwork
 	PayButton.draw(self, Rect2(Vector2.ZERO, size), S.bury_short % [cost, floori(faith.belief_pool)] if short
 			else S.bury_words % [cost, roundi(faith.exposure * 100.0),

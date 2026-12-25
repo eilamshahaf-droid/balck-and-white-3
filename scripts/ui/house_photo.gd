@@ -35,21 +35,50 @@ func aim(building: Node3D, rig: GodCamera, front := false) -> void:
 	_camera.look_at_from_position(building.global_position + back * away, building.global_position)
 
 
-## Take a place in the city as somebody sees it who is flown there.
-func look(sight: Sight, rig: GodCamera) -> void:
-	var view := sight.view(rig)
-	var at := sight.global_position
-	_camera.fov = rig.camera.fov
-	var back := Vector3(sin(view.x) * cos(view.y), sin(view.y), cos(view.x) * cos(view.y))
-	_camera.look_at_from_position(at + back * sight.away, at)
+## Take a place in the city for an album: from about roof height, from where most of it can be seen, with what there
+## is to see in the middle and as wide as half the picture. How much of it is seen, 0 to 1.
+func frame(sight: Sight, middle: Vector3) -> float:
+	_camera.fov = S.album_fov
+	var wide := tan(deg_to_rad(S.album_fov / 2.0)) * size.x / size.y
+	var best := -1.0
+	var seen := 0.0
+	var from := middle
+	for degrees in S.album_pitches:
+		for turn in Sight.TURNS:
+			var yaw := sight.yaw + turn
+			var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+			var half := S.album_least
+			for spot in sight.spots:
+				half = maxf(half, absf((spot - middle).dot(right)))
+			var away := clampf(half * 2.0 / wide, S.album_from.x, S.album_from.y)
+			var steep := deg_to_rad(degrees)
+			var eye := middle + Vector3(sin(yaw) * cos(steep), sin(steep), cos(yaw) * cos(steep)) * away
+			var share := 0.0
+			for spot in sight.spots:
+				share += float(_is_clear(spot, eye)) / sight.spots.size()
+			var free := 0.0   # beside it, too, no wall stands before the picture
+			for side: float in [-1.0, 1.0]:
+				free += float(_is_clear(middle + right * half * 1.7 * side + Vector3.UP * 2.0, eye)) * S.album_free
+			_camera.look_at_from_position(eye, middle)   # nor lies a roof along its lower edge
+			var down := _camera.project_ray_normal(Vector2(size.x / 2.0, size.y * 0.85))
+			free += float(_is_clear(eye + down * (eye.y - 1.0) / maxf(-down.y, 0.1), eye)) * S.album_free
+			if share + free > best + 0.01:
+				best = share + free
+				seen = share
+				from = eye
+	_camera.look_at_from_position(from, middle)
+	return seen
+
+
+func _is_clear(spot: Vector3, eye: Vector3) -> bool:
+	return _camera.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(spot, eye, 1)).is_empty()
 
 
 ## Whether `spot` is in the picture, no farther than `reach` metres, with nothing before it.
 func shows(spot: Vector3, reach: float) -> bool:
 	return _camera.global_position.distance_to(spot) < reach and not _camera.is_position_behind(spot) \
 			and Rect2(Vector2.ZERO, size).has_point(_camera.unproject_position(spot)) \
-			and _camera.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
-			spot, _camera.global_position, 1)).is_empty()
+			and _is_clear(spot, _camera.global_position)
 
 
 ## Draw it over `picture`, with the bar round `building` as in the city, full to `share`.

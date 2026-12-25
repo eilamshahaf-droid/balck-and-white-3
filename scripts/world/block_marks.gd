@@ -42,7 +42,9 @@ func _build() -> void:
 	gold.emission_enabled = true
 	gold.emission = S.halo_color
 	gold.emission_energy_multiplier = S.halo_glow
-	(get_child(-1) as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var rings := get_child(-1) as MultiMeshInstance3D
+	rings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	rings.layers = ArtStyle.SCREEN_LAYER   # on a photograph one would hang before half the street
 	districts.building_joined.connect(_on_building_joined)
 	districts.building_lost.connect(_take_pennant)
 	districts.block_changed.connect(_on_block_changed)

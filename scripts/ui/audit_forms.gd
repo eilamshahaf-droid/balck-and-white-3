@@ -35,6 +35,7 @@ var _shown: PinkSlip       # the one whose click the camera followed, or null
 var _went := Vector3.ZERO   # to there
 var _came := Vector3.ZERO   # from there,
 var _came_far := 0.0        # so far away,
+var _goes_back := false   # the camera was last sent there
 var _came_view := Vector2.ZERO   # looking that way
 
 
@@ -124,12 +125,15 @@ func _show(form: PinkSlip, at: Vector3) -> void:
 		rig.fly_to(_came, false, _came_far)
 		rig.turn_to(_came_view)
 	else:
+		# From one to the next, or on the way back: back is still where it all began.
+		if not (_is_there(_shown) if _shown else _goes_back and rig.is_flying()):
+			_came = rig.target_pivot
+			_came_far = rig.target_distance
+			_came_view = Vector2(rig.target_yaw, rig.target_pitch)
 		_shown = form
-		_came = rig.target_pivot
-		_came_far = rig.target_distance
-		_came_view = Vector2(rig.target_yaw, rig.target_pitch)
 		_went = at
 		rig.show_place(at)
+	_goes_back = _shown == null
 	_timer = 0.0
 
 

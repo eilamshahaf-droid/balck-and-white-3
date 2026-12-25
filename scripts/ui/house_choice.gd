@@ -1,10 +1,10 @@
 class_name HouseChoice
 extends Control
 ## "One house comes along. Which?": between the certificate and the next district (Farewell). The desk is gone. All that
-## can come are in the picture, each with a gold line round its roof, and what stands before them is glass. The photograph
-## over the one the player worked on longest is that house too, under the hand and for a click.
-## Under the hand the people of a house of the player's run out and pick it up, and its tag says what it brings; a click
-## on it, or on the tag's button, takes it. Then they carry it out of the picture; a click skips that.
+## can come are in the picture, each with a gold line round its roof, and what stands before them is glass. The photographs
+## of those the player worked on longest (HouseCards) are these houses too, under the hand and for a click.
+## Under the hand the people of a house of the player's run out and pick it up, and its photograph turns yellow, or for one
+## without, a tag says what it brings; a click on any of these takes it. Then they carry it out of the picture; a click skips that.
 
 ## House `index` was taken, or -1 for none.
 signal chosen(index: int)
@@ -16,6 +16,7 @@ const U: UiSettings = preload("res://data/ui.tres")
 const Sfx := preload("res://scripts/sfx.gd")
 const TAG_LINE := 26.0
 const TAG_LEFT := 18.0
+const QUESTION_LESS := 28.0   # without its last line
 
 var districts: Districts
 var rooms: Rooms
@@ -28,7 +29,8 @@ var _can: Array[int] = []    # the houses that can come,
 var _roofs: Array[HouseLine] = []   # the lines round their roofs,
 var _roofs_in := 0.0         # seconds until these are looked for again
 var _roofs_from := Transform3D()
-var _loved := -1             # the one with the photograph
+var _loved: Array[int] = []  # those with a photograph, the one worked on longest first
+var _cards: HouseCards
 var _over := -1              # the one in the air
 var _on_home := false        # the hand is on the headquarters
 var _away := 0.0             # seconds the hand has been off it
@@ -37,21 +39,22 @@ var _carriers: Carriers
 var _lift: Tween
 var _walk: Tween
 var _finger := Node3D.new()  # what hangs from the hand: with it, nothing else can be lifted or opened
+var _pictures: RoomPictures
 var _tag := Control.new()
 var _take := Button.new()
 var _light := Button.new()
 
 @onready var _marker: Font = get_theme_font(&"font", &"Heading")
 @onready var _type: Font = get_theme_font(&"font", &"Label")
-@onready var _pen: Font = get_theme_font(&"font", &"Handwriting")
 
 
-func _init(all: Districts, kinds: Rooms, sums: Economy, camera: GodCamera, glove: GodHand) -> void:
+func _init(all: Districts, kinds: Rooms, sums: Economy, camera: GodCamera, glove: GodHand, pictures: RoomPictures) -> void:
 	districts = all
 	rooms = kinds
 	economy = sums
 	rig = camera
 	hand = glove
+	_pictures = pictures
 
 
 func _ready() -> void:
@@ -61,6 +64,8 @@ func _ready() -> void:
 	if _can.is_empty():
 		_go_light.call_deferred()
 		return
+	_cards = HouseCards.new(_loved, rooms, economy, _pictures)
+	add_child(_cards)
 	add_child(_finger)
 	hand.carried = _finger
 	hand.carried_to.connect(_on_click)
@@ -90,19 +95,19 @@ func _exit_tree() -> void:
 	_let_go()
 
 
-## Every ordinary house whose rooms the player planned, and the one with the most time spent on it.
+## Every ordinary house whose rooms the player planned, and those with the most time spent on them.
 func _list() -> void:
-	var most := -1.0
+	var love: Dictionary[int, float] = {}
 	for building in districts.planned_buildings():
 		var i := districts.index_of(building)
 		var layout := rooms.layout_of(i)
 		if i == districts.headquarters or districts.is_office(i) or districts.is_guest(i) or layout.is_untouched():
 			continue
 		_can.append(i)
-		var love := layout.looked_at + layout.pieces.size() * S.room_is_worth
-		if love > most:
-			most = love
-			_loved = i
+		love[i] = layout.looked_at + layout.pieces.size() * S.room_is_worth
+	_loved.assign(_can)
+	_loved.sort_custom(func(a: int, b: int) -> bool: return love[a] > love[b])
+	_loved.resize(mini(_loved.size(), S.cards))
 
 
 ## Turn and step back until all of them are in the picture under the question, and nothing hides them.
@@ -110,21 +115,20 @@ func _look_at_all() -> void:
 	var all: Array[Node3D] = []
 	for i in _can:
 		all.append(districts.buildings[i])
+	var loved: Array[Node3D] = []
+	loved.assign(_loved.map(func(i: int) -> Node3D: return districts.buildings[i]))
 	var screen := get_viewport_rect()
 	var region := screen.grow_individual(-S.view_edges.x, -_card().end.y - S.view_edges.y, -S.view_edges.x, -S.view_edges.y)
-	var view := HousesInView.of(rig.camera, all, districts.buildings[_loved], S.photo_up + S.photo_size.y, region, rig.target_yaw,
+	var view := HousesInView.of(rig.camera, all, loved, region.end.y - _cards.area().position.y + S.view_edges.y, region, rig.target_yaw,
 			S.view_turns, S.view_pitches, S.view_away)
 	rig.glass.look_through_to_all(all)
 	rig.turn_to(Vector2(view.yaw, view.pitch))
 	rig.fly_to(view.pivot, false, view.distance)
 
 
-## The houses that can come along (for the tests), the best loved one first.
+## The houses that can come along (for the tests), those with a photograph first.
 func houses() -> Array[int]:
-	var out := _can.duplicate()
-	out.erase(_loved)
-	out.push_front(_loved)
-	return out
+	return _loved + _can.filter(func(i: int) -> bool: return not _loved.has(i))
 
 
 func _process(delta: float) -> void:
@@ -138,7 +142,7 @@ func _process(delta: float) -> void:
 	var under := _under(at)
 	_on_home = under == districts.headquarters and not on_button
 	var stays := on_button or _over >= 0 and (_tag.get_rect().grow(S.tag_gap).has_point(at) or _is_near(at) \
-			or _over == _loved and _photo().has_point(at))
+			or _cards.house_at(at) == _over)
 	if under != _over and _can.has(under) and not on_button and not (_over >= 0 and _tag.get_rect().has_point(at)):
 		_pick_up(under)
 	elif stays:
@@ -158,8 +162,8 @@ func _process(delta: float) -> void:
 
 ## The house the hand at `at` means, through those that are glass; its photograph is it too. -1: none.
 func _under(at: Vector2) -> int:
-	if _photo().has_point(at):
-		return _loved
+	if _cards.house_at(at) >= 0:
+		return _cards.house_at(at)
 	var from := rig.camera.project_ray_origin(at)
 	var ray := PhysicsRayQueryParameters3D.create(from, from + rig.camera.project_ray_normal(at) * GodCamera.RAY_LENGTH,
 			GodCamera.LAYER_WORLD, rig.glass.rids())
@@ -202,6 +206,7 @@ func _pick_up(index: int) -> void:
 	_lift = create_tween()
 	_lift.tween_property(_carriers, ^"up", 1.0, S.lifts).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Sfx.play(get_tree(), districts.buildings[index].global_position, &"cloth")
+	_cards.over = index
 	_tag.queue_redraw()
 
 
@@ -209,6 +214,7 @@ func _put_down() -> void:
 	if _over < 0:
 		return
 	_over = -1
+	_cards.over = -1
 	_lift.kill()
 	var old := _carriers
 	_carriers = null
@@ -262,6 +268,7 @@ func _set_out(index: int) -> void:
 	Pointer.ask(self, false)
 	_tag.visible = false
 	_light.visible = false
+	_cards.visible = false
 	queue_redraw()
 	rig.glass.look_through_to(districts.buildings[index])
 	rig.face(districts.buildings[index], S.watch_away, S.asides, S.pitches)
@@ -287,10 +294,10 @@ func _let_go() -> void:
 
 # --- What is written ---
 
-## Beside its house, the button in reach.
+## Beside its house, the button in reach; a photograph says it all itself.
 func _place_tag() -> void:
-	_tag.visible = _over >= 0
-	if _over < 0:
+	_tag.visible = _over >= 0 and not _loved.has(_over)
+	if not _tag.visible:
 		return
 	var box := Rect2(_on_screen(_over)[0], Vector2.ZERO) if _on_screen(_over).size() > 0 else Rect2()
 	for p in _on_screen(_over):
@@ -303,7 +310,7 @@ func _place_tag() -> void:
 	for place: Vector2 in [left, right, below]:   # the first that lies on nothing
 		var there := Rect2(place.clamp(room.position, room.end - _tag.size), _tag.size)
 		var covered := 0.0
-		for other: Rect2 in [_card().grow(U.frame_gap), _photo(), box, _light.get_rect()]:
+		for other: Rect2 in [_card().grow(U.frame_gap), _cards.area(), box, _light.get_rect()]:
 			covered += there.intersection(other).get_area()
 		if covered < least:
 			least = covered
@@ -318,7 +325,7 @@ func _draw_tag() -> void:
 	_tag.draw_style_box(get_theme_stylebox(&"normal", &"TagLabel"), Rect2(Vector2.ZERO, _tag.size))
 	var sum := economy.sum_of(_over)
 	IconText.draw(_tag, Vector2(TAG_LEFT, 32.0), districts.city.address_of(_over), _marker, 24, U.ink)
-	IconText.draw(_tag, Vector2(TAG_LEFT, 32.0 + TAG_LINE), S.brings % [economy.living_in(_over), sum.money, roundi(sum.points * economy.S.came_pull)], _type, 18, U.ink)
+	IconText.draw(_tag, Vector2(TAG_LEFT, 32.0 + TAG_LINE), S.brings % [economy.living_in(_over), sum.money, HouseCards.pull_of(_over, economy)], _type, 18, U.ink)
 	IconText.draw(_tag, Vector2(TAG_LEFT, 30.0 + TAG_LINE * 2.0), S.closed, _type, 16, U.ink)
 
 
@@ -331,7 +338,6 @@ func _draw() -> void:
 			_roofs[k].draw(self, U.taken_gold, S.gold_line, U.line_thin)
 	if _over >= 0:
 		HouseLine.of(rig.camera, districts.buildings[_over], rig.glass.rids()).draw(self, U.yellow, 5.0, U.line_thin)
-	_draw_photo()
 	if _on_home:
 		var home := WorldMarks.outline_from(rig.camera, districts.buildings[districts.headquarters])
 		var at := Vector2(get_global_mouse_position().x - S.stays_size.x / 2.0, get_global_mouse_position().y - S.stays_size.y - 40.0)
@@ -342,46 +348,17 @@ func _draw() -> void:
 	Ink.paper(self, card, U.note_paper)
 	var lines := S.question.split("\n")
 	for k in lines.size():
-		draw_string(_marker, card.position + Vector2(0.0, card.size.y / 2.0 + (k - lines.size() / 2.0 + 0.78) * S.question_font * 1.1),
+		draw_string(_marker, card.position + Vector2(0.0, 12.0 + (k + 0.78) * S.question_font * 1.1),
 				lines[k], HORIZONTAL_ALIGNMENT_CENTER, card.size.x, S.question_font, U.ink)
+	if _has_more():
+		draw_string(_type, card.position + Vector2(0.0, card.size.y - 18.0), S.question_more, HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 20, U.ink)
 
 
 ## The paper with the question.
 func _card() -> Rect2:
-	return Rect2(Vector2((get_viewport_rect().size.x - S.question_size.x) / 2.0, S.question_top), S.question_size)
+	var room := S.question_size - Vector2(0.0, 0.0 if _has_more() else QUESTION_LESS)
+	return Rect2(Vector2((get_viewport_rect().size.x - room.x) / 2.0, S.question_top), room)
 
 
-## The middle of the loved house's roof on the screen; Vector2.INF when it is out of it.
-func _loved_roof() -> Vector2:
-	var house := districts.buildings[_loved]
-	var top := house.global_position + Vector3.UP * BuildingBox.size_of(house).y / 2.0
-	if rig.camera.is_position_behind(top):
-		return Vector2.INF
-	var roof := rig.camera.unproject_position(top)
-	return roof if get_viewport_rect().has_point(roof) else Vector2.INF
-
-
-## The photograph over the house the player spent the most time on; beside the question when that is in the way.
-func _photo() -> Rect2:
-	var roof := _loved_roof()
-	if roof == Vector2.INF:
-		return Rect2()
-	var paper := Rect2(roof - Vector2(S.photo_size.x / 2.0, S.photo_up + S.photo_size.y), S.photo_size)
-	var card := _card().grow(U.frame_gap)
-	if paper.intersects(card):
-		paper.position.x = card.position.x - paper.size.x if roof.x < card.get_center().x else card.end.x
-	return paper
-
-
-func _draw_photo() -> void:
-	var place := _photo()
-	if not place.has_area():
-		return
-	Ink.tie(self, Vector2(place.get_center().x, place.end.y), _loved_roof())
-	draw_set_transform(place.get_center(), deg_to_rad(S.photo_tilt))
-	var paper := Rect2(-S.photo_size / 2.0, S.photo_size)
-	Ink.paper(self, paper, Color.WHITE, U.ink)
-	HousePicture.draw(self, Rect2(paper.position + Vector2(12.0, 12.0), Vector2(S.photo_size.x - 24.0, S.photo_size.y - 66.0)), rooms.layout_of(_loved))
-	for k in S.photo_words.size():
-		draw_string(_pen, Vector2(paper.position.x, paper.end.y - 32.0 + k * 20.0), S.photo_words[k], HORIZONTAL_ALIGNMENT_CENTER, paper.size.x, 20, U.ask_ink)
-	draw_set_transform(Vector2.ZERO)
+func _has_more() -> bool:
+	return _can.size() > _loved.size()

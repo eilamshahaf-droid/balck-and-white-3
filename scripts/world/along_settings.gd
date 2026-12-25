@@ -5,8 +5,10 @@ extends Resource
 
 @export_group("Choosing it")
 @export var question := "One house comes along.\nWhich?"
-@export var question_size := Vector2(480, 112)
-@export var question_top := 94.0
+## Under it, while there are more than have a photograph.
+@export var question_more := "These, or point at any other."
+@export var question_size := Vector2(480, 138)
+@export var question_top := 72.0
 @export var question_font := 38
 ## The line round the roof of each that can come, pixels.
 @export var gold_line := 4.0
@@ -15,19 +17,31 @@ extends Resource
 @export var brings := "%d{person}   {coin}$%.1f/s   {pull}%d"
 @export var closed := "closed until you win a block there"
 @export var take := "Take this one"
-@export var light := "We travel light"
+@export var light := "We travel light\ntake none"
 @export var tag_size := Vector2(330, 152)
 @export var tag_gap := 26.0
 @export var stays_size := Vector2(270, 44)
-@export var light_size := Vector2(188, 42)
+@export var light_size := Vector2(200, 62)
 ## From the lower right corner of the screen.
 @export var light_at := Vector2(24, 24)
-## The photograph over the one the player spent the most time on.
-@export var photo_size := Vector2(150, 152)
-@export var photo_words := PackedStringArray()
-@export var photo_up := 96.0
-@export var photo_tilt := 2.0
-## Every house that can come lies in the picture, so many pixels from its edges and from the question. The camera looks down
+## The photographs of those the player spent the most time on: how many, from the lower left corner, the picture's height in
+## them, the roof's, and the note on the first.
+@export var cards := 3
+@export var cards_at := Vector2(28, 26)
+@export var cards_gap := 18.0
+@export var card_size := Vector2(228, 230)
+## The yellow one grows by so much for its button.
+@export var card_grows := 44.0
+@export var card_photo := 150.0
+@export var card_roof := 7.0
+@export var card_roof_color := Color("3d2a24")
+@export var card_sky := Color("bcd3e6")
+@export var card_brings := "{person} %d   {pull} %d"
+@export var card_longest := "you worked longest on it"
+@export var card_note := Vector2(188, 28)
+@export var card_tilts := PackedFloat32Array()
+## Every house that can come lies in the picture, so many pixels from its edges and from the question, and no house with a
+## photograph behind the photographs. The camera looks down
 ## one of these ways (degrees), from one of so many sides, and goes at most so far away.
 @export var view_edges := Vector2(70, 40)
 @export var view_pitches := PackedFloat32Array()

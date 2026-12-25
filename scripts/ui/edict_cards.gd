@@ -90,7 +90,7 @@ func _process(delta: float) -> void:
 			_quiet.speak(_s.hushes)
 	if visible:
 		_since += delta
-		if not edicts.waiting.has(_block) or not economy.in_city or party.is_on():
+		if not edicts.waiting.has(_block) or not economy.in_city or party.is_on() or not is_visible_in_tree():   # the district may end meanwhile
 			put_away()
 			return
 		_point(_at(get_local_mouse_position()))

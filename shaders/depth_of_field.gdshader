@@ -12,6 +12,7 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform float blur = 8.0;          // blur radius in pixels far behind the focus
 uniform float focus_y = 0.55;      // where on screen the focus is measured (0 = top, 1 = bottom)
+uniform float least = 0.0;         // the focus is at least so far away: what is nearer there is glass
 uniform float start = 1.15;        // blur starts at this many times the focus distance
 uniform float end = 2.2;           // and is full at this many times
 uniform bool compat = false;       // Compatibility (OpenGL): depth runs -1..1, see CURVE below
@@ -54,6 +55,7 @@ void fragment() {
 	float focus = min(min(dist_of(vec2(0.5, focus_y), texture(depth_tex, vec2(0.5, focus_y)).r, INV_PROJECTION_MATRIX),
 		dist_of(vec2(0.42, focus_y), texture(depth_tex, vec2(0.42, focus_y)).r, INV_PROJECTION_MATRIX)),
 		dist_of(vec2(0.58, focus_y), texture(depth_tex, vec2(0.58, focus_y)).r, INV_PROJECTION_MATRIX));
+	focus = max(focus, least);
 	float k = coc(dist_of(SCREEN_UV, texture(depth_tex, SCREEN_UV).r, INV_PROJECTION_MATRIX), focus);
 	vec3 c = textureLod(screen_tex, SCREEN_UV, 0.0).rgb;
 	if (k * blur > 0.3) {

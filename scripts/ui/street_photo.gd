@@ -1,17 +1,17 @@
 class_name StreetPhoto
 extends Control
 ## A photograph beside the certificate, held by a peg: the street in which most is to be seen of what the free blocks did to
-## theirs and of what the god decreed. Nobody says a word about it.
+## theirs and of what the god decreed. What it is stands on its edge, by hand.
 
 const F: FarewellSettings = preload("res://data/farewell.tres")
 const S: UiSettings = preload("res://data/ui.tres")
 
 var _photo: HousePhoto
 var _sights: Array[Sight] = []
-var _rig: GodCamera
+var _caption := ""
 
 
-func _init(sights: Array[Sight], rig: GodCamera) -> void:
+func _init(sights: Array[Sight]) -> void:
 	size = F.photo.size
 	position = F.photo.position
 	pivot_offset = size / 2.0
@@ -20,7 +20,6 @@ func _init(sights: Array[Sight], rig: GodCamera) -> void:
 	_photo = HousePhoto.new(_picture().size)
 	add_child(_photo)
 	_sights = sights
-	_rig = rig
 
 
 ## The best view of all: taken now, and again once everything stands that has only begun.
@@ -28,8 +27,7 @@ func _ready() -> void:
 	var best := 0
 	var chosen: Sight = null
 	for sight in _sights:
-		_photo.look(sight, _rig)
-		var seen := 0
+		var seen := roundi(_photo.frame(sight, sight.middle()) * F.photo_own)
 		for other in _sights:
 			for spot in other.spots:
 				seen += int(_photo.shows(spot, F.photo_reach))
@@ -39,7 +37,8 @@ func _ready() -> void:
 	visible = chosen != null
 	if not chosen:
 		return
-	_photo.look(chosen, _rig)
+	_photo.frame(chosen, chosen.middle())
+	_caption = chosen.caption
 	_photo.render_target_update_mode = SubViewport.UPDATE_ONCE
 	get_tree().create_timer(F.photo_again).timeout.connect(func() -> void:
 		if is_instance_valid(_photo):
@@ -53,4 +52,6 @@ func _picture() -> Rect2:
 func _draw() -> void:
 	Ink.paper(self, Rect2(Vector2.ZERO, size), F.paper)
 	draw_texture_rect(_photo.get_texture(), _picture(), false)
+	var pen := get_theme_font(&"font", &"Handwriting")
+	draw_string(pen, Vector2(F.photo_edge * 1.5, size.y - F.photo_edge * 0.75), _caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.photo_font, S.blue)
 	draw_texture_rect(S.peg_texture, Rect2(Vector2(size.x * 0.4, -S.peg_size.y * 0.55), S.peg_size), false)

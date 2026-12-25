@@ -162,6 +162,12 @@ func why_not_bury() -> String:
 	return "" if faith.belief_pool >= I.bury_paperwork else "needs %d paperwork" % roundi(I.bury_paperwork)
 
 
+## Would fewer of them come once it is buried, or not so soon.
+func bury_helps() -> bool:
+	var then := maxf(faith.exposure - I.bury_exposure, 0.0)
+	return at_once(then) < at_once() or is_hurried() and _called(then) <= I.most_out
+
+
 ## Spend paperwork to lower the exposure.
 func bury() -> bool:
 	if why_not_bury() != "" or not faith.spend(I.bury_paperwork, &"bury"):

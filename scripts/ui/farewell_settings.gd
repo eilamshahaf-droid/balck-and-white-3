@@ -100,6 +100,9 @@ extends Resource
 @export var photo_tilt := 3.0
 @export var photo_edge := 14.0
 @export var photo_reach := 75.0
+## Seeing all of a thing counts as much as so many spots of others in the same picture; and the pen under it.
+@export var photo_own := 12.0
+@export var photo_font := 27
 @export var photo_again := 5.0
 
 @export_group("The stamps")
@@ -134,6 +137,11 @@ extends Resource
 ## seconds after the throw.
 @export var pigeon_reach := 0.9
 @export var pigeon_seconds := 4.0
+
+## Over one from an earlier city, by hand, and under the hand.
+@export var stamp_before := "before"
+@export var stamp_before_font := 34
+@export var stamp_before_note := "You have this one from an earlier city."
 
 @export_group("The Secretary's card")
 @export var card := Rect2(1010, 592, 440, 118)

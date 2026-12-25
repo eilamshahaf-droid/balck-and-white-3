@@ -8,7 +8,7 @@ const STEPS := 6          # halvings of the distance,
 const MOVES := 8          # and at each so many moves of the picture, only a part of the way:
 const CARE := 0.55        # what is near the camera moves more than what it looks at
 const LEAST := 40.0       # metres
-const LOVED := 3.0        # the one that must be seen counts as so many
+const LOVED := 3.0        # one that must be seen counts as so many
 ## Marks on a house that should be seen: shares of its half size.
 const MARKS: Array[Vector3] = [Vector3(-0.8, 1.02, -0.8), Vector3(0.8, 1.02, -0.8), Vector3(-0.8, 1.02, 0.8), Vector3(0.8, 1.02, 0.8),
 		Vector3(0.0, 0.5, -1.04)]
@@ -19,22 +19,22 @@ var pitch := 0.0
 var distance := 0.0
 
 var _houses: Array[Node3D] = []
-var _loved: Node3D
-var _over_loved := 0.0
+var _loved: Array[Node3D] = []
+var _under_loved := 0.0
 var _region := Rect2()
 var _screen := Vector2.ZERO
 var _tall := 1.0          # half the picture, a metre before the camera
 var _most := 0.0
 
 
-## Look at `houses` so that all lie in `region` of the camera's screen, and `loved` with so many pixels free over it.
+## Look at `houses` so that all lie in `region` of the camera's screen, and those `loved` with so many pixels free under them.
 ## From one of so many `turns` round them, the one now first, looking down so steeply (`pitches`), at most `most` metres away.
-static func of(camera: Camera3D, houses: Array[Node3D], loved: Node3D, over_loved: float, region: Rect2, from: float, turns: int,
+static func of(camera: Camera3D, houses: Array[Node3D], loved: Array[Node3D], under_loved: float, region: Rect2, from: float, turns: int,
 		pitches: PackedFloat32Array, most: float) -> HousesInView:
 	var out := HousesInView.new()
 	out._houses = houses
 	out._loved = loved
-	out._over_loved = over_loved
+	out._under_loved = under_loved
 	out._region = region
 	out._screen = camera.get_viewport().get_visible_rect().size
 	out._tall = tan(deg_to_rad(camera.fov / 2.0))
@@ -77,7 +77,7 @@ func _fit() -> void:
 			near = distance
 	distance = far
 	if far == _most:   # not all of them, then
-		_centre([_loved])
+		_centre(_loved)
 	else:
 		_centre(_houses)
 
@@ -116,8 +116,8 @@ func _bounds(houses: Array[Node3D]) -> Rect2:
 					var there := (house.global_transform * Vector3(x, y, z) - eye) * look
 					var at := _screen / 2.0 + Vector2(there.x, -there.y) / maxf(-there.z, 1.0) / _tall * _screen.y / 2.0
 					own = Rect2(at, Vector2.ZERO) if own == Rect2() else own.expand(at)
-		if house == _loved:
-			own = own.grow_side(SIDE_TOP, _over_loved)
+		if _loved.has(house):
+			own = own.grow_side(SIDE_BOTTOM, _under_loved)
 		box = own if box == Rect2() else box.merge(own)
 	return box
 
@@ -132,5 +132,5 @@ func _seen(space: PhysicsDirectSpaceState3D) -> float:
 			var ray := PhysicsRayQueryParameters3D.create(eye, house.global_transform * (mark * half), LAYER_WORLD)
 			var hit := space.intersect_ray(ray)
 			if hit.is_empty() or BuildingBox.building_of(hit.collider) == house:
-				seen += (LOVED if house == _loved else 1.0) / MARKS.size()
+				seen += (LOVED if _loved.has(house) else 1.0) / MARKS.size()
 	return seen

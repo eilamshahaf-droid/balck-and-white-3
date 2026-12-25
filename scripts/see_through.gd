@@ -90,6 +90,10 @@ func look(delta: float) -> void:
 	if _look_in <= 0.0:
 		_look_in = S.fade_look_every
 		_find_blockers()
+	var clearest := 0.0
+	for body in _fade:
+		clearest = maxf(clearest, _fade[body])
+	ArtStyle.look_past(clearest * rig.camera.global_position.distance_to(rig.pivot))
 	if _fade.is_empty():
 		return
 	var w := 1.0 - exp(-S.fade_speed * delta)

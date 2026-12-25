@@ -16,6 +16,8 @@ extends Resource
 	"Every sign approved. By whom? Oh.", "The doors as well.", "They stamped the pavement. It didn't object.",
 	"They're queueing. I didn't have to ask.", "They asked what it's for. I said: later.", "It's a circle now. City Hall never managed that.",
 ])
+## Under a photograph of it.
+@export var captions := PackedStringArray(["A good likeness.", "Every sign approved.", "They're still queueing."])
 @export var heading := "One decree for the %s"
 @export var later := "Later"
 
@@ -118,6 +120,10 @@ extends Resource
 
 func title(edict: int, level: int) -> String:
 	return titles[edict * 3 + clampi(level, 1, 3) - 1]
+
+
+func caption(edict: int) -> String:
+	return captions[edict]
 
 
 func line(edict: int, level: int) -> String:

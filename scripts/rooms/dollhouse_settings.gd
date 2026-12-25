@@ -475,6 +475,13 @@ func bare_picture(cell: Vector2i) -> Texture2D:
 ## Its camera: pixels taken for each on the screen, angle, sides tried, how steep, and how many houses away.
 @export var last_sharp := 2.0
 @export var last_fov := 40.0
+## Of a street for an album: how wide it sees and how steeply down it looks (degrees), what is at least half as wide
+## as what it shows, how near and far it may stand (metres), and what a free side counts beside the thing itself.
+@export var album_fov := 40.0
+@export var album_pitches: PackedFloat32Array = [28.0, 34.0, 44.0]
+@export var album_least := 4.0
+@export var album_from := Vector2(15.0, 58.0)
+@export var album_free := 0.2
 @export var last_turns := 8
 @export var front_turned := 0.35   # from the front, a little from its side
 @export var last_pitch := 42.0

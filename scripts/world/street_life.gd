@@ -42,6 +42,7 @@ func thing_of(block: int) -> int:
 
 ## Whoever shows what `block` did says where it is to be seen.
 func set_sight(block: int, sight: Sight) -> void:
+	sight.caption = settings.caption(thing_of(block))
 	_sights[block] = sight
 	add_child(sight)
 

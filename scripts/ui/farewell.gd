@@ -367,7 +367,7 @@ func show_certificate() -> void:
 			districts.settled_count() - free, F.played_line(stamps.housed(), stamps.thrown, floori(stamps.won_at / 60.0)),
 			stamps.before, stamps.fresh)
 	_papers.add_child(sheet)
-	var photo := StreetPhoto.new(life.sights() + decrees_show.sights(), rig)
+	var photo := StreetPhoto.new(life.sights() + decrees_show.sights())
 	_papers.add_child(photo)
 	_follow(photo, 1)
 	_add_card(F.line_for(free))
@@ -480,7 +480,7 @@ func _go_on() -> void:
 	create_tween().tween_property(_papers, ^"position:x", -_root.size.x, F.slide_seconds)\
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	Pointer.ask(self, false)
-	var choice := HouseChoice.new(districts, rooms, economy, rig, hand)
+	var choice := HouseChoice.new(districts, rooms, economy, rig, hand, editor.photographer())
 	choice.how = Packing.how_it_ended(districts)
 	choice.chosen.connect(_take_along)
 	choice.gone.connect(func() -> void: _leave_for(StageProfile.now().next, F.slide_seconds))

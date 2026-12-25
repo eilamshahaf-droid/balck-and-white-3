@@ -53,9 +53,14 @@ func _point(k: int) -> void:
 	_hot = k
 	_note.visible = k >= 0
 	if k >= 0:
-		_note.text = F.stamp_note(k)
+		_note.text = F.stamp_before_note if _is_old(k) else F.stamp_note(k)
 		_note.reset_size()
 		_note.position = Vector2(clampf(_middle(k).x - _note.size.x / 2.0, 0.0, size.x - _note.size.x), size.y + 26.0)
+
+
+## Is stamp `k` only there from an earlier city.
+func _is_old(k: int) -> bool:
+	return _before.has(k) and not _fresh.has(k)
 
 
 func _middle(k: int) -> Vector2:
@@ -66,6 +71,8 @@ func _draw() -> void:
 	for k in _down.size():
 		if _before.has(k):
 			_draw_stamp(k, 0.0, 1.0, F.stamp_pale)
+			if _is_old(k):
+				_draw_before(k)
 		elif _down[k] < 1.0:
 			_draw_blank(k)
 		if _down[k] > 0.0:
@@ -78,6 +85,16 @@ func _draw_stamp(k: int, turned: float, large: float, solid: float) -> void:
 	draw_arc(Vector2.ZERO, F.stamp_size / 2.0 - 1.5, 0.0, TAU, 64, ink, 2.5, true)
 	draw_arc(Vector2.ZERO, F.stamp_size / 2.0 - 7.0, 0.0, TAU, 64, ink, 1.5, true)
 	_write(k, ink)
+	draw_set_transform(Vector2.ZERO)
+
+
+## "before", across it.
+func _draw_before(k: int) -> void:
+	var pen := get_theme_font(&"font", &"Handwriting")
+	var wide := pen.get_string_size(F.stamp_before, HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.stamp_before_font).x
+	draw_set_transform(_middle(k), -0.3)
+	draw_string_outline(pen, Vector2(-wide / 2.0, F.stamp_before_font * 0.3), F.stamp_before, HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.stamp_before_font, 10, F.paper)
+	draw_string(pen, Vector2(-wide / 2.0, F.stamp_before_font * 0.3), F.stamp_before, HORIZONTAL_ALIGNMENT_LEFT, -1.0, F.stamp_before_font, S.blue)
 	draw_set_transform(Vector2.ZERO)
 
 

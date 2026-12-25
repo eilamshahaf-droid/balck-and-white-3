@@ -219,6 +219,8 @@ func _paper_step() -> void:
 	var favour: Favour = _main.get_node("Favour")
 	if favour.take():   # the first one is on the house
 		_favours += int(favour.do_at(favour.offices()[0]))
+	for block in _pull.targets:
+		_pull.let_sign(block)   # the last name where the Fixer worked waits for the player's word
 	var spare := _faith.belief_pool - _inspectors.demand_cost()
 	if _way == "take" and _faith.exposure >= BURY_AT:
 		_inspectors.bury()   # one demand short is cheaper than a Fixer who does nothing

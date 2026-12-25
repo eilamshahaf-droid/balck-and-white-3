@@ -4,7 +4,7 @@ extends Control
 ## (JoinOutline), tied to its roof: the next one signing over in an open block, an office the Fixer opened,
 ## the next one to come over in the block the homes pull at. It says how long that still takes or what it
 ## waits for, after a push pin for every Rep at the door; under the god's hand, where that counts, it is yellow. Where two would
-## overlap the one farther from the hand goes. "Send a Rep" is a button that does it, and "The last name" one that
+## overlap they hang over each other, the one nearer to its end on top; a mere count goes. "Send a Rep" is a button that does it, and "The last name" one that
 ## asks for the player's word (LastName). While nobody is joining
 ## a line at the office of the block being won counts who has and says what the pull lacks; the office of the
 ## closed block under the hand says its name, not where a card says what they want (WishCards). In the
@@ -25,6 +25,7 @@ class Strip:
 	var coming := false   # it comes over by itself: a free block
 	var count_only := false   # just the scrap, no bar
 	var roof := Vector2.ZERO
+	var left := INF       # seconds, while it counts them
 	var near := 0.0       # how far the hand is from it
 
 
@@ -163,8 +164,9 @@ func _read_pull(block: int) -> void:
 		strip.building = districts.buildings[next]
 		strip.share = pull.progress_of(next)
 		strip.coming = true
-		strip.line = S.strip_watched if inspectors.is_watching() \
-				else S.strip_joining % ceili((1.0 - strip.share) * pull.join_seconds(block))
+		if not inspectors.is_watching():
+			strip.left = (1.0 - strip.share) * pull.join_seconds(block)
+		strip.line = S.strip_joining % ceili(strip.left) if strip.left < INF else S.strip_watched
 		if pull.waits_last(block):
 			strip.line = S.strip_last
 			strip.asks = true
@@ -201,7 +203,9 @@ func _add(index: int, line: String) -> void:
 	strip.coming_pins = campaigns.crew_sent(index) - strip.pins
 	strip.by_hand = campaigns.is_at_work(index)
 	strip.fast = strip.by_hand and campaigns.is_watched(index)
-	strip.line = line % ceili(campaigns.seconds_left(index)) if campaigns.is_at_work(index) \
+	if campaigns.is_at_work(index):
+		strip.left = campaigns.seconds_left(index)
+	strip.line = line % ceili(strip.left) if strip.left < INF \
 			else S.strip_watched if not districts.is_key(index) and inspectors.is_watching() \
 			else S.strip_rep_comes if strip.coming_pins > 0 else S.strip_rep
 	strip.asks = strip.line == S.strip_rep
@@ -229,12 +233,17 @@ func _draw() -> void:
 			continue
 		strip.near = strip.roof.distance_squared_to(mouse)
 		shown.append(strip)
-	shown.sort_custom(func(a: Strip, b: Strip) -> bool: return a.near < b.near)
+	shown.sort_custom(_hangs_lower)
 	var ribboned := appeals.building()
 	var keep_off := marks.bounds_of(ribboned) if ribboned else Rect2()
 	for strip in shown:
 		var r := _rect_of(strip)
-		if _papers.any(func(other: Rect2) -> bool: return other.intersects(r)) or keep_off.intersects(r):
+		var under := _under(r)
+		if under.has_area() and not strip.count_only:
+			r.position.y = under.position.y - S.frame_gap / 2.0 - r.size.y
+			if _under(r).has_area() or r.position.y < frame.top_over(r) or frame.is_on_paper(r):
+				continue
+		if under.has_area() and strip.count_only or keep_off.intersects(r):
 			continue
 		_papers.append(r)
 		frame.posts.hang(strip.building, RoofPosts.Rank.JOINS, r)
@@ -244,6 +253,22 @@ func _draw() -> void:
 			_draw_asking(strip.line, r, foot, r.has_point(mouse))
 		else:
 			DeskFrame.draw_fold(self, r, _words(strip), foot, strip.fast)
+
+
+## The strips that run out last are laid first, the counts after all of them; else the nearer to the hand.
+func _hangs_lower(a: Strip, b: Strip) -> bool:
+	if a.count_only != b.count_only:
+		return b.count_only
+	return a.left > b.left if a.left != b.left else a.near < b.near
+
+
+## The highest of the papers laid so far that `r` would lie on, or none.
+func _under(r: Rect2) -> Rect2:
+	var highest := Rect2()
+	for other in _papers:
+		if other.intersects(r) and (not highest.has_area() or other.position.y < highest.position.y):
+			highest = other
+	return highest
 
 
 func _draw_asking(line: String, r: Rect2, roof: Vector2, hot: bool) -> void:

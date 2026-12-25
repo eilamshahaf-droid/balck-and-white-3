@@ -71,7 +71,8 @@ func _test_packing() -> void:
 		(_main.get_node("Treasury") as Treasury).money = PLENTY
 	_rooms.layout_of(asked[1]).looked_at = 500.0
 	await _frames(60)
-	var choice := HouseChoice.new(_districts, _rooms, _economy, _main.get_node("CameraRig"), _main.get_node("GodHand"))
+	var choice := HouseChoice.new(_districts, _rooms, _economy, _main.get_node("CameraRig"), _main.get_node("GodHand"),
+			(_main.get_node("RoomEditor") as RoomEditor).photographer())
 	add_child(choice)
 	_check(choice.houses() == ([asked[1], asked[0]] as Array[int]),
 			"the houses you planned can come, the one you worked on longest first; not the headquarters (%s)" % [choice.houses()])

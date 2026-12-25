@@ -29,6 +29,7 @@ var is_all_sharp := false
 
 var _screen_mat := ShaderMaterial.new()
 var _layer := CanvasLayer.new()
+var _past := 0.0
 var _dof := MeshInstance3D.new()   # screen-covering quad that blurs the far background
 var _toon := {}       # StandardMaterial3D -> its toon ShaderMaterial
 var _colors := {}     # StandardMaterial3D -> albedo last copied into the toon material
@@ -231,6 +232,13 @@ func _push_screen_params() -> void:
 func keep_sharp(at: Vector2, wide: float) -> void:
 	var share := at / get_viewport().get_visible_rect().size
 	_screen_mat.set_shader_parameter("sharp_spot", Vector3(share.x, share.y, wide * get_viewport().get_screen_transform().get_scale().x))
+
+
+## Something is glass before what the god looks at, `metres` away: nothing nearer is what the picture is about. 0: nothing is.
+func look_past(metres: float) -> void:
+	if metres != _past:
+		_past = metres
+		(_dof.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("least", metres)
 
 
 ## The higher the god looks from, the more the city looks like a miniature.

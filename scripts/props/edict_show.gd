@@ -89,6 +89,7 @@ func sight_of(block: int, edict: Edicts.Edict) -> Sight:
 		middle += spot / spots.size()
 	middle.y = 0.0
 	var sight := Sight.new(middle, spots, -ground.house.global_basis.z, _s.away(edict, level), _s.look_pitches)
+	sight.caption = _s.caption(edict)
 	add_child(sight)
 	return sight
 

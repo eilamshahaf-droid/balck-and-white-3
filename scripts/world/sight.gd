@@ -9,19 +9,29 @@ signal looked
 const TURNS: Array[float] = [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, PI]
 
 var spots: Array[Vector3] = []
+## What it is, in a few words, for the edge of a photograph.
+var caption := ""
 ## From how far, how steeply down (degrees), and from which side at best.
 var away := 45.0
 var pitches: Array[float] = []
 var yaw := 0.0
 
 
-func _init(middle: Vector3, what: Array[Vector3], from: Vector3, metres: float, steep: PackedFloat32Array) -> void:
-	position = middle
+func _init(at: Vector3, what: Array[Vector3], from: Vector3, metres: float, steep: PackedFloat32Array) -> void:
+	position = at
 	spots = what
 	away = metres
 	yaw = atan2(from.x, from.z)
 	for degrees in steep:
 		pitches.append(deg_to_rad(degrees))
+
+
+## The middle of what there is to see.
+func middle() -> Vector3:
+	var out := Vector3.ZERO
+	for spot in spots:
+		out += spot / spots.size()
+	return out
 
 
 ## From which side and how steeply down it is seen best.

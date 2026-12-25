@@ -25,4 +25,5 @@ void fragment() {
 	ALBEDO = max(mix(vec3(grey), chalk.rgb, rich), 0.0) * bright;
 	ROUGHNESS = 1.0;
 	ALPHA = chalk.a * strength * step(hand, which.y * (1.0 + jagged) - jagged * 0.5);
+	ALPHA_SCISSOR_THRESHOLD = 0.45;   // solid, or the depth of field would paint over it; the grain hides the hard edge
 }

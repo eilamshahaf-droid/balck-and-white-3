@@ -5,7 +5,8 @@ extends Control
 ## stands only in the list under it (AuditForms). A line across the ring is where one more comes: the number
 ## drops in anew then. What raises the eye says on its own slip what that brings (`warning`). Until the exposure
 ## has risen once there is only a scrap with the clock. Under the hand a tag under the dial says it in
-## words, and under that hangs the way to lower it (BuryButton) for as long as the hand is on either.
+## words. Between the two hangs the way to lower it (BuryButton) for as long as that would send fewer of them, or
+## the hand is on either.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const I: InspectorSettings = preload("res://data/inspectors.tres")
@@ -26,6 +27,7 @@ var _foreseen := -1.0   # what the exposure would become; below 0: nothing to fo
 var _count := 0        # so many come next,
 var _drop := 0.0       # and their number, risen, is still so far up (1 to 0)
 var _farewell := 0.0    # seconds it still says that nobody is left to send
+var _asked := false    # the hand is on it
 var _tag := Label.new()
 var _bury := BuryButton.new()
 
@@ -50,6 +52,7 @@ func _ready() -> void:
 	_bury.inspectors = inspectors
 	_bury.faith = faith
 	_bury.dial = self
+	_bury.is_brief = true
 	add_child(_bury)
 
 
@@ -59,17 +62,13 @@ func _has_point(at: Vector2) -> bool:
 
 
 ## Hang the button that buries the file under the scrap, or take it away.
-func _offer(on: bool) -> void:
-	if on == _bury.visible:
-		return
-	_say(on or inspectors.districts.has_closed() and _is_on_ring(get_global_mouse_position()))
-	_bury.visible = on
-	Pointer.ask(self, on)
-
-
-## Where what the hand is told begins: under the dial or its scrap, and under the tag.
-func _foot() -> float:
-	return _tag.position.y + _tag.size.y if _tag.visible else _scrap().end.y
+func _offer(on: bool, is_asked: bool) -> void:
+	if is_asked != _asked:
+		_asked = is_asked
+		Pointer.ask(self, is_asked)
+		_say(is_asked)
+	_bury.visible = on or is_asked
+	_bury.position = Vector2(S.dial_size - S.bury_brief.x, _scrap().end.y + TAG_GAP)
 
 
 ## Is the hand on the ring, or on the button and the way there.
@@ -88,7 +87,14 @@ func _is_on_ring(at: Vector2) -> bool:
 func whole_rect() -> Rect2:
 	var scrap := _scrap()
 	return Rect2(global_position + Vector2(minf(scrap.position.x, 0.0), 0.0),
-			Vector2(maxf(scrap.size.x, S.dial_size), _bury.position.y + _bury.size.y if _bury.visible else _foot()))
+			Vector2(maxf(scrap.size.x, S.dial_size), _foot()))
+
+
+## The lower edge of all that hangs under it.
+func _foot() -> float:
+	if _tag.visible:
+		return _tag.position.y + _tag.size.y
+	return _bury.position.y + _bury.size.y if _bury.visible else _scrap().end.y
 
 
 ## The scrap: under the dial, or in its place while there is none. With no line on it, the dial's lower edge.
@@ -110,7 +116,9 @@ func foresee(exposure: float) -> void:
 func _process(delta: float) -> void:
 	_timer -= delta
 	var now := clampf(faith.exposure, 0.0, 1.0)
-	_offer(now > 0.01 and economy.in_city and visible and _is_asked(get_global_mouse_position()))
+	var can := now > 0.01 and economy.in_city and visible
+	_offer(can and inspectors.districts.has_closed() and inspectors.why_not_bury() == "" and inspectors.bury_helps(),
+			can and _is_asked(get_global_mouse_position()))
 	if _drop > 0.0:
 		_drop = maxf(_drop - delta / S.dial_drop_seconds, 0.0)
 		queue_redraw()
@@ -130,7 +138,7 @@ func _process(delta: float) -> void:
 		line = S.dial_nobody if _farewell > 0.0 else ""
 	visible = inspectors.districts.has_closed() or _farewell > 0.0
 	if not visible:   # nobody is left to send
-		_offer(false)
+		_offer(false, false)
 		return
 	if not is_equal_approx(share, _share) or line != _line or clock != _when or inspectors.at_once() != _count \
 			or _clock_only == faith.ever_exposed:
@@ -142,7 +150,7 @@ func _process(delta: float) -> void:
 			_drop = 1.0
 		_count = inspectors.at_once()
 		queue_redraw()
-	_say(_bury.visible or inspectors.districts.has_closed() and _is_on_ring(get_global_mouse_position()))
+	_say(_asked or inspectors.districts.has_closed() and _is_on_ring(get_global_mouse_position()))
 
 
 ## The tag under the dial while the hand is on it.
@@ -159,8 +167,8 @@ func _say(on: bool) -> void:
 	if _tag.text != words:
 		_tag.text = words
 		_tag.reset_size()
-	_tag.position = Vector2(S.dial_size - _tag.size.x, _scrap().end.y + TAG_GAP)
-	_bury.position = Vector2(S.dial_size - S.bury_size.x, _foot() + TAG_GAP)
+	_tag.position = Vector2(S.dial_size - _tag.size.x,
+			(_bury.position.y + _bury.size.y if _bury.visible else _scrap().end.y) + TAG_GAP)
 
 
 ## What `more` exposure would bring from then on, in words; "" for nothing new.

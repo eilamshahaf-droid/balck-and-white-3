@@ -288,6 +288,11 @@ func picture_of(kind: RoomKind) -> Texture2D:
 	return _pictures.picture(kind)
 
 
+## The photographer of the rooms, for others who show a house cut open.
+func photographer() -> RoomPictures:
+	return _pictures
+
+
 ## Are photographs of rooms still being taken.
 func is_picturing() -> bool:
 	return _pictures.is_busy()
