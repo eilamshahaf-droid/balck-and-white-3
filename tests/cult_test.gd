@@ -100,6 +100,7 @@ func _ready() -> void:
 	await _test_street()
 	await _open()
 	await _test_edicts()
+	_test_link()
 	await _open()
 	_test_plots()
 	await _open()
@@ -168,6 +169,14 @@ func _test_start() -> void:
 	_faith.belief_pool = 100.0
 	_run(_economy, 10.0)
 	_check(is_equal_approx(_treasury.money, 1000.0), "no more than $1000 is kept")
+	var twice := 0
+	for block in _districts.city.plan.units.size():
+		var names := {}
+		for i in _districts.block_members(block):
+			var who := _population.head_of(_districts.buildings[i])
+			twice += int(who != null and names.has(who.first_name))
+			names[who.first_name if who else ""] = true
+	_check(twice == 0, "no two who sign for one block have the same first name (%d)" % twice)
 
 
 func _test_rooms_fit() -> void:
@@ -716,7 +725,9 @@ func _test_taking() -> void:
 	var far := walks.errand_seconds()
 	await _frames(60)
 	_check(far > 0.0 and is_equal_approx(snappedf(far - walks.errand_seconds(), 0.5), 1.0), "his sign counts the seconds he walks (%.1f)" % far)
-	await _walk_to(_breaches.fixer_at(office).body, BuildingBox.door_of(office))
+	await _carry(walks, BuildingBox.door_of(office) + (BuildingBox.door_of(office) - office.global_position).normalized())
+	_check(walks.on_errand and walks.errand_seconds() < 1.5, "set down before the door he walks straight in (%.1f s)" % walks.errand_seconds())
+	await _walk_to(walks, BuildingBox.door_of(office))
 	var exposure := _faith.exposure
 	var loud: FixerAction = null
 	for action in _breaches.actions_at(office):
@@ -735,6 +746,18 @@ func _test_taking() -> void:
 	_check(_breaches.actions_at(office).back() == envelope and _breaches.act(office, envelope), "won, the Fixer can leave it anywhere")
 	_check(_faith.exposure == exposure and _faith.belief_pool == papers and is_equal_approx(_treasury.money, money - 600.0),
 			"it costs money and nothing else")
+	var away := _hq
+	for i in _districts.buildings.size():
+		if _far(i, key) > _far(away, key) and _districts.office_of(_districts.block_of(i)) != i:
+			away = i
+	await _carry(walks, BuildingBox.door_of(_districts.buildings[away]))
+	_run(_breaches, 1.0)
+	_check(_breaches.fixer_at(office) != null and walks.on_errand and _breaches.doing_at(office) == envelope,
+			"set down far from any office he goes back to his own, and on with what was paid for")
+	var left := _breaches.seconds_left(office)
+	_run(_breaches, 5.0)
+	_check(_breaches.seconds_left(office) == left, "nothing of it gets done on the way")
+	await _walk_to(walks, BuildingBox.door_of(office))
 	_run(_breaches, 32.0)
 	_check(is_equal_approx(_breaches.bar_of(office), 0.3) and _breaches.doing_at(office) == null, "and fills a good part of the bar")
 	_check(_districts.joined_in(closed) == 1, "a quarter is full: one house signs, whatever the pull is")
@@ -1344,6 +1367,23 @@ func _test_screens() -> void:
 	_check(editor.visible, "the editor opens")
 	editor.close()
 	_check(not get_viewport().disable_3d, "and gives the city back")
+
+
+## The Secretary speaks of a house while the player is in another one.
+func _test_link() -> void:
+	var said: SaidLine = _main.get_node("Said")
+	var editor: RoomEditor = _main.get_node("RoomEditor")
+	var there := _districts.planned_buildings()
+	editor.open(there[1])
+	Voice.say_as(_main, &"secretary", "I know a house.", Voice.When.NOW, there[0])
+	said._process(0.1)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = said.taken().get_center()
+	said._input(press)
+	_check(editor._index == _districts.index_of(there[0]), "a line about a house opens it from inside another one")
+	editor.close()
 
 
 ## Three blocks taken: a clerk wants an office back, and gets it.
@@ -2047,6 +2087,16 @@ func _is_taken_near(key: int) -> bool:
 	var meant := Population.nearest_of(rep.body.global_position, _population.work_of(rep))
 	rep.body.global_position = was
 	return meant == office
+
+
+## The hand lifts `body` and sets him down at `spot`.
+func _carry(body: Citizen, spot: Vector3) -> void:
+	body.on_grabbed()
+	_run(_breaches, 1.0)
+	body.global_position = Vector3(spot.x, 0.05, spot.z)
+	body._from_hand = true
+	body._stand_up()
+	await _frames(1)
 
 
 ## No walk to wait for: `body` is at `spot`, his errand's door.

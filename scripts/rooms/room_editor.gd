@@ -198,6 +198,11 @@ func open(building: Node3D) -> void:
 	_pointer.position = _board.get_local_mouse_position()
 
 
+## Is the player in the house `building`.
+func is_in(building: Node3D) -> bool:
+	return visible and _index >= 0 and districts.buildings[_index] == building
+
+
 ## Open the house `building` with a room of `kind` in the hand.
 func open_with(building: Node3D, kind: RoomKind) -> void:
 	open(building)

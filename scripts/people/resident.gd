@@ -24,6 +24,8 @@ var family: Array[int] = []
 var color := Color.WHITE
 ## The building this person works in (null for most); their body stays around it.
 var post: Node3D
+## The office this Fixer was sent to (Breaches), or null.
+var sent_to: Node3D
 ## He walks so many metres farther from home than others do.
 var strays := 0.0
 ## Null while indoors.

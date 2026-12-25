@@ -121,15 +121,26 @@ func draw_house(index: int, plan: HousePlan) -> bool:
 	return _houses.has(index)
 
 
-## `last` (as BuildingLayout keeps rooms) lies in building `index`, as far as it goes there.
+## `last` (as BuildingLayout keeps rooms) lies in building `index`, as far as it goes there: the cheapest first, so
+## that nothing dear holds up the rest, and what sends people out at the end.
 func remember(index: int, last: Array) -> void:
-	for room: Dictionary in last:
+	var rooms_then := last.filter(func(room: Dictionary) -> bool: return rooms.settings.kind(room.kind) != null)
+	rooms_then.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _comes_before(a, b))
+	for room: Dictionary in rooms_then:
 		var kind := rooms.settings.kind(room.kind)
-		if kind and rooms.why_not_stand(index, kind, room.origin) == "":
+		if rooms.why_not_stand(index, kind, room.origin) == "":
 			line.append(Plan.new(index, rooms.layout_of(index).draw_in(kind, room.origin)))
 			line[-1].remembered = true
 	_early = rooms.settings.remembered_holds
 	_tell(index)
+
+
+func _comes_before(a: Dictionary, b: Dictionary) -> bool:
+	var one := rooms.settings.kind(a.kind)
+	var two := rooms.settings.kind(b.kind)
+	if (one.sort == RoomKind.Sort.TRAINING) != (two.sort == RoomKind.Sort.TRAINING):
+		return two.sort == RoomKind.Sort.TRAINING
+	return one.money < two.money if one.money != two.money else a.age > b.age
 
 
 ## Is any of what waits in building `index` remembered from the last headquarters.

@@ -8,6 +8,10 @@ Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-
 - **Free blocks:** the cafe has a thread reel and a button for tables, corks to sit on, and a cup as large as a table. Shirts, long johns and socks hang on the lines. The band plays on a gramophone record whose spindle is the block's flag. Seven new drawings in chalk, one of them the glove that carries an inspector off.
 - **The Sound Designer's nine sounds:** the lines are thrown to six notes, the band plays one song (and again for whoever flies there or comes by after two minutes) and stands still when it is over, and before the Secretary says anything about the painted door you hear them try it.
 - A click on the Secretary's line about the cafe goes nearer to it.
+- **The Fixer keeps his order.** Lifted and set down anywhere, he walks back to the office he was sent to and goes on with what was paid for; over another office he goes there instead, and on the headquarters he stays. Set down before the door he walks straight in, not by way of the corner (Reps too).
+- **"Open that house"** under a line somebody says works from inside another house as well.
+- What is remembered of your last headquarters is drawn the cheapest first, the Rep Center and the Secret Office last: "I came early. Your rooms, as you had them."
+- No two people who sign for one block have the same first name.
 - To try it: win blocks either way.
 
 ## Trial 0.42.0 (2026-12-25): six streets, six ideas

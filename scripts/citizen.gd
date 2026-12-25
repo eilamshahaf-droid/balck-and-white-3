@@ -191,13 +191,16 @@ func _turn_to(p: Vector3) -> void:
 	rotation.y = atan2(d.x, d.z)
 
 
-## Go to work: walk to `spot` (along the streets), then stand there facing `face` for
+## Go to work: walk to `spot` (by the corner nearest to it, or straight there from nearer by), then stand there facing `face` for
 ## `stay` seconds, now and then saying `line`.
 func send_on_errand(spot: Vector3, face: Vector3, stay: float, line: String) -> void:
 	on_errand = true
 	errand_arrived = false
 	var corner: Vector3 = city.node_position(city.nearest_node(spot))
-	_errand_route = [corner + lane_offset * 0.3, Vector3(spot.x, corner.y, spot.z)]
+	var door := Vector3(spot.x, corner.y, spot.z)
+	_errand_route = [door]
+	if door.distance_to(Vector3(global_position.x, corner.y, global_position.z)) > door.distance_to(corner):
+		_errand_route.push_front(corner + lane_offset * 0.3)
 	_errand_time = stay
 	_errand_line = line
 	_errand_face = face

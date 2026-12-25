@@ -61,6 +61,9 @@ var knows_carrying := false
 
 func _ready() -> void:
 	population.fixer_set_down.connect(_on_fixer_set_down)
+	population.fixer_kept.connect(func(r: Resident) -> void:
+		if r.sent_to:
+			_leave(r.sent_to))
 	districts.block_changed.connect(_on_block_changed)
 
 
@@ -75,10 +78,13 @@ func _physics_process(delta: float) -> void:
 
 
 func _work(building: Node3D, job: Job) -> void:
-	if not is_instance_valid(job.fixer.body) or not job.fixer.body.on_errand:
-		_leave(building)   # the hand lifted him away
+	var who := job.fixer.body
+	if not is_instance_valid(who) or job.fixer.rank != Resident.Rank.AGENT:
+		_leave(building)
 		return
-	if job.doing == null:
+	if who.can_answer():
+		_walk_to(job.fixer, building)   # the hand had him: on with it
+	if job.doing == null or not who.errand_arrived:
 		return
 	job.left -= settings.tick * plots.haste() * (E.attention if hand.pointed_part == building else 1.0)
 	if job.left > 0.0:
@@ -91,7 +97,7 @@ func _work(building: Node3D, job: Job) -> void:
 	_fill(building, more)
 	if bar_of(building) >= 1.0 and has_fixer(building):   # the last house may just have signed
 		districts.open_key(districts.index_of(building))
-		job.fixer.body.end_errand()
+		who.end_errand()
 		_leave(building)
 		opened.emit(building)
 
@@ -173,13 +179,13 @@ func is_at(building: Node3D) -> bool:
 
 ## `who` stands at the door of the key building he was sent to.
 func is_at_work(who: Resident) -> bool:
-	var building := _post_of(who)
+	var building := who.sent_to
 	return building != null and is_at(building)
 
 
 ## Is `who` in the middle of something at an office.
 func is_busy(who: Resident) -> bool:
-	var at := _post_of(who)
+	var at := who.sent_to
 	return at != null and doing_at(at) != null
 
 
@@ -298,7 +304,7 @@ func leave_bar(building: Node3D, share: float) -> void:
 ## An inspector at the door found no paperwork: the Fixer is sent back and part of the
 ## bar is lost.
 func caught(building: Node3D) -> void:
-	if not has_fixer(building):
+	if not is_at(building):
 		return
 	_bar[building] = maxf(bar_of(building) - settings.caught_loss, 0.0)
 	call_back(building)
@@ -314,27 +320,36 @@ func _on_block_changed(block: int, state: Districts.State) -> void:
 		call_back(office)
 
 
-## The hand set the Fixer down at `building`: he goes to work on it, or says why not.
+## The hand set the Fixer down at `building`: he goes to work on it, or says why not. What he was sent for
+## before that he still does, if it was there or if he can't work here.
 func _on_fixer_set_down(r: Resident, building: Node3D) -> void:
 	var why := why_not(building)
 	if why != "":
 		refused.emit(building, why)
 	elif is_instance_valid(r.body):
 		knows_carrying = true
-		_assign(r, building)
+		if r.sent_to == building:
+			_walk_to(r, building)
+		else:
+			_assign(r, building)
 
 
 func _assign(who: Resident, building: Node3D) -> void:
-	if _post_of(who):
-		_leave(_post_of(who))
+	if who.sent_to:
+		_leave(who.sent_to)
 	if has_fixer(building):
 		call_back(building)   # the hand brought another one
 	_kept.erase(building)
 	var job := Job.new()
 	job.fixer = who
 	_jobs[building] = job
-	who.body.send_on_errand(BuildingBox.door_of(building), building.global_position, INF, settings.line)
+	who.sent_to = building
+	_walk_to(who, building)
 	changed.emit(building)
+
+
+func _walk_to(who: Resident, building: Node3D) -> void:
+	who.body.send_on_errand(BuildingBox.door_of(building), building.global_position, INF, settings.line)
 
 
 ## A Fixer with nothing to do, or else one who waits for orders somewhere, or any.
@@ -342,7 +357,7 @@ func _who_goes() -> Resident:
 	var best: Resident = null
 	var least := INF
 	for who in population.fixers():
-		var at := _post_of(who)
+		var at := who.sent_to
 		var busy := 0.0 if at == null else 1.0 if doing_at(at) == null else 2.0
 		if busy < least:
 			least = busy
@@ -350,17 +365,11 @@ func _who_goes() -> Resident:
 	return best
 
 
-## The key building Fixer `who` is at, or null.
-func _post_of(who: Resident) -> Node3D:
-	for building in _jobs:
-		if _jobs[building].fixer == who:
-			return building
-	return null
-
-
-## Nobody is at `building` any more. An action he walked away from is lost, and so is what
+## Nobody is at `building` any more, or on his way there. An action he walked away from is lost, and so is what
 ## it cost.
 func _leave(building: Node3D) -> void:
+	if has_fixer(building):
+		_jobs[building].fixer.sent_to = null
 	_jobs.erase(building)
 	changed.emit(building)
 

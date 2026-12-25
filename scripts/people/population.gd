@@ -22,6 +22,8 @@ signal cult_founded(building: Node3D)
 signal canvasser_set_down(resident: Resident, building: Node3D)
 ## The hand set the Fixer down at `building`, which is not yours.
 signal fixer_set_down(resident: Resident, building: Node3D)
+## The hand set the Fixer down on the headquarters: he is to go nowhere.
+signal fixer_kept(resident: Resident)
 
 const U: UnitSettings = preload("res://data/units.tres")
 
@@ -71,14 +73,20 @@ func _on_building_changed(index: int, _yours: bool) -> void:
 func _populate() -> void:
 	_census = Census.new(_people, _archetypes, _rng, districts.kind_at)
 	_census.take(get_tree().get_nodes_in_group("buildings"))
+	for block in city.plan.units.size():
+		var houses: Array[Node3D] = []
+		for i in districts.block_members(block):
+			houses.append(city.building_nodes[i])
+		_census.tell_apart(houses)
 	residents = _census.residents
 	_by_home = _census.by_home
 	_street.fill(city, _by_home, residents)
 	found_cult.call_deferred()
 
 
-## The hand let go of someone. A Rep walks to the nearest house he can work on, the Fixer to the nearest
-## office he can go to (WayAhead shows which), unless it is on the headquarters; nobody else takes orders.
+## The hand let go of someone. A Rep walks to the nearest house he can work on, the Fixer to the office he
+## is set down at, the one he was sent to, or else the nearest he can go to (WayAhead shows which), unless it is
+## on the headquarters; nobody else takes orders.
 func _on_set_down(c: Citizen) -> void:
 	var r := c.resident
 	if r == priest:
@@ -87,8 +95,10 @@ func _on_set_down(c: Citizen) -> void:
 		return
 	var p := c.global_position
 	if nearest_of(p, [districts.start_building()], _people.set_down_reach):
+		if r.rank == Resident.Rank.AGENT:
+			fixer_kept.emit(r)
 		return
-	var building := nearest_of(p, work_of(r))
+	var building := bound_for(r, p, work_of(r))
 	if building == null:   # nothing anywhere for him: say so about the house he stands at
 		building = nearest_of(p, districts.buildings, _people.set_down_reach)
 	if building == null or districts.owns(building) and districts.index_of(building) != districts.appealed:
@@ -215,6 +225,12 @@ func _has_work(r: Resident, index: int) -> bool:
 		return true
 	return districts.state_of(block) == Districts.State.CLOSED and districts.is_key(index) \
 			and districts.is_key_open(index) == r.preaches()
+
+
+## Which house of `among` `r` walks to when he is let go at `p`, or null.
+func bound_for(r: Resident, p: Vector3, among: Array[Node3D]) -> Node3D:
+	var at := nearest_of(p, among, _people.set_down_reach if r.sent_to else INF)
+	return at if at else r.sent_to
 
 
 ## The one of `among` that `p` is in or nearest to, no farther than `reach` from its walls;

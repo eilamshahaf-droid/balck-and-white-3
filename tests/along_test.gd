@@ -144,7 +144,10 @@ func _check_early() -> void:
 	pencil.forget()
 	_check(pencil.line.size() == 1 and layout.drawings.is_empty() and layout.pieces.size() == 4, "one click rubs it out, and only that")
 	pencil.rub_out(pencil.line[0].drawing)
-	pencil.remember(home, last)   # for the save
+	var secret := _rooms.settings.kind(&"secret")
+	pencil.remember(home, [{"kind": &"secret", "origin": _rooms.first_place(home, secret), "age": 99.0}] + last)   # and for the save
+	_check(pencil.line.size() > 2 and pencil.line[-1].drawing.kind == secret and pencil.line[0].drawing.kind.money <= 300.0,
+			"the Secret Office is drawn last, however old it is")
 
 
 func _run(node: Node, seconds: float) -> void:

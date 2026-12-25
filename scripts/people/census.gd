@@ -40,6 +40,21 @@ func take(buildings: Array[Node]) -> void:
 		_add_family(homes[_rng.randi() % homes.size()], _people.resident_count - residents.size())
 
 
+## Whoever signs for one of `houses` (the first who moved in) has a first name of his own among them.
+func tell_apart(houses: Array[Node3D]) -> void:
+	var names := {}
+	for house in houses:
+		if not by_home.has(house):
+			continue
+		var who: Resident = by_home[house][0]
+		var n := _people.first_names.find(who.first_name)
+		while names.has(who.first_name):
+			n += 1
+			who.first_name = _people.first_name(n)
+		names[who.first_name] = true
+		_used_names[who.full_name()] = true
+
+
 func _set_home(r: Resident, building: Node3D) -> void:
 	r.home = building
 	if not by_home.has(building):

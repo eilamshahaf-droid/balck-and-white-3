@@ -1,7 +1,8 @@
 class_name WayAhead
 extends Node3D
 ## Where whoever hangs from the hand will walk when it lets go: a Rep to the nearest house he can work on,
-## the Fixer (and the man from the cellar, Favour) to the nearest office he can go to. Yellow dots lie on the
+## the Fixer to the office he was sent to or is held over, or like the man from the cellar (Favour) to the nearest
+## he can go to. Yellow dots lie on the
 ## streets from under his feet to its door; WayPapers says the rest. On the headquarters he stays.
 
 signal changed
@@ -77,7 +78,9 @@ func _look() -> void:
 	set_process(goes)
 	var foot := hand.over()   # what the finger is on, however he swings
 	among = ([] as Array[Node3D]) if not goes else population.work_of(who) if who else favour.offices()
-	var next := Population.nearest_of(foot, among) if goes and not _is_at_home(foot) else null
+	var next: Node3D = null
+	if goes and not _is_at_home(foot):
+		next = population.bound_for(who, foot, among) if who else Population.nearest_of(foot, among)
 	if next != to or next and foot.distance_to(_from) > S.way_apart:
 		_lay(foot, next)
 	if next != to:

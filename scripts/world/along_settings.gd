@@ -116,7 +116,7 @@ extends Resource
 ## Freedom's neighbours, on their sign.
 @export var heard_words := "We heard about you.\nA whole house.\nFurnish it?"
 ## The Secretary, of the rooms that stand already (EarlyRooms).
-@export var came_early := "I came early. I remembered where things go."
+@export var came_early := "I came early. Your rooms, as you had them."
 
 @export_group("The road between")
 @export var road_card := Vector2(1300, 290)

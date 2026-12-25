@@ -14,6 +14,7 @@ class Line:
 	var words: String
 	var rows := PackedStringArray()   # as it stands on the paper
 	var in_house := false             # broken for the paper in a house
+	var about_shown := false          # with what a click does under it
 	var speaker: Node3D               # null for a voice from nowhere
 	var about: Node3D                 # the house a click opens, or the Sight it flies to
 	var stays := 0.0
@@ -48,6 +49,25 @@ func _ready() -> void:
 	hand.papers.append(func(at: Vector2) -> Node3D: return _now.about if taken().has_point(at) else null)
 	hand.shields.append(func(at: Vector2) -> bool: return taken().has_point(at))
 	_paper.visible = false
+
+
+## In a house the hand asks nobody for a click: the line takes its own.
+func _input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT or not editor.visible \
+			or not _is_link() or not taken().has_point(click.position):
+		return
+	get_viewport().set_input_as_handled()
+	if _now.about is Sight:
+		editor.close()
+		(_now.about as Sight).look(hand.rig)
+	else:
+		editor.open(_now.about)
+
+
+## Does a click on the line do something.
+func _is_link() -> bool:
+	return _now != null and is_instance_valid(_now.about) and not editor.is_in(_now.about)
 
 
 ## Does nobody speak, and nobody wait to.
@@ -97,7 +117,8 @@ func _start(line: Line) -> void:
 func _break(line: Line) -> void:
 	line.in_house = editor.visible
 	line.rows = _broken("\"%s\"" % line.words, editor.said_room().size.x - S.margin.x * 2.0 - S.face_size - S.gap if line.in_house else S.widest)
-	if line.about:
+	line.about_shown = _is_link()
+	if line.about_shown:
 		line.rows.append(S.looks if line.about is Sight else S.opens)
 
 
@@ -132,7 +153,7 @@ func _process(delta: float) -> void:
 		if _hidden > S.waits:
 			_end()
 		return
-	if _now.in_house != editor.visible:
+	if _now.in_house != editor.visible or _now.about_shown != _is_link():
 		_break(_now)
 	_paper.visible = true
 	_age += delta
@@ -186,11 +207,12 @@ func _draw_line() -> void:
 	r.position.y += (1.0 - up) * (r.size.y + S.foot) - over
 	var fades := clampf((_now.stays - _age) / S.goes, 0.0, 1.0) if _next == null else 1.0
 	_paper.modulate.a = fades
-	if _now.about:   # a click on it does something
-		r = Ink.button(_paper, r, S.paper, r.has_point(_paper.get_local_mouse_position()))
+	var hot := _now.about_shown and r.has_point(_paper.get_local_mouse_position())
+	if _now.about_shown:   # a click on it does something
+		r = Ink.button(_paper, r, S.paper, hot)
 	else:
 		Ink.paper(_paper, r, S.paper)
-	if _now.about and r.has_point(_paper.get_local_mouse_position()):
+	if hot:
 		_paper.draw_rect(r.grow(2.0), U.yellow, false, 4.0)
 	var face := Rect2(r.position + S.margin, Vector2.ONE * S.face_size)
 	_paper.draw_texture_rect(S.face(_now.voice), face, false)
@@ -201,7 +223,7 @@ func _draw_line() -> void:
 	at.y += S.line_high
 	for k in _now.rows.size():
 		var row := _now.rows[k]
-		if _now.about and k == _now.rows.size() - 1:
+		if _now.about_shown and k == _now.rows.size() - 1:
 			var wide := _paper.get_theme_font(&"font", &"Label").get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.font).x
 			_paper.draw_line(at + Vector2(0.0, 3.0), at + Vector2(wide, 3.0), U.ink, 1.5)
 		_paper.draw_string(_paper.get_theme_font(&"font", &"Label"), at, row, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.font, U.ink)
