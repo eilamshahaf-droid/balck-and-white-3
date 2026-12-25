@@ -7,7 +7,7 @@ Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-
 - **The second district has an ending of its own.** When City Hall gives up there, the clerk goes in with a roll of brown paper and seals the last door, from the inside. Then he knocks. One end of the paper sticks out of the crack: pull it. He thanks you, and every sealed floor of the district lets go of its paper, down the street, with the lights going on behind. Nobody pulls? There is a window.
 - **"One house comes along. Which?" shows photographs** of the three houses you worked on longest, cut open as in the planner, with their number, street, people and pull. The hand on one lifts that house in the street, a click takes it. Any other house can still be pointed at.
 - **A lawn asks as soon as it is yours:** "Yours. Build what?" with a picture of each of the four; under the hand a picture says its name, and a click opens the cards with that one in front.
-- **A door that can't take an inspector says why:** "They had their surprise", "They're with you", "They don't border your blocks yet".
+- **A door that can't take an inspector says why:** "They've had theirs." or "Not in this street yet."
 - **The file can be buried where it is read:** "Bury it" stands under City Hall's eye by itself while that would send fewer inspectors.
 - The photograph beside the certificate shows its street from near by, with what they did there written on its edge. A stamp an earlier city earned says "before".
 - **Chalk on the road no longer vanishes in the distance**, and where a line takes you to see something, that is sharp, not the roof before it. The camera also looks for a way that needs no house of glass.
