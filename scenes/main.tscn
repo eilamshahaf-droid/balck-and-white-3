@@ -252,8 +252,9 @@ script = ExtResource("13_districts")
 [node name="DistrictView" type="Node3D" parent="."]
 script = ExtResource("14_district_view")
 
-[node name="BlockMarks" type="Node3D" parent="." node_paths=PackedStringArray("districts", "decrees")]
+[node name="BlockMarks" type="Node3D" parent="." node_paths=PackedStringArray("districts", "decrees", "rig")]
 script = ExtResource("98_block_marks")
+rig = NodePath("../CameraRig")
 districts = NodePath("../Districts")
 decrees = NodePath("../Decrees")
 

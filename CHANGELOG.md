@@ -3,6 +3,19 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.44.0 (2026-12-25): the last seal
+- **The second district has an ending of its own.** When City Hall gives up there, the clerk goes in with a roll of brown paper and seals the last door, from the inside. Then he knocks. One end of the paper sticks out of the crack: pull it. He thanks you, and every sealed floor of the district lets go of its paper, down the street, with the lights going on behind. Nobody pulls? There is a window.
+- **"One house comes along. Which?" shows photographs** of the three houses you worked on longest, cut open as in the planner, with their number, street, people and pull. The hand on one lifts that house in the street, a click takes it. Any other house can still be pointed at.
+- **A lawn asks as soon as it is yours:** "Yours. Build what?" with a picture of each of the four; under the hand a picture says its name, and a click opens the cards with that one in front.
+- **A door that can't take an inspector says why:** "They had their surprise", "They're with you", "They don't border your blocks yet".
+- **The file can be buried where it is read:** "Bury it" stands under City Hall's eye by itself while that would send fewer inspectors.
+- The photograph beside the certificate shows its street from near by, with what they did there written on its edge. A stamp an earlier city earned says "before".
+- **Chalk on the road no longer vanishes in the distance**, and where a line takes you to see something, that is sharp, not the roof before it. The camera also looks for a way that needs no house of glass.
+- A click on one of City Hall's pink slips and then on another: the second click on it brings back the view you had before the first.
+- Two times that would lie on each other hang one over the other, the one that ends first on top.
+- The three cards of a decree no longer hold the camera when the district ends while they are open.
+- To try it: "Start in the second district" on the title, or finish the first one.
+
 ## Trial 0.43.0 (2026-12-25): the street gets its real things
 - **The Artist's models stand in the street** in place of the stand-ins. The statues point with a finger that is one from every side, on a reel of thread, an egg cup and a wedding cake, and one of them turns to you once you stand still. The gold stamp has a lavender ribbon and hangs over the real door. The queue stands on ink soles between chess pawns with a red rope.
 - **Free blocks:** the cafe has a thread reel and a button for tables, corks to sit on, and a cup as large as a table. Shirts, long johns and socks hang on the lines. The band plays on a gramophone record whose spindle is the block's flag. Seven new drawings in chalk, one of them the glove that carries an inspector off.

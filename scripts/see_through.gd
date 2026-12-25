@@ -7,6 +7,7 @@ extends Node
 signal seen_through(building: Node3D, on: bool)
 
 const S: HandSettings = preload("res://data/hand_settings.tres")
+const SHORT := 3.0             # metres before what is looked at that nothing is in the way any more
 const PROPS_GO := 0.5          # so far faded a building loses what hangs on it, and the hand reaches through it
 
 var rig: GodCamera
@@ -62,7 +63,7 @@ func _find_blockers() -> void:
 		return
 	var cam := rig.camera.global_position
 	var to_pivot := rig.pivot - cam
-	var end := cam + to_pivot * maxf(0.0, 1.0 - 3.0 / maxf(to_pivot.length(), 0.01))
+	var end := cam + to_pivot * maxf(0.0, 1.0 - SHORT / maxf(to_pivot.length(), 0.01))
 	for body in bodies_between(cam, end, S.fade_radius):
 		# A building far from the camera is not "in the way" however the tube
 		# crosses it; fading it only looks like a random glitch.
@@ -90,7 +91,7 @@ func look(delta: float) -> void:
 	if _look_in <= 0.0:
 		_look_in = S.fade_look_every
 		_find_blockers()
-	var clearest := 0.0
+	var clearest := float(rig.target_pivot.distance_squared_to(rig.sharp_at) < 1.0)
 	for body in _fade:
 		clearest = maxf(clearest, _fade[body])
 	ArtStyle.look_past(clearest * rig.camera.global_position.distance_to(rig.pivot))
@@ -125,6 +126,14 @@ func _set_ghost(mesh: MeshInstance3D, amount: float) -> void:
 		mesh.set_meta("solid_material", mesh.material_override)
 		mesh.material_override = ArtStyle.make_ghost(mesh.material_override)
 	ArtStyle.set_ghost_alpha(mesh.material_override, 1.0 - amount)
+
+
+## How many buildings would turn to glass for whoever looks from `eye` at `middle`.
+func would_go(eye: Vector3, middle: Vector3) -> int:
+	var keep := bodies_between(middle, middle + Vector3.UP * 0.1, S.fade_keep_radius)
+	var before := bodies_between(eye, middle.move_toward(eye, SHORT), S.fade_radius)
+	return before.filter(func(body: Node3D) -> bool:
+		return body not in keep and body.global_position.distance_to(eye) <= S.fade_max_distance).size()
 
 
 ## The buildings within `radius` of the way from one place to the other.

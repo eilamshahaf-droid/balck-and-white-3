@@ -10,6 +10,7 @@ const POLE_WIDTH := 0.22
 
 @export var districts: Districts
 @export var decrees: Decrees
+@export var rig: GodCamera
 
 var _flags := MultiMesh.new()
 var _poles := MultiMesh.new()
@@ -49,6 +50,7 @@ func _build() -> void:
 	districts.building_lost.connect(_take_pennant)
 	districts.block_changed.connect(_on_block_changed)
 	decrees.roof_moved.connect(_on_roof_moved)
+	rig.glass.seen_through.connect(_on_seen_through)
 	for block in districts.block_count():
 		_crown(block)
 
@@ -75,6 +77,17 @@ func _on_building_joined(index: int) -> void:
 func _take_pennant(index: int) -> void:
 	_poles.set_instance_transform(index, _hidden)
 	_flags.set_instance_transform(index, _hidden)
+
+
+## Nothing stands on a roof of glass.
+func _on_seen_through(building: Node3D, on: bool) -> void:
+	var index := districts.index_of(building)
+	if index < 0 or not districts.is_joined(index):
+		return
+	if on:
+		_take_pennant(index)
+	else:
+		_raise_pennant(index)
 
 
 ## The pennant of building `index`, `drop` metres under where its roof will be, `share` of it out already.

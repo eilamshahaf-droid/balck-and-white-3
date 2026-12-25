@@ -11,6 +11,7 @@ extends Node3D
 const S: HandSettings = preload("res://data/hand_settings.tres")
 const LAYER_WORLD := 1
 const NEAREST := 0.05          # the near plane when right up against something
+const THROUGH_GLASS := 1.5   # a house of glass before it is worse than one spot less
 const RAY_LENGTH := 3000.0
 const SHOW_LOOKS: Array[float] = [-0.75, -0.25, 0.25, 0.75]   # over the screen, from its middle to its edges
 const MIN_RAY_DOWN := 0.12      # ignore drag rays this close to the horizon: they jump wildly
@@ -24,6 +25,8 @@ var glass := SeeThrough.new()
 
 # Target pose (what input changes). Pitch is measured downward from the horizon.
 var target_pivot := Vector3.ZERO
+## What a line sent the player to see (Sight): it is sharp, whatever roof is nearer, until the camera goes elsewhere.
+var sharp_at := Vector3.INF
 var target_yaw := 0.0
 var target_pitch := deg_to_rad(50.0)
 var target_distance := 160.0
@@ -189,8 +192,8 @@ func sees(spot: Vector3) -> bool:
 
 
 ## From where, `away` metres from `middle`, most of `spots` can be seen: its yaw and pitch. The
-## first of the best, so put those you like first. A place with a building within `room` metres
-## counts for less.
+## first of the best, so put those you like first. With `room`, a place with a building within so many metres
+## counts for less, and so does one that has to look through a house.
 func best_view(spots: Array[Vector3], middle: Vector3, away: float, yaws: Array[float], pitches: Array[float],
 		room := 0.0) -> Vector2:
 	var most := -INF
@@ -200,6 +203,8 @@ func best_view(spots: Array[Vector3], middle: Vector3, away: float, yaws: Array[
 			var eye := middle + Vector3(sin(round_it) * cos(from_above), sin(from_above),
 					cos(round_it) * cos(from_above)) * away
 			var seen := 0.0 if room <= 0.0 else -2.0 * glass.bodies_between(eye, eye + Vector3.UP * 0.1, room).size()
+			if room > 0.0:
+				seen -= THROUGH_GLASS * glass.would_go(eye, middle)
 			for spot in spots:
 				seen += float(get_world_3d().direct_space_state.intersect_ray(
 						PhysicsRayQueryParameters3D.create(spot, eye, LAYER_WORLD)).is_empty())

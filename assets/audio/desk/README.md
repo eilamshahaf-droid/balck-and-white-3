@@ -24,3 +24,5 @@ Which set plays is one line in `data/sounds.tres`: `use_desk_set`.
 `lifted_1` to `lifted_3` (2026-12-24): an inspector is lifted off the street.
 
 The street's (2026-12-25): `door_painted_1` to `_6`, `cafe_*`, `parasol`, `cup_*`, `chalk_*` are what free blocks do to theirs, `statue_*`, `gold_stamp_*` and `queue_*` the god's decrees for the blocks taken. The doors, the statues and the lines (`line_thrown_*`, flags and all) are played in order, a note each. `roof_band` is one song and no loop, `door_drawn` the painting of a door and `door_stuck` the Secretary, who tries it.
+
+The second district's ending (2026-12-25): `inside_roll` and `inside_stamp` are the clerk sealing himself in, `clerk_knock_*` his six knocks, `last_door_rattle_*` a click on the door, `paper_out_1` to `_12` the paper as the hand pulls it (a piece for each stretch, no loop; `paper_out_whole` when a click does it all), `wax_stuck` and `wax_plop` the seal in the crack, `clerk_window` his way out when nobody helps, and `seal_lands_*` the paper of every sealed floor on the pavement.

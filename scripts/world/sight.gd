@@ -45,4 +45,5 @@ func view(rig: GodCamera) -> Vector2:
 func look(rig: GodCamera) -> void:
 	rig.turn_to(view(rig))
 	rig.fly_to(global_position, false, away)
+	rig.sharp_at = global_position
 	looked.emit()

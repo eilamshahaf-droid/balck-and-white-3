@@ -1774,7 +1774,7 @@ func _test_street() -> void:
 				and not _districts.is_office(_districts.index_of(roof)) and _districts.block_of(_districts.index_of(roof)) == block
 				and door.distance_to(_districts.buildings[k].global_position) < 90.0,
 				"%s has room for washing, a band and a painted door" % _districts.key_name(k))
-	var photo := StreetPhoto.new(life.sights(), _main.get_node("CameraRig") as GodCamera)
+	var photo := StreetPhoto.new(life.sights())
 	_main.add_child(photo)
 	_check(photo.visible, "and the certificate a photograph")
 	photo.free()
