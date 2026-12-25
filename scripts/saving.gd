@@ -60,6 +60,7 @@ static var wanted := false
 @export var edicts: Edicts
 @export var pen: Pen
 @export var knocks: Knocks
+@export var cabs: Cabs
 
 ## The last save worked (or none was tried yet).
 var works := true
@@ -132,7 +133,7 @@ func state() -> Dictionary:
 		"pull": pull.to_save(), "events": events.to_save(), "treasury": treasury.to_save(), "faith": faith.to_save(),
 		"population": population.to_save(), "campaigns": campaigns.to_save(),
 		"breaches": breaches.to_save(), "inspectors": inspectors.to_save(), "appeals": appeals.to_save(),
-		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "farewell": farewell.to_save(), "stamps": stamps.to_save(), "plots": plots.to_save(), "tapes": tapes.to_save(), "seals": seals.to_save(), "wishes": wishes.to_save(), "grants": grants.to_save(), "favour": favour.to_save(), "surprise": surprise.to_save(), "shrine": shrine.to_save(), "yawns": yawns.to_save(), "along": along.to_save(), "sills": sills.to_save(), "street": street.to_save(), "edicts": edicts.to_save(), "pen": pen.to_save(), "knocks": knocks.to_save(),
+		"mission": mission.to_save(), "strip": hud.to_save(), "camera": camera.to_save(), "farewell": farewell.to_save(), "stamps": stamps.to_save(), "plots": plots.to_save(), "tapes": tapes.to_save(), "seals": seals.to_save(), "wishes": wishes.to_save(), "grants": grants.to_save(), "favour": favour.to_save(), "surprise": surprise.to_save(), "shrine": shrine.to_save(), "yawns": yawns.to_save(), "along": along.to_save(), "sills": sills.to_save(), "street": street.to_save(), "edicts": edicts.to_save(), "pen": pen.to_save(), "knocks": knocks.to_save(), "cabs": cabs.to_save(),
 		"played": played,
 	}
 
@@ -177,6 +178,7 @@ func restore(saved: Dictionary) -> void:
 	edicts.from_save(saved.get("edicts", {}))
 	pen.from_save(saved.get("pen", {}))
 	knocks.from_save(saved.get("knocks", []))
+	cabs.from_save(saved.get("cabs", {}))
 	stamps.from_save(saved.get("stamps", {}))
 	farewell.from_save(saved.get("farewell", false))
 	played = saved.played

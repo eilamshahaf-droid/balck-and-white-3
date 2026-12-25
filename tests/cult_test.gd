@@ -1150,8 +1150,8 @@ func _test_near_cards() -> void:
 func _test_taxi() -> void:
 	print("By taxi")
 	var cabs: Cabs = _main.get_node("Cabs")
-	_check(not cabs.is_on, "off by itself")
 	cabs.is_on = true
+	cabs._was_said = false
 	await _frames(90)   # the taxis land on their wheels
 	var man := _throw_far(Inspector.Look.HAT)
 	_check(cabs.rider() == null and man.is_walking(), "none before so many blocks are won")
@@ -1160,6 +1160,7 @@ func _test_taxi() -> void:
 	_check(_throw_far(Inspector.Look.NEIGHBOUR).is_walking(), "nor for one who passes for a neighbour")
 	man = _throw_far(Inspector.Look.HAT)
 	_check(cabs.rider() == man and man.is_waiting() and cabs.cab().is_driving(), "thrown far he waves down a taxi")
+	_check(cabs._was_said, "and the Secretary says so")
 	var other := _throw_far(Inspector.Look.HAT)
 	_check(other.is_walking() and cabs.rider() == man, "one at a time")
 	var cab := cabs.cab()
@@ -1187,6 +1188,11 @@ func _test_taxi() -> void:
 	man.age = cabs.I.patience_seconds - 5.0
 	man._get_up()
 	_check(man.is_walking() and cabs.rider() == null, "thrown far again he walks, and gives up")
+	_check(_throw_far(Inspector.Look.HAT).is_walking(), "nor is there another ride")
+	_districts.block_changed.emit(_districts.block_of(_districts.keys[1]), Districts.State.FREE)
+	man = _throw_far(Inspector.Look.HAT)
+	_check(cabs.rider() == man, "until City Hall loses one more block")
+	cabs._send_away()
 	cabs.is_on = false
 
 

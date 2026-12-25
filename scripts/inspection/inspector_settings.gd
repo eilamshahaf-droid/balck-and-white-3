@@ -103,9 +103,9 @@ extends Resource
 @export var inspect_seconds := 45.0
 
 @export_group("By taxi")
-## From so many blocks won on a man who was thrown so far that he wouldn't make it on foot takes a taxi,
-## once (Cabs). Off until it is decided; `-- --taxi=1` turns it on for a game.
-@export var taxi_on := false
+## For each block it loses, from this one on, City Hall pays one taxi: the next man who was thrown so far that he wouldn't
+## make it on foot takes it (Cabs). `-- --taxi=0` turns them off for a game.
+@export var taxi_on := true
 @export var taxi_from_blocks := 2
 ## Metres a second it drives, the seconds getting in or out takes, and those he still walks from the corner to the door. He
 ## has at least so many more before he gives up.
@@ -127,6 +127,7 @@ extends Resource
 ## What he says to it, on the slip, and when he gets out.
 @export var taxi_calls := "Taxi!"
 @export var taxi_line := "by taxi"
+@export var taxi_news := "They've got a taxi now."   # the Secretary, the first time
 @export var taxi_out: Array[String] = ["Keep the change.", "City Hall pays."]
 
 @export_group("Burying the file")

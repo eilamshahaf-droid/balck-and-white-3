@@ -1218,8 +1218,9 @@ inspectors = NodePath("../Inspectors")
 population = NodePath("../Population")
 rig = NodePath("../CameraRig")
 
-[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("knocks", "pen", "edicts", "street", "sills", "along", "arrival", "surprise", "shrine", "yawns", "favour", "grants", "wishes", "seals", "tapes", "plots", "stamps", "pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
+[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("cabs", "knocks", "pen", "edicts", "street", "sills", "along", "arrival", "surprise", "shrine", "yawns", "favour", "grants", "wishes", "seals", "tapes", "plots", "stamps", "pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
 script = ExtResource("95_saving")
+cabs = NodePath("../Cabs")
 knocks = NodePath("../Knocks")
 pen = NodePath("../Pen")
 edicts = NodePath("../Edicts")

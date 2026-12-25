@@ -1,8 +1,9 @@
 class_name Cabs
 extends Node
 ## Taxis for City Hall's men: one who was thrown so far that he wouldn't make it on foot waves down the nearest parked
-## one, once, rides to the corner nearest his door and walks from there. One at a time; not the clerk, nor whoever came as a
-## neighbour. Off by itself (`InspectorSettings.taxi_on`); `-- --taxi=1` turns it on for a game.
+## one, once, rides to the corner nearest his door and walks from there. City Hall pays one ride for each block it loses,
+## from the second on; what nobody used by the next is gone. One at a time; not the clerk, nor whoever came as a
+## neighbour. `-- --taxi=0` turns them off for a game (`InspectorSettings.taxi_on`).
 
 ## `who` waves; he gets in; he gets out.
 signal hailed(who: Inspector)
@@ -20,6 +21,8 @@ const TRIES := 8   # places it looks at before it parks close to another
 
 var is_on := I.taxi_on
 
+var _is_paid := false    # there is a ride for whoever needs it next
+var _was_said := false   # the Secretary told of the first
 var _step := Step.NONE
 var _who: Inspector
 var _cab: Taxi
@@ -41,7 +44,19 @@ func _ready() -> void:
 		if arg.begins_with("--taxi="):
 			is_on = arg != "--taxi=0"
 	set_physics_process(false)
+	districts.block_changed.connect(func(_block: int, state: Districts.State) -> void:
+		if state in [Districts.State.TAKEN, Districts.State.FREE] and districts.settled_count() >= I.taxi_from_blocks:
+			_is_paid = true)
 	inspectors.sent.connect(func(who: Inspector, _from: Node3D) -> void: who.on_his_feet.connect(_look_for_one.bind(who)))
+
+
+func to_save() -> Dictionary:
+	return {"paid": _is_paid, "said": _was_said}
+
+
+func from_save(saved: Dictionary) -> void:
+	_is_paid = saved.get("paid", false)
+	_was_said = saved.get("said", false)
 
 
 ## Who waits for one or sits in it, or null.
@@ -59,7 +74,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if _step != Step.BOARDING and not _is_heard and _cab.metres_left() < I.taxi_heard:
 		_is_heard = true
-		_sound(&"cab_stops")
+		if _step == Step.COMING:
+			_sound(&"cab_stops")
+		else:   # wherever the player looks: he is back
+			Sfx.ui(get_tree(), &"cab_back")
 	match _step:
 		Step.COMING:
 			_who.ride_left = _cab.metres_left() / _comes + _ride + I.taxi_boards
@@ -74,8 +92,7 @@ func _physics_process(delta: float) -> void:
 
 ## He stands up where he was thrown.
 func _look_for_one(who: Inspector) -> void:
-	if not is_on or _step != Step.NONE or who.has_ridden or who.look == Inspector.Look.NEIGHBOUR \
-			or districts.settled_count() < I.taxi_from_blocks:
+	if not is_on or not _is_paid or _step != Step.NONE or who.has_ridden or who.look == Inspector.Look.NEIGHBOUR:
 		return
 	var walks := who.seconds_away()
 	if who.age + walks <= I.patience_seconds or walks <= I.taxi_walks * 2.0:
@@ -99,6 +116,9 @@ func _look_for_one(who: Inspector) -> void:
 	set_physics_process(true)
 	hailed.emit(who)
 	Voice.say(who, I.taxi_calls, Voice.When.NOW)
+	if not _was_said:
+		_was_said = true
+		Voice.say_as(self, &"secretary", I.taxi_news)
 
 
 func _sound(event: StringName) -> void:
@@ -106,12 +126,13 @@ func _sound(event: StringName) -> void:
 
 
 func _on_there() -> void:
-	_sound(&"cab_door")
 	match _step:
 		Step.COMING:
 			_step = Step.BOARDING
 			_boards_in = I.taxi_boards
+			_sound(&"cab_door")
 			_hat = _who.spare_hat()
+			_is_paid = false
 			_who.get_in(_cab.global_position)
 			boarded.emit(_who)
 		Step.RIDING:

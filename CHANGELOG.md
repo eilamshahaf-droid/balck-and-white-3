@@ -3,6 +3,11 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.52.0 (2026-12-25): they've got a taxi now
+- **For each block it loses, from the second on, City Hall pays one taxi.** The next man you throw so far that he wouldn't be in time on foot shouts "Taxi!", rides to the corner nearest your house, and gets out: "Keep the change." His slip says "by taxi", and a click on it flies to the corner. In the car your hand can't have him. An unused ride is gone with the next block, and setting men down at their own office costs you none.
+- You hear it when he is back, wherever you look: the horn, twice. Sounds by the Sound Designer.
+- To try it: win two blocks and throw an inspector across town.
+
 ## Trial 0.51.1 (2026-12-25): a card and its name are one paper
 - **What a block wants, opened from high up**, never lies under City Hall's men: the card and the tag with the office's name look for their place together, next to each other or the tag on top. While the mouse rests they stay where they are. The card's edge points at its office again.
 - **An open petition says whose it is**: "Bureau of Forms, 5 signatures needed".
