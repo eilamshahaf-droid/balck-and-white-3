@@ -97,6 +97,7 @@ extends Resource
 @export_group("The paper")
 ## In pixels: what sticks out, what more there is, and how much farther the hand must pull for the wax.
 @export var end_out := 74.0
+@export var end_in_crack := 15.0   # of what sticks out so much is straight
 @export var paper_long := 390.0
 @export var wax_holds := 80.0
 @export var end_wide := 52.0

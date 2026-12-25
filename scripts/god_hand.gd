@@ -84,6 +84,8 @@ var paper_left := Callable()
 var shields: Array[Callable] = []
 ## What comes off with one pull (Vector2 on the screen -> Node3D or null), whatever is behind it: TapeScraps.
 var ends: Array[Callable] = []
+## Nothing else answers the hand meanwhile (LastSeal).
+var is_for_ends := false
 ## The glove beside its usual size: smaller where the camera stands before a single door.
 var glove := 1.0
 
@@ -590,6 +592,8 @@ func wind_strength(p: Vector3) -> float:
 
 ## What it would take: his sign is a handle, and goes before whatever is there.
 func _wanted(hit: Dictionary) -> Node3D:
+	if is_for_ends:
+		return null
 	var signed := _by_handle(get_viewport().get_mouse_position())
 	return signed if signed else reach.pick(hit)
 

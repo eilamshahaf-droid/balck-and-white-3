@@ -116,6 +116,14 @@ func take(voice: StringName, words: String, speaker: Node3D, when: Voice.When, a
 		_next = line
 
 
+## The line that stands goes now, and nothing waits after it.
+func fall_silent() -> void:
+	_next = null
+	_later.clear()
+	if _now:
+		_now.stays = minf(_now.stays, _age + S.goes)
+
+
 func _start(line: Line) -> void:
 	_now = line
 	_age = 0.0
@@ -247,7 +255,7 @@ func _draw_line() -> void:
 
 ## Three dots in a bubble beside the head of whoever speaks, or his sign.
 func _draw_mark() -> void:
-	if not is_instance_valid(_now.speaker):
+	if not is_instance_valid(_now.speaker) or not frame.strip.is_visible_in_tree():   # with the desk gone everybody sees who it is
 		return
 	var head := _now.speaker.global_position + Vector3.UP * S.mark_lift
 	if camera.is_position_behind(head):

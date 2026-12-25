@@ -70,10 +70,12 @@ func _init(seals: Seals, rig: GodCamera, city: City, hand: GodHand, office: Node
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_hand.ends.append(_end_at)
+	_hand.is_for_ends = true
 
 
 func _exit_tree() -> void:
 	_hand.ends.erase(_end_at)
+	_hand.is_for_ends = false
 
 
 ## The camera goes to the door at `foot`, in the office's own space.
@@ -162,6 +164,7 @@ func _shut_in() -> void:
 func put_away() -> void:
 	set_process(false)
 	visible = false
+	_hand.is_for_ends = false
 	for tween: Tween in [_show, _by_itself, _moves]:
 		if tween:
 			tween.kill()
@@ -467,7 +470,12 @@ func _let_all_fall() -> void:
 	_step_back()
 	_rig.face(_office, L.far, F.asides, L.far_pitches)
 	_seals.let_fall(L.first_after)
+	Voice.fall_silent(self)
+	var middle := Vector3.ZERO
+	for house in _city.building_nodes:
+		middle += Vector3(house.global_position.x, 0.0, house.global_position.z) / _city.building_nodes.size()
 	var back := _rig.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	back.tween_property(_rig, ^"target_pivot", middle, L.moves_back - GodCamera.S.fly_duration).set_delay(GodCamera.S.fly_duration)
 	back.tween_property(_rig, ^"target_distance", L.farthest, L.moves_back).from(L.far).set_delay(L.first_after)
 	back.tween_property(_rig, ^"target_pitch", deg_to_rad(L.farthest_pitch), L.moves_back).set_delay(L.first_after)
 	_moves = back
@@ -498,22 +506,26 @@ func _draw_paper() -> void:
 	var far := from.distance_to(_tip)
 	var slack := maxf(_out - far, 0.0)
 	var middle := (from + _tip) / 2.0 + Vector2(0.0, slack * 0.7)
-	var line := PackedVector2Array()
+	# It lies in the crack: straight out of it first, and only then where the wind or the hand has it.
+	var line := PackedVector2Array([from])
+	from.x += L.end_in_crack
 	for k in STEPS + 1:
 		var f := float(k) / STEPS
 		var at := from.lerp(middle, f).lerp(middle.lerp(_tip, f), f)
 		at.y += sin(f * 5.0 + _time * 2.0) * 5.0 * f * (1.0 - _strain)
 		line.append(at)
 	var hot := _held or _by_itself != null or _is_near(get_local_mouse_position(), L.near_px)
-	_draw_band(line, L.end_wide, hot)
+	_draw_band(line, L.end_wide, hot, true)
+	from = _crack()
 	if _strain > 0.0:
 		SealPainter.draw_wax(self, from - from.direction_to(_tip) * 26.0 * (1.0 - _strain), lerpf(0.5, 1.0, _strain))
 		if _strain > 0.5:
 			_draw_ticks(from, _strain)
 
 
-## A band of City Hall's brown paper along `line`, torn at its end, with its word on it as long as it goes.
-func _draw_band(line: PackedVector2Array, wide: float, hot := false) -> void:
+## A band of City Hall's brown paper along `line`, torn at its end, with its word on it as long as it goes; its other end is
+## `caught` in the door, or cut.
+func _draw_band(line: PackedVector2Array, wide: float, hot := false, caught := false) -> void:
 	var up := PackedVector2Array()
 	var down := PackedVector2Array()
 	for k in line.size():
@@ -527,7 +539,8 @@ func _draw_band(line: PackedVector2Array, wide: float, hot := false) -> void:
 		out.append(up[-1].lerp(down[-1], k / 4.0) + along * (9.0 if k % 2 else -3.0))
 	down.reverse()
 	out.append_array(down)
-	out.append(up[0])
+	if not caught:
+		out.append(up[0])
 	if hot:
 		draw_polyline(out, U.yellow, 9.0, true)
 	for k in line.size() - 1:   # piece by piece: a band that crosses itself is no polygon

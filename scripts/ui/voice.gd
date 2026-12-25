@@ -45,6 +45,13 @@ static func say_as(from: Node, voice: StringName, words: String, when := When.IN
 	_hear(from, voice, words, null, when, about)
 
 
+## Whoever speaks is gone: his line goes with him.
+static func fall_silent(from: Node) -> void:
+	var line := from.get_tree().get_first_node_in_group(GROUP)
+	if line:
+		line.call(&"fall_silent")
+
+
 static func _hear(from: Node, voice: StringName, words: String, speaker: Node3D, when: When,
 		about: Node3D = null) -> void:
 	var line := from.get_tree().get_first_node_in_group(GROUP)
