@@ -66,6 +66,8 @@ extends Resource
 @export var label_fold := "taken back in %s"
 @export var label_fold_closes := "his office closes in %s"
 @export var card_missing := "{pull} %s more"
+## The room in the hand changes nothing about it.
+@export var card_still := "{pull} still %d to go"
 @export var card_with := "%d, with %s too"
 @export var race_bar := Vector2(196.0, 14.0)
 @export var race_height := 44.0
@@ -73,6 +75,9 @@ extends Resource
 @export var card_needs_height := 22.0
 @export var label_rep: Array[String] = ["YOUR REP", "WILL ANSWER"]
 @export var note_answered := "The clerk goes home"
+## Over the clerk where he landed: so much later he is in.
+@export var note_set_back := "+%d:%02d"
+@export var set_back_least := 3.0
 @export var note_lost := "City Hall has it back"
 @export var cell_carry: Array[String] = ["carry", "him off"]
 @export var cell_rep: Array[String] = ["post", "a Rep"]

@@ -49,6 +49,10 @@ func _ready() -> void:
 		else:   # after the blinds and the name
 			get_tree().create_timer(Surprise.S.seen_after, false).timeout.connect(
 					_over.bind(districts.buildings[i], Surprise.S.seen_note, FloatingNote.Look.GAIN)))
+	breaches.given_back.connect(func(b: Node3D, money: float, paperwork: float) -> void:
+		_over_soon(b, breaches.settings.back_note % (("$%d" % roundi(money)) if money > 0.0 else "%d papers" % roundi(paperwork))))
+	appeals.set_back.connect(func(at: Vector3, seconds: float) -> void:
+		FloatingNote.pop(self, at + ABOVE, Appeals.S.note_set_back % [floori(seconds / 60.0), floori(seconds) % 60], FloatingNote.Look.GAIN))
 	inspectors.fixer_caught.connect(func(b: Node3D) -> void:
 		_over(b, breaches.settings.caught_note, FloatingNote.Look.BAD))
 	appeals.answered.connect(func(b: Node3D, how: Appeals.How) -> void:

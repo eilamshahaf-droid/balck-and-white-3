@@ -73,11 +73,9 @@ func _on_building_changed(index: int, _yours: bool) -> void:
 func _populate() -> void:
 	_census = Census.new(_people, _archetypes, _rng, districts.kind_at)
 	_census.take(get_tree().get_nodes_in_group("buildings"))
-	for block in city.plan.units.size():
-		var houses: Array[Node3D] = []
-		for i in districts.block_members(block):
-			houses.append(city.building_nodes[i])
-		_census.tell_apart(houses)
+	var houses: Array[Node3D] = []
+	houses.assign(city.building_nodes)
+	_census.tell_apart(houses)
 	residents = _census.residents
 	_by_home = _census.by_home
 	_street.fill(city, _by_home, residents)

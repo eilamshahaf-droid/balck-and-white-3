@@ -38,7 +38,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hand.papers.append(func(at: Vector2) -> Node3D: return bars.needed.building if is_on_button(at) else null)
 	hand.shields.append(func(at: Vector2) -> bool:
-		return clear.has_area() and _paper.has_point(at) and not frame.is_taken() and not is_on_button(at))
+		return clear.has_area() and _paper.has_point(at) and not frame.is_taken() and not is_on_button(at) and not frame.petition.tooltip.is_at(at))
 	bars.districts.building_joined.connect(_on_building_joined)
 	bars.campaigns.taken.connect(_leave_alone.unbind(1))
 
@@ -84,7 +84,7 @@ func _leave_alone() -> void:
 ## Is the screen place `at` on the paper of a house that the hand hurries.
 func is_on_button(at: Vector2) -> bool:
 	return clear.has_area() and _paper.has_point(at) and bars.needed != null and is_instance_valid(bars.needed.building) \
-			and bars.needed.by_hand and not frame.is_taken()
+			and bars.needed.by_hand and not frame.is_taken() and not frame.petition.tooltip.is_at(at)   # a house's tag lies over it
 
 
 ## The house, where the hand is only a little beside it.
@@ -148,7 +148,7 @@ func _find() -> void:
 	_line = HouseLine.of(camera, strip.building, hand.rig.glass.rids())
 	var is_behind := _line.hidden_share() > S.line_hidden
 	clear = (_line.seen_bounds() if is_behind else box).grow(S.join_line)
-	if _paper_waits > 0.0:
+	if _paper_waits > 0.0 or frame.petition.tooltip.speaks_of(strip.building):
 		return
 	var words := _words(strip)
 	var wide := 0.0
@@ -170,6 +170,9 @@ func _find() -> void:
 	_is_left = _paper == left
 	_paper.position.y = clampf(_paper.position.y, frame.top_over(_paper), maxf(size.y - S.edge_foot - room.y, 0.0))
 	_paper.position.x = clampf(_paper.position.x, S.frame_edge, maxf(size.x - S.frame_edge - room.x, 0.0))
+	var tag := frame.petition.tooltip.get_rect() if frame.petition.tooltip.visible else Rect2()
+	if tag.intersects(_paper) and tag.end.y + S.frame_gap + room.y < size.y - S.edge_foot:   # it hangs under the open tag
+		_paper.position.y = tag.end.y + S.frame_gap
 	for other: Rect2 in [frame.shrine_hand.taken(), frame.mission.said.taken()]:
 		if _paper.intersects(other):
 			_paper.position.y = other.position.y - S.frame_gap - room.y

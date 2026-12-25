@@ -3,6 +3,20 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.47.1 (2026-12-25): what Tessa found
+Tessa played the first district and wrote down every click that did nothing and every number that surprised.
+- **"This One Next" is one click.** Where that is all a house offers, a click on the house does it, and its tag says "Next! Joins you in 47 s. Rest your hand here: 24 s". What lies on top gets the click.
+- **Every office says what it holds**, the one next door too, and so does the tag of any other house of that block.
+- **Labels no longer vanish for good.** Decrees or a yawn while a held card was falling left the tags of the houses, the notes and the petition invisible until the city was opened again.
+- **Straight sums in the planner.** A room that takes another's place says "for Small Apartment +2, pull the same", and City Hall's appeal counts what is left at the end.
+- **Money for nothing comes back.** If a block comes over while the Fixer carries out an order there, City Hall doesn't charge for it.
+- **An idle Fixer out of sight asks** "Any work for me?" at the edge of the screen. A click opens his cards.
+- **A number that turns says why:** "Rep Center: -0.5/s" under the papers. With two blocks being won the strip says "for 2 blocks", and the hand on it shows what each has.
+- The first grant says "The next one after your first block". Thrown, City Hall's clerk shows how much time that was worth.
+- A plan "as back home" brings the mail room its homes need. No two neighbours of a district share a name.
+- A pencilled room that can be paid says "Put that room down, or this one waits 8 s" while your hand is full.
+- To try it: take the first office and click on a house of its block.
+
 ## Trial 0.47.0 (2026-12-25): the pen
 - **Leave the pen in the petition** (second district). After three names you signed for by hand the petition has a second button, "Leave the pen here". From then on the Secretary signs for the next neighbour whenever the papers have been full for fifteen seconds, for the same 100 papers. "Sign by hand" takes the pen back.
 - Below full nobody touches your papers. The pen waits while you stand before a sealed floor and while the Fixer carries out an order at that office, and a last name you have to ask for stays yours.

@@ -67,7 +67,7 @@ func draw_tickets(layout: BuildingLayout) -> void:
 		_draw_eraser(drawing)
 		var seconds := pencil.waits_for_hand(pencil.line[place])
 		if seconds > 0:
-			_draw_waiting(drawing, settings.ticket_waits % seconds)
+			_draw_waiting(drawing, (settings.ticket_waits if pencil.hand_full else settings.ticket_soon) % seconds)
 
 
 ## Its name where the chalk had it, which it covers: no wood runs under the rooms down there.
@@ -159,23 +159,29 @@ func ticket_rect(drawing: BuildingLayout.Piece) -> Rect2:
 func _words(plan: Pencil.Plan) -> String:
 	if pencil.is_asking(plan):
 		return pencil.rooms.settings.pencil_still % (StageProfile.now().blocks_to_win - pencil.districts.settled_count())
-	if plan != pencil.next():
-		return _sum(plan)
 	var eraser := _eraser_rect(plan.drawing).size.x + settings.eraser_inset.x * 2.0
+	if plan != pencil.next():
+		var after := settings.ticket_then % _sum(plan)
+		return after if _has_room(plan.drawing, after, eraser) else _sum(plan)
 	var so_far := settings.ticket_next_sum % pencil.sum_on_ticket(plan)
 	return so_far if _has_room(plan.drawing, so_far, eraser) else so_far.replace(", ", "\n")
 
 
-## A strip of tape over the lower edge of `drawing`, with `words`.
+## A strip of tape over the lower edge of `drawing`, with the lines of `words`.
 func _draw_waiting(drawing: BuildingLayout.Piece, words: String) -> void:
+	var lines := words.split("\n")
+	var wide := 0.0
+	for line in lines:
+		wide = maxf(wide, IconText.width(line, _number, TICKET_FONT))
 	var r: Rect2 = _place.call(drawing.origin)
 	for cell in drawing.cells():
 		if cell.y == drawing.origin.y:
 			r = r.merge(_place.call(cell))
-	var tape := Rect2(Vector2.ZERO, Vector2(IconText.width(words, _number, TICKET_FONT) + 16.0, TICKET_LINE + 6.0))
+	var tape := Rect2(Vector2.ZERO, Vector2(wide + 16.0, TICKET_LINE * lines.size() + 6.0))
 	tape.position = Vector2(r.get_center().x - tape.size.x / 2.0, r.end.y - tape.size.y * 0.7)
 	Ink.paper(_on, tape, U.tape_color)
-	IconText.draw(_on, tape.position + Vector2(8.0, tape.size.y / 2.0 + TICKET_FONT * 0.36), words, _number, TICKET_FONT, U.ink)
+	for k in lines.size():
+		IconText.draw(_on, tape.position + Vector2(8.0, 3.0 + TICKET_LINE * (k + 0.5) + TICKET_FONT * 0.36), lines[k], _number, TICKET_FONT, U.ink)
 
 
 ## Would a click on the one under the hand, which is only remembered, have it built.

@@ -88,11 +88,18 @@ func _lay_edges() -> void:
 		if building == in_use or is_in_sight(building) or not fixer and campaigns.crew_at(index) == 0 \
 				or districts.is_yours(index):
 			continue
-		var r := EdgeLabel.place(camera, frame, S.pin + Vector2(S.edge_arrow * 3.0, 0.0), building.global_position)
+		var r := EdgeLabel.place(camera, frame, S.pin_asks if _is_waiting(building) else S.pin + Vector2(S.edge_arrow * 3.0, 0.0),
+				building.global_position)
 		for other: Rect2 in _edges.values():
 			if other.grow(S.frame_gap).intersects(r):
 				r.position.y = other.end.y + S.frame_gap
 		_edges[building] = r
+
+
+## Is `at` on the sign at the edge of a Fixer who has nothing to do.
+func is_asking_at(at: Vector2) -> bool:
+	return _edges.keys().any(func(building: Node3D) -> bool:
+		return is_instance_valid(building) and _is_waiting(building) and _edges[building].has_point(at))
 
 
 ## Where mark `part` on the bar of `building` is, or INF when it isn't on the screen.
@@ -230,6 +237,10 @@ func _done(building: Node3D) -> float:
 ## The same at the edge of the screen, with an arrow to the office.
 func _draw_edge(building: Node3D, r: Rect2) -> void:
 	_draw_face(building, r)
+	if _is_waiting(building):
+		var x := r.position.x + S.pin.x + 6.0
+		_write(Vector2(x, r.position.y + 22.0), breaches.settings.asks_words, &"Label", 18)
+		_write(Vector2(x, r.position.y + 44.0), districts.key_name(districts.index_of(building)), &"Number", 16)
 	EdgeLabel.draw_arrow(self, camera, Vector2(r.end.x - S.edge_arrow * 1.7, r.get_center().y), building.global_position, S.ink)
 
 

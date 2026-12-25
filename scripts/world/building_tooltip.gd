@@ -40,6 +40,7 @@ var _first := -1   # the office of the block to be won before this one
 var _timer := 0.0
 var _from := Vector2.ZERO   # where its string begins on the screen, from this label's corner
 var _foot := ""             # what a click opens
+var _next: Node3D           # the player just put that one first: it says so until the hand is elsewhere
 var _in_line := false       # it speaks of the neighbours in line, from the glove's cuff
 
 
@@ -65,10 +66,12 @@ func _process(delta: float) -> void:
 	_in_line = line.is_under(camera, mouse, UI.cuff_line_reach)
 	if _in_line:
 		building = null
+	if building != _next:
+		_next = null
 	if building != _over:
 		_over = building
 		pointed.emit(building)
-	if not _in_line and (building == null or _signs_petition(building) or frame.bars.needed and frame.bars.needed.building == building):
+	if not _in_line and (building == null or _signs_petition(building) or building != _next and frame.bars.needed and frame.bars.needed.building == building):
 		visible = false
 		return
 	_first = -1
@@ -112,6 +115,17 @@ func _foot_part(windows: bool) -> Rect2:
 	if windows:
 		all.position.x += all.size.x + UI.frame_gap
 	return all
+
+
+## The player just put `building` first.
+func say_next(building: Node3D) -> void:
+	_next = building
+	_timer = 0.0
+
+
+## Does it say so of `building`: then nothing else has to say when it joins.
+func speaks_of(building: Node3D) -> bool:
+	return visible and _next != null and _next == building
 
 
 ## Does it lie at `at` on the screen, for a building.
@@ -242,10 +256,19 @@ func _describe(building: Node3D) -> String:
 		Districts.State.CLOSED:
 			lines.append_array(_closed_lines(i, block))
 		_:
-			if not campaigns.is_at_work(i):
-				lines.append("Joins you in %d s" % ceili(campaigns.seconds_for(i)))
+			if building == _next:
+				lines.append_array(_next_lines(i))
+			elif not campaigns.is_at_work(i):
+				lines.append(UI.cuff_joins % ceili(campaigns.seconds_for(i)))
 				_foot = _first_offer(building)
 	return "\n".join(lines)
+
+
+## How long it takes the house `i`, which signs now, and how long with the hand on it.
+func _next_lines(i: int) -> PackedStringArray:
+	var left := campaigns.seconds_left(i) * (Economy.S.attention if campaigns.is_watched(i) else 1.0)
+	return PackedStringArray([UI.cuff_next]) if left == INF else PackedStringArray([UI.cuff_next + " " + UI.cuff_joins % ceili(left),
+			UI.cuff_rest % ceili(left / Economy.S.attention)])
 
 
 func _own_lines(i: int) -> PackedStringArray:
@@ -288,6 +311,9 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 			var f := breaches.settings
 			lines.append((f.favour_note if frame.mission.favour.was_in(block) else f.left_note)
 					% roundi(breaches.bar_of(districts.buildings[i]) * 100.0))
+	elif held.is_up(districts.office_of(block)):
+		var office := districts.office_of(block)
+		lines.append(S.held_there % [districts.key_name(office), held.title_at(office)])
 	if districts.is_key(i) and districts.is_key_open(i):
 		lines.append("Open: Reps can take it")
 	elif pull.why_not(block) != "":
@@ -308,7 +334,8 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 func _first_offer(building: Node3D) -> String:
 	for tag in menus.items(building):
 		if tag.enabled:
-			return UI.cuff_opens % String(tag.label).replace("\n", " ")
+			var words := String(tag.label).replace("\n", " ")
+			return words if menus.only_one(building) != &"" else UI.cuff_opens % words
 	return ""
 
 

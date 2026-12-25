@@ -39,3 +39,5 @@ extends Resource
 @export var opens := 0.2
 @export var approved: Array[String] = ["Approved. Nobody knows by whom.", "Approved. Please don't tell the others.", "Approved. We've lost the reason.",
 		"Approved in error. Keep it.", "Approved. Page two was blank."]
+## With the first, while no block is won: no other can be sent before that.
+@export var approved_first := "Approved. The next one after your first block."

@@ -30,11 +30,13 @@ func _ready() -> void:
 	mouse_exited.connect(_warm.bind(false))
 	grants.approved.connect(func(_count: int) -> void:
 		_open_for = G.envelope_seconds
-		Voice.say_as(self, &"city_hall", Voice.one_of(G.approved)))
+		Voice.say_as(self, &"city_hall", G.approved_first if grants.districts.settled_count() == 0 else Voice.one_of(G.approved)))
 
 
 func _process(delta: float) -> void:
 	_open_for -= delta
+	if visible and _open_for <= 0.0 and _open_for > -delta and grants.left <= 0.0 and not grants.can_apply():
+		visible = false   # the envelope is gone, and with it what it lay on
 	if visible and _swing > 0.0:
 		_swing -= delta
 	if visible and (_swing > 0.0 or _open_for > 0.0):

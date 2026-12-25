@@ -76,7 +76,7 @@ func _draw() -> void:
 	var each := _each()
 	var x := S.men_pad + S.men_face.x + 10.0
 	var first := _rows.filter(func(form: AuditForm) -> bool: return form != null)
-	if not first.is_empty():
+	if not first.is_empty() and (each >= 0 or first.all(func(form: AuditForm) -> bool: return form.house_number() > 0)):
 		draw_texture_rect(_head_of(first[0]), Rect2(Vector2(S.men_pad, S.men_pad), S.men_face), false)
 	if each >= 0:
 		IconText.draw(self, Vector2(x, S.men_pad + S.men_base), I.men_take % [each, floori(_have)], words, 17,
@@ -95,8 +95,8 @@ func _draw() -> void:
 			HousePlate.draw_on(self, plate, str(form.house_number()))
 			end = plate.end.x
 		else:
-			draw_string(typed, Vector2(x, base), form.office(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
-			end += typed.get_string_size(form.office(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
+			draw_string(words, Vector2(S.men_pad, base), form.office(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)   # a long name needs it all
+			end = S.men_pad + words.get_string_size(form.office(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
 		var says := form.says_in_line(each)
 		if form.count > 1:
 			says = (S.form_many % form.count + "  " + says).strip_edges()

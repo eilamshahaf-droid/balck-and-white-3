@@ -11,6 +11,7 @@ extends PanelContainer
 ## red over the rate for a moment, "-$120"; when City Hall's mistake ends the old rate stands there
 ## struck out beside the new one.
 
+const Sfx := preload("res://scripts/sfx.gd")
 const S: UiSettings = preload("res://data/ui.tres")
 
 enum Item { PAPERWORK, MONEY, PULL, BLOCKS }
@@ -45,6 +46,8 @@ var _items: Array[StripSlot] = []
 var _spill := Spill.new()
 var _spill_in := PackedFloat32Array([0.0, 0.0])   # seconds until the next falls off a full number
 var _red := 0.0                         # seconds the paperwork is still red
+var _why := ""        # what just took something off the paperwork that comes in, and seconds it still says so
+var _why_left := 0.0
 var _words := Label.new()               # what the thing under the hand is
 var _pay := PayScrap.new()              # the holiday pay, hanging under the money
 var _was := StrikeLabel.new()           # and what came in with it, once that is over
@@ -148,6 +151,7 @@ func _ready() -> void:
 		if state == Districts.State.FREE and not FloatingNote.quiet and districts.has_closed():
 			_dearer += StageProfile.now().price_step
 			_dearer_left = S.dearer_seconds)
+	menus.economy.rooms.placed.connect(_tell_why)
 	inspectors.papers_shown.connect(func(_b: Node3D, _cost: float) -> void: _redden_paper())
 	tapes.taped.connect(func(_index: int, piece: BuildingLayout.Piece) -> void: _show_shut(piece))
 	inspectors.short_taken.connect(func(_b: Node3D, _taken: float) -> void: _redden_paper())
@@ -276,6 +280,10 @@ func _explain() -> void:
 	for i in _items.size():
 		if _items[i].visible and _items[i].get_global_rect().grow(6.0).has_point(get_global_mouse_position()):
 			over = i
+	if over < 0 and _why_left > 0.0 and economy.in_city:
+		_why_left -= S.refresh
+		_write_under(Item.PAPERWORK, _why)
+		return
 	_words.visible = over >= 0
 	if over < 0:
 		return
@@ -284,7 +292,35 @@ func _explain() -> void:
 		Item.PAPERWORK: _words.text = S.words_for(over) % roundi(Economy.S.paperwork_cap)
 		Item.MONEY: _words.text = S.words_for(over) % roundi(Economy.S.money_cap) + _pay.extra()
 		Item.BLOCKS: _words.text = _row.words_at(get_global_mouse_position(), free, districts.settled_count() - free)
-		_: _words.text = S.words_for(over)
+		_: _words.text = S.words_for(over) + _halves()
+	_write_under(over, _words.text)
+
+
+## What each of two blocks has of the pull.
+func _halves() -> String:
+	if not _is_shared():
+		return ""
+	var out := ""
+	for block in pull.targets:
+		out += "\n%s %d" % [districts.block_name(block), roundi(pull.share_of(block))]
+	return out
+
+
+## Do two blocks have a share of it now.
+func _is_shared() -> bool:
+	return pull.targets.size() > 1 and pull.targets.all(func(b: int) -> bool: return pull.share_of(b) > 0.0)
+
+
+## A room that is new and lives on papers: the number that fell says why, for a moment.
+func _tell_why(_index: int, piece: BuildingLayout.Piece) -> void:
+	if piece.kind.upkeep_paperwork > 0.0 and not Sfx.muted:
+		_why = S.why_words % [piece.kind.title, piece.kind.upkeep_paperwork]
+		_why_left = S.why_seconds
+
+
+func _write_under(over: int, text: String) -> void:
+	_words.visible = true
+	_words.text = text
 	_words.reset_size()
 	_words.global_position = Vector2(_items[over].global_position.x, S.strip_position.y + size.y + 8.0)
 	if hanging().intersects(_words.get_global_rect()):   # what hangs there can be clicked
@@ -312,6 +348,8 @@ func _fly_to_slot(slot: int) -> void:
 ## one that doesn't come yet; right after a block was freed also what it was before. Of two
 ## blocks each office says it.
 func _next_line() -> String:
+	if _is_shared():
+		return S.pull_two % pull.targets.size()
 	if pull.targets.size() != 1 or wishes.holds_back(pull.target):
 		return ""
 	var next := pull.next_price()

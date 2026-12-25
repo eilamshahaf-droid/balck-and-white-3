@@ -3,8 +3,10 @@ extends RefCounted
 ## Everything on the desk lies down while something hangs from the god's finger, but for the papers that
 ## speak of just that: they fade, and neither the hand nor a click meets them until they come back.
 
+const SOLID := &"solid"   # meta of a paper that lies down: how solid it is once it is back
+
 var _desk: Control
-var _shares := {}    # a paper -> how solid it was
+var _lying: Array = []   # the papers; untyped: one of them may be gone
 var _filters := {}   # whatever took the mouse -> its filter
 var _turn: Tween
 
@@ -14,7 +16,15 @@ func _init(desk: Control) -> void:
 
 
 func is_hushed() -> bool:
-	return not _shares.is_empty()
+	return not _lying.is_empty()
+
+
+## So solid is `paper` from now on, or once it is back: whoever hides one for a while says it here.
+static func set_solid(paper: CanvasItem, share: float) -> void:
+	if paper.has_meta(SOLID):
+		paper.set_meta(SOLID, share)
+	else:
+		paper.modulate.a = share
 
 
 ## All but those that `stay` fade, in so many seconds, and of those that stay the `parts`.
@@ -32,7 +42,7 @@ func hush(stay: Array[Control], seconds: float, parts: Array[Control] = []) -> v
 	for part in parts:
 		_lay_down(part, seconds)
 	_turn.chain().tween_callback(func() -> void:   # one that fades by itself would come back
-		for paper: Variant in _shares:
+		for paper: Variant in _lying:
 			if is_instance_valid(paper):
 				(paper as Control).visibility_layer = 0)
 
@@ -42,14 +52,15 @@ func speak(seconds: float) -> void:
 	if not is_hushed():
 		return
 	_begin()
-	for paper: Variant in _shares:   # untyped: one of them may be gone
+	for paper: Variant in _lying:
 		if is_instance_valid(paper):
 			(paper as Control).visibility_layer = 1
-			_turn.tween_property(paper as Control, ^"modulate:a", _shares[paper], seconds)
+			_turn.tween_property(paper as Control, ^"modulate:a", (paper as Control).get_meta(SOLID), seconds)
+			(paper as Control).remove_meta(SOLID)
 	for part: Variant in _filters:
 		if is_instance_valid(part):
 			(part as Control).mouse_filter = _filters[part]
-	_shares.clear()
+	_lying.clear()
 	_filters.clear()
 
 
@@ -61,7 +72,8 @@ func settle() -> void:
 
 
 func _lay_down(paper: Control, seconds: float) -> void:
-	_shares[paper] = paper.modulate.a
+	_lying.append(paper)
+	paper.set_meta(SOLID, paper.modulate.a)
 	_turn.tween_property(paper, ^"modulate:a", 0.0, seconds)
 	_deafen(paper)
 

@@ -20,6 +20,8 @@ signal lost(building: Node3D, office: bool)
 ## The hand threw him, or set him down.
 signal thrown(clerk: Clerk)
 signal landed(clerk: Clerk, speed: float)
+## Thrown, he lies at `at` and is `seconds` later than before.
+signal set_back(at: Vector3, seconds: float)
 ## City Hall itself gave up while he was out.
 signal gave_up(clerk: Clerk)
 
@@ -51,6 +53,7 @@ var _knocked := false
 var _door_left := 0.0
 var _talk_left := 0.0
 var _timer := 0.0
+var _due := INF   # seconds that were left when he was thrown
 var _said_left := 0.0
 var _pulled := 0.0      # what the homes pulled when he set out
 
@@ -219,7 +222,11 @@ func _let_out(from: int, after: int) -> void:
 	add_child(clerk)
 	clerk.thrown.connect(_on_thrown.bind(clerk))
 	var who := clerk
-	who.landed.connect(func(speed: float) -> void: landed.emit(who, speed))
+	who.landed.connect(func(speed: float) -> void:
+		landed.emit(who, speed)
+		if who == clerk and _due < INF and seconds_left() - _due >= S.set_back_least:
+			set_back.emit(who.global_position, seconds_left() - _due)
+		_due = INF)
 	clerk.global_position = BuildingBox.door_of(districts.buildings[from])
 	clerk.head_for(city, BuildingBox.door_of(clerk.building))
 
@@ -264,6 +271,7 @@ func _go_on() -> void:
 
 
 func _on_thrown(who: Clerk) -> void:
+	_due = seconds_left() if who == clerk else INF
 	thrown.emit(who)
 	if who.throws() == S.tired_after:   # an inspector would go home now
 		Voice.say(who, S.tired_line, Voice.When.NOW)

@@ -264,7 +264,7 @@ func _draw_house(on: CanvasItem, r: Rect2, plan: HousePlan) -> void:
 ## Which house it is like; nothing for one that has no number.
 func _name_of(plan: HousePlan) -> String:
 	if plan.source < 0:
-		return settings.plan_before % StageProfile.of(Carried.now().from).title
+		return settings.plan_before
 	var n := rooms.districts.number_of(plan.source)
 	return settings.plan_as % n if n > 0 else ""
 

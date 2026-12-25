@@ -141,6 +141,7 @@ static func _repeat(like: BuildingLayout, from: int, index: int, rooms: Rooms, e
 		if place.x >= 0:
 			plan.blocked.erase(piece)
 			plan._take_in(piece.kind, place, rooms)
+	plan._add_needed(index, rooms)
 	plan.layout.drawings.sort_custom(_goes_up_before)
 	if from >= 0:
 		plan.hung = economy.sills.fitting(index, from)
@@ -154,6 +155,22 @@ func _take_in(kind: RoomKind, origin: Vector2i, rooms: Rooms) -> void:
 	layout.draw_in(kind, origin)
 	money += rooms.money_of(kind)
 	paperwork += rooms.paperwork_of(kind)
+
+
+## What its homes need and that house had from its tenants, or not at all, goes where there is a place left.
+func _add_needed(index: int, rooms: Rooms) -> void:
+	var there := {}
+	for piece in layout.pieces + layout.drawings:
+		there[piece.kind.id] = true
+	for piece: BuildingLayout.Piece in layout.pieces + layout.drawings:
+		for need in piece.kind.needs:
+			var kind := rooms.settings.kind(need)
+			if there.has(need) or rooms.is_locked(kind):
+				continue
+			var place := _place_for(kind, index, rooms)
+			if place.x >= 0:
+				there[need] = true
+				_take_in(kind, place, rooms)
 
 
 ## The first place in building `index` where nothing of this plan stands, from the top down: (-1, -1) for none.

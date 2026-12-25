@@ -449,6 +449,16 @@ func find_open() -> void:
 		_take_aim()
 
 
+## The pull of the house with `kind` in it; where it only goes in another's place, without that one, in the best of those places.
+func points_there(kind: RoomKind) -> float:
+	if not _origins.is_empty():
+		return economy.plan(index, kind).points
+	var best := -INF
+	for origin in rooms.swaps(index, kind):
+		best = maxf(best, economy.plan(index, kind, rooms.layout_of(index).touched(kind, origin)).points)
+	return best if best > -INF else economy.plan(index).points
+
+
 ## Where the room in the hand goes from here. It is held by its lowest place, which may not
 ## be in its corner; where it doesn't fit like that it goes to the nearest place it does fit
 ## that covers the hand, or else one place beside it. Well inside a room that stands here it
@@ -796,7 +806,9 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 	var warning := economy.words.warning_for(index, ghost, leaving)
 	if hover.y == 0 and aim.y > 0 and ghost.ground == RoomKind.Ground.OFF:   # it stands over the hand
 		_notes.say(shape.box(cells), [settings.off_ground])
-	_strips.draw_hot(ghost, aim, ghost.title, warning if warning != "" else economy.words.makes_line(index, ghost, leaving))
+	if warning == "":
+		warning = economy.words.makes_line(index, ghost) if leaving.is_empty() else economy.words.swap_line(index, ghost, leaving)
+	_strips.draw_hot(ghost, aim, ghost.title, warning)
 
 
 ## What a click with the room in the hand would do.

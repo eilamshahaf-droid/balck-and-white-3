@@ -93,6 +93,8 @@ extends Resource
 @export var ticket_choose := "Click: this one first. The rest waits."
 @export var ticket_take := "Build this one"
 @export var ticket_next_sum := "next, %s"
+## On those after it.
+@export var ticket_then := "then %s"
 @export var ticket_paid := "paid"
 ## The eraser in its corner under the hand: its picture, how wide, how far from the corner, how
 ## large at least the place a click finds it, and the word on the wood.
@@ -127,7 +129,9 @@ extends Resource
 @export var ticket_at := Vector2(34, 8)
 @export var ticket_size := Vector2(50, 26)
 ## Over the edge of a drawing that is paid for, while a room in the hand holds it up.
-@export var ticket_waits := "waits for your hand, %d s"
+@export var ticket_waits := "Put that room down,\nor this one waits %d s."
+## The same once the hand is empty.
+@export var ticket_soon := "built in %d s"
 @export var ticket_degrees := -3.0
 ## Paid: the seconds the colour takes from the floor to the ceiling, and how far the ticket falls.
 @export var rise_seconds := 0.4
@@ -344,7 +348,7 @@ extends Resource
 @export_group("Like another house (PlanPhotos)")
 @export var plan_title := "Like one of these?"
 ## Of a house in the district before.
-@export var plan_before := "as in %s"
+@export var plan_before := "as back home"
 @export var plan_as := "as house %d"
 ## Why each lies there (HousePlan.Why).
 @export var plan_why := PackedStringArray(["earns the most", "pulls the most", "the last one"])

@@ -213,9 +213,17 @@ func _on_long_pressed(hit: Dictionary, at: Vector2) -> void:
 	_open(hit, at)
 
 
-## A click opens what holding the button does, and it stays.
+## A click opens what holding the button does, and it stays; where there is only one thing to do it is done.
 func _on_building_clicked(hit: Dictionary, at: Vector2) -> void:
-	if _answers_appeal(BuildingBox.building_of(hit.collider)):
+	var building := BuildingBox.building_of(hit.collider)
+	if _answers_appeal(building):
+		return
+	var only := menus.only_one(building) if building else &""
+	if only != &"":
+		var done := menus.choose(only, building)
+		Sfx.ui(get_tree(), &"choose" if done else &"error")
+		if done:
+			petition.tooltip.say_next(building)
 		return
 	_open(hit, at)
 	if _mode != Mode.NONE:
@@ -306,6 +314,8 @@ func _on_paper_clicked(what: Node3D) -> void:
 		plot_papers.press(what)
 	elif what is CellarMan:
 		editor.open_cellar()
+	elif cards.cases.is_asking_at(hand.get_viewport().get_mouse_position()):
+		show_tags(what)   # the Fixer there has nothing to do
 	elif EdgeLabel.is_out(hand.rig.get_viewport().get_camera_3d(), what.global_position):
 		hand.rig.show_place(what.global_position, false, BuildingBox.building_of(what))
 	elif petition.tooltip.is_at(hand.get_viewport().get_mouse_position()):

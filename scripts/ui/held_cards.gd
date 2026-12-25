@@ -67,6 +67,11 @@ func _building_at(at: Vector2) -> Node3D:
 	return null
 
 
+## Is the pin of `office` there to be seen, or would be if nothing else hung on its roof.
+func is_up(office: int) -> bool:
+	return holds(office) and mission.asks_for_block()
+
+
 ## The name of what hangs at `office`.
 func title_at(office: int) -> String:
 	return _title(_hung.get(office, &""))
@@ -103,7 +108,7 @@ func is_on_card(building: Node3D) -> bool:
 ## The card falling is the prize: nothing lies over it.
 func _clear_desk(on: bool) -> void:
 	for paper in step_back:
-		paper.modulate.a = 0.0 if on else 1.0
+		QuietDesk.set_solid(paper, 0.0 if on else 1.0)
 
 
 func _hang() -> void:

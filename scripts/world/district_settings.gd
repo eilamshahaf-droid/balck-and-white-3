@@ -18,6 +18,8 @@ extends Resource
 
 @export_group("Key buildings")
 @export var held_line := "Held here: %s"
+## The same on any other house of that block: the office, and what it holds.
+@export var held_there := "%s: %s"
 @export var offices_send := "One of %d offices that\nsend inspectors"
 @export var offices_last := "The last office that\nsends inspectors"
 @export var key_board_color := Color(0.45, 0.12, 0.12)

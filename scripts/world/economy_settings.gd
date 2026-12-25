@@ -47,6 +47,10 @@ extends Resource
 @export var low_income := 1.0
 
 ## What a room for work would make now, and with everybody it wants.
+## Of a room in another's place: that one struck out, and pull that comes to as much as before.
+@export var swap_for := "for {~%s}"
+@export var swap_rooms := "%d rooms"
+@export var swap_same := "the same"
 @export var makes_words := "%s now, %s with %s"
 ## A room under City Hall's tape (Tapes).
 

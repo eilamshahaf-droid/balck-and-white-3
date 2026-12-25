@@ -608,10 +608,11 @@ func _wanted(hit: Dictionary) -> Node3D:
 	return signed if signed else reach.pick(hit)
 
 
-## The building whose paper lies at `at` on the screen, or null.
+## The building whose paper lies at `at` on the screen, or null. Of several the one on top: the desk's things ask for
+## their place here in the order they are drawn.
 func paper_at(at: Vector2) -> Node3D:
-	for find in papers:
-		var building: Node3D = find.call(at)
+	for k in range(papers.size() - 1, -1, -1):
+		var building: Node3D = papers[k].call(at)
 		if building:
 			return building
 	return paper_left.call(at) if paper_left else null

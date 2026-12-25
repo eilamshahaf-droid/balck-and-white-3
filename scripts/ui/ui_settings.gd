@@ -227,6 +227,11 @@ extends Resource
 @export_group("What the pull asks")
 @export var pull_next := "next {house} at %d"
 ## A freed block makes the next houses dearer: for so many seconds it says from what to what, and why.
+## With two blocks to pull at.
+@export var pull_two := "for %d blocks"
+## Under a number on the strip, for so long: the room that is new, and what it takes off that.
+@export var why_words := "%s: -%.1f/s"
+@export var why_seconds := 3.0
 @export var pull_dearer := "next {house} at {~%d} %d, you won a block"
 @export var dearer_seconds := 8.0
 
@@ -389,8 +394,13 @@ extends Resource
 @export var cuff_height := 78.0
 ## On its yellow foot: what a click on it or its house opens, and how high that is.
 @export var cuff_plan := "Plan it"
+## With dots where it opens more than one thing, or something with a price.
 @export var cuff_opens := "%s..."
 @export var cuff_foot := 30.0
+## On the tag of a house of a block you took; and of one just put first.
+@export var cuff_joins := "Joins you in %d s"
+@export var cuff_next := "Next!"
+@export var cuff_rest := "Rest your hand here: %d s"
 @export var cuff_two_wide := 268.0   # with two buttons there
 ## On the neighbours in line to sign, with the hand within so many pixels of one.
 @export var cuff_line := "In line\n{pull} for all"
@@ -614,6 +624,8 @@ extends Resource
 @export_range(0.0, 1.0) var open_stays := 0.25
 @export var open_tip := 22.0
 @export var pin := Vector2(52, 54)
+## The Fixer's sign at the edge while he has nothing to do.
+@export var pin_asks := Vector2(270, 54)
 @export var pin_string := 40.0
 @export var pin_foot := 11.0
 ## Seconds the hand has to be on another house before its paper opens, and before one closes when the

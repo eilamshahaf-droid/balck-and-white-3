@@ -35,6 +35,22 @@ func makes_line(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece]
 			RoomSigns.made(kind).trim_prefix("+"), RoomSigns.wanted(kind)]
 
 
+## What building `index` has more or less with `kind` in place of the rooms `leaving` (IconText): people, pull and money.
+func swap_line(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece]) -> String:
+	var now := _economy.plan(index)
+	var then := _economy.plan(index, kind, leaving)
+	var out := PackedStringArray([S.swap_for % (leaving[0].kind.title if leaving.size() == 1 else S.swap_rooms % leaving.size())])
+	if then.residents != now.residents:
+		out.append("%+d{person}" % (then.residents - now.residents))
+	if kind.points > 0.0 or leaving.any(func(p: BuildingLayout.Piece) -> bool: return p.kind.points > 0.0):
+		var more := roundi(then.points - now.points)
+		out.append("{pull} " + S.swap_same if more == 0 else "%+d{pull}" % more)
+	var money := (then.money - then.upkeep) - (now.money - now.upkeep)
+	if absf(money) >= 0.05:
+		out.append(PayScrap.money_a_second(money))
+	return "  ".join(out)
+
+
 ## The rooms `kind` needs that building `index` doesn't have open, in words; "" for none.
 func needs_of(index: int, kind: RoomKind) -> String:
 	var out := PackedStringArray()

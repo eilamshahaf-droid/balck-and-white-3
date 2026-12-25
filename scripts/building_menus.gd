@@ -57,6 +57,12 @@ func offers(building: Node3D) -> bool:
 	return items(building).any(_can_be_had)
 
 
+## The one thing to be done at `building`, when it costs nothing: a click there does it, with no tag to ask again; &"" else.
+func only_one(building: Node3D) -> StringName:
+	var tags := items(building)
+	return &"sign" if tags.size() == 1 and tags[0].id == &"sign" and _can_be_had(tags[0]) else &""
+
+
 func _can_be_had(tag: Dictionary) -> bool:
 	return tag.get("enabled", true)
 

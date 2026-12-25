@@ -64,6 +64,10 @@ extends Resource
 @export var case_doing := "%s, %d s"
 @export var case_coming := "The Fixer is coming"
 ## On its yellow button.
+## Over an office whose block came over while he was at an order there; what came back.
+@export var back_note := "not charged: %s back"
+## On his sign at the edge while he has none, over where he is.
+@export var asks_words := "Any work for me?"
 @export var case_orders := "Orders for the Fixer"
 @export var card_opens := "Opens %d%%"
 ## The same with what it would be if nobody had heard of him, struck out, and then what it is.

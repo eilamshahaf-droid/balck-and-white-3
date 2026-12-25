@@ -20,6 +20,8 @@ signal finished(building: Node3D)
 signal part_filled(building: Node3D, part: int)
 ## The block of `building` came over by itself while `who` was at its office.
 signal left_alone(building: Node3D, who: Resident)
+## An order at `building` came too late and was not charged: so much money and paperwork came back.
+signal given_back(building: Node3D, money: float, paperwork: float)
 ## The Fixer has opened `building`: Reps can take it now.
 signal opened(building: Node3D)
 ## What the Fixer is at changed (he arrived, left, finished an action, the bar moved).
@@ -321,9 +323,20 @@ func _on_block_changed(block: int, state: Districts.State) -> void:
 	var office := districts.buildings[districts.office_of(block)]
 	_worked.erase(office)
 	if has_fixer(office):
+		_pay_back(office)
 		if state == Districts.State.FREE:
 			left_alone.emit(office, fixer_at(office))
 		call_back(office)
+
+
+## The names of its houses were quicker than the order he is at there: City Hall's price comes back, all of it.
+func _pay_back(building: Node3D) -> void:
+	var order := doing_at(building)
+	if order == null:
+		return
+	treasury.add_money(settings.money(order))
+	faith.give(settings.paperwork(order))
+	given_back.emit(building, settings.money(order), settings.paperwork(order))
 
 
 ## The hand set the Fixer down at `building`: he goes to work on it, or says why not. What he was sent for

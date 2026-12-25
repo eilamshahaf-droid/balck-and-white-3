@@ -142,7 +142,7 @@ func _read_all() -> void:
 			_add(index, S.strip_taking + (S.strip_again % joined if joined > 0 else ""))
 	var under := _closed_block_under()
 	if under >= 0 and not wish_cards.speaks_for(under) and not pull.targets.has(under) and not districts.is_key_open(districts.office_of(under)) \
-			and not breaches.has_fixer(districts.buildings[districts.office_of(under)]):
+			and not breaches.has_fixer(districts.buildings[districts.office_of(under)]) and not frame.held.is_up(districts.office_of(under)):
 		_strips.append(_count_at(districts.office_of(under), districts.key_name(districts.office_of(under))))
 	for block in pull.targets:
 		_read_pull(block)

@@ -170,13 +170,12 @@ func _test_start() -> void:
 	_run(_economy, 10.0)
 	_check(is_equal_approx(_treasury.money, 1000.0), "no more than $1000 is kept")
 	var twice := 0
-	for block in _districts.city.plan.units.size():
-		var names := {}
-		for i in _districts.block_members(block):
-			var who := _population.head_of(_districts.buildings[i])
-			twice += int(who != null and names.has(who.first_name))
-			names[who.first_name if who else ""] = true
-	_check(twice == 0, "no two who sign for one block have the same first name (%d)" % twice)
+	var names := {}
+	for building in _districts.buildings:
+		var who := _population.head_of(building)
+		twice += int(who != null and names.has(who.first_name))
+		names[who.first_name if who else ""] = true
+	_check(twice == 0, "no two who sign in the district have the same first name (%d)" % twice)
 
 
 func _test_rooms_fit() -> void:
@@ -694,6 +693,7 @@ func _test_taking() -> void:
 	print("Taking a block (8, 10, 14, 15)")
 	_test_beside()
 	_test_shouts()
+	await _test_quiet_desk()
 	_rich()
 	var key := _districts.keys[0]
 	var office := _districts.buildings[key]
@@ -1230,6 +1230,15 @@ func _test_house_tag() -> void:
 	tools._on_house_paper(office)
 	_check(tools.is_open(), "and that is what it opens")
 	tools.put_away()
+	_districts.take(_districts.keys[1])
+	var own := _districts.block_of(_districts.keys[1])
+	_run(_main.get_node("Campaigns"), 0.5)
+	var campaigns: Campaigns = _main.get_node("Campaigns")
+	var later: int = Array(_districts.block_members(own)).filter(func(i: int) -> bool: return campaigns.why_not_sign(i) == "" and i != campaigns.next_in(own))[0]
+	_check(tip._first_offer(_districts.buildings[later]) == "This One Next", "one thing that costs nothing has no dots")
+	tools._on_house_paper(_districts.buildings[later])
+	_check(campaigns.next_in(own) == later and not tools.is_open(), "the click does it, and asks nothing more")
+	_check(tip._next == _districts.buildings[later], "and the same tag says so")
 	var asked: Array[Node3D] = []
 	hand.own_building_clicked.connect(func(b: Node3D) -> void: asked.append(b))
 	tools._on_house_paper(_districts.start_building())
@@ -1795,11 +1804,16 @@ func _test_word() -> void:
 	_check(_breaches.act(office, quiet), "he has a quiet word")
 	_run(_breaches, _breaches.settings.seconds(quiet) + 1.0)
 	_check(wishes.of(block).is_true and _districts.joined_in(block) == half + 1, "that was what they wanted, and one signs for the quarter")
+	_rich()
+	var money := _treasury.money
+	var papers := _faith.belief_pool
+	_check(_breaches.act(office, quiet) and _treasury.money + _faith.belief_pool < money + papers, "he is at another order")
 	var left := {}
 	_breaches.left_alone.connect(func(_b: Node3D, who: Resident) -> void: left[who] = true)
 	while _districts.state_of(block) == Districts.State.CLOSED:
 		_districts.join(_pull.next_building(block))
 	_check(left.size() == 1 and not _breaches.has_fixer(office), "the last house signs first: he goes home")
+	_check(is_equal_approx(_treasury.money, money) and is_equal_approx(_faith.belief_pool, papers), "and what he was at isn't charged")
 
 
 ## What free blocks do to their street by themselves, and a tag whose block is won meanwhile.
@@ -1924,6 +1938,24 @@ func _test_shouts() -> void:
 		heard[who.get_meta(&"said")[0]] = true
 		who.free()
 	_check(heard.size() == lines.size(), "every line is heard once before any comes again")
+
+
+## A paper hidden by somebody else while the desk is laid down is there again afterwards.
+func _test_quiet_desk() -> void:
+	var desk := Control.new()
+	var paper := Control.new()
+	desk.add_child(paper)
+	add_child(desk)
+	var quiet := QuietDesk.new(desk)
+	QuietDesk.set_solid(paper, 0.0)
+	quiet.hush([], 0.01)
+	QuietDesk.set_solid(paper, 1.0)
+	quiet.settle()
+	_check(is_zero_approx(paper.modulate.a), "it stays down with the desk")
+	quiet.speak(0.01)
+	quiet.settle()
+	_check(is_equal_approx(paper.modulate.a, 1.0) and not quiet.is_hushed(), "and comes back with it")
+	desk.free()
 
 
 ## The empty plots of the two big blocks: whose they are, what stands there, and who visits.

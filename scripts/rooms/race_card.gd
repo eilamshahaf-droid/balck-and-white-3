@@ -10,6 +10,7 @@ const A: AppealSettings = preload("res://data/appeals.tres")
 var settings: DollhouseSettings
 var appeals: Appeals
 
+var _is_asked := false   # there is a room in the hand
 var _more := 0.0   # points the room in the hand would add,
 var _full := 0.0   # with what it needs in the house too,
 var _needs := ""   # which is this
@@ -23,8 +24,9 @@ func _ready() -> void:
 	visible = false
 
 
-## The room in the hand would add `more` points, or `full` with the rooms it `needs` ("" for none).
-func refresh(more: float, full := 0.0, needs := "") -> void:
+## The room in the hand, if there `is_one`, would add `more` points, or `full` with the rooms it `needs` ("" for none).
+func refresh(is_one: bool, more: float, full := 0.0, needs := "") -> void:
+	_is_asked = is_one
 	_more = maxf(more, 0.0)
 	_full = full
 	_needs = needs
@@ -47,7 +49,8 @@ func _draw() -> void:
 	Ink.bar(self, Rect2(left, 38.0, size.x - left * 2.0, 18.0), appeals.race_share(), appeals.race_share(to_be + _more), U.freedom)
 	var now := appeals.points_missing()
 	var then := appeals.points_missing(_more)
-	var words := A.race_moving if now == 0 else A.card_missing % (str(now) if then == now else "%d → %d" % [now, then])
+	var words := A.race_moving if now == 0 else A.card_still % now if then == now and _is_asked \
+			else A.card_missing % (str(now) if then == now else "%d → %d" % [now, then])
 	IconText.draw(self, Vector2(left, 78.0), words, _number, 18, U.ink)
 	if _needs != "":
 		draw_string(get_theme_font(&"font", &"Label"), Vector2(left, 102.0), A.card_with % [appeals.points_missing(_full), _needs],
