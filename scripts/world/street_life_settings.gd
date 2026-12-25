@@ -33,31 +33,20 @@ extends Resource
 @export var frame_color := Color("fbf6e6")
 
 @export_group("Cafe")
-@export var tables := 3
+@export var tables := 2      # and the cup, its sign, has the place of one more
 @export var table_gap := 3.1
 ## The middle of the row, metres out from the wall; and how far beside the door it begins.
 @export var cafe_out := 2.2
 @export var cafe_beside := 3.6
-## It takes up so much of the pavement for each table (along the wall, out from it).
+## It takes up so much of the pavement for each of them (along the wall, out from it).
 @export var cafe_room := Vector2(2.9, 2.6)
-@export var table_high := 0.95
-@export var table_wide := 1.5
-@export var chair := Vector3(0.62, 0.62, 1.25)   # wide, seat high, back high
-@export var chair_out := 1.15                     # from the middle of the table
-@export var parasol_wide := 3.9
-@export var parasol_high := 3.3
-@export var parasol_colors := PackedColorArray([Color("1f9e8f"), Color("fffaf0")])
-@export var table_color := Color("fffaf0")
-@export var chair_color := Color("c98b4a")
-@export var iron := Color("3b3f46")
-@export var cup := Color("ffffff")
+@export var stool_out := 1.12     # from the middle of the table
 @export var guests := 4
 @export var guest_colors := PackedColorArray([Color("e2574c"), Color("2f62c4"), Color("f0b429"), Color("6a4fb3")])
 @export var guest_speed := 2.6
 ## How far somebody who sits is under where he stands.
 @export var guest_sinks := 0.42
-@export var board_words := "COFFEE"
-@export var board_font: Font = preload("res://assets/fonts/Caveat-Bold.woff2")
+@export var cafe_from := 21.0
 @export var cafe_step := 0.22    # seconds between two things put down
 @export var pop := 0.35
 
@@ -89,49 +78,46 @@ extends Resource
 @export var line_low := 6.0
 @export var line_sags := 0.07    # of its length
 @export var line_gap := 0.45     # seconds between two
+@export var line_flies := 0.2     # and those until it has caught on the other wall
 @export var line_color := Color("f4efe0")
-## Flags and washing, by turns: a shape is an outline from the line (y 0) down.
-@export var flag_size := Vector2(0.75, 1.0)
-@export var flag_apart := 1.0
-@export var flag_shape := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(0.5, 1)])
-@export var flag_colors := PackedColorArray([Color("e2574c"), Color("fff6dc"), Color("2f9fb5"), Color("f0b429"), Color("ef7fa8"), Color("4fa35a")])
-@export var cloth_size := Vector2(1.5, 1.7)
-@export var cloth_apart := 1.9
-@export var shirt_shape := PackedVector2Array([Vector2(0.28, 0), Vector2(0.72, 0), Vector2(1, 0.3), Vector2(0.86, 0.46),
-		Vector2(0.75, 0.34), Vector2(0.75, 0.9), Vector2(0.25, 0.9), Vector2(0.25, 0.34), Vector2(0.14, 0.46), Vector2(0, 0.3)])
-@export var trousers_shape := PackedVector2Array([Vector2(0.24, 0), Vector2(0.76, 0), Vector2(0.86, 1), Vector2(0.58, 1),
-		Vector2(0.5, 0.36), Vector2(0.42, 1), Vector2(0.14, 1)])
-@export var sheet_shape := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.8), Vector2(0, 0.8)])
-@export var cloth_colors := PackedColorArray([Color("fffaf0"), Color("2f62c4"), Color("f0b429"), Color("e2574c"), Color("fffaf0"), Color("6a4fb3"), Color("7fc8d8")])
+## Flags and washing, by turns.
+@export var flag_apart := 0.95
+@export var cloth_apart := 2.1
 @export var lines_from := 34.0
 @export var lines_pitches := PackedFloat32Array([26.0, 34.0, 44.0])
 
 @export_group("Band")
-@export var band_apart := 2.0
-@export var band_size := 1.3     # times life size: they are far up
-@export var band_edge := 2.4     # metres from the front of the roof
-@export var band_step := 0.5     # seconds between two of them
-@export var band_beat := 0.55    # seconds
+## Times life size at most (they are far up), and how much of the roof their record may take.
+@export var band_size := 1.25
+@export var band_room := 0.92
+## Seconds until the song begins, from one player to the next, of a beat, and of the song. They stand still when it is over.
+@export var band_waits := 0.8
+@export var band_step := 0.857
+@export var band_beat := 0.4286
+@export var band_song := 7.2
+## They play it again for whoever comes so near after so many seconds.
+@export var band_near := 45.0
+@export var band_rests := 120.0
 @export var band_hop := 0.22
-@export var guitar := Color("c9772e")
-@export var horn := Color("f2b01e")
-@export var dustbin := Color("8f9aa3")
 @export var band_from := 14.0
 @export var band_pitches := PackedFloat32Array([34.0, 42.0, 52.0])
 
 @export_group("Painted door")
-@export var painted_size := Vector2(1.45, 2.8)
-@export var painted_frame := 0.16
+@export var painted_size := Vector2(1.6, 3.2)
+@export var painted_seconds := 2.2
+@export var painted_tried := 1.3   # and then its handle is tried
 @export var painted_out := 1.3   # its middle from the wall
-@export var painted_color := Color("2f62c4")
-@export var painted_frame_color := Color("fffaf0")
-@export var painted_knob := Color("f5c33b")
 @export var painted_from := 13.0
 @export var painted_pitches := PackedFloat32Array([50.0, 60.0, 70.0])
 
 
 func line(thing: int) -> String:
 	return lines[thing]
+
+
+## The Secretary says something about `thing` so many seconds after it has begun: the painted door she tried first.
+func says_after(thing: int) -> float:
+	return painted_seconds + painted_tried if thing == StreetLife.Thing.DOOR else 0.0
 
 
 func count() -> int:

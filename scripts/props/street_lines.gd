@@ -5,7 +5,10 @@ extends Node3D
 
 const Sfx := preload("res://scripts/sfx.gd")
 const THIN := 0.05
+const TUNE := 6   # lines, a note each
 const LEANS := 0.16   # radians: no two hang quite the same
+const FLAGS: Array[StringName] = [&"flag_0", &"flag_1", &"flag_2", &"flag_3", &"flag_4"]
+const CLOTHES: Array[StringName] = [&"shirt", &"trousers", &"towel", &"socks", &"dress", &"long_johns"]
 
 
 ## From one wall to another.
@@ -42,10 +45,9 @@ func _hang(block: int, at_once: bool) -> void:
 	var spans := spans_of(block)
 	if spans.is_empty():
 		return
-	var ropes := StreetPieces.new(SharedMeshes.box(Vector3.ONE))
-	var flags := StreetPieces.new(_cut(_s.flag_shape, _s.flag_size))
-	var clothes: Array[StreetPieces] = [StreetPieces.new(_cut(_s.shirt_shape, _s.cloth_size)),
-			StreetPieces.new(_cut(_s.trousers_shape, _s.cloth_size)), StreetPieces.new(_cut(_s.sheet_shape, _s.cloth_size))]
+	var ropes := StreetPieces.new(SharedMeshes.box(Vector3.ONE), CafeModels.paint(_s.line_color))
+	var flags := _pieces(FLAGS)
+	var clothes := _pieces(CLOTHES)
 	var middle := Vector3.ZERO
 	var spots: Array[Vector3] = []
 	for n in spans.size():
@@ -53,17 +55,17 @@ func _hang(block: int, at_once: bool) -> void:
 		_string(ropes, spans[n], begins)
 		if n % 2 == 0:
 			_fill(spans[n], _s.flag_apart, begins, func(k: int, place: Transform3D, when: float) -> void:
-				flags.add(place, _s.flag_colors[k % _s.flag_colors.size()], when))
+				flags[(k + n) % flags.size()].add(place, when))
 		else:
 			_fill(spans[n], _s.cloth_apart, begins, func(k: int, place: Transform3D, when: float) -> void:
-				clothes[(k * 2 + n) % clothes.size()].add(place, _s.cloth_colors[(k + n) % _s.cloth_colors.size()], when))
+				clothes[(k + n * 2) % clothes.size()].add(place, when))
 		middle += spans[n].middle() / spans.size()
 		spots.append(spans[n].middle())
 		if not at_once:
 			var tween := create_tween()
 			tween.tween_interval(begins)
-			tween.tween_callback(Sfx.play.bind(get_tree(), spots[-1], &"line_thrown"))
-	for pieces: StreetPieces in [ropes, flags] + clothes:
+			tween.tween_callback(Sfx.play.bind(get_tree(), spots[-1], StringName("line_thrown_%d" % (n % TUNE + 1))))
+	for pieces: StreetPieces in [ropes] + flags + clothes:
 		add_child(pieces)
 		pieces.come(at_once)
 	middle.y = 0.0
@@ -152,7 +154,8 @@ func _string(ropes: StreetPieces, span: Span, begins: float) -> void:
 		var b := span.place((k + 1.0) / parts, sag).origin
 		var on := (b - a).normalized()
 		var turned := Basis(on, on.cross(Vector3.UP).cross(on).normalized(), on.cross(Vector3.UP).normalized())
-		ropes.add(Transform3D(turned * Basis.from_scale(Vector3(a.distance_to(b) + 0.02, THIN, THIN)), (a + b) / 2.0), _s.line_color, begins + 0.03 * k)
+		var piece := Basis.from_scale(Vector3(a.distance_to(b) + 0.02, THIN, THIN))
+		ropes.add(Transform3D(turned * piece, (a + b) / 2.0), begins + _s.line_flies * k / parts)
 
 
 ## `put` something every `apart` metres of `span`.
@@ -161,17 +164,11 @@ func _fill(span: Span, apart: float, begins: float, put: Callable) -> void:
 	for k in count:
 		var place := span.place((k + 1.0) / (count + 1.0), span.length() * _s.line_sags)
 		place.basis = place.basis * Basis(Vector3.RIGHT, LEANS * sin(k * 2.7 + span.from.x))
-		put.call(k, place, begins + 0.35 + 0.05 * k)
+		put.call(k, place, begins + _s.line_flies + 0.05 * k)
 
 
-## Cut out of cloth or paper: `outline` (its line at y 0, down is positive), `size` metres, seen from both sides.
-static func _cut(outline: PackedVector2Array, size: Vector2) -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var corners := Geometry2D.triangulate_polygon(outline)
-	for side: float in [1.0, -1.0]:
-		tool.set_normal(Vector3(0.0, 0.0, side))
-		for k in corners.size():
-			var corner := outline[corners[k if side > 0.0 else corners.size() - 1 - k]]
-			tool.add_vertex(Vector3((corner.x - 0.5) * size.x, -corner.y * size.y, side * 0.01))
-	return tool.commit()
+func _pieces(nodes: Array[StringName]) -> Array[StreetPieces]:
+	var out: Array[StreetPieces] = []
+	for node in nodes:
+		out.append(StreetPieces.new(StreetModels.mesh(&"washing", node), StreetModels.paint(&"washing")))
+	return out

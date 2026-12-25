@@ -65,7 +65,15 @@ volumes = {
 }
 use_desk_set = true
 desk_files = {
-&"line_thrown": PackedStringArray("lifted_1.ogg", "lifted_2.ogg", "lifted_3.ogg"),
+&"line_thrown_1": PackedStringArray("line_thrown_1.ogg"),
+&"line_thrown_2": PackedStringArray("line_thrown_2.ogg"),
+&"line_thrown_3": PackedStringArray("line_thrown_3.ogg"),
+&"line_thrown_4": PackedStringArray("line_thrown_4.ogg"),
+&"line_thrown_5": PackedStringArray("line_thrown_5.ogg"),
+&"line_thrown_6": PackedStringArray("line_thrown_6.ogg"),
+&"roof_band": PackedStringArray("roof_band.ogg"),
+&"door_drawn": PackedStringArray("door_drawn.ogg"),
+&"door_stuck": PackedStringArray("door_stuck.ogg"),
 &"door_painted_1": PackedStringArray("door_painted_1.ogg"),
 &"door_painted_2": PackedStringArray("door_painted_2.ogg"),
 &"door_painted_3": PackedStringArray("door_painted_3.ogg"),
@@ -177,7 +185,15 @@ desk_spreads = {
 &"snore": 0.03
 }
 desk_volumes = {
-&"line_thrown": -8.0,
+&"line_thrown_1": -2.0,
+&"line_thrown_2": -2.0,
+&"line_thrown_3": -2.0,
+&"line_thrown_4": -2.0,
+&"line_thrown_5": -2.0,
+&"line_thrown_6": -2.0,
+&"roof_band": 3.0,
+&"door_drawn": -4.0,
+&"door_stuck": -2.0,
 &"door_painted_1": -1.0,
 &"door_painted_2": -1.0,
 &"door_painted_3": -1.0,

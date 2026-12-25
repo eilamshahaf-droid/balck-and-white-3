@@ -27,6 +27,8 @@ var _stands := {}                  # block -> part -> Array[Node3D]
 var _ghosts: Array[Node3D] = []
 var _sights: Dictionary[int, Sight] = {}
 var _pointing: Array[Node3D] = []  # the hands that follow whoever looks
+var _eye := Vector3.ZERO
+var _still := 0.0                  # seconds the camera has been
 var _marked: Dictionary[Node3D, Array] = {}   # building -> the stamps on its wall
 var _wears_gold := false           # taxis and inspectors do
 
@@ -43,9 +45,9 @@ func _ready() -> void:
 	set_process(false)
 
 
-## A ghost at `at`, for its glove and shader to be made before they are needed (WarmUp).
+## A ghost at `at`, for its model and shader to be there before they are needed (WarmUp).
 func warm_up(at: Vector3) -> Node3D:
-	var one := EdictThing.statue(_s, 1.0, 0.5, EdictThing.How.GHOST)
+	var one := EdictThing.statue(_s, 0, EdictThing.How.GHOST)
 	one.position = at
 	return one
 
@@ -188,23 +190,23 @@ func _build(block: int, edict: Edicts.Edict, part: int, ghost: bool) -> Array[No
 ## One at the corner by the office; one at every corner, of which one points at whoever looks; one as tall as the houses.
 func _statues(block: int, part: int, ghost: bool) -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	var high := _s.statue_high[part - 1]
 	var places := _corners(block)
 	if part == 1:
 		places = places.slice(0, 1)
 	elif part == 3:
 		places = [_tall_place(block)]
 	for k in places.size():
-		var statue := EdictThing.statue(_s, high, _s.statue_wide[part - 1], _how(ghost))
+		var at_you := part == 2 and k == mini(1, places.size() - 1)
+		var statue := EdictThing.statue(_s, part - 1, _how(ghost), at_you)
 		_stand(statue, places[k], -_ground(block).house.global_basis.z)
 		out.append(statue)
 		if ghost:
 			continue
-		if part == 2 and k == mini(1, places.size() - 1):
+		if at_you:
 			_pointing.append(statue.get_node(^"Hand"))
 			set_process(true)
 		if part == 3:
-			_sit_on(statue, high)
+			_sit_on(statue)
 	return out
 
 
@@ -213,21 +215,21 @@ func _stamps(block: int, part: int, ghost: bool) -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	for house in _houses(block):
 		var front := -house.global_basis.z
-		var door := BuildingBox.door_of(house)
+		var door := (house.get_meta(&"door") as Door).global_transform * (Vector3.RIGHT * Door.SIZE.x / 2.0)
 		match part:
 			1:
-				var stamp := EdictThing.stamp(_s, _s.stamp_office if house == _ground(block).office else _s.stamp_house, _how(ghost, true))
-				_stand(stamp, door - front * (BuildingBox.PAVEMENT - 0.45) + Vector3.UP * _s.stamp_up, front)
+				var stamp := EdictThing.stamp(_s, _s.stamp_office if house == _ground(block).office else _s.stamp_house, _how(ghost, true), true)
+				_stand(stamp, door + front * _s.stamp_out + Vector3.UP * _s.stamp_up, front)
 				out.append(stamp)
 				if not ghost:
 					_marked.get_or_add(house, []).append(stamp)
 			2:
 				var small := EdictThing.stamp(_s, _s.stamp_door, _how(ghost))
-				_stand(small, door - front * (BuildingBox.PAVEMENT - 0.16) + Vector3.UP * 1.45, front)
+				_stand(small, door + front * 0.16 + Vector3.UP * 1.45, front)
 				out.append(small)
 			3:
 				var flat := EdictThing.stamp(_s, _s.stamp_ground, _how(ghost))
-				_stand(flat, door + front * 0.4 + Vector3.UP * EdictThing.LIFT, front)
+				_stand(flat, door + front * (BuildingBox.PAVEMENT + 0.4) + Vector3.UP * EdictThing.LIFT, front)
 				flat.rotate_object_local(Vector3.RIGHT, PI / 2.0)
 				out.append(flat)
 	return out
@@ -241,7 +243,8 @@ func _queue(block: int, part: int, ghost: bool) -> Array[Node3D]:
 	var from := ground.door if ring else ground.door + _s.queue_begins
 	var to := from + (ground.length if ring else minf(_s.queue_long[part - 1], ground.length - _s.queue_begins * 2.0))
 	var stops := PackedFloat32Array([from])
-	for bend in ground.bends(from, to) + PackedFloat32Array([to]):
+	var bends := ground.bends(from, to)
+	for bend in bends + PackedFloat32Array([to]):
 		var steps := maxi(roundi((bend - stops[-1]) / _s.queue_step), 1)
 		var begin := stops[-1]
 		for k in steps:
@@ -251,8 +254,9 @@ func _queue(block: int, part: int, ghost: bool) -> Array[Node3D]:
 		if ground.is_on_lawn(Vector2(a.origin.x, a.origin.z), 0.0):
 			continue
 		var middle := ground.place((stops[k] + stops[k + 1]) / 2.0)
-		var is_clear := part > 1 and _is_clear(ground, a.origin) and _is_clear(ground, ground.place(stops[k + 1] - 0.01).origin)
-		var piece := EdictThing.queue_piece(_s, stops[k + 1] - stops[k] + _s.line_wide * 0.5, part > 1 and _is_clear(ground, a.origin), is_clear, _how(ghost))
+		var is_clear := part > 1 and not bends.has(stops[k + 1]) and _is_clear(ground, a.origin) \
+				and _is_clear(ground, ground.place(stops[k + 1] - 0.01).origin)
+		var piece := EdictThing.queue_piece(_s, stops[k + 1] - stops[k], part > 1 and _is_clear(ground, a.origin), is_clear, _how(ghost))
 		add_child(piece)
 		piece.global_transform = middle
 		out.append(piece)
@@ -302,11 +306,11 @@ func _houses(block: int) -> Array[Node3D]:
 
 
 func _corners(block: int) -> Array[Vector3]:
-	return _ground(block).corners(_s.statue_high[1] * _s.statue_wide[1], _s.statue_apart).slice(0, _s.statues_most)
+	return _ground(block).corners(_s.statue_foot[1], _s.statue_apart).slice(0, _s.statues_most)
 
 
 func _tall_place(block: int) -> Vector3:
-	return _ground(block).tall_place(_s.statue_high[2] * _s.statue_wide[2])
+	return _ground(block).tall_place(_s.statue_foot[2])
 
 
 static func _how(ghost: bool, may_hide := false) -> EdictThing.How:
@@ -321,7 +325,7 @@ func _stand(thing: Node3D, at: Vector3, front: Vector3) -> void:
 # --- The jokes ---
 
 ## Birds sit on it, and stay whatever the hand does.
-func _sit_on(statue: Node3D, high: float) -> void:
+func _sit_on(statue: Node3D) -> void:
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = Color(0.5, 0.52, 0.58)
 	for k in _s.pigeons:
@@ -330,8 +334,8 @@ func _sit_on(statue: Node3D, high: float) -> void:
 		if k == 0:
 			perch.name = "Top"
 		var turn := TAU * k / _s.pigeons + 0.4
-		perch.position = Vector3(0.0, high * 0.995, 0.0) if k == 0 \
-				else Vector3(cos(turn) * high * _s.statue_wide[2] * 0.42, high * 0.16, sin(turn) * high * _s.statue_wide[2] * 0.42)
+		perch.position = _s.bird_top if k == 0 \
+				else Vector3(cos(turn) * _s.bird_ring.x, _s.bird_ring.y, sin(turn) * _s.bird_ring.x)
 		var bird: Area3D = Pigeon.new()
 		bird.collision_layer = 0
 		bird.collision_mask = 0
@@ -351,7 +355,8 @@ func _let_land(perch: Node3D, later: float) -> void:
 	var tween := perch.create_tween()
 	tween.tween_interval(maxf(later - _s.bird_flies, 0.0))
 	tween.tween_property(perch, ^"scale", whole, 0.05)
-	tween.tween_property(perch, ^"position", sits, _s.bird_flies).from(sits + _s.bird_from).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(perch, ^"position", sits, _s.bird_flies).from(sits + _s.bird_from) \
+			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 
 
 func _stamp_everybody() -> void:
@@ -372,10 +377,13 @@ func _stamp_coat(inspector: Inspector) -> void:
 	stamp.position = Vector3(0.0, 1.2, -0.37)
 
 
-## One finger follows whoever looks.
+## One finger follows whoever looks, once they stand still.
 func _process(delta: float) -> void:
 	var eye := rig.camera.global_position
+	_still = 0.0 if eye.distance_squared_to(_eye) > 0.01 else _still + delta
+	_eye = eye
+	if _still < _s.points_waits:
+		return
 	for hand in _pointing:
-		var way := Basis.looking_at(hand.global_position.direction_to(eye), Vector3.UP)
-		hand.global_basis = Basis(hand.global_basis.get_rotation_quaternion().slerp(way.get_rotation_quaternion(),
-				1.0 - exp(-_s.points_after * delta)))
+		var way := hand.global_position.direction_to(eye)
+		hand.global_rotation.y = lerp_angle(hand.global_rotation.y, atan2(-way.x, -way.z), 1.0 - exp(-_s.points_after * delta))

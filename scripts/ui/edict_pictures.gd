@@ -47,11 +47,12 @@ func _build(what: Variant, stage: Node3D) -> void:
 			if level == 2:
 				places.assign([Vector3(3.6, 0.0, -2.0), Vector3(0.4, 0.0, -2.0), Vector3(-2.8, 0.0, -2.0)])
 			for place in places:
-				var statue := EdictThing.statue(settings, settings.statue_high[0] * (1.05 if is_giant else 0.9), 0.5, EdictThing.How.ALONE)
-				_show(stage, statue, place, Vector3(0.3, 0.0, 0.0))
+				var statue := EdictThing.statue(settings, level - 1, EdictThing.How.ALONE, level == 2 and place == places[1])
+				_show(stage, statue, place)
+				statue.scale = Vector3.ONE * settings.statue_high[0] / settings.statue_high[level - 1]
 		Edicts.Edict.STAMP:
-			_show(stage, EdictThing.stamp(settings, settings.stamp_office, EdictThing.How.ALONE), Vector3(0.0, 5.2, -0.3))
-			at.y = 4.0 if level == 1 else 3.0
+			_show(stage, EdictThing.stamp(settings, settings.stamp_office, EdictThing.How.ALONE, true), Vector3(0.0, 5.6, -0.3))
+			at.y = 4.0 if level == 1 else 3.6
 			if level > 1:
 				_show(stage, EdictThing.stamp(settings, settings.stamp_door, EdictThing.How.ALONE), Vector3(0.0, 1.5, -0.15))
 			if level > 2:

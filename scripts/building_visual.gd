@@ -51,6 +51,11 @@ static func floors_of(size: Vector3) -> int:
 	return maxi(1, roundi(size.y / (BAY * MODULE_HEIGHT)))
 
 
+## How far the roof that is drawn stands over the top of the building's box.
+static func roof_over(size: Vector3) -> float:
+	return _mesh(ROOF).get_aabb().end.y * size.x / maxi(1, roundi(size.x / BAY))
+
+
 ## The floors `from` up to (not with) `to` of the same mesh, in the same place, with or
 ## without the roof: the pieces a growing building is animated in (FloorGrowth).
 static func build_part(size: Vector3, seed_value: int, glass: bool, from: int, to: int,

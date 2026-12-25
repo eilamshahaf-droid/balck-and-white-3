@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --path . -s tools/pack_later.gd -- build/web/later.pck
 
 const FOLDERS: Array[String] = ["res://assets/models/artist_furniture", "res://assets/models/kenney_furniture",
-		"res://assets/models/meshy", "res://assets/models/plots", "res://assets/textures/room_finishes"]
+		"res://assets/models/meshy", "res://assets/models/plots", "res://assets/models/street", "res://assets/textures/room_finishes"]
 
 
 func _init() -> void:

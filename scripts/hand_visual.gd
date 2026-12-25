@@ -94,32 +94,6 @@ func set_pose(p: Pose) -> void:
 	pose = p
 
 
-## The glove alone, held still in pose `p` for good: a plain mesh without bones, as large as the hand.
-static func cast_of(p: Pose) -> ArrayMesh:
-	var hand: Node3D = new()
-	(Engine.get_main_loop() as SceneTree).root.add_child(hand)   # only there it knows its bones
-	hand._cur = PackedFloat32Array(POSES[p])
-	hand._apply()
-	hand._skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)   # now, not at the end of the frame
-	var out := SurfaceTool.new()
-	out.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for mesh: MeshInstance3D in hand._skeleton.find_children("*", "MeshInstance3D", true, false):
-		if mesh.name == &"Forearm" or DisplayServer.get_name() == "headless":
-			continue
-		var still := mesh.bake_mesh_from_current_skeleton_pose()
-		if still == null:   # nothing is drawn headless
-			continue
-		var at := mesh.transform
-		var node := mesh.get_parent() as Node3D
-		while node and node != hand:
-			at = node.transform * at
-			node = node.get_parent() as Node3D
-		for surface in still.get_surface_count():
-			out.append_from(still, surface, at)
-	hand.free()
-	return out.commit()
-
-
 ## 0 = no believers near, 1 = deep in your own neighbourhood.
 func set_power(t: float) -> void:
 	var power := clampf(t, 0.0, 1.0)

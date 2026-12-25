@@ -72,8 +72,12 @@ func _process(delta: float) -> void:
 		_quiet = 0.0
 		var block: int = _waiting.pop_front()
 		if _begin(block, false):
-			Voice.say_about(population.priest.body, settings.line(_done[block]), _sights[block])
+			create_tween().tween_callback(_say.bind(block)).set_delay(settings.says_after(_done[block]))
 	set_process(not _waiting.is_empty())
+
+
+func _say(block: int) -> void:
+	Voice.say_about(population.priest.body, settings.line(_done[block]), _sights[block])
 
 
 ## The next thing nobody did yet, in `block`; false when there is none left.

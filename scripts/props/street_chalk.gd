@@ -6,7 +6,8 @@ extends MultiMeshInstance3D
 const Sfx := preload("res://scripts/sfx.gd")
 const SHEET := preload("res://assets/textures/street/chalk.webp")
 const SHADER := preload("res://shaders/chalk.gdshader")
-const CELLS := 8
+const CELLS := 15
+const MIXES := 5   # so far apart on the sheet are two that lie beside each other
 const GLOVE := 0
 const LOOKS_EVERY := 1.0   # metres of road between two places that are tried
 
@@ -58,9 +59,10 @@ func _draw_on(block: int, at_once: bool) -> void:
 	var glove := floori(places.size() / 2.0)
 	for n in places.size():
 		var road := places[n].basis.get_scale().x
-		var cell := GLOVE if n == glove else 1 + (n if n < glove else n - 1) % (CELLS - 1)
+		var cell := GLOVE if n == glove else 1 + (n if n < glove else n - 1) * MIXES % (CELLS - 1)
 		var size := road * (_s.glove_size if n == glove else _s.chalk_size)
-		_lay(multimesh, n, Transform3D(places[n].basis.orthonormalized().scaled(Vector3.ONE * size), places[n].origin), cell, 1.0 if at_once else 0.0)
+		_lay(multimesh, n, Transform3D(places[n].basis.orthonormalized().scaled(Vector3.ONE * size), places[n].origin),
+				cell, 1.0 if at_once else 0.0)
 		spots.append(places[n].origin + Vector3.UP * 0.2)
 		middle += places[n].origin / places.size()
 		if at_once:

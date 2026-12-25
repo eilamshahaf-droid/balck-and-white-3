@@ -33,15 +33,18 @@ extends Resource
 @export var look_pitches := PackedFloat32Array([38.0, 46.0, 56.0])
 
 @export_group("Statues")
-@export var statue_high := PackedFloat32Array([5.0, 5.6, 17.0])
-## The foot of one, of its height; the last is slimmer, it has to stand on a pavement.
-@export var statue_wide := PackedFloat32Array([0.5, 0.5, 0.26])
+@export var statue_high := PackedFloat32Array([4.9, 5.9, 16.8])
+## How wide their feet are: they stand on a pavement.
+@export var statue_foot := PackedFloat32Array([1.65, 1.85, 4.35])
 @export var statue_apart := 13.0
 @export var statues_most := 5
-@export var plaster := Color(0.52, 0.47, 0.40)
 ## One of them turns its finger after whoever looks, so fast.
-@export var points_after := 2.5
+@export var points_after := 1.2
+@export var points_waits := 0.35     # seconds the camera has to be still first
 @export var pigeons := 5
+## Where they sit: on the fingertip, and on a ring of the cake (how far from its middle, how high).
+@export var bird_top := Vector3(2.0, 16.65, -0.1)
+@export var bird_ring := Vector2(1.9, 1.58)
 ## The last of them lands on the giant's head so long after it stands: there its fanfare has a bird sit down.
 @export var bird_lands := 2.45
 @export var bird_flies := 0.8
@@ -56,11 +59,13 @@ extends Resource
 @export var stamp_coat := 0.2       # and on an inspector's back
 ## How high over the street the middle of the one on a wall is.
 @export var stamp_up := 5.4
-@export var gold := Color(0.72, 0.5, 0.1)
-@export var gold_edge := Color(0.6, 0.38, 0.06)
-@export var gold_glove := Color(0.42, 0.25, 0.03)
+@export var stamp_out := 0.55        # from the wall: its ribbon hangs before the ledges
 
 @export_group("Queue")
+## A pair of soles, how it is turned (somebody who walks along x), and how far to the next.
+@export var feet_size := Vector2(0.75, 0.75)
+@export var feet_turned := PI / 2.0
+@export var feet_apart := 1.2
 ## How many metres of the way it takes the first and the second time; then all of it.
 @export var queue_long := PackedFloat32Array([13.0, 34.0])
 @export var queue_begins := 1.6      # beside the office's door
@@ -69,15 +74,9 @@ extends Resource
 @export var queue_free := 1.5        # nobody and no rope stands so near a door
 @export var queue_turn := 5.0        # seconds until everybody moves up
 @export var queue_walk := 0.7
-@export var line_wide := 0.4
-@export var line_color := Color(0.8, 0.55, 0.05)
-@export var post_color := Color(0.6, 0.4, 0.06)
-@export var rope_color := Color(0.75, 0.12, 0.16)
 @export var rope_out := 1.0          # on the street's side of the line
 @export var sign_words := "QUEUE\nHERE"
 @export var sign_font: Font
-@export var sign_color := Color(0.62, 0.6, 0.55)
-@export var sign_pole := Color(0.35, 0.28, 0.22)
 @export var sign_ink := Color(0.14, 0.12, 0.1)
 @export var queue_colors := PackedColorArray([Color("e2574c"), Color("2f62c4"), Color("f0b429"), Color("4fa35a"), Color("8f8f9c"), Color("ef7fa8")])
 

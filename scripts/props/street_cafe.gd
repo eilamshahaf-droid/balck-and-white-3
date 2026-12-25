@@ -1,7 +1,7 @@
 class_name StreetCafe
 extends Node3D
 ## The cafe a free block opens on its pavement (StreetLife): beside the door of the house with the most room
-## before it, tables, chairs, a parasol and a board, put down one after another; then the guests come out of the
+## before it, tables, stools, a cup as large as a table, a board and a parasol, put down one after another; then the guests come out of the
 ## houses and sit down. What lay there is carried away first.
 
 const Sfx := preload("res://scripts/sfx.gd")
@@ -32,26 +32,27 @@ func _open(block: int, at_once: bool) -> void:
 	cafe.global_transform = place
 	var things: Array[Node3D] = []
 	var seats: Array[Transform3D] = []
+	var first := -_s.tables / 2.0 * _s.table_gap
 	for n in _s.tables:
-		var at := Vector3((n - (_s.tables - 1) / 2.0) * _s.table_gap, 0.0, 0.0)
-		things.append(_stand(cafe, CafeModels.table(_s), Transform3D(Basis(), at)))
+		var at := Vector3(first + n * _s.table_gap, 0.0, 0.0)
+		things.append(_stand(cafe, CafeModels.table(n), Transform3D(Basis(), at)))
 		for side: float in [-1.0, 1.0]:
 			# Both a little toward the street, so that nobody shows it his back.
 			var turn := Basis(Vector3.UP, side * PI / 2.0 + side * 0.35)
-			var seat := Transform3D(turn, at + turn.z * _s.chair_out)
+			var seat := Transform3D(turn, at + turn.z * _s.stool_out)
+			things.append(_stand(cafe, CafeModels.stool(seats.size()), seat))
 			seats.append(seat)
-			things.append(_stand(cafe, CafeModels.chair(_s), seat))
-	things.append(_stand(cafe, _board(), Transform3D(Basis(Vector3.UP, 0.3), Vector3(-(_s.tables / 2.0) * _s.table_gap, 0.0, -0.9))))
-	things.append(_stand(cafe, CafeModels.parasol(_s), Transform3D(Basis(Vector3.UP, 0.2), Vector3(_s.table_gap / 2.0, 0.0, 0.35))))
+	things.append(_stand(cafe, CafeModels.cup(), Transform3D(Basis(Vector3.UP, 0.4), Vector3(-first, 0.0, 0.2))))
+	things.append(_stand(cafe, CafeModels.board(), Transform3D(Basis(Vector3.UP, 0.3), Vector3(first - 1.1, 0.0, -1.0))))
+	things.append(_stand(cafe, CafeModels.parasol(), Transform3D(Basis(Vector3.UP, 0.2), Vector3(first + _s.table_gap / 2.0, 0.0, 0.35))))
 	if not at_once:
 		_put_down(things)
 	for n in _s.guests:
-		var seat := seats[(n * 2 + floori(n / 3.0)) % seats.size()]
-		_seat(cafe, n, seat, at_once, _s.cafe_step * things.size() + _s.pop + 0.4 * n)
+		_seat(cafe, n, seats[n % seats.size()], at_once, _s.cafe_step * things.size() + _s.pop + 0.4 * n)
 	var spots: Array[Vector3] = []
 	for seat in seats:
 		spots.append(place * seat.origin + Vector3.UP)
-	life.set_sight(block, Sight.new(place.origin, spots, -place.basis.z, _s.look_from * 0.75, _s.look_pitches))
+	life.set_sight(block, Sight.new(place.origin, spots, -place.basis.z, _s.cafe_from, _s.look_pitches))
 
 
 # --- Where ---
@@ -80,7 +81,7 @@ func _best_place(block: int) -> Transform3D:
 
 
 func _room() -> Vector2:
-	return Vector2(_s.cafe_room.x * _s.tables, _s.cafe_room.y)
+	return Vector2(_s.cafe_room.x * (_s.tables + 1.0), _s.cafe_room.y)
 
 
 ## How much stands at `place` that nobody can carry away: walls, trees, doors, and the street itself.
@@ -147,13 +148,13 @@ func _put_down(things: Array[Node3D]) -> void:
 		tween.tween_callback(Sfx.play.bind(get_tree(), thing.global_position, _sound_of(k, things.size())))
 		tween.tween_property(thing, ^"scale", whole, _s.pop).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var shade := parasol.get_node(^"Shade") as Node3D
-	shade.scale = Vector3(0.12, 2.2, 0.12)
+	shade.scale = Vector3(0.12, 1.0, 0.12)
 	var opens := create_tween()
 	opens.tween_interval(_s.cafe_step * (things.size() - 1) + _s.pop)
 	opens.tween_property(shade, ^"scale", Vector3.ONE, _s.pop * 1.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## A table and its two chairs, and so on; then the board and the parasol.
+## A table and its two stools, and so on; then the cup, the board and the parasol.
 func _sound_of(k: int, count: int) -> StringName:
 	if k == count - 1:
 		return &"parasol"
@@ -181,25 +182,3 @@ func _seat(cafe: Node3D, n: int, seat: Transform3D, at_once: bool, later: float)
 		at.y = lerpf(from.y, sits.y, smoothstep(0.9, 1.0, share)) + absf(sin(share * seconds * PI * 2.0)) * HOPS * (1.0 - share)
 		guest.position = at, 0.0, 1.0, seconds)
 	tween.tween_callback(func() -> void: Sfx.play(get_tree(), guest.global_position, &"cup"))
-
-
-## A board with two feet that says what there is.
-func _board() -> Node3D:
-	var out := Node3D.new()
-	for side: float in [-1.0, 1.0]:
-		var leaf := MeshInstance3D.new()
-		leaf.mesh = SharedMeshes.box(Vector3(0.95, 1.35, 0.06))
-		leaf.material_override = CafeModels.paint(_s.iron)
-		leaf.position = Vector3(0.0, 0.66, side * 0.2)
-		leaf.rotation.x = -side * 0.28
-		out.add_child(leaf)
-		var words := Label3D.new()
-		words.text = _s.board_words
-		words.font = _s.board_font
-		words.font_size = 64
-		words.outline_size = 0
-		words.pixel_size = 0.82 / _s.board_font.get_string_size(_s.board_words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 64).x
-		words.position = Vector3(0.0, 0.15, side * 0.04)
-		words.rotation.y = 0.0 if side > 0.0 else PI
-		leaf.add_child(words)
-	return out

@@ -1,10 +1,10 @@
-// Chalk on the road (StreetChalk): each instance is one cell of the sheet of drawings, and is drawn from one side
+// Chalk on the road (StreetChalk), and the door painted on the pavement (PaintedDoor): each instance is one cell of the sheet of drawings, and is drawn from one side
 // to the other as INSTANCE_CUSTOM.y goes from 0 to 1. The sun and the houses' shadows fall on it.
 shader_type spatial;
 render_mode cull_disabled, specular_disabled, shadows_disabled;
 
 uniform sampler2D sheet : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform vec2 cells = vec2(4.0, 2.0);
+uniform vec2 cells = vec2(4.0, 4.0);
 uniform float strength = 0.96;
 uniform float bright = 1.0;     // the sun would wash the pale colours out
 uniform float rich = 1.7;

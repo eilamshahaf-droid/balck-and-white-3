@@ -1714,7 +1714,7 @@ func _test_street() -> void:
 	await _frames(4)
 	_check(life.thing_of(blocks[1]) == StreetLife.Thing.CAFE and _main.get_node("StreetCafe").get_child_count() == 1
 			and (_main.get_node("StreetChalk") as StreetChalk).multimesh.instance_count > 1
-			and _main.get_node("RoofBand").get_child_count() == 1 and _main.get_node("PaintedDoor").get_child_count() == 1,
+			and (_main.get_node("RoofBand") as RoofBand)._players.size() == 3 and _main.get_node("PaintedDoor").get_child_count() == 1,
 			"a saved city has it all")
 	for k in _districts.keys:
 		var block := _districts.block_of(k)

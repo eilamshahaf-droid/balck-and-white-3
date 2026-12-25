@@ -1,10 +1,20 @@
 class_name RoofBand
 extends Node3D
-## The concert a free block gives on one of its roofs (StreetLife): somebody with a guitar, somebody with a horn, and somebody
-## behind a dustbin. They play for good, in time with each other.
+## The concert a free block gives on one of its roofs (StreetLife), on a gramophone record whose spindle is the flag:
+## somebody with a guitar, somebody with a trumpet, and somebody behind a dustbin. They play one song,
+## and again for whoever flies there or comes near after a while.
 
 const Sfx := preload("res://scripts/sfx.gd")
-const BODY := Vector2(0.35, 1.8)   # radius, height
+const BuildingVisual := preload("res://scripts/building_visual.gd")
+const RECORD := 6.24   # metres across,
+const THICK := 0.18    # and high
+const LOOKS_EVERY := 2.0   # seconds
+## Who comes, one after another, and where they stand on it.
+const PLAYERS: Dictionary[StringName, Vector3] = {
+	&"guitarist": Vector3(1.35, THICK, 0.5),
+	&"trumpeter": Vector3(-1.35, THICK, 0.4),
+	&"drummer": Vector3(0.0, THICK, -0.7),
+}
 
 @export var life: StreetLife
 @export var decrees: Decrees
@@ -14,9 +24,9 @@ const BODY := Vector2(0.35, 1.8)   # radius, height
 var _s: StreetLifeSettings
 var _house: Node3D
 var _stage: Node3D
-var _players: Array[Node3D] = []   # what of them moves
-var _sticks: Array[Node3D] = []
-var _clock := 0.0
+var _players: Array[Node3D] = []
+var _clock := 0.0        # seconds since the song began; less than 0 before it
+var _rested := 0.0       # and since the last one
 
 
 func _ready() -> void:
@@ -42,31 +52,58 @@ func _play(block: int, at_once: bool) -> void:
 	_stage = Node3D.new()
 	add_child(_stage)
 	_stand(0.0)
-	var seen := VisibleOnScreenNotifier3D.new()
-	seen.aabb = AABB(Vector3(-4.0, 0.0, -2.5), Vector3(8.0, 4.0, 5.0))
-	seen.screen_entered.connect(set_process.bind(true))
-	seen.screen_exited.connect(set_process.bind(false))
-	_stage.add_child(seen)
-	for k in 3:
-		var player := _player(k)
-		player.position = Vector3((k - 1) * _s.band_apart, 0.0, 0.5 if k == 1 else 0.0)
-		player.rotation.y = -0.25 * (k - 1)
+	var record := StreetModels.part(&"band", &"stage", true)
+	_stage.add_child(record)
+	_pop(record, 0.0, at_once)
+	for who in PLAYERS:
+		var player := StreetModels.part(&"band", who, true)
+		player.position = PLAYERS[who]
+		player.rotation.y = PI
 		_stage.add_child(player)
-		_players.append(player.get_child(0))
-		if at_once:
-			continue
-		player.scale = Vector3.ONE * 0.01
-		var tween := player.create_tween()
-		tween.tween_interval(_s.band_step * k)
-		tween.tween_callback(Sfx.play.bind(get_tree(), player.global_position, &"cafe_chair"))
-		tween.tween_property(player, ^"scale", Vector3.ONE, _s.pop).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_players.append(player)
+		_pop(player, _s.band_waits + _s.band_step * (_players.size() - 1), at_once)
 	var spots: Array[Vector3] = []
 	for player in _players:
 		spots.append(player.global_position + Vector3.UP * 1.5)
-	life.set_sight(block, Sight.new(_stage.global_position, spots, -_stage.global_basis.z, _s.band_from, _s.band_pitches))
+	var sight := Sight.new(_stage.global_position, spots, -_stage.global_basis.z, _s.band_from, _s.band_pitches)
+	life.set_sight(block, sight)
+	sight.looked.connect(_begin_song)
+	var watch := Timer.new()
+	watch.timeout.connect(_look_about)
+	add_child(watch)
+	watch.start(LOOKS_EVERY)
+	if not at_once:
+		_begin_song()
 
 
-## The house they play on: a low one near where the game began, whose roof is no office's.
+## Whoever comes near hears it again, but not all the time.
+func _look_about() -> void:
+	_rested += LOOKS_EVERY
+	if _rested >= _s.band_rests and rig.camera.global_position.distance_to(_stage.global_position) < _s.band_near:
+		_begin_song()
+
+
+func _begin_song() -> void:
+	if is_processing():
+		return
+	_rested = 0.0
+	_clock = -_s.band_waits
+	BackgroundSound.make_room()
+	set_process(true)
+
+
+## It is there `later` seconds from now.
+func _pop(thing: Node3D, later: float, at_once: bool) -> void:
+	if at_once:
+		return
+	thing.scale = Vector3.ONE * 0.01
+	var tween := thing.create_tween()
+	tween.tween_interval(later)
+	tween.tween_callback(Sfx.play.bind(get_tree(), thing.global_position, &"cafe_chair"))
+	tween.tween_property(thing, ^"scale", Vector3.ONE, _s.pop).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## The house they play on: a low one near where the game began, with room for the record and no office's.
 func roof_in(block: int) -> Node3D:
 	var districts := life.districts
 	var home := districts.start_building().global_position
@@ -75,67 +112,33 @@ func roof_in(block: int) -> Node3D:
 	for index in districts.block_members(block):
 		var house := districts.buildings[index]
 		var size := BuildingBox.size_of(house)
-		if districts.is_office(index) or size.x < _s.band_apart * _s.band_size * 2.0 + 2.0:
+		if districts.is_office(index):
 			continue
-		var bad := size.y * 2.0 + house.global_position.distance_to(home) * 0.5
+		var bad := maxf(RECORD - minf(size.x, size.z), 0.0) * 8.0 + size.y * 2.0 + house.global_position.distance_to(home) * 0.5
 		if bad < least:
 			least = bad
 			best = house
 	return best
 
 
-## At the front edge of the roof, `drop` metres under where that will be: the number and the flag are behind them.
+## In the middle of the roof, `drop` metres under where that will be.
 func _stand(drop: float) -> void:
 	var size := BuildingBox.size_of(_house)
-	var at := Vector3(0.0, size.y / 2.0 - drop, -size.z / 2.0 + minf(_s.band_edge, size.z * 0.3))
-	_stage.global_transform = _house.global_transform.translated_local(at).scaled_local(Vector3.ONE * _s.band_size)
+	var big := minf(minf(size.x, size.z) * _s.band_room / RECORD, _s.band_size)
+	_stage.global_transform = _house.global_transform.translated_local(
+			Vector3.UP * (size.y / 2.0 + BuildingVisual.roof_over(size) - drop)).scaled_local(Vector3.ONE * big)
 
 
+## Each moves from where it comes in.
 func _process(delta: float) -> void:
-	_clock += delta / _s.band_beat
+	if _clock < 0.0 and _clock + delta >= 0.0:
+		Sfx.play(get_tree(), _stage.global_position, &"roof_band")
+	_clock += delta
+	var beat := _clock / _s.band_beat
 	for k in _players.size():
-		var hop := absf(sin(_clock * PI + k * 0.4))
-		_players[k].position.y = hop * _s.band_hop
-		_players[k].rotation.z = sin(_clock * PI * 0.5 + k) * 0.12
-	for k in _sticks.size():
-		_sticks[k].rotation.x = -0.9 * absf(sin(_clock * PI + k * PI / 2.0))
-
-
-# --- Who plays what ---
-
-func _player(k: int) -> Node3D:
-	var out := Node3D.new()
-	var who := Node3D.new()
-	out.add_child(who)
-	_put(who, SharedMeshes.capsule(BODY.x, BODY.y), _s.guest_color(k), Transform3D(Basis(), Vector3.UP * BODY.y / 2.0))
-	match k:
-		0:
-			var held := Transform3D(Basis(Vector3.FORWARD, 0.9), Vector3(0.0, 0.95, -0.45))
-			_put(who, SharedMeshes.box(Vector3(0.62, 0.8, 0.2)), _s.guitar, held)
-			_put(who, SharedMeshes.box(Vector3(0.14, 1.1, 0.1)), _s.guitar.darkened(0.4), held.translated_local(Vector3.UP * 0.9))
-			_put(who, SharedMeshes.box(Vector3(0.22, 0.22, 0.04)), _s.guitar.darkened(0.7), held.translated_local(Vector3.FORWARD * 0.1))
-		1:
-			var bin := SharedMeshes.cylinder(0.55, 0.45, 1.0)
-			_put(out, bin, _s.dustbin, Transform3D(Basis(), Vector3(0.0, 0.5, -0.95)))
-			for ring: float in [0.25, 0.75]:
-				_put(out, SharedMeshes.cylinder(0.56, 0.56, 0.07), _s.dustbin.darkened(0.25), Transform3D(Basis(), Vector3(0.0, ring, -0.95)))
-			for side: float in [-1.0, 1.0]:
-				var stick := Node3D.new()
-				stick.position = Vector3(side * 0.3, 1.15, -0.3)
-				out.add_child(stick)
-				_put(stick, SharedMeshes.box(Vector3(0.07, 0.07, 0.7)), _s.guitar, Transform3D(Basis(), Vector3(0.0, 0.0, -0.35)))
-				_sticks.append(stick)
-		2:
-			var blows := Transform3D(Basis(Vector3.RIGHT, -PI / 2.0 + 0.35), Vector3(0.0, 1.5, -0.7))
-			_put(who, SharedMeshes.cylinder(0.05, 0.07, 1.0), _s.horn, blows)
-			_put(who, SharedMeshes.cylinder(0.36, 0.06, 0.4), _s.horn, blows.translated_local(Vector3.UP * 0.65))
-			_put(who, SharedMeshes.box(Vector3(0.1, 0.5, 0.3)), _s.horn, blows.translated_local(Vector3(0.0, 0.0, 0.18)))
-	return out
-
-
-func _put(to: Node3D, mesh: Mesh, color: Color, at: Transform3D) -> void:
-	var part := MeshInstance3D.new()
-	part.mesh = mesh
-	part.material_override = CafeModels.paint(color)
-	part.transform = at
-	to.add_child(part)
+		var plays := float(_clock > _s.band_step * k and _clock < _s.band_song)
+		_players[k].position.y = THICK + absf(sin(beat * PI)) * _s.band_hop * plays
+		_players[k].rotation.z = sin(beat * PI * 0.5 + k) * 0.12 * plays
+	if _clock >= _s.band_song:
+		_rested = 0.0
+		set_process(false)

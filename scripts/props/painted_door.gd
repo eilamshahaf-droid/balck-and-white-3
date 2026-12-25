@@ -3,6 +3,8 @@ extends Node3D
 ## A door somebody of a free block paints on the pavement (StreetLife). It leads nowhere.
 
 const Sfx := preload("res://scripts/sfx.gd")
+const PICTURE := preload("res://assets/textures/street/door.webp")
+const SHADER := preload("res://shaders/chalk.gdshader")   # it paints from one side to the other, too
 const LIFT := 0.13   # over the pavement and whatever is drawn on that
 const STEP := 1.0    # metres between two places that are tried
 
@@ -20,30 +22,34 @@ func _ready() -> void:
 
 func _paint(block: int, at_once: bool) -> void:
 	var place := place_in(block)
-	var door := StreetPieces.new(SharedMeshes.box(Vector3.ONE))
-	door.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # it is only paint
+	var sheet := PlaneMesh.new()
+	sheet.size = _s.painted_size
+	var paint := ShaderMaterial.new()
+	paint.shader = SHADER
+	paint.set_shader_parameter(&"sheet", PICTURE)
+	paint.set_shader_parameter(&"cells", Vector2.ONE)
+	paint.set_shader_parameter(&"rich", 1.0)
+	paint.set_shader_parameter(&"strength", 1.0)
+	var door := MultiMeshInstance3D.new()
+	door.multimesh = MultiMesh.new()
+	door.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	door.multimesh.use_custom_data = true
+	door.multimesh.mesh = sheet
+	door.multimesh.instance_count = 1
+	door.material_override = paint
+	door.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	door.multimesh.set_instance_transform(0, Transform3D())
 	add_child(door)
 	door.global_transform = place
-	var size := _s.painted_size
-	var frame := _s.painted_frame
-	# Its top is at -z, its hinges at -x. Each coat lies a little higher than the one before.
-	_coat(door, Rect2(-size / 2.0 - Vector2.ONE * frame, size + Vector2(2.0, 1.0) * frame), 0, _s.painted_frame_color, 0.0)
-	_coat(door, Rect2(-size / 2.0, size), 1, _s.painted_color, 0.5)
-	var panel := Vector2(size.x * 0.62, size.y * 0.3)
-	for k in 2:
-		var at := Vector2(-panel.x / 2.0, -size.y * 0.4 + k * size.y * 0.42)
-		_coat(door, Rect2(at, panel), 2, _s.painted_color.darkened(0.28), 1.0 + 0.3 * k)
-		_coat(door, Rect2(at + Vector2.ONE * 0.09, panel - Vector2.ONE * 0.09), 3, _s.painted_color.lightened(0.12), 1.1 + 0.3 * k)
-	_coat(door, Rect2(size.x * 0.36, size.y * 0.04, 0.16, 0.16), 4, _s.painted_knob, 1.8)
-	door.come(at_once)
+	var draw := func(share: float) -> void: door.multimesh.set_instance_custom_data(0, Color(0.0, share, 0.0))
+	draw.call(1.0 if at_once else 0.0)
 	if not at_once:
-		for when: float in [0.0, 0.5, 1.8]:
-			var tween := create_tween()
-			tween.tween_interval(when)
-			tween.tween_callback(Sfx.play.bind(get_tree(), place.origin, &"chalk"))
+		create_tween().tween_method(draw, 0.0, 1.0, _s.painted_seconds)
+		Sfx.play(get_tree(), place.origin, &"door_drawn")
+		create_tween().tween_callback(Sfx.play.bind(get_tree(), place.origin, &"door_stuck")).set_delay(_s.painted_seconds + 0.2)
 	var up := Vector3.UP * 0.2
-	life.set_sight(block, Sight.new(place.origin, [place.origin + up, place * Vector3(0.0, 0.2, -size.y / 2.0),
-			place * Vector3(0.0, 0.2, size.y / 2.0)], place.basis.z, _s.painted_from, _s.painted_pitches))
+	life.set_sight(block, Sight.new(place.origin, [place.origin + up, place * Vector3(0.0, 0.2, -sheet.size.y / 2.0),
+			place * Vector3(0.0, 0.2, sheet.size.y / 2.0)], place.basis.z, _s.painted_from, _s.painted_pitches))
 
 
 ## The middle of it: on the pavement round the block, where neither a tree nor a real door is, the right way up for somebody who
@@ -69,8 +75,3 @@ func place_in(block: int) -> Transform3D:
 			best = there
 	var foot := best.basis.x if best.basis.x.dot(home - best.origin) > 0.0 else -best.basis.x
 	return Transform3D(Basis(Vector3.UP.cross(foot), Vector3.UP, foot), best.origin + Vector3.UP * LIFT)
-
-
-func _coat(door: StreetPieces, r: Rect2, layer: int, color: Color, when: float) -> void:
-	door.add(Transform3D(Basis.from_scale(Vector3(r.size.x, 0.02, r.size.y)),
-			Vector3(r.get_center().x, layer * 0.02, r.get_center().y)), color, when)

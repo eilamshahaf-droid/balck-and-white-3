@@ -3,6 +3,13 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.43.0 (2026-12-25): the street gets its real things
+- **The Artist's models stand in the street** in place of the stand-ins. The statues point with a finger that is one from every side, on a reel of thread, an egg cup and a wedding cake, and one of them turns to you once you stand still. The gold stamp has a lavender ribbon and hangs over the real door. The queue stands on ink soles between chess pawns with a red rope.
+- **Free blocks:** the cafe has a thread reel and a button for tables, corks to sit on, and a cup as large as a table. Shirts, long johns and socks hang on the lines. The band plays on a gramophone record whose spindle is the block's flag. Seven new drawings in chalk, one of them the glove that carries an inspector off.
+- **The Sound Designer's nine sounds:** the lines are thrown to six notes, the band plays one song (and again for whoever flies there or comes by after two minutes) and stands still when it is over, and before the Secretary says anything about the painted door you hear them try it.
+- A click on the Secretary's line about the cafe goes nearer to it.
+- To try it: win blocks either way.
+
 ## Trial 0.42.0 (2026-12-25): six streets, six ideas
 - **Three more things that free blocks do by themselves.** The fourth hangs washing and paper flags across its street, the fifth gives a concert on a roof (a guitar, a horn and a dustbin), and the sixth paints a door on the pavement. The Secretary tried to open it. As before a click on the line flies there, nothing costs or gives anything, and it is saved. Six free blocks now do six different things, in both districts.
 - **A photograph hangs beside the certificate:** the street in which most is to be seen of what the blocks did and what you decreed.

@@ -23,4 +23,4 @@ Which set plays is one line in `data/sounds.tres`: `use_desk_set`.
 
 `lifted_1` to `lifted_3` (2026-12-24): an inspector is lifted off the street.
 
-The street's (2026-12-25): `door_painted_1` to `_6`, `cafe_*`, `parasol`, `cup_*`, `chalk_*` are what free blocks do to theirs, `statue_*`, `gold_stamp_*` and `queue_*` the god's decrees for the blocks taken. The doors and the statues are played in order, a note each.
+The street's (2026-12-25): `door_painted_1` to `_6`, `cafe_*`, `parasol`, `cup_*`, `chalk_*` are what free blocks do to theirs, `statue_*`, `gold_stamp_*` and `queue_*` the god's decrees for the blocks taken. The doors, the statues and the lines (`line_thrown_*`, flags and all) are played in order, a note each. `roof_band` is one song and no loop, `door_drawn` the painting of a door and `door_stuck` the Secretary, who tries it.
