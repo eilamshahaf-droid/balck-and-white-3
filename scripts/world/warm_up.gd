@@ -15,6 +15,7 @@ const LIGHT_RANGE := 2000.0
 @export var editor: RoomEditor
 @export var yawn: YawnShow
 @export var chalk: StreetChalk
+@export var edicts: EdictShow
 
 
 func _ready() -> void:
@@ -42,4 +43,5 @@ func begin() -> void:
 	add_child(piece)
 	yawn.warm_up(rig.pivot)
 	add_child(chalk.warm_up(rig.pivot))
+	add_child(edicts.warm_up(rig.pivot))
 	editor.warm_up()

@@ -53,6 +53,13 @@ func speak(seconds: float) -> void:
 	_filters.clear()
 
 
+## They are what they are going to be now: somebody else may want them to lie down (what they remember then is how
+## solid they are).
+func settle() -> void:
+	if _turn and _turn.is_running():
+		_turn.custom_step(60.0)
+
+
 func _lay_down(paper: Control, seconds: float) -> void:
 	_shares[paper] = paper.modulate.a
 	_turn.tween_property(paper, ^"modulate:a", 0.0, seconds)

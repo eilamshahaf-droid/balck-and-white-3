@@ -41,11 +41,10 @@ func _open(block: int, at_once: bool) -> void:
 			var seat := Transform3D(turn, at + turn.z * _s.chair_out)
 			seats.append(seat)
 			things.append(_stand(cafe, CafeModels.chair(_s), seat))
-	var parasol := _stand(cafe, CafeModels.parasol(_s), Transform3D(Basis(Vector3.UP, 0.2), Vector3(_s.table_gap / 2.0, 0.0, 0.35)))
-	things.append(parasol)
 	things.append(_stand(cafe, _board(), Transform3D(Basis(Vector3.UP, 0.3), Vector3(-(_s.tables / 2.0) * _s.table_gap, 0.0, -0.9))))
+	things.append(_stand(cafe, CafeModels.parasol(_s), Transform3D(Basis(Vector3.UP, 0.2), Vector3(_s.table_gap / 2.0, 0.0, 0.35))))
 	if not at_once:
-		_put_down(things, parasol)
+		_put_down(things)
 	for n in _s.guests:
 		var seat := seats[(n * 2 + floori(n / 3.0)) % seats.size()]
 		_seat(cafe, n, seat, at_once, _s.cafe_step * things.size() + _s.pop + 0.4 * n)
@@ -137,21 +136,28 @@ func _stand(cafe: Node3D, thing: Node3D, at: Transform3D) -> Node3D:
 
 
 ## One after another they are put down, and last the parasol opens.
-func _put_down(things: Array[Node3D], parasol: Node3D) -> void:
+func _put_down(things: Array[Node3D]) -> void:
+	var parasol := things[-1]
 	for k in things.size():
 		var thing := things[k]
-		thing.visible = false
 		var whole := thing.scale
 		thing.scale = Vector3.ONE * 0.01
 		var tween := create_tween()
 		tween.tween_interval(_s.cafe_step * k)
-		tween.tween_callback(Sfx.play.bind(get_tree(), thing.global_position, &"cloth" if thing == parasol else &"set_down", 0.6))
+		tween.tween_callback(Sfx.play.bind(get_tree(), thing.global_position, _sound_of(k, things.size())))
 		tween.tween_property(thing, ^"scale", whole, _s.pop).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var shade := parasol.get_node(^"Shade") as Node3D
 	shade.scale = Vector3(0.12, 2.2, 0.12)
 	var opens := create_tween()
-	opens.tween_interval(_s.cafe_step * things.size() + _s.pop)
+	opens.tween_interval(_s.cafe_step * (things.size() - 1) + _s.pop)
 	opens.tween_property(shade, ^"scale", Vector3.ONE, _s.pop * 1.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## A table and its two chairs, and so on; then the board and the parasol.
+func _sound_of(k: int, count: int) -> StringName:
+	if k == count - 1:
+		return &"parasol"
+	return &"cafe_table" if k % 3 == 0 else &"cafe_chair"
 
 
 ## Guest `n` comes out of the door and sits down on `seat`.
@@ -174,6 +180,7 @@ func _seat(cafe: Node3D, n: int, seat: Transform3D, at_once: bool, later: float)
 		var at := from.lerp(sits, share)
 		at.y = lerpf(from.y, sits.y, smoothstep(0.9, 1.0, share)) + absf(sin(share * seconds * PI * 2.0)) * HOPS * (1.0 - share)
 		guest.position = at, 0.0, 1.0, seconds)
+	tween.tween_callback(func() -> void: Sfx.play(get_tree(), guest.global_position, &"cup"))
 
 
 ## A board with two feet that says what there is.

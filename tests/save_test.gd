@@ -50,6 +50,7 @@ func _ready() -> void:
 				"" if _same(before[piece], after[piece]) else "\n  %s\n  %s" % [before[piece], after[piece]]])
 	_check(_same(roofs, _roofs()), "the raised buildings stand as high as they did")
 	_check(_same(rates, _rates()), "the takings are the same (%s)" % [rates])
+	_check((_main.get_node("EdictShow") as EdictShow)._stands.size() == 1, "its statue stands")
 	_check(not (after.street.done as Dictionary).is_empty(), "and the street of a free block keeps what its people did")
 	await _go_on(before)
 	await _win()
@@ -148,6 +149,7 @@ func _play() -> void:
 	_give()
 	_check(plots.build(1, 0, plots.settings.kind(&"park")) and plots.build(1, 3, plots.settings.kind(&"park")),
 			"two pieces of a park stand in a free block")
+	_check((_main.get_node("Edicts") as Edicts).choose(districts.block_of(_taken), Edicts.Edict.STATUE), "a decree for the block you took")
 	var wishes: Wishes = _main.get_node("Wishes")
 	_half = districts.block_of(districts.keys[4])
 	wishes._give(_half, wishes.settings.kind(&"homes"))

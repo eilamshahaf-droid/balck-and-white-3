@@ -44,7 +44,7 @@ func _process(delta: float) -> void:
 	if _timer <= 0.0:
 		_timer = S.refresh
 		var under := tools.cards.cases.frame.signs.taken().any(func(r: Rect2) -> bool: return r.intersects(get_global_rect()))
-		_show(not _card.visible, not under)
+		_show(not _card.visible and not tools.cards.cases.frame.edict_cards.visible, not under)
 
 
 func _input(event: InputEvent) -> void:

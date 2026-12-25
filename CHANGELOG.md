@@ -3,6 +3,14 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.41.0 (2026-12-25): the god decrees
+- **A block you took gets a decree.** Three cards come up: a statue of the glove, a gold stamp over every door, or a queue. The hand on a card shows in violet, on the real street, what it would do; a click puts it there. It changes no number.
+- **The same again makes it bigger, everywhere.** One statue at the corner, then one on every corner, then one as tall as the houses, on which a pigeon sits down. The stamps come to the doors, the pavement, the taxis and the inspectors' coats. The queue goes round the corner, and in the end all the way round the block.
+- **"Later" keeps the cards** at the lower left, with the name of their block. Everything is saved, and older cities are asked for the blocks they have taken.
+- **The street can be heard:** six doors that play a small tune, the cafe's tables, chairs, parasol and cups, chalk, the statues, the stamps and the queue, all by the Sound Designer.
+- The board of the free block's cafe stands there from the first moment (it was missing until the city was loaded again), the parasol comes last, and so does the glove among the chalk drawings.
+- To try it: send the Fixer and then a Rep to an office, until the block is yours.
+
 ## Trial 0.40.1 (2026-12-25): papers out of the way
 The UI designer's list for 0.39.0 and for Nell, who played the second district.
 - **"Opens with your first block"** is written on torn paper across the shops of the house you brought along, on the street and in the planner, instead of "shut".

@@ -274,7 +274,7 @@ func _follow_camera() -> void:
 ## The god looks down on a sunny toy town: a fixed sun angle and crisp, long
 ## shadows. Energy and colour stay with the city's day/night cycle.
 func _style_sun(sun: DirectionalLight3D) -> void:
-	if not S.sun_override or not is_instance_valid(sun):
+	if not S.sun_override or not is_instance_valid(sun) or sun.is_in_group(&"no_toon"):
 		return
 	sun.rotation = Vector3(deg_to_rad(S.sun_pitch), deg_to_rad(S.sun_yaw), 0.0)
 	sun.shadow_enabled = true

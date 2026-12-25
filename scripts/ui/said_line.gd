@@ -152,8 +152,10 @@ func _end() -> void:
 
 ## Is there no room for a line: the desk is hushed, or another paper lies there.
 func _is_blocked() -> bool:
-	if yawn.is_open() or yawn.has_form() or favour.is_open() or frame.windows.is_open():
+	if yawn.is_open() or yawn.has_form() or favour.is_open() or frame.windows.is_open() or frame.edict_cards.visible:
 		return true
+	if _now.about and not editor.visible and not frame.strip.is_visible_in_tree():
+		return true   # the desk is gone, and with it whatever there was to show
 	return not editor.visible and (frame.help.is_open() or frame.is_on_paper(_place()))
 
 

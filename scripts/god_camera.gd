@@ -182,6 +182,12 @@ func _hidden_from(view: Vector2, spots: Array[Vector3], building: Node3D) -> flo
 	return hidden / spots.size() + near / (SHOW_LOOKS.size() * SHOW_LOOKS.size()) * S.show_near_harm
 
 
+## Does nothing stand between the player's eye and `spot`.
+func sees(spot: Vector3) -> bool:
+	return get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(spot, camera.global_position, LAYER_WORLD)).is_empty()
+
+
 ## From where, `away` metres from `middle`, most of `spots` can be seen: its yaw and pitch. The
 ## first of the best, so put those you like first. A place with a building within `room` metres
 ## counts for less.

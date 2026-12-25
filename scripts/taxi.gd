@@ -10,6 +10,9 @@ const ALARM_LIGHT := 4.0
 ## The bulbs' two materials, shared by every cab: light -> StandardMaterial3D.
 static var _bulbs := {}
 
+## How high its roof is over the street.
+var high := 0.0
+
 var _lights: Array[BatchedMesh] = []
 var _lit := false
 var _alarm := 0.0
@@ -28,6 +31,7 @@ func build(kind: PropKind) -> void:
 	var mesh := BatchedMesh.new()
 	mesh.mesh = model.mesh
 	mesh.material_override = model.material
+	high = model.size.y
 	mesh.transform = Transform3D(Basis.IDENTITY, Vector3.DOWN * model.size.y / 2.0) * model.offset
 	add_child(mesh)
 

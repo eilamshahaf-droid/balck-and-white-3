@@ -138,6 +138,11 @@ func dress(p_look: Look) -> void:
 	_body.add_child(_hat)
 
 
+## `thing` goes with him from now on, in his body's own space (he faces +z).
+func wear(thing: Node3D) -> void:
+	_body.add_child(thing)
+
+
 ## He passes for a neighbour until he stands at a door.
 func is_hiding() -> bool:
 	return look == Look.NEIGHBOUR and not is_unmasked and not arrived and not _goes_home and not is_asleep

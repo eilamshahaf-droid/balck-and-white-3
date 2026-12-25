@@ -6,6 +6,10 @@
 [ext_resource type="Script" path="res://scripts/props/street_chalk.gd" id="street_chalk"]
 [ext_resource type="Script" path="res://scripts/world/early_rooms.gd" id="early_rooms"]
 [ext_resource type="Script" path="res://scripts/ui/last_name.gd" id="last_name"]
+[ext_resource type="Script" path="res://scripts/world/edicts.gd" id="edicts"]
+[ext_resource type="Script" path="res://scripts/props/edict_show.gd" id="edict_show"]
+[ext_resource type="Script" path="res://scripts/ui/edict_cards.gd" id="edict_cards"]
+[ext_resource type="Script" path="res://scripts/ui/edict_fans.gd" id="edict_fans"]
 [ext_resource type="Script" path="res://scripts/world/wishes.gd" id="103_wishes"]
 [ext_resource type="Script" path="res://scripts/ui/wish_help.gd" id="103_help"]
 [ext_resource type="Script" path="res://scripts/ui/wish_cards.gd" id="103_cards"]
@@ -137,7 +141,7 @@ script = ExtResource("93_menu")
 pause = NodePath("../Pause")
 saving = NodePath("../Saving")
 screens = NodePath("../StageScreens")
-labels = [NodePath("../HUD/Desk/Held"), NodePath("../HUD/Desk/Flags"), NodePath("../HUD/Desk/People"), NodePath("../HUD/Desk/Bars"), NodePath("../HUD/Desk/Ticket"), NodePath("../HUD/Desk/Notes"), NodePath("../HUD/Desk/Marks"), NodePath("../HUD/Desk/Signs"), NodePath("../HUD/Desk/Tape"), NodePath("../HUD/Desk/Cases"), NodePath("../HUD/Desk/Tooltip"), NodePath("../HUD/Desk/Petition"), NodePath("../HUD/Desk/AppealLabel"), NodePath("../HUD/Desk/AppealAnswers"), NodePath("../HUD/Desk/LastName")]
+labels = [NodePath("../HUD/Desk/Held"), NodePath("../HUD/Desk/Flags"), NodePath("../HUD/Desk/People"), NodePath("../HUD/Desk/Bars"), NodePath("../HUD/Desk/Ticket"), NodePath("../HUD/Desk/Notes"), NodePath("../HUD/Desk/Marks"), NodePath("../HUD/Desk/Signs"), NodePath("../HUD/Desk/Tape"), NodePath("../HUD/Desk/Cases"), NodePath("../HUD/Desk/Tooltip"), NodePath("../HUD/Desk/Petition"), NodePath("../HUD/Desk/AppealLabel"), NodePath("../HUD/Desk/AppealAnswers"), NodePath("../HUD/Desk/LastName"), NodePath("../HUD/Desk/EdictCards")]
 
 [node name="CityProps" type="Node3D" parent="." node_paths=PackedStringArray("rig", "city", "decrees", "districts")]
 script = ExtResource("18_city_props")
@@ -517,8 +521,10 @@ cases = NodePath("../Cases")
 appeals = NodePath("../../../Appeals")
 wishes = NodePath("../../../Wishes")
 
-[node name="Frame" type="Node" parent="HUD/Desk" node_paths=PackedStringArray("last_name", "windows", "hanging", "way", "signs", "surprise", "open", "yawn", "shrine_hand", "favour", "outline", "wish_cards", "strip", "tapes", "help", "plots", "answers", "mission", "held", "forms", "petition", "tools", "appeals", "breaches", "bars", "flags", "appeal_label")]
+[node name="Frame" type="Node" parent="HUD/Desk" node_paths=PackedStringArray("edict_cards", "edict_fans", "last_name", "windows", "hanging", "way", "signs", "surprise", "open", "yawn", "shrine_hand", "favour", "outline", "wish_cards", "strip", "tapes", "help", "plots", "answers", "mission", "held", "forms", "petition", "tools", "appeals", "breaches", "bars", "flags", "appeal_label")]
 script = ExtResource("98_frame")
+edict_cards = NodePath("../EdictCards")
+edict_fans = NodePath("../EdictFans")
 last_name = NodePath("../LastName")
 windows = NodePath("../Windows")
 way = NodePath("../Way")
@@ -933,6 +939,25 @@ party = NodePath("../../../BlockParty")
 hand = NodePath("../../../GodHand")
 frame = NodePath("../Frame")
 
+[node name="EdictCards" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("edicts", "street", "economy", "party", "hand", "frame", "rig", "said")]
+script = ExtResource("edict_cards")
+edicts = NodePath("../../../Edicts")
+street = NodePath("../../../EdictShow")
+economy = NodePath("../../../Economy")
+party = NodePath("../../../BlockParty")
+hand = NodePath("../../../GodHand")
+frame = NodePath("../Frame")
+rig = NodePath("../../../CameraRig")
+said = NodePath("../../../Said")
+
+[node name="EdictFans" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("edicts", "cards", "party", "economy", "shrine_hand")]
+script = ExtResource("edict_fans")
+edicts = NodePath("../../../Edicts")
+cards = NodePath("../EdictCards")
+party = NodePath("../../../BlockParty")
+economy = NodePath("../../../Economy")
+shrine_hand = NodePath("../ShrineHand")
+
 [node name="Refusal" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("campaigns", "tools", "breaches", "camera", "hand", "marks", "forms")]
 script = ExtResource("91_refusal")
 campaigns = NodePath("../../../Campaigns")
@@ -1113,8 +1138,20 @@ life = NodePath("../StreetLife")
 script = ExtResource("street_chalk")
 life = NodePath("../StreetLife")
 
-[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("street", "sills", "along", "arrival", "surprise", "shrine", "yawns", "favour", "grants", "wishes", "seals", "tapes", "plots", "stamps", "pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
+[node name="Edicts" type="Node" parent="." node_paths=PackedStringArray("districts")]
+script = ExtResource("edicts")
+districts = NodePath("../Districts")
+
+[node name="EdictShow" type="Node3D" parent="." node_paths=PackedStringArray("edicts", "inspectors", "population", "rig")]
+script = ExtResource("edict_show")
+edicts = NodePath("../Edicts")
+inspectors = NodePath("../Inspectors")
+population = NodePath("../Population")
+rig = NodePath("../CameraRig")
+
+[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("edicts", "street", "sills", "along", "arrival", "surprise", "shrine", "yawns", "favour", "grants", "wishes", "seals", "tapes", "plots", "stamps", "pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
 script = ExtResource("95_saving")
+edicts = NodePath("../Edicts")
 street = NodePath("../StreetLife")
 sills = NodePath("../Sills")
 along = NodePath("../Along")
@@ -1188,12 +1225,13 @@ breaches = NodePath("../Breaches")
 economy = NodePath("../Economy")
 appeals = NodePath("../Appeals")
 
-[node name="WarmUp" type="Node3D" parent="." node_paths=PackedStringArray("chalk", "yawn", "rig", "editor")]
+[node name="WarmUp" type="Node3D" parent="." node_paths=PackedStringArray("edicts", "chalk", "yawn", "rig", "editor")]
 script = ExtResource("96_warm_up")
 yawn = NodePath("../YawnShow")
 rig = NodePath("../CameraRig")
 editor = NodePath("../RoomEditor")
 chalk = NodePath("../StreetChalk")
+edicts = NodePath("../EdictShow")
 
 [node name="Yawn" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("camera", "yawns", "frame", "signs")]
 script = ExtResource("110_papers")

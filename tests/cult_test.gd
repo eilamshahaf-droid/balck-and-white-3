@@ -97,6 +97,8 @@ func _ready() -> void:
 	await _open()
 	await _test_street()
 	await _open()
+	await _test_edicts()
+	await _open()
 	_test_plots()
 	await _open()
 	await _test_end()
@@ -1648,7 +1650,6 @@ func _test_word() -> void:
 	_check(left.size() == 1 and not _breaches.has_fixer(office), "the last house signs first: he goes home")
 
 
-## The empty plots of the two big blocks: whose they are, what stands there, and who visits.
 ## What free blocks do to their street by themselves, and a tag whose block is won meanwhile.
 func _test_street() -> void:
 	print("Their street")
@@ -1683,6 +1684,66 @@ func _test_street() -> void:
 			and (_main.get_node("StreetChalk") as StreetChalk).multimesh.instance_count > 1, "a saved city has it all")
 
 
+## A block you took gets one of the god's three decrees; the same again is bigger in all that have it.
+func _test_edicts() -> void:
+	print("The decrees")
+	var edicts: Edicts = _main.get_node("Edicts")
+	var show: EdictShow = _main.get_node("EdictShow")
+	var cards: EdictCards = _main.get_node("HUD/Desk/EdictCards")
+	var fans: EdictFans = _main.get_node("HUD/Desk/EdictFans")
+	_economy.in_city = true
+	for k in _districts.keys:
+		var ground := BlockGround.new(_districts, _districts.block_of(k), edicts.settings.out)
+		var tall := ground.tall_place(4.0)
+		_check(ground.length > 40.0 and not ground.corners(2.8, 13.0).is_empty()
+				and ground.place(ground.door).origin.distance_to(BuildingBox.door_of(ground.house)) < BlockGround.NEAR
+				and tall.distance_to(BuildingBox.door_of(ground.house)) < 60.0, "there is a way round the block of the %s" % _districts.key_name(k))
+	var blocks: Array = range(4).map(func(k: int) -> int: return _districts.block_of(_districts.keys[k]))
+	_free(3)
+	_check(edicts.waiting.is_empty(), "a free block isn't asked")
+	for index in _districts.block_members(blocks[0]):
+		_districts.take(index)
+	_check(edicts.waiting == [blocks[0]] and fans.visible and not cards.visible, "one you took is, once the party is over")
+	(_main.get_node("BlockParty") as BlockParty).clear()
+	(_main.get_node("Said") as SaidLine)._now = null
+	(_main.get_node("Said") as SaidLine)._next = null
+	cards._timer = 0.0
+	cards._process(1.0)
+	_check(cards.visible and not fans.visible and (_main.get_node("HUD/Desk/Frame") as DeskFrame).is_taken(), "then the cards are up")
+	cards._point(Edicts.Edict.STATUE)
+	_check(show._ghosts.size() == 1, "the hand on one shows its ghost")
+	cards._since = 1.0
+	_press(cards, cards._later().get_center())
+	_check(not cards.visible and fans.visible and show._ghosts.is_empty(), "later: they wait at the edge")
+	cards.go_to(blocks[0])
+	cards._since = 1.0
+	_press(cards, cards._card(Edicts.Edict.STATUE).get_center())
+	_check(edicts.edict_of(blocks[0]) == Edicts.Edict.STATUE and not fans.visible and show._stands[blocks[0]].keys() == [1], "a click, and it stands")
+	_check(cards._quiet.is_hushed(), "and the desk makes room for it")
+	cards._process(60.0)
+	_check(not cards._quiet.is_hushed(), "until it stands")
+	for k: int in [1, 2]:
+		for index in _districts.block_members(blocks[k]):
+			_districts.take(index)
+		_check(edicts.choose(blocks[k], Edicts.Edict.STATUE), "the same again")
+	_check(edicts.level(Edicts.Edict.STATUE) == 3 and show._stands[blocks[0]].keys() == [2, 3] and show._pointing.size() == 3, "is bigger everywhere")
+	_check(not edicts.choose(blocks[0], Edicts.Edict.QUEUE), "a block has one")
+	var saved := edicts.to_save()
+	await _open()
+	edicts = _main.get_node("Edicts")
+	for k: int in [0, 1, 2]:
+		for index in _districts.block_members(blocks[k]):
+			_districts.take(index)
+	edicts.from_save(saved)
+	_check(edicts.waiting.is_empty() and (_main.get_node("EdictShow") as EdictShow)._stands[blocks[2]].keys() == [2, 3], "a saved city has them all")
+	for part: int in [1, 2, 3]:
+		for edict: Edicts.Edict in [Edicts.Edict.STAMP, Edicts.Edict.QUEUE]:
+			_check(not (_main.get_node("EdictShow") as EdictShow)._build(blocks[1], edict, part, false).is_empty(), "every part of the others can be built")
+	(_main.get_node("EdictShow") as EdictShow)._stamp_everybody()
+	var inspector := _inspectors.send_to(_districts.buildings[_districts.keys[0]])
+	_check(not inspector.find_children("*", "EdictThing", true, false).is_empty(), "and an inspector wears the stamp")
+
+
 ## Nobody shouts what was shouted before, while there is something else to shout.
 func _test_shouts() -> void:
 	var shouts: Shouts = _main.find_children("*", "Shouts", true, false)[0]
@@ -1698,6 +1759,7 @@ func _test_shouts() -> void:
 	_check(heard.size() == lines.size(), "every line is heard once before any comes again")
 
 
+## The empty plots of the two big blocks: whose they are, what stands there, and who visits.
 func _test_plots() -> void:
 	var plots: Plots = _main.get_node("Plots")
 	var s := plots.settings

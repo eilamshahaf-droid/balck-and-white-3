@@ -22,3 +22,5 @@ Which set plays is one line in `data/sounds.tres`: `use_desk_set`.
 `yawn_god`, `yawn_1` to `yawn_5` and `snore_1` to `snore_3` (2026-12-24) are the god's first miracle: the big yawn, for which the music and the city stop, the neighbours who catch it, and the inspectors who sleep.
 
 `lifted_1` to `lifted_3` (2026-12-24): an inspector is lifted off the street.
+
+The street's (2026-12-25): `door_painted_1` to `_6`, `cafe_*`, `parasol`, `cup_*`, `chalk_*` are what free blocks do to theirs, `statue_*`, `gold_stamp_*` and `queue_*` the god's decrees for the blocks taken. The doors and the statues are played in order, a note each.

@@ -9,7 +9,7 @@ extends Node
 ## other), the Fixer's card, City Hall's tape, the strip over it, what its block wants, what its office holds.
 ##
 ## The desk holds one open paper: what the hand opened last (the answers to City Hall, a building's
-## tags or the Fixer's cards, the plot's cards, the help, the man on the hand (FavourPapers), an inspector before an office door (SurprisePapers), the yawn (YawnPapers), the windows of a house (SillView), the last name (LastName), the petition). Opening one puts the
+## tags or the Fixer's cards, the plot's cards, the help, the man on the hand (FavourPapers), an inspector before an office door (SurprisePapers), the yawn (YawnPapers), the windows of a house (SillView), the last name (LastName), the decrees (EdictCards), the petition). Opening one puts the
 ## others away, and while one is open everything pinned to buildings is folded or a pin. While none is, one
 ## building in the city has its own paper open (OpenPaper).
 
@@ -45,6 +45,8 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var hanging: Hanging
 @export var windows: SillView
 @export var last_name: LastName
+@export var edict_cards: EdictCards
+@export var edict_fans: EdictFans
 
 ## The one post on every roof that all of a house's signs hang on.
 var posts := RoofPosts.new()
@@ -58,7 +60,7 @@ func _ready() -> void:
 	add_child(posts)
 	tools.opened.connect(_put_away_but.bind(tools))
 	open.changed.connect(turned.emit)
-	for paper: Control in [answers, plots, help, favour, yawn, surprise, windows, last_name]:
+	for paper: Control in [answers, plots, help, favour, yawn, surprise, windows, last_name, edict_cards]:
 		paper.connect(&"opened", _put_away_but.bind(paper))
 
 
@@ -76,7 +78,7 @@ func is_open() -> bool:
 ## Did the player open one with a click or a key: the petition, which comes by itself, waits.
 func is_taken() -> bool:
 	return tools.is_open() or answers.visible or plots.is_open() or help.is_open() or favour.is_open() or yawn.is_open() \
-			or surprise.is_open() or windows.is_open() or last_name.visible
+			or surprise.is_open() or windows.is_open() or last_name.visible or edict_cards.visible
 
 
 ## Where the short line `words` lies that a label over `roof` folds to while a paper is open.
@@ -99,7 +101,7 @@ static func draw_fold(on: Control, r: Rect2, words: String, roof: Vector2, hot :
 
 
 func _put_away_but(paper: Node) -> void:
-	for other: Node in [tools, answers, plots, help, favour, yawn, surprise, windows, last_name]:
+	for other: Node in [tools, answers, plots, help, favour, yawn, surprise, windows, last_name, edict_cards]:
 		if other != paper:
 			other.call(&"put_away")
 
@@ -121,7 +123,7 @@ func inside(r: Rect2, roof: Vector2) -> Rect2:
 		var paper := petition.get_rect()
 		r.position.x = paper.end.x + S.frame_gap if r.get_center().x > paper.get_center().x \
 				else paper.position.x - S.frame_gap - r.size.x
-	for paper: Rect2 in [shrine_hand.taken(), mission.said.taken()]:
+	for paper: Rect2 in [shrine_hand.taken(), mission.said.taken(), edict_fans.taken()]:
 		if r.intersects(paper):
 			r.position.y = paper.position.y - S.frame_gap - r.size.y
 	var furthest := forms.clear_to(r.position.y, r.end.y) - S.frame_edge - r.size.x
@@ -149,7 +151,7 @@ func is_covered(r: Rect2, building: Node3D) -> bool:
 ## Does `r` lie on the paper that is open.
 func is_on_paper(r: Rect2) -> bool:
 	return petition.visible and petition.get_rect().intersects(r) or answers.visible and answers.get_rect().intersects(r) \
-			or last_name.visible and last_name.get_rect().intersects(r) or tools.covers(r, null) or plots.covers_with_cards(r)
+			or last_name.visible and last_name.get_rect().intersects(r) or edict_cards.visible and edict_cards.get_rect().intersects(r) or tools.covers(r, null) or plots.covers_with_cards(r)
 
 
 ## Does `building` stand in the block City Hall appeals for, or does an inspector inspect his own people there:

@@ -1,7 +1,7 @@
 class_name StreetChalk
 extends MultiMeshInstance3D
 ## The chalk drawings all over the street of a free block (StreetLife), one of them the god's glove, which is the
-## largest: they are drawn one after another. All in one MultiMesh.
+## largest: they are drawn one after another, the glove last. All in one MultiMesh.
 
 const Sfx := preload("res://scripts/sfx.gd")
 const SHEET := preload("res://assets/textures/street/chalk.webp")
@@ -66,8 +66,9 @@ func _draw_on(block: int, at_once: bool) -> void:
 		if at_once:
 			continue
 		var tween := create_tween()
-		tween.tween_interval(_s.chalk_gap * n)
-		tween.tween_callback(Sfx.play.bind(get_tree(), places[n].origin, &"pencil"))
+		var turn := places.size() - 1 if n == glove else n - int(n > glove)   # the glove comes last
+		tween.tween_interval(_s.chalk_gap * turn)
+		tween.tween_callback(Sfx.play.bind(get_tree(), places[n].origin, &"chalk_glove" if n == glove else &"chalk"))
 		tween.tween_method(func(share: float) -> void: multimesh.set_instance_custom_data(n, Color(cell, share, 0.0)),
 				0.0, 1.0, _s.chalk_seconds)
 	life.set_sight(block, Sight.new(middle, spots, places[0].basis.z, _s.chalk_from, _s.chalk_pitches))

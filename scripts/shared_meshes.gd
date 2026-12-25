@@ -48,6 +48,19 @@ static func cylinder(top_radius: float, bottom_radius: float, height: float) -> 
 	return _cache[key]
 
 
+## A round disc of radius 1 and height 1 (scale the node), rounder than a pole.
+static func disc() -> CylinderMesh:
+	if not _cache.has("disc"):
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 1.0
+		mesh.bottom_radius = 1.0
+		mesh.height = 1.0
+		mesh.radial_segments = 24
+		mesh.rings = 1
+		_cache["disc"] = mesh
+	return _cache["disc"]
+
+
 static func box(size: Vector3) -> BoxMesh:
 	var key := "box_%s" % size
 	if not _cache.has(key):

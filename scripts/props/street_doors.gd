@@ -4,6 +4,7 @@ extends Node
 ## painted.
 
 const Sfx := preload("res://scripts/sfx.gd")
+const TUNE := 6   # each door shuts on a note of its own
 
 @export var life: StreetLife
 
@@ -35,7 +36,7 @@ func _on_began(block: int, thing: StreetLife.Thing, at_once: bool) -> void:
 		var tween := create_tween()
 		tween.tween_interval(s.door_gap * k)
 		tween.tween_callback(doors[k].knock)
-		tween.tween_callback(Sfx.play.bind(get_tree(), doors[k].global_position, &"wood"))
+		tween.tween_callback(Sfx.play.bind(get_tree(), doors[k].global_position, StringName("door_painted_%d" % (k % TUNE + 1))))
 		tween.tween_interval(s.door_dries)
 		tween.tween_callback(doors[k].paint.bind(_paint(s.door_color(k)), _paint(s.frame_color), s.frame))
 	var sight := Sight.new(middle, spots, out, s.look_from, s.look_pitches)
