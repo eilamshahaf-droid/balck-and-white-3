@@ -79,6 +79,8 @@ static func of(body: Node3D) -> StringName:
 			Inspector.Wear.NEIGHBOUR:
 				return &"neighbour"
 		return &"hat"
+	if body is WindowAnswer:
+		return &"window"
 	if body is Taxi:
 		return &"driver"
 	if body is Citizen:

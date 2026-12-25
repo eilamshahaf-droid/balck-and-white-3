@@ -14,6 +14,7 @@ extends Node
 ## (what the next inspector wants stays in the drawer), tear by hand, both whichever can be had,
 ## 0 (the default) leaves them; --open=3 no more than so many.
 ## --pen=1 leaves the pen in the petitions as soon as it can (Pen), and signs no name by hand from then on.
+## --knock=1 knocks on every door behind which somebody is joining (Knocks), once.
 ## --word=0 the builder never buys a Fixer for the block that wants a word with its office.
 ## --yawn=0 for one who never uses the Shrine's yawns; else it lets one go where it catches the most.
 ## --answer=0 for one who lets City Hall's clerks have what they came for; else it pays them.
@@ -62,6 +63,7 @@ var _seals: Seals
 var _wishes: Wishes
 var _word := true
 var _pen := false
+var _knock := false   # raps at every house that joins
 var _waited := 0.0   # seconds in which every block it goes for held back
 var _seal_way := "0"
 var _open_most := 100
@@ -93,6 +95,7 @@ var _forms := 0
 var _aheads := 0   # of these paid before the pull was there
 var _favours := 0
 var _applied := 0    # for a grant
+var _knocks := 0
 var _first := -1   # the key building whose block it wins first; -1 for the smallest
 var _saving := false   # what it wants next is dearer than what there is
 var _judged := {}   # inspectors it has decided about
@@ -111,6 +114,7 @@ func _ready() -> void:
 			"open": _open_most = int(parts[1])
 			"first": _first = int(parts[1])
 			"pen": _pen = parts[1] != "0"
+			"knock": _knock = parts[1] != "0"
 			"word": _word = parts[1] != "0"
 			"yawn":
 				_yawn = parts[1] != "0"
@@ -181,12 +185,12 @@ func _physics_process(delta: float) -> void:
 			_population.missionary_count, _population.agent_count, roundi(_faith.exposure * 100.0)])
 	if _clock >= _minutes * 60.0 or _districts.is_won():
 		_moved()
-		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d ahead, %d files buried; %d rooms taped; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots; %d floors opened with papers, %d torn open; blocks waited %d s for a wish; %d grants, %d favours; %d yawns for %d men" % [
+		print("PACE SIM END: %d of %d blocks in %.1f minutes; longest wait %d s (at %.1f min); inspectors took %d%% of the paperwork; %d forms, %d ahead, %d files buried; %d rooms taped; appeals paid %d, answered by homes %d, lost %d; %d pieces on plots; %d floors opened with papers, %d torn open; blocks waited %d s for a wish; %d grants, %d favours; %d yawns for %d men; %d knocks" % [
 				_districts.settled_count(), StageProfile.now().blocks_to_win, _clock / 60.0, roundi(_longest),
 				_longest_at / 60.0, roundi(100.0 * _paper_taken / maxf(_paper_made, 1.0)), _forms, _aheads, _inspectors.buried, _tapes.count,
 				_answers[Appeals.How.PAID], _answers[Appeals.How.HOMES], _losses,
 				_plots.all.reduce(func(n: int, plot: Plots.Plot) -> int: return n + plot.count(), 0),
-				_seals.filed, _torn, roundi(_waited), _applied, _favours, _yawns.count, _slept])
+				_seals.filed, _torn, roundi(_waited), _applied, _favours, _yawns.count, _slept, _knocks])
 		get_tree().quit()
 
 
@@ -205,12 +209,21 @@ func _act() -> void:
 			if not piece.open and _economy.money_rate > piece.kind.upkeep:
 				_rooms.reopen(index, piece)
 	_saving = false
+	if _knock:
+		_knock_step()
 	_paper_step()
 	_seal_step()
 	_plot_step()
 	_shrine_step()
 	while not _saving and (_free_step() if _way == "free" else _take_step()):
 		pass
+
+
+## A knock at every door behind which somebody is joining.
+func _knock_step() -> void:
+	var knocks: Knocks = _main.get_node("Knocks")
+	for block in _districts.block_count():
+		_knocks += int(knocks.knock(_campaigns.next_in(block))) + int(knocks.knock(_pull.next_building(block)))
 
 
 ## Paperwork to spare, once the next inspector has his: a form for the next house to come

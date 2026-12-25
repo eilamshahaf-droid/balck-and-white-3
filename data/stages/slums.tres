@@ -103,3 +103,5 @@ tenants = Dictionary[int, ExtResource("3")]({
 45: SubResource("tenant_sale"),
 49: SubResource("tenant_laundry")
 })
+early_wishes = 1
+early_from = 2

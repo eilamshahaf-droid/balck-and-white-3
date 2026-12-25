@@ -13,7 +13,8 @@ static var muted := false
 static var _cache := {}
 static var _settings: SoundSettings
 static var _watching := false
-static var _played: Dictionary[StringName, String] = {}   # the file an event played last
+static var _bags: Dictionary[StringName, PackedStringArray] = {}   # the files of an event it hasn't played since all were
+static var _played: Dictionary[StringName, String] = {}            # and the one it played last
 
 
 ## Play `event` at `where` in the world. loudness 0..1. What plays it, to be stopped, or null.
@@ -83,17 +84,23 @@ static func surface_of(obj: Object) -> StringName:
 	return &"asphalt"
 
 
-## The stream for `event`: one of its files at random, never the same twice in a row, or the sound made in code.
+## The stream for `event`: one of its files out of a bag, so that all are heard before one comes again and never the same
+## twice in a row, or the sound made in code.
 static func _stream(event: StringName) -> AudioStream:
 	var paths := settings().paths_of(event)
 	if paths.is_empty():
 		if not _cache.has(event):
 			_cache[event] = _make(event)
 		return _cache[event]
-	var k := randi() % paths.size()
-	if paths[k] == _played.get(event, ""):
-		k = (k + 1) % paths.size()
-	var path := paths[k]
+	var bag: PackedStringArray = _bags.get(event, PackedStringArray())
+	if bag.is_empty():
+		bag = paths.duplicate()
+	var k := randi() % bag.size()
+	if bag[k] == _played.get(event, ""):
+		k = (k + 1) % bag.size()
+	var path := bag[k]
+	bag.remove_at(k)
+	_bags[event] = bag
 	_played[event] = path
 	if not _cache.has(path):
 		_cache[path] = load(path)

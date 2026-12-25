@@ -21,6 +21,7 @@ class Strip:
 	var line := ""
 	var asks := false     # it is a button
 	var by_hand := false   # the hand over it would hurry it
+	var can_knock := false   # and a click would, once
 	var fast := false
 	var coming := false   # it comes over by itself: a free block
 	var count_only := false   # just the scrap, no bar
@@ -41,6 +42,7 @@ class Strip:
 @export var appeals: Appeals
 @export var marks: WorldMarks
 @export var wish_cards: WishCards
+@export var knocks: Knocks
 
 ## The one that signs over or joins next, or that is under the hand while it does; null for none.
 ## JoinOutline shows it in place of a strip.
@@ -109,6 +111,12 @@ func is_over(building: Node3D) -> bool:
 	return _strips.any(func(strip: Strip) -> bool: return strip.building == building)
 
 
+## Something changed that can't wait for the next look.
+func look() -> void:
+	_timer = 0.0
+	_read()
+
+
 ## Which buildings have a strip and what it says.
 func _read() -> void:
 	_read_all()
@@ -167,6 +175,7 @@ func _read_pull(block: int) -> void:
 		if not inspectors.is_watching():
 			strip.left = (1.0 - strip.share) * pull.join_seconds(block)
 		strip.line = S.strip_joining % ceili(strip.left) + _helped(strip.left) if strip.left < INF else S.strip_watched
+		strip.can_knock = knocks.can(next)
 		if pull.waits_last(block):
 			strip.line = S.strip_last
 			strip.asks = true
@@ -209,7 +218,8 @@ func _add(index: int, line: String) -> void:
 	strip.share = campaigns.progress_of(index)
 	strip.pins = campaigns.crew_at(index)
 	strip.coming_pins = campaigns.crew_sent(index) - strip.pins
-	strip.by_hand = campaigns.is_at_work(index)
+	strip.by_hand = districts.is_key(index) and campaigns.is_at_work(index)
+	strip.can_knock = knocks.can(index)
 	strip.fast = strip.by_hand and campaigns.is_watched(index)
 	if campaigns.is_at_work(index):
 		strip.left = campaigns.seconds_left(index)

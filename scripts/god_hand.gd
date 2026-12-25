@@ -15,6 +15,7 @@ extends Node3D
 const S: HandSettings = preload("res://data/hand_settings.tres")
 const Sfx = preload("res://scripts/sfx.gd")
 const HandVisual = preload("res://scripts/hand_visual.gd")
+const K: KnockSettings = preload("res://data/knock.tres")
 
 ## The hand picked `body` up.
 signal lifted(body: Node3D)
@@ -407,8 +408,18 @@ func _snatch() -> void:
 
 
 func _knock_at_house() -> void:
-	_knock(_press_hit.position, &"" if is_instance_valid(_press_yours) else Sfx.surface_of(_press_hit.collider))   # it opens, and that is heard
+	var is_theirs := not is_instance_valid(_press_yours) and BuildingBox.building_of(_press_hit.collider) != null
+	if is_theirs:
+		rap()
+	_knock(_press_hit.position, Sfx.surface_of(_press_hit.collider) if BuildingBox.building_of(_press_hit.collider) == null else &"")   # what opens is heard by itself
 	_click_building()
+
+
+## The glove raps twice, as at a door.
+func rap() -> void:
+	_tap_timer = K.rap_seconds
+	_visual.rap(K.rap_seconds, K.rap_angle)
+	Sfx.ui(get_tree(), &"knock")
 
 
 ## Is the press so far no more than a click.
@@ -570,7 +581,7 @@ func _tap(obj: Node3D) -> void:
 
 ## A tap on a wall or the street: the nearest door swings open and people nearby look.
 func _knock(where: Vector3, surface: StringName) -> void:
-	_tap_timer = 0.25
+	_tap_timer = maxf(_tap_timer, 0.25)
 	if surface:
 		Sfx.play(get_tree(), where, surface, 0.8)
 	var best: Node3D = null

@@ -5,6 +5,8 @@ extends Resource
 ## Inspector.
 
 @export var tick := 0.5   # seconds between rounds
+## A house in which nobody moves in is counted again only every so many rounds, so that no round is long.
+@export_range(1, 8) var count_in := 4
 
 ## The rooms the headquarters asks for before any other building; any home will do for the small
 ## apartment.

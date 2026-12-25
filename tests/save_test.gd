@@ -109,6 +109,7 @@ func _play() -> void:
 	await _frames(30)   # a building of the taken block is up next
 	_check(pull.target == _won or pull.aim(_won), "the homes pull at a block")
 	pull._done[pull.next_building()] = 0.4
+	(_main.get_node("Knocks") as Knocks)._knocked[pull.next_building()] = true
 	_check(campaigns.send(campaigns.next_in(districts.block_of(_taken))), "a Rep goes to a door")
 	var key := districts.buildings[_opened]
 	_check(breaches.send(key), "the Fixer goes to an office")

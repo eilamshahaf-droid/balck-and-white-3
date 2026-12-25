@@ -3,13 +3,15 @@ extends Control
 ## Round the one house that signs over or joins next, or the one under the hand while it does,
 ## runs a line drawn over everything in the city (thin where another house stands before it), and it is the bar: white, filling between its
 ## white edges with green-blue, from the top left on. One paper stands beside the house and says how
-## long it takes (what signing for it costs is on the petition). No other paper lies on that house
-## (`clear`), and those near it fold to pins (`is_near`). Where the hand hurries it the paper has a glove: the hand
-## on it holds that house's door, and so does the hand a little beside the house (Campaigns.beside).
+## long it takes (what signing for it costs is on the petition); while somebody would answer there it is a button that knocks
+## (Knocks), and after that it says for a moment what the knock took off. No other paper lies on that house
+## (`clear`), and those near it fold to pins (`is_near`). Where the hand hurries an office the paper has a glove: the hand
+## on it holds that door, and so does the hand a little beside the house (Campaigns.beside).
 ## When a house comes over its line closes and springs open round it, which is seen from anywhere. The next one waits until
 ## that is over, and its paper until the scrap over that house has been read.
 
 const S: UiSettings = preload("res://data/ui.tres")
+const K: KnockSettings = preload("res://data/knock.tres")
 const Sfx := preload("res://scripts/sfx.gd")
 
 @export var bars: TakeoverBars
@@ -31,6 +33,9 @@ var _open := 0.0          # and how far its line has sprung open
 var _springs: Tween
 var _alone := 0.0         # seconds the next one still waits, and its paper
 var _paper_waits := 0.0
+var _spared := ""         # what a knock took off, for so many seconds more
+var _spared_left := 0.0
+var _hot := false         # the hand is on the button
 
 
 func _ready() -> void:
@@ -41,6 +46,7 @@ func _ready() -> void:
 		return clear.has_area() and _paper.has_point(at) and not frame.is_taken() and not is_on_button(at) and not frame.petition.tooltip.is_at(at))
 	bars.districts.building_joined.connect(_on_building_joined)
 	bars.campaigns.taken.connect(_leave_alone.unbind(1))
+	bars.knocks.answered.connect(_on_answered)
 
 
 func _process(delta: float) -> void:
@@ -48,6 +54,11 @@ func _process(delta: float) -> void:
 	_timer -= delta
 	_alone -= delta
 	_paper_waits -= delta
+	_spared_left -= delta
+	var is_hot := is_on_button(get_local_mouse_position())
+	if is_hot != _hot:
+		_hot = is_hot
+		queue_redraw()
 	if _timer > 0.0 and camera.global_transform == _seen:
 		return
 	_timer = S.refresh
@@ -73,7 +84,15 @@ func _on_building_joined(index: int) -> void:
 	_springs.tween_callback(func() -> void: _over = null)
 
 
+func _on_answered(_building: Node3D, spared: float) -> void:
+	_spared = K.spared % maxi(roundi(spared), 1)
+	_spared_left = K.spared_shows
+	bars.look()
+	_timer = 0.0
+
+
 func _leave_alone() -> void:
+	_spared_left = 0.0
 	if not Sfx.muted:
 		_alone = S.join_alone
 		_paper_waits = S.join_alone + FloatingNote.life_of(S.note_joined)
@@ -81,10 +100,10 @@ func _leave_alone() -> void:
 		queue_redraw()
 
 
-## Is the screen place `at` on the paper of a house that the hand hurries.
+## Is the screen place `at` on the paper of a house where a click knocks, or that the hand hurries.
 func is_on_button(at: Vector2) -> bool:
 	return clear.has_area() and _paper.has_point(at) and bars.needed != null and is_instance_valid(bars.needed.building) \
-			and bars.needed.by_hand and not frame.is_taken() and not frame.petition.tooltip.is_at(at)   # a house's tag lies over it
+			and (bars.needed.by_hand or bars.needed.can_knock) and not frame.is_taken() and not frame.petition.tooltip.is_at(at)   # a house's tag lies over it
 
 
 ## The house, where the hand is only a little beside it.
@@ -182,15 +201,19 @@ func _font() -> Font:
 	return get_theme_font(&"font", &"Number")
 
 
-## How long it takes or what it waits for, with a glove where the hand would hurry it.
+## How long it takes or what it waits for, with a glove where the hand would hurry it or can knock.
 func _words(strip: TakeoverBars.Strip) -> PackedStringArray:
 	var words := PackedStringArray([strip.line])
 	if strip.pins + strip.coming_pins > 0:
 		words[0] = "{rep}".repeat(mini(strip.pins + strip.coming_pins, S.strip_most_pins)) + " " + words[0]
 	if strip.by_hand:
 		words[0] = "{hand} " + words[0]
+	elif strip.can_knock:
+		words[0] = K.button % (words[0].left(1).to_upper() + words[0].substr(1) if strip.pins + strip.coming_pins == 0 else words[0])
 	if bars.is_pressed_too_long(strip):
 		words.append(S.strip_rest)
+	elif _spared_left > 0.0 and not strip.can_knock:
+		words.append(_spared)
 	return words
 
 
@@ -207,10 +230,14 @@ func _draw() -> void:
 	_line.draw(self, S.freedom, S.join_line - S.join_edge * 2.0, S.line_thin, strip.share)
 	if not _paper.has_area() or frame.is_taken() or frame.is_under_sign(_paper):
 		return
-	Ink.torn(self, _paper, S.yellow if strip.fast else S.note_paper)   # being there is all it takes: nothing to press
+	var face := _paper
+	if strip.can_knock:
+		face = Ink.button(self, _paper, S.yellow if _hot else S.tape_color, _hot)
+	else:
+		Ink.torn(self, _paper, S.yellow if strip.fast else S.note_paper)   # being there is all it takes: nothing to press
 	var words := _words(strip)
 	for k in words.size():
-		IconText.draw(self, _paper.position + Vector2(12.0, 6.0 + S.join_row * (k + 0.75)), words[k], _font(), S.join_font, S.ink)
+		IconText.draw(self, face.position + Vector2(12.0, 6.0 + S.join_row * (k + 0.75)), words[k], _font(), S.join_font, S.ink)
 
 
 ## The line of the house that came over, whole, opening away from it and getting thin.

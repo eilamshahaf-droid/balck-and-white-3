@@ -189,6 +189,8 @@ func _draw() -> void:
 	for building in _told:
 		if not is_in_sight(building) or _is_card(building):
 			continue
+		if frame.is_high and breaches.has_fixer(building) and not breaches.is_at(building):   # his own head is on the way there: one of him
+			continue
 		if breaches.has_fixer(building) or not frame.held.rect_of(districts.index_of(building)).has_area():
 			_draw_pin(building)
 	for building in _told:   # over the pins

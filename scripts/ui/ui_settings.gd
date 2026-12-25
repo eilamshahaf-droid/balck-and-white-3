@@ -183,7 +183,7 @@ extends Resource
 @export var help_title := "YOUR HAND CAN"
 @export var help_heads: Array[String] = ["Throw him", "Any building", "Your house", "Joining you"]
 @export var help_lines: Array[String] = ["inspectors, as far\nas you can", "click, then choose\nwhat happens",
-		"click: its rooms\nhold: a floor more", "your hand on it:\ntwice as fast"]
+		"click: its rooms\nhold: a floor more", "knock once,\nand they hurry"]
 @export var help_tags: Array[String] = ["Rooms", "Send", "+ Floor"]
 ## A key and what it does, by turns; and what the last one on the first row does.
 @export var help_keys: Array[String] = ["drag", "or", "W A S D", "move the city", "wheel", "zoom", "1", "home", "SPACE", "pause", "ESC", "menu"]
@@ -405,7 +405,6 @@ extends Resource
 ## On the tag of a house of a block you took; and of one just put first.
 @export var cuff_joins := "Joins you in %d s"
 @export var cuff_next := "Next!"
-@export var cuff_rest := "Rest your hand here: %d s"
 @export var cuff_two_wide := 268.0   # with two buttons there
 ## On the neighbours in line to sign, with the hand within so many pixels of one.
 @export var cuff_line := "In line\n{pull} for all"

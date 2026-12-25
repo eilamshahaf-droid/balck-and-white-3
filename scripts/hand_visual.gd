@@ -2,7 +2,7 @@ extends Node3D
 ## The god's hand: a white cloth glove whose arm crumbles away into holes.
 ## The model is the WebXR generic hand (MIT), made into a glove in Blender with
 ## sculpted seams and creases baked into its maps (see assets/models/god_hand).
-## Gameplay only calls set_pose(), set_power(), strain() and wag(); each pose curls the
+## Gameplay only calls set_pose(), set_power(), strain(), wag() and rap(); each pose curls the
 ## glove's finger bones.
 
 enum Pose { OPEN, POINT, GRAB, TAP }
@@ -51,6 +51,9 @@ var _wag := 0.0           # seconds of finger wagging left
 var _wag_seconds := 1.0
 var _wag_angle := 0.0
 var _wag_swings := 0.0
+var _rap := 0.0           # seconds of rapping left
+var _rap_seconds := 1.0
+var _rap_angle := 0.0
 
 
 func _ready() -> void:
@@ -116,6 +119,13 @@ func wag(seconds: float, angle: float, swings: float) -> void:
 	_wag_swings = swings
 
 
+## The knuckles go down twice, and back.
+func rap(seconds: float, angle: float) -> void:
+	_rap = seconds
+	_rap_seconds = seconds
+	_rap_angle = angle
+
+
 func is_wagging() -> bool:
 	return _wag > 0.0
 
@@ -135,6 +145,8 @@ func _process(delta: float) -> void:
 	rotation.z = sin(_strain * 90.0) * 0.12 * _strain / 0.5
 	_wag = maxf(_wag - delta, 0.0)
 	rotation.y = sin((1.0 - _wag / _wag_seconds) * TAU * _wag_swings) * _wag_angle
+	_rap = maxf(_rap - delta, 0.0)
+	rotation.x = -absf(sin((1.0 - _rap / _rap_seconds) * TAU)) * _rap_angle
 
 
 ## Curl every finger joint around its own side axis, fan the knuckles out around

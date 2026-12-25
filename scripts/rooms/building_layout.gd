@@ -127,6 +127,8 @@ func has_space(kind: RoomKind, origin: Vector2i) -> bool:
 
 ## Is any of `kind` under the ground with its corner at `origin`.
 static func is_below(kind: RoomKind, origin: Vector2i) -> bool:
+	if origin.y >= 0:
+		return false
 	return kind.cells.any(func(c: Vector2i) -> bool: return origin.y + c.y < 0)
 
 
@@ -212,7 +214,10 @@ func _piece(kind: RoomKind, origin: Vector2i) -> Piece:
 
 ## An open room of kind `id` stands here.
 func has_open(id: StringName) -> bool:
-	return pieces.any(func(p: Piece) -> bool: return p.open and p.kind.id == id)
+	for p in pieces:   # asked so often that a lambda is too dear
+		if p.open and p.kind.id == id:
+			return true
+	return false
 
 
 ## A room of every kind in `ids` is open here.

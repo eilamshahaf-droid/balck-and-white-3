@@ -1,6 +1,8 @@
-[gd_scene load_steps=107 format=3]
+[gd_scene load_steps=109 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/pen.gd" id="pen"]
+[ext_resource type="Script" path="res://scripts/world/knocks.gd" id="knocks"]
+[ext_resource type="Script" path="res://scripts/props/window_answers.gd" id="window_answers"]
 [ext_resource type="Script" path="res://scripts/world/street_life.gd" id="street_life"]
 [ext_resource type="Script" path="res://scripts/props/street_doors.gd" id="street_doors"]
 [ext_resource type="Script" path="res://scripts/props/street_cafe.gd" id="street_cafe"]
@@ -230,8 +232,9 @@ pull = NodePath("../Pull")
 breaches = NodePath("../Breaches")
 population = NodePath("../Population")
 
-[node name="HandTools" type="Node" parent="." node_paths=PackedStringArray("last_name", "editor", "wish_cards", "petition", "plot_papers", "menus", "districts", "breaches", "cards", "held", "answers", "mission")]
+[node name="HandTools" type="Node" parent="." node_paths=PackedStringArray("knocks", "last_name", "editor", "wish_cards", "petition", "plot_papers", "menus", "districts", "breaches", "cards", "held", "answers", "mission")]
 script = ExtResource("8_tools")
+knocks = NodePath("../Knocks")
 last_name = NodePath("../HUD/Desk/LastName")
 editor = NodePath("../RoomEditor")
 wish_cards = NodePath("../HUD/Desk/Wishes")
@@ -448,6 +451,17 @@ districts = NodePath("../Districts")
 economy = NodePath("../Economy")
 inspectors = NodePath("../Inspectors")
 
+[node name="Knocks" type="Node" parent="." node_paths=PackedStringArray("districts", "campaigns", "pull", "inspectors")]
+script = ExtResource("knocks")
+districts = NodePath("../Districts")
+campaigns = NodePath("../Campaigns")
+pull = NodePath("../Pull")
+inspectors = NodePath("../Inspectors")
+
+[node name="WindowAnswers" type="Node" parent="." node_paths=PackedStringArray("knocks")]
+script = ExtResource("window_answers")
+knocks = NodePath("../Knocks")
+
 [node name="Pen" type="Node" parent="." node_paths=PackedStringArray("pull", "faith", "districts", "breaches", "economy", "seals", "editor")]
 script = ExtResource("pen")
 pull = NodePath("../Pull")
@@ -636,8 +650,9 @@ districts = NodePath("../../../Districts")
 economy = NodePath("../../../Economy")
 camera = NodePath("../../../CameraRig/Camera3D")
 
-[node name="Bars" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("wish_cards", "appeals", "marks", "districts", "campaigns", "pull", "economy", "inspectors", "breaches", "hand", "camera", "frame")]
+[node name="Bars" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("knocks", "wish_cards", "appeals", "marks", "districts", "campaigns", "pull", "economy", "inspectors", "breaches", "hand", "camera", "frame")]
 script = ExtResource("92_bars")
+knocks = NodePath("../../../Knocks")
 wish_cards = NodePath("../Wishes")
 appeals = NodePath("../../../Appeals")
 marks = NodePath("../Marks")
@@ -1188,8 +1203,9 @@ inspectors = NodePath("../Inspectors")
 population = NodePath("../Population")
 rig = NodePath("../CameraRig")
 
-[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("pen", "edicts", "street", "sills", "along", "arrival", "surprise", "shrine", "yawns", "favour", "grants", "wishes", "seals", "tapes", "plots", "stamps", "pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
+[node name="Saving" type="Node" parent="." node_paths=PackedStringArray("knocks", "pen", "edicts", "street", "sills", "along", "arrival", "surprise", "shrine", "yawns", "favour", "grants", "wishes", "seals", "tapes", "plots", "stamps", "pencil", "appeals", "farewell", "districts", "decrees", "rooms", "economy", "training", "pull", "events", "treasury", "faith", "population", "campaigns", "breaches", "inspectors", "mission", "hud", "camera", "screens")]
 script = ExtResource("95_saving")
+knocks = NodePath("../Knocks")
 pen = NodePath("../Pen")
 edicts = NodePath("../Edicts")
 street = NodePath("../StreetLife")

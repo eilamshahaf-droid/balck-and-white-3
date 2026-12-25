@@ -3,6 +3,16 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.49.0 (2026-12-25): somebody is at the door
+- **Knock.** A click on a house that is joining you raps on its door: a window goes up, somebody leans out and calls down, and a fifth of the time still left is gone. Once for each house, in your own streets and in a petition. "Knock. Joins you in 33 s" beside the house is a button for the same. The first knock opens no tags; the next click opens them as before.
+- **A hand that only rests on a neighbour's house does nothing any more.** Over your own people it hurries things as before: Reps at an office, the Fixer, a course.
+- Where nobody can join just now, nobody answers. The label says why.
+- **In the first district one block asks for something easy after your second block**, the others after the third as before.
+- In the planner, what a block wants lies above the money, right under City Hall's slip. From high up the Fixer on his way is one head, no longer a second one on the office he goes to.
+- **Smoother late game.** The city counted all houses at once twice a second; now it counts a few at a time. The longest of these moments is 40% shorter in a full second district.
+- The last seals of the second district are heard on the way down from any height.
+- To try it: start a new city, furnish the first house, and click on the house with the line round it.
+
 ## Trial 0.48.0 (2026-12-25): a house you haven't planned yet
 - **Four new wishes in the second district**, two in every game: a flat with a view, a house without a shop, two shops that differ, a house with no two rooms alike. Each asks for one house you have not built before. The petition opens the house that comes closest, and in the planner a note says the next thing to do there, one at a time: "Swap one Row Apartment", with a ring of blue pen round the rooms it means. A big tick once they have it. No house is asked for what its shape can't hold.
 - **From high up the city is a map again.** A man of City Hall is only his head on a small card, those who stand together share one, and a click on it flies there. His ring lifts him from any height, and under the hand he has his whole sign back. A house to be planned is only its number, and what little is missing somewhere waits until you are near. The first inspector keeps his sign until you have thrown one.

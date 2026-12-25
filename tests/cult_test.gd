@@ -57,6 +57,8 @@ func _ready() -> void:
 	await _open()
 	_test_plans()
 	await _open()
+	_test_knock()
+	await _open()
 	_test_form()
 	await _open()
 	_test_ahead()
@@ -482,6 +484,45 @@ func _test_signing() -> void:
 			other = i
 	_check(_campaigns.put_first(other) and _campaigns.next_in(block) == other, "the player can put another first")
 	_check(_campaigns.why_not_sign(_districts.keys[0]) != "", "a closed block's building doesn't sign")
+
+
+## A click on the house that joins is a knock: a fifth of what is left is gone, once.
+func _test_knock() -> void:
+	print("The knock")
+	var knocks: Knocks = _main.get_node("Knocks")
+	var hand: GodHand = _main.get_node("GodHand")
+	var tools: HandTools = _main.get_node("HandTools")
+	var spared: Array[float] = []
+	knocks.answered.connect(func(_building: Node3D, seconds: float) -> void: spared.append(seconds))
+	var own := _districts.block_of(_hq)
+	_run(_campaigns, STEP)
+	var next := _campaigns.next_in(own)
+	var door := _districts.buildings[next]
+	var left := _campaigns.seconds_left(next)
+	hand.pointed_part = door
+	_check(is_equal_approx(_campaigns.seconds_left(next), left), "a hand that only rests there helps no neighbour")
+	hand.pointed_part = null
+	_check(is_equal_approx(knocks.seconds_after(next), left * 0.8), "the button promises what is left then")
+	tools._on_building_clicked({"collider": door}, Vector2.ZERO)
+	_check(is_equal_approx(_campaigns.seconds_left(next), left * 0.8) and not tools.is_open() and spared.size() == 1,
+			"a click knocks: a fifth of the time is gone")
+	_check(not knocks.can(next) and not knocks.knock(next), "once for each house")
+	_check(knocks.to_save() == [next], "it is saved")
+	for i in _districts.block_members(own):
+		if i != next and not _districts.is_yours(i):
+			_check(not knocks.can(i), "nobody answers where nobody is joining")
+			break
+	var block := _districts.block_of(_districts.keys[0])
+	_pull.aim(block)
+	var first := _pull.next_building()
+	_economy.points = 10.0
+	_check(not knocks.can(first), "nor in a petition the pull isn't enough for")
+	_economy.points = 40.0
+	_run(_pull, 10.0)
+	_check(knocks.can(first) and knocks.knock(first) and is_equal_approx(spared[-1], 8.0)
+			and absf(knocks.seconds_left(first) - 32.0) < 0.2, "where it is, they hurry too")
+	_run(_pull, 32.5)
+	_check(_districts.is_joined(first) and not knocks.to_save().has(first), "and he has joined")
 
 
 func _test_pull() -> void:
@@ -1102,6 +1143,7 @@ func _test_upkeep() -> void:
 	_check(not center.open, "it waits for the player")
 	_check(_rooms.reopen(_hq, center), "who opens it again")
 	_economy.pay_left = 0.0
+	_economy.recount()
 	_treasury.money = 0.0
 	_faith.belief_pool = 100.0
 	_run(_economy, 0.5)
@@ -1649,10 +1691,14 @@ func _test_wishes() -> void:
 	wishes.set_physics_process(false)
 	_rich()
 	_rooms.place_anywhere(_hq, _kind(&"mail"))
-	for k in 2:
-		_free(k)
+	_free(0)
 	_run(wishes, 1.0)
-	_check(wishes.all.is_empty(), "nobody asks for anything before the third block")
+	_check(wishes.all.is_empty(), "nobody asks for anything after the first block")
+	_free(1)
+	_run(wishes, 1.0)
+	_check(wishes.all.size() == 1 and wishes.all.values()[0].kind.sort in [WishKind.Sort.ROOMS, WishKind.Sort.FULL_HOUSE]
+			and _districts.borders_open(wishes.all.keys()[0]), "after the second one block asks for something easy")
+	var early: int = wishes.all.keys()[0]
 	_free(5)   # the one that holds the Clothing Shop
 	_run(wishes, 1.0)
 	var words := 0
@@ -1660,7 +1706,8 @@ func _test_wishes() -> void:
 	for block in wishes.all:
 		words += int(wishes.of(block).kind.sort == WishKind.Sort.WORD)
 		kinds[wishes.of(block).kind.id] = true
-	_check(wishes.all.size() == 4 and kinds.size() == 4 and words == 1, "four blocks, four wishes, one of them a word")
+	_check(wishes.all.size() == 4 and kinds.size() == 4 and words == 1 and wishes.all.has(early),
+			"four blocks, four wishes, one of them a word")
 	var block := -1
 	var other := -1
 	for b in wishes.all:
@@ -1699,8 +1746,9 @@ func _test_wishes() -> void:
 	for n in wishes.missing(wish.kind):
 		_rich()
 		if not _rooms.place_anywhere(_hq, _kind(wish.kind.room)):
-			var house := _asking(_districts.block_of(_districts.keys[0]))[0] as int
-			_rooms.place_anywhere(house, _kind(wish.kind.room))
+			var house: int = Array(_districts.block_members(_districts.block_of(_hq))).filter(func(i: int) -> bool: return _campaigns.why_not_sign(i) == "" and not StageProfile.now().tenants.has(i) and _rooms.first_place(i, _kind(wish.kind.room)).x >= 0)[0]
+			_districts.take(house)
+			_check(_rooms.place_anywhere(house, _kind(wish.kind.room)), "the room they want fits")
 	_run(wishes, 1.0)
 	_economy.points = 5000.0
 	_check(wish.is_true and wishes.is_glad(block) and is_equal_approx(_pull.join_seconds(block), 10.0),

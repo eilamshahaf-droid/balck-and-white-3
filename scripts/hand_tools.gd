@@ -23,6 +23,7 @@ enum Mode { NONE, BUILDING, FIXER }
 const RESTS := 6.0   # pixels a hand at rest still moves
 
 @export var menus: BuildingMenus
+@export var knocks: Knocks
 @export var districts: Districts
 @export var breaches: Breaches
 ## The Fixer's cards, in place of the tags at the key building he is at.
@@ -217,7 +218,7 @@ func _on_long_pressed(hit: Dictionary, at: Vector2) -> void:
 ## A click opens what holding the button does, and it stays; where there is only one thing to do it is done.
 func _on_building_clicked(hit: Dictionary, at: Vector2) -> void:
 	var building := BuildingBox.building_of(hit.collider)
-	if _answers_appeal(building):
+	if _answers_appeal(building) or _knock_at(building):
 		return
 	var only := menus.only_one(building) if building else &""
 	if only != &"":
@@ -249,6 +250,11 @@ func show_tags(building: Node3D) -> void:
 	while hand.rig.is_flying():
 		await get_tree().process_frame
 	_on_building_clicked({"collider": building}, _place_of(building))
+
+
+## A click on the house that joins next is a knock, the first one; the second opens its tags.
+func _knock_at(building: Node3D) -> bool:
+	return building != null and knocks.knock(districts.index_of(building))
 
 
 ## Are tags or cards open.
@@ -307,7 +313,8 @@ func _on_paper_clicked(what: Node3D) -> void:
 	elif mission.said.taken().has_point(hand.get_viewport().get_mouse_position()):
 		menus.choose(&"rooms", what)
 	elif petition.frame.outline.is_on_button(hand.get_viewport().get_mouse_position()):
-		return   # being there is all it takes
+		if _knock_at(what):   # at an office being there is all it takes
+			hand.rap()
 	elif petition.frame.bars.asking_at(hand.get_viewport().get_mouse_position()):
 		if menus.pull.waits_last(districts.block_of(districts.index_of(what))):
 			last_name.open_for(districts.block_of(districts.index_of(what)))

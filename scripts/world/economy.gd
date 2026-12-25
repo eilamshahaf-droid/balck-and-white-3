@@ -94,11 +94,15 @@ var lacks := Shortages.new(self)
 var _notice_in := INF   # seconds in the city until City Hall notices; INF: too few blocks won yet
 var _sums: Dictionary[int, Sum] = {}
 var _timer := 0.0
+var _round := 0
+var _is_stale := true   # something changed that isn't in the rooms: count every house at the next round
 
 
 func _ready() -> void:
 	rooms.changed.connect(func(_index: int) -> void: recount())
 	districts.block_changed.connect(_on_block_changed)
+	sills.turned.connect(func(_index: int, _window: Vector2i, _kind: SillKind) -> void: _is_stale = true)
+	sills.reset.connect(func(_index: int) -> void: _is_stale = true)
 
 
 func _physics_process(delta: float) -> void:
@@ -113,14 +117,18 @@ func _physics_process(delta: float) -> void:
 	elif pay_left < INF and pay_left > 0.0:
 		pay_left = maxf(pay_left - S.tick, 0.0)
 		if pay_left <= 0.0:
+			_is_stale = true
 			pay_ended.emit()
+	var moving: Dictionary[int, bool] = {}
 	for index in rooms.layouts():
 		if not districts.plans(index):
 			continue   # City Hall has it back: everything stands still
 		for piece in rooms.layout_of(index).pieces:
 			if piece.kind.residents > 0 and piece.runs() and piece.moved_in < 1.0:
 				piece.moved_in = minf(piece.moved_in + S.tick / S.fill_seconds, 1.0)
-	recount()
+				moving[index] = true
+	_round += 1
+	_recount(moving)
 	_settle(MONEY)
 	_settle(PAPERWORK)
 
@@ -332,12 +340,14 @@ static func housed_by(kind: RoomKind, lacking: bool) -> int:
 
 
 func _on_block_changed(_block: int, _state: Districts.State) -> void:
+	_is_stale = true
 	if _notice_in == INF and districts.settled_count() >= S.notice_block:
 		_notice_in = S.notice_after
 
 
 ## City Hall noticed that a block is missing.
 func _notice() -> void:
+	_is_stale = true
 	pay_left = S.notice_seconds
 	if pay_left > 0.0:
 		pay_noticed.emit(pay_left)
@@ -347,6 +357,14 @@ func _notice() -> void:
 
 ## Count everybody again and find them work.
 func recount() -> void:
+	_is_stale = true
+	_recount({})
+
+
+## Count the houses that are `moving`, those whose turn it is, and all of them when something else changed.
+func _recount(moving: Dictionary[int, bool]) -> void:
+	var is_all := _is_stale
+	_is_stale = false
 	fitted = fitted or not has_kinds(districts.headquarters, S.first_rooms).has(false)
 	points = 0.0
 	points_to_be = 0.0
@@ -356,8 +374,9 @@ func recount() -> void:
 		if not districts.plans(index):
 			_sums.erase(index)
 			continue
-		var sum := _count(index)
-		_sums[index] = sum
+		if is_all or moving.has(index) or (index + _round) % S.count_in == 0 or not _sums.has(index):
+			_sums[index] = _count(index)
+		var sum := _sums[index]
 		points += sum.points
 		points_to_be += sum.points_to_be
 		money_rate += sum.money - sum.upkeep
@@ -373,7 +392,8 @@ func _count(index: int) -> Sum:
 	var layout := rooms.layout_of(index)
 	var shut := districts.is_unlicensed(index)   # they live there, and that is all
 	sum.plain = layout.free_cells() * S.plain_per_place
-	var jobs: Array[BuildingLayout.Piece] = []
+	var is_free := is_paying() and index == districts.headquarters or layout.is_untouched()   # no upkeep yet
+	var jobs: Array[BuildingLayout.Piece] = []   # those that get their workers first in front
 	var free := Hands.new()
 	for piece in layout.pieces:
 		piece.working = 0
@@ -389,11 +409,13 @@ func _count(index: int) -> Sum:
 			sum.points += whole * piece.living / _room_in(piece)
 			sum.points_to_be += whole
 		if piece.kind.seats() > 0:
-			jobs.append(piece)
-		sum.upkeep += bill_of(index, piece)
+			var first := _first(piece.kind)
+			var at := jobs.size()
+			while at > 0 and _first(jobs[at - 1].kind) < first:
+				at -= 1
+			jobs.insert(at, piece)
+		sum.upkeep += 0.0 if is_free or piece.came else piece.kind.upkeep
 		sum.upkeep_paperwork += paper_bill_of(piece)
-	jobs.sort_custom(func(a: BuildingLayout.Piece, b: BuildingLayout.Piece) -> bool:
-		return _first(a.kind) > _first(b.kind))
 	sum.residents = free.all()
 	sum.skilled = free.skilled
 	for piece in jobs:
@@ -492,6 +514,7 @@ func to_save() -> Dictionary:
 
 ## Back to a saved city: after Districts and Rooms.
 func from_save(saved: Dictionary) -> void:
+	_is_stale = true
 	pay_left = saved.pay_left
 	_notice_in = saved.get("notice_in", INF)
 	fitted = saved.get("fitted", true)

@@ -71,7 +71,7 @@ extends Resource
 @export var mission_build := "[Mail room], [apartment], [office]"
 @export var mission_build_hint := "Click PLAN US."
 @export var mission_sign := "Your neighbours are joining you"
-@export var mission_sign_hint := "Your hand on the door: twice as fast."
+@export var mission_sign_hint := "Knock on the next door."
 @export var mission_shops := "[Mail room], [apartment], [shop]"
 @export var mission_shops_hint := "Shop workers must live in the same building."
 @export var mission_more := "[Another apartment], [another shop]"

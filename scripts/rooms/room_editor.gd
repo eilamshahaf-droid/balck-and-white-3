@@ -613,6 +613,7 @@ func _build_side() -> void:
 	_wish.pull = pull
 	_wish.cards = wish_cards
 	_side.add_child(_wish)
+	_side.move_child(_wish, _totals.get_index())   # what a block wants comes before the money
 	_pull.settings = S
 	_pull.economy = economy
 	_pull.districts = districts

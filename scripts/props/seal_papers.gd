@@ -88,6 +88,7 @@ func _let_fall(index: int, turn: int) -> void:
 		Sfx.ui(get_tree(), StringName("seal_climb_%d" % (turn + 1)))   # one little tune, however far its houses
 	elif is_heard:
 		Sfx.play(get_tree(), building.global_position, &"seal_falls")
+		_hear(&"seal_falls", S.falls_loud, turn)
 	var size := districts.sizes[index]
 	var row := seals.on[index].row
 	var up := (row + 0.5) * _floor_of(index) - size.y / 2.0
@@ -101,7 +102,16 @@ func _let_fall(index: int, turn: int) -> void:
 	JoinLights.on_floor(building, row)
 	if is_heard:
 		get_tree().create_timer(S.fall_seconds - S.lands_before, false).timeout.connect(func() -> void:
-			Sfx.play(get_tree(), BuildingBox.door_of(building), &"seal_lands"))
+			Sfx.play(get_tree(), BuildingBox.door_of(building), &"seal_lands")
+			if turn >= S.falls_climb:
+				_hear(&"seal_lands", S.lands_loud, turn))
+
+
+## The camera is high up by then: `event` of number `turn` on the screen, going away down the street.
+func _hear(event: StringName, loud: float, turn: int) -> void:
+	var player: AudioStreamPlayer = Sfx.ui(get_tree(), event)
+	if player:
+		player.volume_db = loud - S.falls_fade * (turn - S.falls_climb)
 
 
 ## A piece of paper at `from` on `building` turns over onto the pavement before it.

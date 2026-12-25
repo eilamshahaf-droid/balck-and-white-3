@@ -405,6 +405,16 @@ func is_pulling(block := target) -> bool:
 	return targets.has(block) and share_of(block) >= needed_for(block)
 
 
+## Is somebody of `block` coming over right now, by themselves.
+func is_joining(block: int) -> bool:
+	return is_pulling(block) and not waits_last(block) and not is_signing(block)
+
+
+## A share of what is left at building `index` is done at once.
+func hurry(index: int, share: float) -> void:
+	_done[index] = lerpf(progress_of(index), 1.0, share)
+
+
 ## `block` is one of two, and all of the pull is at the other one now.
 func is_waiting(block: int) -> bool:
 	return targets.has(block) and not wishes.holds_back(block) and share_of(block) == 0.0 and economy.points > 0.0

@@ -2,9 +2,9 @@ class_name Campaigns
 extends Node
 ## Buildings that become yours. In an open block (your own, or a taken one) the buildings
 ## sign over one at a time, the nearest to its office first; the player can put another at
-## the front ("Sign it over"). A Rep at the door halves the time. A closed block's office
-## that the Fixer has opened is taken by the Reps at its door. The god's hand over a
-## building doubles either. A Rep with nothing to do goes to the next house to sign over by himself and
+## the front ("Sign it over"). A Rep at the door halves the time, and a knock takes a part of it (Knocks). A closed block's office
+## that the Fixer has opened is taken by the Reps at its door. The god's hand over
+## that office doubles it. A Rep with nothing to do goes to the next house to sign over by himself and
 ## helps there until it has (`_help`); he counts as free. The hand sets Reps down at doors; the tag
 ## "Send a Rep" sends the nearest free one to an office.
 
@@ -26,7 +26,7 @@ const E: EconomySettings = preload("res://data/economy.tres")
 
 ## The Reps who took the last office.
 var last_crew := 0
-## The house the hand is a little beside of: it helps that one, never the neighbour it is on (JoinOutline).
+## The office the hand is a little beside of: it helps that one, never the neighbour it is on (JoinOutline).
 var beside: Node3D
 
 var _done: Dictionary[int, float] = {}    # building -> how much of its bar is full, 0..1
@@ -97,10 +97,15 @@ func seconds_for(index: int) -> float:
 func speed_of(index: int) -> float:
 	var speed := 0.0
 	if districts.is_key(index):
-		speed = mini(crew_at(index), S.office_reps) * plots.taking()
+		speed = mini(crew_at(index), S.office_reps) * plots.taking() * (E.attention if is_watched(index) else 1.0)
 	elif next_in(districts.block_of(index)) == index and not inspectors.is_watching():   # nobody signs under his eyes
 		speed = S.rep_speed if crew_at(index) > 0 else 1.0
-	return speed * plots.haste() * (E.attention if is_watched(index) else 1.0)
+	return speed * plots.haste()
+
+
+## A share of what is left at building `index` is done at once.
+func hurry(index: int, share: float) -> void:
+	_done[index] = lerpf(progress_of(index), 1.0, share)
 
 
 ## The god's hand is over building `index`, or close beside it.

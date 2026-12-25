@@ -9,7 +9,7 @@ extends Resource
 	&"hat": "AN INSPECTOR", &"helmet": "AN INSPECTOR", &"dented": "AN INSPECTOR", &"bare": "AN INSPECTOR",
 	&"neighbour": "A \"NEIGHBOUR\"", &"clerk": "THE CLERK", &"fixer": "THE FIXER", &"rep": "A REP",
 	&"secretary": "THE SECRETARY", &"driver": "A TAXI",
-	&"city_hall": "CITY HALL",
+	&"city_hall": "CITY HALL", &"window": "A NEIGHBOUR",
 }
 
 @export_group("Shouts")

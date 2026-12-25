@@ -264,11 +264,15 @@ func _describe(building: Node3D) -> String:
 	return "\n".join(lines)
 
 
-## How long it takes the house `i`, which signs now, and how long with the hand on it.
+## How long it takes the house `i`, which signs now, and how long after a knock.
 func _next_lines(i: int) -> PackedStringArray:
-	var left := campaigns.seconds_left(i) * (Economy.S.attention if campaigns.is_watched(i) else 1.0)
-	return PackedStringArray([UI.cuff_next]) if left == INF else PackedStringArray([UI.cuff_next + " " + UI.cuff_joins % ceili(left),
-			UI.cuff_rest % ceili(left / Economy.S.attention)])
+	var left := campaigns.seconds_left(i)
+	if left == INF:
+		return PackedStringArray([UI.cuff_next])
+	var lines := PackedStringArray([UI.cuff_next + " " + UI.cuff_joins % ceili(left)])
+	if frame.bars.knocks.can(i):
+		lines.append(Knocks.S.tag % ceili(frame.bars.knocks.seconds_after(i)))
+	return lines
 
 
 func _own_lines(i: int) -> PackedStringArray:

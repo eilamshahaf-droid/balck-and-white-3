@@ -22,6 +22,11 @@ extends Resource
 ## So many of the first have a sound of their own, each higher; and so many more are heard.
 @export var falls_climb := 6
 @export var falls_heard := 12
+## Those are far from the camera, so they are heard on the screen too: the first that falls and lands
+## so loud (dB), each one after it so much quieter.
+@export var falls_loud := -14.0
+@export var lands_loud := -6.0
+@export var falls_fade := 0.4
 ## All those after them come down within so many seconds: nobody hears them any more.
 @export var falls_rest := 1.5
 ## How long one takes to the pavement; its landing begins to be heard so long before.

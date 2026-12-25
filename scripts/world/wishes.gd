@@ -6,7 +6,7 @@ extends Node
 ## moment is true for good. One block always wants a word with its office, which is the Fixer's;
 ## the others get what isn't there yet and can be had, the dearest for the smallest block.
 ## In a district with StageProfile.early_wishes so many of the blocks that can be won next write one of the
-## cheapest as soon as the first block is won. In one with StageProfile.house_wishes so many of the others want one
+## cheapest as soon as `early_from` blocks are won. In one with StageProfile.house_wishes so many of the others want one
 ## house nobody has planned yet (HouseRule), the harder one for the smallest block; what a house of yours is already
 ## is never asked for. Pull asks who holds back (`holds_back`); a block that is won,
 ## either way, has no wish any more.
@@ -55,7 +55,7 @@ func _physics_process(delta: float) -> void:
 	# Not on the signal: the block won last must have brought its room first (Rooms).
 	if not has_written and districts.settled_count() >= settings.from_blocks:
 		_write()
-	elif not has_begun and districts.has_won():
+	elif not has_begun and districts.settled_count() >= StageProfile.now().early_from:
 		_write_easy()
 	for block in all:
 		_count(all[block])

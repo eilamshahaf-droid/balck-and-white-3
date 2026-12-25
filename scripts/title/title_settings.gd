@@ -73,7 +73,7 @@ extends Resource
 @export var loading_tips := PackedStringArray([
 	"Inspectors can be picked up. They do not like it, but they cannot file a complaint about something that has no form.",
 	"People work where they live. A shop with no homes above it is a very quiet shop.",
-	"In a block of yours a building under your hand signs twice as fast. There is no form for it.",
+	"Knock on a house that is joining you, and they hurry. There is no form for it.",
 ])
 @export var loading_backdrop: Texture2D
 @export var loading_card := Vector2(760, 400)
