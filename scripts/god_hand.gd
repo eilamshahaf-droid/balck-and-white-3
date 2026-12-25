@@ -131,7 +131,7 @@ func _physics_process(delta: float) -> void:
 	var first_wall := reach.ray(LAYER_WORLD, false)
 	pointed_part = null
 	var on_paper := get_viewport().gui_get_hovered_control() != null   # what lies under it is out of reach
-	if not on_paper and _press != Press.PULLING and first_wall and BuildingBox.building_of(first_wall.collider):
+	if not on_paper and not is_for_ends and _press != Press.PULLING and first_wall and BuildingBox.building_of(first_wall.collider):
 		pointed_part = first_wall.collider
 	var paper := paper_at(get_viewport().get_mouse_position()) if held == null and carried == null else null
 	if paper:   # it is what it stands for
@@ -239,6 +239,11 @@ func _update_point_zoom(delta: float) -> void:
 		offset.z -= HandVisual.LENGTH * 0.5
 	_visual.scale = Vector3.ONE * size
 	_visual.position = _visual.position.lerp(offset * size, w)
+
+
+## The place in the glove `share` of the way from its fingertip to its wrist.
+func inside(share: float) -> Vector3:
+	return _visual.to_global(HandVisual.FINGERTIP_OFFSET * (share - 1.0))
 
 
 ## Clockwise screen angle from straight up to the mouse, while pointing at a wheel.

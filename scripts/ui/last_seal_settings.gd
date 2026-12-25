@@ -12,6 +12,8 @@ extends Resource
 @export var near_pitch := 15.0
 ## The glove beside its usual size, there.
 @export var glove := 0.7
+## Where in it the paper is held, from the fingertip (0) to the wrist (1).
+@export var fist := 0.4
 ## How wide the camera sees there (degrees), and how much of the street before the door it leaves out (all but so
 ## many metres): people pass close by it.
 @export var near_sees := 48.0

@@ -38,6 +38,7 @@ const CLICK := 8.0                     # a right button that moved farther turne
 
 var _quiet: QuietDesk
 var _shown := Rect2()   # where the tag lies now
+var _is_there := false  # can he be clicked in his hatch
 var _right_at := Vector2.INF
 var _clock := 0.0       # seconds since the hatch began to open
 var _duck := 0.0        # 1 when only his hat is to be seen
@@ -150,6 +151,14 @@ func _on_carried_to(_building: Node3D) -> void:
 		favour.put_back()   # over the headquarters: he waits downstairs
 
 
+## Are several of City Hall's men about: then he only looks out, and speaks to the hand on him.
+func _is_busy() -> bool:
+	var awake := 0
+	for man_out in inspectors.out:
+		awake += int(not man_out.is_asleep)
+	return awake > 1
+
+
 ## Is an inspector at the headquarters' door, or nearly.
 func _hides() -> bool:
 	var home := districts.start_building()
@@ -159,7 +168,7 @@ func _hides() -> bool:
 
 ## Is screen point `at` on him looking out of the hatch, or on his tag.
 func _is_on_him(at: Vector2) -> bool:
-	if not favour.is_waiting() or not _shown.has_area():
+	if not favour.is_waiting() or not _is_there:
 		return false
 	var foot := camera.unproject_position(man.global_position)
 	var tall := _tall()
@@ -175,6 +184,7 @@ func _tall() -> float:
 
 func _draw() -> void:
 	_shown = Rect2()
+	_is_there = false
 	if not economy.in_city or not (favour.is_waiting() or favour.is_out()):
 		return
 	if favour.state == Favour.State.CARRIED:
@@ -194,7 +204,9 @@ func _draw() -> void:
 			districts.start_building()):
 		_draw_hatch(foot, tall)
 		if _duck <= 0.0:
-			_write(F.hatch_words, F.hatch_words.size(), S.envelope_paper.lightened(0.18), foot + Vector2(0.0, -tall * 0.75), tall)
+			_is_there = true
+			if not _is_busy() or _is_on_him(get_local_mouse_position()):
+				_write(F.hatch_words, F.hatch_words.size(), S.envelope_paper.lightened(0.18), foot + Vector2(0.0, -tall * 0.75), tall)
 
 
 ## By his hat from the glove's finger.

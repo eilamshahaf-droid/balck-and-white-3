@@ -157,7 +157,11 @@ func _show(on: bool) -> void:
 	mission.give_way(on)
 	set_process(on)
 	_timer = 0.0
-	if not on:
+	if on:   # or it would lie anywhere for a moment
+		_is_folded = false
+		_fit()
+		position = _place()
+	else:
 		Pointer.ask(self, false)
 
 

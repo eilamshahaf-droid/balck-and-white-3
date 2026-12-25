@@ -124,6 +124,7 @@ func _ready() -> void:
 		_items[i].visible = false
 	_words.theme_type_variation = &"YellowNote"
 	_words.top_level = true
+	_words.z_index = 1   # over what hangs there
 	_words.visible = false
 	add_child(_words)
 	add_child(_spill)
@@ -281,6 +282,8 @@ func _explain() -> void:
 		_: _words.text = S.words_for(over)
 	_words.reset_size()
 	_words.global_position = Vector2(_items[over].global_position.x, S.strip_position.y + size.y + 8.0)
+	if hanging().intersects(_words.get_global_rect()):   # what hangs there can be clicked
+		_words.global_position.y = hanging().end.y + 6.0
 
 
 ## The middle of the grant's envelope on the screen; Vector2.INF while it isn't to be seen.

@@ -5,7 +5,8 @@ extends Control
 ## be lifted, and the sign, or the white ring round him, is the handle; at a door he stands
 ## in a dark doorway. When something flies off his head it flies off the sign too, and when he
 ## gives up the sign falls over. Out of sight another one waits at the edge of the screen: only his head and
-## which way he is, and a click leads there. At its
+## which way he is, and a click leads there; one on each side, for whoever is at his door first, with "+2" for the
+## others. At its
 ## foot hangs the number of the house he is after, which stands out on its roof while the hand is on
 ## him. One who passes for a neighbour has none of that until he stands at a door: only his name on
 ## tape, and that is typed; it is the handle to lift him by. Whoever sleeps (Yawns) has a lavender frame, and
@@ -38,6 +39,7 @@ var _falling: Array[Falling] = []
 var _blank := true
 var _spots: Dictionary[Inspector, Rect2] = {}   # where their signs stand now,
 var _on_post := {}   # and those that hang on the post of the house they are at (used as a set)
+var _far: Array[Array] = []   # those out of sight, each side of the screen by itself, the first to be at his door first
 
 
 func _ready() -> void:
@@ -106,7 +108,9 @@ func _draw_man(inspector: Inspector, texture: Texture2D) -> void:
 	if r.has_area():
 		_draw_ring(inspector)
 	else:
-		_draw_far(inspector, _edge_sign_of(inspector))
+		for group in _far:
+			if group[0] == inspector:
+				_draw_far(inspector, _edge_sign_of(inspector), group.size() - 1)
 		return
 	var lean := _lean(inspector)
 	if lean != 0.0:   # the ring of the yawn runs past it
@@ -176,23 +180,50 @@ func _draw_sign(inspector: Inspector, texture: Texture2D, r: Rect2) -> void:
 	_draw_target(inspector, r)
 
 
-## At the edge nobody can be lifted: his head, a chevron toward him, and a button's thick lower edge.
-func _draw_far(inspector: Inspector, r: Rect2) -> void:
+## At the edge nobody can be lifted: his head, a chevron beside it toward him, how many `more` there are, and a
+## button's thick lower edge.
+func _draw_far(inspector: Inspector, r: Rect2, more: int) -> void:
 	var hot := _far_inspector_at(get_local_mouse_position()) == inspector
 	draw_rect(r.grow(2.0), S.ink)
 	draw_rect(r, S.yellow if hot else Color.WHITE)
 	draw_rect(Rect2(r.position.x, r.end.y - S.far_edge, r.size.x, S.far_edge), S.red)
-	var way := EdgeLabel.way_to(camera, inspector.global_position)
-	var side := Vector2(signf(way.x), 0.0) if absf(way.x) * size.y > absf(way.y) * size.x else Vector2(0.0, signf(way.y))
+	var side := _side_of(inspector)
 	var paper := Rect2(r.position, r.size - Vector2(0.0, S.far_edge))
-	var middle := paper.get_center() - side * (S.far_chevron.x + 2.0) * Vector2(1.0, 0.6)
-	draw_texture_rect(S.head_of(inspector.wears()), Rect2(middle - S.far_head / 2.0, S.far_head), false)
-	var tip := paper.get_center() + side * (paper.size / 2.0 - Vector2.ONE * 6.0)
+	draw_texture_rect(S.head_of(inspector.wears()), Rect2(Vector2(paper.position.x + 3.0, paper.get_center().y - S.far_head.y / 2.0), S.far_head), false)
+	var tip := Vector2(paper.end.x - S.far_chevron.y - 3.0, paper.get_center().y) + side * S.far_chevron.x / 2.0
 	var across := side.orthogonal() * S.far_chevron.y
 	draw_polyline(PackedVector2Array([tip - side * S.far_chevron.x + across, tip, tip - side * S.far_chevron.x - across]), S.ink, 5.0, true)
 	_draw_target(inspector, r)
+	if more > 0:
+		var corner := Rect2(Vector2(r.end.x - S.far_more.x * 0.6, r.position.y - S.far_more.y * 0.4), S.far_more)
+		Ink.paper(self, corner, S.pink, S.ink)
+		draw_string(get_theme_font(&"font", &"Number"), Vector2(corner.position.x, corner.get_center().y + 6.0), "+%d" % more,
+				HORIZONTAL_ALIGNMENT_CENTER, corner.size.x, 16, S.ink)
 	if inspector.is_asleep:
 		_draw_z(Vector2(r.end.x, r.position.y))
+
+
+## The side of the screen past which he is.
+func _side_of(inspector: Inspector) -> Vector2:
+	var way := EdgeLabel.way_to(camera, inspector.global_position)
+	return Vector2(signf(way.x), 0.0) if absf(way.x) * size.y > absf(way.y) * size.x else Vector2(0.0, signf(way.y))
+
+
+## Who is out of sight, each side by itself.
+func _look_past_edges() -> void:
+	_far.clear()
+	var sides: Dictionary[Vector2, Array] = {}
+	for man: Inspector in inspectors.out + ([appeals.clerk] if appeals.clerk and appeals.clerk.throws() > 0 else []):
+		if not man.is_hiding() and hand.held != man and not _is_seen(man):
+			sides.get_or_add(_side_of(man), []).append(man)
+	for group: Array in sides.values():
+		group.sort_custom(func(a: Inspector, b: Inspector) -> bool: return _comes_in(a) < _comes_in(b))
+		_far.append(group)
+
+
+## Seconds until he is at his door.
+func _comes_in(man: Inspector) -> float:
+	return 0.0 if man.arrived else man.seconds_away()
 
 
 ## One who sleeps has his hat over his eyes, and the god's own colour round his sign.
@@ -305,12 +336,9 @@ func _is_his(inspector: Inspector, at: Vector2) -> bool:
 
 ## The inspector out of sight whose sign at the edge of the screen is at `at`, or null.
 func _far_inspector_at(at: Vector2) -> Node3D:
-	for inspector in inspectors.out:
-		if not inspector.is_hiding() and not sign_of(inspector).has_area() and _edge_sign_of(inspector).has_point(at):
-			return inspector
-	if appeals.clerk and appeals.clerk.throws() > 0 and not sign_of(appeals.clerk).has_area() \
-			and _edge_sign_of(appeals.clerk).has_point(at):
-		return appeals.clerk
+	for group in _far:
+		if is_instance_valid(group[0]) and not sign_of(group[0]).has_area() and _edge_sign_of(group[0]).has_point(at):
+			return group[0]
 	return null
 
 
@@ -324,7 +352,7 @@ func _edge_sign_of(inspector: Inspector) -> Rect2:
 	var r := Rect2(at.clamp(edge, size - edge) - S.alert_grab / 2.0, S.alert_grab)
 	if mission.visible and r.intersects(mission.get_global_rect()):
 		r.position.y = mission.foot() + S.frame_gap
-	r.position.y = maxf(minf(r.position.y, size.y - S.edge_foot - r.size.y), frame.top_over(r))   # over the strip with the keys
+	r.position.y = maxf(minf(r.position.y, size.y - S.edge_foot - r.size.y - S.plate_size.y / 2.0), frame.top_over(r))   # over the strip with the keys
 	return r
 
 
@@ -359,6 +387,7 @@ func would_cover(r: Rect2) -> bool:
 ## Signs that would lie on each other stand side by side, each next one half a sign higher; those of who is at
 ## a door hang on top of its house's post, when anything else hangs there.
 func _place_signs() -> void:
+	_look_past_edges()
 	_spots.clear()
 	_on_post.clear()
 	frame.posts.begin(RoofPosts.Rank.MAN)

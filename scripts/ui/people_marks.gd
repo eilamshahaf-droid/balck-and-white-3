@@ -149,7 +149,7 @@ func _draw_way(r: Resident) -> Rect2:
 	InspectorSigns.draw_ring_on(self, camera, r.body.global_position, hot)
 	draw_line(card.get_center(), head, S.ink, S.alert_pole + 3.0, true)
 	draw_line(card.get_center(), head, S.sign_pole, S.alert_pole, true)
-	if r == _walks:
+	if r == _walks and not frame.tools.is_open():   # his cards say that he is on his way
 		var words := get_theme_font(&"font", &"Label")
 		var wide := words.get_string_size(S.way_carry, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17).x + 28.0
 		var scrap := Rect2(card.end.x + 12.0, card.position.y - 4.0, wide, 32.0)
@@ -160,8 +160,9 @@ func _draw_way(r: Resident) -> Rect2:
 	card = Ink.button(self, card, S.yellow if hot else Color.WHITE, hot)
 	var top := card.position.y + 6.0
 	var tall := card.size.y - 42.0
-	UiIcon.draw_on(self, UiIcon.Kind.HAND, Rect2(card.get_center().x - tall - 6.0, top, tall, tall))
-	var arrow := Vector2(card.get_center().x + tall / 2.0 + 4.0, top + 2.0)
+	UiIcon.draw_on(self, UiIcon.Kind.FIXER, Rect2(card.get_center().x - tall * 1.5 - 6.0, top, tall, tall))
+	UiIcon.draw_on(self, UiIcon.Kind.HAND, Rect2(card.get_center().x - tall * 0.4, top, tall, tall))
+	var arrow := Vector2(card.get_center().x + tall + 6.0, top + 2.0)
 	draw_line(arrow, arrow + Vector2(0.0, tall - 4.0), S.ink, 4.0)
 	draw_polyline(PackedVector2Array([arrow + Vector2(-9.0, 11.0), arrow, arrow + Vector2(9.0, 11.0)]), S.ink, 4.0)
 	var strip := Rect2(card.position.x + 6.0, card.end.y - 32.0, card.size.x - 12.0, 26.0)

@@ -301,6 +301,11 @@ func take(at: Vector2) -> void:
 	_offset = _out - at.distance_to(_crack())
 
 
+## Where the glove closes on it, on the screen.
+func _fist() -> Vector2:
+	return _rig.camera.unproject_position(_hand.inside(L.fist))
+
+
 func is_held() -> bool:
 	return _held
 
@@ -315,7 +320,7 @@ func pull_to(at: Vector2) -> void:
 	if before == 0.0 and _strain > 0.0:
 		Sfx.ui(get_tree(), &"wax_stuck")
 	_door.bend(_strain)
-	_tip = at
+	_tip = _fist() if _held else at
 	if _strain >= 1.0:
 		_come_out()
 
@@ -442,7 +447,7 @@ func _move_seal(delta: float) -> void:
 	if not _seal_at.is_finite():
 		return
 	if _falls < 0.0:
-		var goal := get_local_mouse_position()
+		var goal := _fist()
 		_seal_turn = lerpf(_seal_turn, clampf((_seal_at.x - goal.x) * 0.012, -0.7, 0.7), 1.0 - exp(-8.0 * delta))
 		_seal_at = _seal_at.lerp(goal, 1.0 - exp(-16.0 * delta))
 		return

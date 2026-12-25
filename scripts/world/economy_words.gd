@@ -17,7 +17,7 @@ func _init(economy: Economy) -> void:
 func warning_for(index: int, kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> String:
 	var missing := needs_of(index, kind)
 	if missing != "":
-		return "Needs %s: half empty without" % missing
+		return "Half empty without %s" % missing
 	if not leaving.is_empty() and _economy.plan(index, kind, leaving).homes_lacking > _economy.plan(index).homes_lacking:
 		return "Homes here need it"
 	return ""

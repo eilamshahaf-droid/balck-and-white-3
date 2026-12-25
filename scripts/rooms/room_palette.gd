@@ -19,6 +19,7 @@ signal asked_where(office: int)
 const U: UiSettings = preload("res://data/ui.tres")
 const NAME_SIZE := 18
 const TEXT_SIZE := 16
+const NO_SHAPE := "no place for this shape"
 
 var settings: DollhouseSettings
 var rooms: Rooms
@@ -174,7 +175,7 @@ func _why_no_place(kind: RoomKind) -> String:
 	match kind.ground:
 		RoomKind.Ground.ON: return "no place on the ground floor"
 		RoomKind.Ground.OFF: return "no place off the ground floor"
-	return "no place for this shape"
+	return NO_SHAPE
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -340,7 +341,7 @@ func _say(card: int) -> void:
 		return
 	var kind := _cards[card]
 	var lines := PackedStringArray([kind.note])
-	if _why[card] != "":
+	if _why[card] != "" and _why[card] != NO_SHAPE:   # the line itself says that
 		lines.append(_why[card].left(1).to_upper() + _why[card].substr(1) + ".")
 	var alarm := ""
 	var asking := economy.homes_asking_for(_index, kind.id)

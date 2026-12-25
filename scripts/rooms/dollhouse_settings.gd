@@ -91,7 +91,7 @@ extends Resource
 ## when it was just paid. Over the others under the hand: what a click does.
 @export var ticket_still := "Click: build it all the same."
 @export var ticket_choose := "Click: this one first. The rest waits."
-@export var ticket_take := "Click: build this one."
+@export var ticket_take := "Build this one"
 @export var ticket_next_sum := "next, %s"
 @export var ticket_paid := "paid"
 ## The eraser in its corner under the hand: its picture, how wide, how far from the corner, how

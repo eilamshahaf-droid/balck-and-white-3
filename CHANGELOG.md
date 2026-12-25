@@ -3,6 +3,16 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.45.2 (2026-12-25): eight small things on the screen
+- **A note about a number on the strip** lies under what hangs there, so both can be read.
+- **One sign on each side of the screen** for City Hall's men out of sight: whoever is at his door first, with "+2" for the others. Its arrow stands beside the face and turns toward him.
+- **The Fixer's sign has his face.** While his cards are open nothing else is written beside him.
+- With two inspectors or more about, the man in the cellar only looks out of his hatch. The hand on him, and he speaks.
+- The petition no longer shows for one picture in the corner before it opens in its place.
+- A room's note says things once: "Three people of level 2. Half empty without a laundry."
+- **The last seal:** the end of the paper is in your fist, and the pavement no longer glows under a hand that rests.
+- To try it: play on. The last seal is the end of the second district.
+
 ## Trial 0.45.1 (2026-12-25): the second district's first minutes
 - **Your last headquarters no longer builds itself.** Its rooms lie in the new one in thin pencil, take no money and hold up nothing. Click one and it is built; "Build them all" and "Rub them out" lie beside the house. A room of your own drawn over one rubs it out.
 - **Two neighbours say what they want as soon as you won the first block** of the second district, and both can be done with what you have by then. The others follow with the third block, as before.

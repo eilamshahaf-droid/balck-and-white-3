@@ -963,7 +963,9 @@ extends Resource
 @export var alert_above := 4.0
 ## At the edge of the screen: the head on it, and the chevron that leads to him.
 @export var far_head := Vector2(50.0, 50.0)
-@export var far_chevron := Vector2(8.0, 14.0)
+@export var far_chevron := Vector2(8.0, 10.0)
+## How many more are past the same edge, at its corner.
+@export var far_more := Vector2(34.0, 24.0)
 @export var far_edge := 7.0
 ## The pole of a sign that stands beside another.
 @export var alert_pole := 5.0
