@@ -28,12 +28,9 @@ extends Resource
 @export var max_distance := 400.0
 
 @export_group("The city in the background")
-@export var ambience_db := -24.0
-## The street swells and falls back over this many seconds, by this many dB.
-@export var swell_seconds := 9.0
-@export var swell_db := 5.0
-## How deep the rumble is: 0 hiss, near 1 a low roar.
-@export_range(0.0, 0.999) var ambience_smoothing := 0.985
+## The street far off, a loop without a seam.
+@export var hum: AudioStream
+@export var hum_db := -11.0
 
 @export_group("Hold music")
 ## They take turns; none: no music.

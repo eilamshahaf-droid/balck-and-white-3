@@ -10,7 +10,6 @@ extends CanvasLayer
 const Sfx := preload("res://scripts/sfx.gd")
 const THEME: Theme = preload("res://data/ui_theme.tres")
 const S: DollhouseSettings = preload("res://data/dollhouse.tres")
-const UI: UiSettings = preload("res://data/ui.tres")
 const HINT := "LEFT CLICK place   ·   RIGHT CLICK or ESC put it down"
 const HINT_TOUCH := "TAP a card, then a place"
 
@@ -38,8 +37,7 @@ const HINT_TOUCH := "TAP a card, then a place"
 var _board := CuttingMat.new()
 var _leaving := CuttingMat.new()   # the empty mat, going off the city
 var _fading: Tween
-var _title := Label.new()
-var _number := HousePlate.new()    # the house's own, as on its roof
+var _title := HouseTitle.new()
 var _forms := AuditForms.new()     # City Hall's cards, as in the city
 var _hint := Label.new()
 var _opened_at := 0   # milliseconds
@@ -62,8 +60,6 @@ var _pointer := MatPointer.new(S)
 var last_planned := -1
 
 var _index := -1
-var _longest := 0.0                # the longest name in the city, in pixels
-var _arrows: Array[Button] = []    # to the house of yours before and after this one
 var _shown: Array[RoomKind] = []   # the kinds on offer for this building, in palette order
 var _timer := 0.0
 var _placed := 0   # rooms ever placed: after a few the hint has done its work
@@ -74,6 +70,7 @@ func _ready() -> void:
 	visible = false
 	set_process(false)
 	_board.theme = THEME
+	_title.districts = districts
 	_board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_board.mouse_filter = Control.MOUSE_FILTER_STOP
 	_board.gui_input.connect(_on_gui_input)
@@ -177,7 +174,7 @@ func open(building: Node3D) -> void:
 	_likes.is_aside = frame.is_rush()
 	last_planned = _index
 	_view.index = _index
-	_write_title()
+	_title.write(_index)
 	_photos.clear()
 	_look_at_plans()
 	_view.point_to(Vector2(-1.0, -1.0))
@@ -207,64 +204,6 @@ func open_with(building: Node3D, kind: RoomKind) -> void:
 func open_cellar() -> void:
 	open(districts.start_building())
 	_view.slide(true)
-
-
-## The house of yours after this one, or before it, by their numbers; one that has none yet
-## (it only asked) comes last.
-func _open_next(step: int) -> void:
-	open(_house_beside(step))
-
-
-## The house of yours `step` numbers on from this one, round and round.
-func _house_beside(step: int) -> Node3D:
-	var all := districts.planned_buildings()
-	var place := func(b: Node3D) -> int: return posmod(districts.number_of(districts.index_of(b)) - 1, 1000)
-	all.sort_custom(func(a: Node3D, b: Node3D) -> bool: return place.call(a) < place.call(b))
-	return all[posmod(all.find(districts.buildings[_index]) + step, all.size())]
-
-
-## Which way, and the plate of the house there; one with no number yet is only a house.
-func _draw_arrow(arrow: Button, step: int) -> void:
-	if _index < 0:
-		return
-	var number := districts.number_of(districts.index_of(_house_beside(step)))
-	var down := Vector2(0.0, 2.0 if arrow.get_draw_mode() in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED] else -1.0)
-	var middle := arrow.size / 2.0 + down
-	var font := arrow.get_theme_font(&"font", &"Number")
-	arrow.draw_string(font, middle + Vector2(S.title_arrow.x * 0.27 * step - 7.0, 9.0), "<" if step < 0 else ">",
-			HORIZONTAL_ALIGNMENT_LEFT, -1.0, 26, UI.ink)
-	var plate := Rect2(middle - Vector2(S.title_arrow.x * 0.13 * step, 0.0) - UI.plate_size / 2.0, UI.plate_size)
-	if number > 0:
-		HousePlate.draw_on(arrow, plate, str(number))
-	else:
-		UiIcon.draw_on(arrow, UiIcon.Kind.HOUSE, plate)
-
-
-## The number and the name of the house, between two arrows to the next ones. The arrows stand
-## clear of the longest name in the city, so they are always in the same place.
-func _write_title() -> void:
-	var size_in := _title.get_theme_font_size(&"font_size")
-	var font := _title.get_theme_font(&"font")
-	var number_wide := 0.0
-	if _index >= 0:
-		_title.text = districts.title_of(_index).to_upper()   # a plain house is its number
-		_number.number = districts.number_of(_index)   # a house that only asked has none yet
-		number_wide = _number.size.x + (S.title_gap if _title.text != "" else 0.0) if _number.visible else 0.0
-	_title.reset_size()
-	if _longest == 0.0:
-		for i in districts.buildings.size():
-			_longest = maxf(_longest, font.get_string_size(districts.title_of(i).to_upper(),
-					HORIZONTAL_ALIGNMENT_LEFT, -1.0, size_in).x)
-	var middle := Vector2(_view.position.x + _view.size.x / 2.0, S.title_middle)
-	var field := minf(_longest + S.title_number, _view.size.x - (S.title_arrow.x + S.title_gap) * 2.0)
-	_title.position = middle + Vector2((number_wide - _title.size.x) / 2.0, -_title.size.y / 2.0)
-	_number.position = Vector2(_title.position.x - number_wide, middle.y - _number.size.y / 2.0)
-	for k in _arrows.size():
-		var arrow := _arrows[k]
-		arrow.visible = _index >= 0 and districts.planned_buildings().size() > 1
-		arrow.position = middle + Vector2((field / 2.0 + S.title_gap) * (1.0 if k == 1 else -1.0)
-				- (0.0 if k == 1 else S.title_arrow.x), -S.title_arrow.y / 2.0)
-		arrow.queue_redraw()
 
 
 ## Put out the rooms this building can have; new ones come sliding in, with `still` under the
@@ -613,12 +552,8 @@ func _on_undo() -> void:
 # --- Building the screen ---
 
 func _build_house() -> void:
-	_title.theme_type_variation = &"MatTitle"
-	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.asked.connect(open)
 	_board.add_child(_title)
-	_number.letters = S.title_plate_font
-	_number.size = S.title_plate
-	_board.add_child(_number)
 	_view.settings = S
 	_view.rooms = rooms
 	_view.economy = economy
@@ -630,16 +565,6 @@ func _build_house() -> void:
 	_view.papers_over = func() -> Rect2: return Rect2(_likes.covers().position - _view.position, _likes.covers().size)
 	_view.next_floor.pressed.connect(_on_floor_pressed)
 	_board.add_child(_view)
-	for step: int in [-1, 1]:
-		var arrow := Button.new()
-		arrow.theme_type_variation = &"TapeButton"
-		arrow.focus_mode = Control.FOCUS_NONE
-		arrow.custom_minimum_size = S.title_arrow
-		arrow.draw.connect(_draw_arrow.bind(arrow, step))
-		arrow.size = arrow.custom_minimum_size
-		arrow.pressed.connect(_open_next.bind(step))
-		_board.add_child(arrow)
-		_arrows.append(arrow)
 	_palette.settings = S
 	_palette.rooms = rooms
 	_palette.economy = economy
@@ -729,7 +654,9 @@ func _lay_out() -> void:
 	_palette.size = Vector2(S.palette_width, screen.y - S.title_room - 8.0)
 	_view.position = Vector2(left, S.title_room)
 	_view.size = Vector2(screen.x - left - right, screen.y - S.title_room - S.hint_room)
-	_write_title()
+	_title.position.x = left
+	_title.size = Vector2(_view.size.x, S.title_room)
+	_title.write(_index)
 	_side.position.x = screen.x - right
 	_side.size = Vector2(S.card_width, 0.0)
 	_back.reset_size()

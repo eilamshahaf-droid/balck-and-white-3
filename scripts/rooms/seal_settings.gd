@@ -22,6 +22,8 @@ extends Resource
 ## So many of the first have a sound of their own, each higher; and so many more are heard.
 @export var falls_climb := 6
 @export var falls_heard := 12
+## All those after them come down within so many seconds: nobody hears them any more.
+@export var falls_rest := 1.5
 ## How long one takes to the pavement; its landing begins to be heard so long before.
 @export var fall_seconds := 0.6
 @export var lands_before := 0.4

@@ -3,6 +3,11 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.47.2 (2026-12-25): the city hums
+- **The city has a sound of its own**, by the Sound Designer: the street far off, without the hole every few seconds and never as loud as the song.
+- **The second district's ending** has no empty seconds any more. The last seals come down like a row of dominoes, and the certificate comes as soon as the camera stands. The first six seals play their little tune at one loudness.
+- To try it: turn the music down in Settings and listen.
+
 ## Trial 0.47.1 (2026-12-25): what Tessa found
 Tessa played the first district and wrote down every click that did nothing and every number that surprised.
 - **"This One Next" is one click.** Where that is all a house offers, a click on the house does it, and its tag says "Next! Joins you in 47 s. Rest your hand here: 24 s". What lies on top gets the click.

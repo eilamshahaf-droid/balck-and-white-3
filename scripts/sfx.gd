@@ -69,32 +69,6 @@ static func settings() -> SoundSettings:
 	return _settings
 
 
-## A loop of the city far off: a low, soft roar of traffic, `seconds` long.
-static func ambience(seconds: float) -> AudioStreamWAV:
-	var smoothing := settings().ambience_smoothing
-	var count := int(seconds * RATE)
-	var data := PackedByteArray()
-	data.resize(count * 2)
-	var smooth := 0.0
-	var fade := int(0.5 * RATE)
-	for i in count:
-		smooth = lerpf(randf_range(-1.0, 1.0), smooth, smoothing)
-		var v := smooth / (1.0 - smoothing * 0.95) * 0.5
-		# The ends fade into each other so the loop has no seam.
-		if i < fade:
-			v *= float(i) / fade
-		elif i > count - fade:
-			v *= float(count - i) / fade
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = RATE
-	wav.data = data
-	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	wav.loop_end = count
-	return wav
-
-
 ## What something sounds like when touched or hit.
 static func surface_of(obj: Object) -> StringName:
 	if obj == null or not obj is Node:

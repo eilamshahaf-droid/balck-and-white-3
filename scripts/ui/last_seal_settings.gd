@@ -25,7 +25,7 @@ extends Resource
 ## And it goes on moving back meanwhile: how far away in the end, how steeply it looks then, in so many seconds.
 @export var farthest := 135.0
 @export var farthest_pitch := 46.0
-@export var moves_back := 9.0
+@export var moves_back := 7.0
 
 @export_group("The door")
 ## In metres: the door in its frame, its glass (from the door's foot), how thick the wood is.
@@ -122,7 +122,7 @@ extends Resource
 @export_group("They all fall")
 ## Seconds from letting go to the first, from the last to the certificate, and for all of them at most.
 @export var first_after := 1.3
-@export var last_after := 0.5
+@export var last_after := 0.0
 @export var all_at_most := 16.0
 
 

@@ -85,7 +85,7 @@ func _let_fall(index: int, turn: int) -> void:
 	var building := districts.buildings[index]
 	var is_heard := turn < S.falls_climb + S.falls_heard
 	if turn < S.falls_climb:
-		Sfx.play(get_tree(), building.global_position, StringName("seal_climb_%d" % (turn + 1)))
+		Sfx.ui(get_tree(), StringName("seal_climb_%d" % (turn + 1)))   # one little tune, however far its houses
 	elif is_heard:
 		Sfx.play(get_tree(), building.global_position, &"seal_falls")
 	var size := districts.sizes[index]

@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="SoundSettings" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="SoundSettings" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/sound_settings.gd" id="1"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/hold_organ.ogg" id="2"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/hold_organ2.ogg" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/city_hum.ogg" id="4"]
 
 [resource]
 script = ExtResource("1")
@@ -269,12 +270,12 @@ desk_volumes = {
 &"room_removed": -4.1,
 &"tape_on": -6.0,
 &"tape_off": -5.0,
-&"seal_climb_1": -3.0,
-&"seal_climb_2": -3.0,
-&"seal_climb_3": -3.0,
-&"seal_climb_4": -3.0,
-&"seal_climb_5": -3.0,
-&"seal_climb_6": -3.0,
+&"seal_climb_1": -7.0,
+&"seal_climb_2": -7.0,
+&"seal_climb_3": -7.0,
+&"seal_climb_4": -7.0,
+&"seal_climb_5": -7.0,
+&"seal_climb_6": -7.0,
 &"seal_falls": -5.9,
 &"inside_roll": 0.0,
 &"inside_stamp": 0.0,
@@ -350,4 +351,5 @@ desk_volumes = {
 &"purchase": -12.0,
 &"stamp_earned": -7.0
 }
+hum = ExtResource("4")
 songs = Array[AudioStream]([ExtResource("2"), ExtResource("3")])

@@ -5,14 +5,12 @@ extends Node
 ## paused. Numbers and the songs in data/sounds.tres; the player's volume is the Music bus.
 
 const Sfx := preload("res://scripts/sfx.gd")
-const HUM_SECONDS := 6.0
 const SILENT := -80.0       # dB,
 const HALF_HEARD := -40.0   # and where it comes back from
 
 var _s: SoundSettings
 var _hum := AudioStreamPlayer.new()
 var _music := AudioStreamPlayer.new()
-var _clock := 0.0
 var _song := -1
 var _turn: Tween
 var _level := 0.0   # of the song, in dB,
@@ -29,11 +27,13 @@ func _ready() -> void:
 		return
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_s = Sfx.settings()
-	_hum.stream = Sfx.ambience(HUM_SECONDS)
+	if _s.hum is AudioStreamOggVorbis:
+		(_s.hum as AudioStreamOggVorbis).loop = true   # here, as .import files aren't kept in git
+	_hum.stream = _s.hum
 	_hum.play()
 	for song in _s.songs:
 		if song is AudioStreamOggVorbis:
-			(song as AudioStreamOggVorbis).loop = true   # here, as .import files aren't kept in git
+			(song as AudioStreamOggVorbis).loop = true
 	_music.bus = &"Music"
 	if not _s.songs.is_empty():
 		_start_song()
@@ -45,10 +45,8 @@ func _exit_tree() -> void:
 		player.stream = null
 
 
-## The street swells and falls back, slowly.
-func _process(delta: float) -> void:
-	_clock += delta
-	_hum.volume_db = _ducked + _s.ambience_db + _s.swell_db * sin(TAU * _clock / _s.swell_seconds)
+func _process(_delta: float) -> void:
+	_hum.volume_db = _ducked + _s.hum_db
 	_music.volume_db = _level + _ducked
 
 

@@ -31,6 +31,7 @@ var filed := 0
 var _falling: Array[int] = []   # the houses whose seal is still to fall, the next one last
 var _fallen := 0
 var _next_falls := 0.0
+var _rest_apart := 0.0   # between those nobody hears any more
 
 var _kinds: RoomSettings = load("res://data/rooms.tres")
 
@@ -59,7 +60,9 @@ func _process(delta: float) -> void:
 			districts.buildings[index].remove_meta(MARK)
 		_fallen += 1
 	var far := clampf(float(_fallen - S.falls_climb) / S.falls_heard, 0.0, 1.0)
-	_next_falls = lerpf(S.falls_apart, S.falls_apart_last, far)
+	if _fallen == S.falls_climb + S.falls_heard:
+		_rest_apart = minf(S.falls_rest / maxi(_falling.size(), 1), S.falls_apart_last)
+	_next_falls += _rest_apart if _fallen >= S.falls_climb + S.falls_heard else lerpf(S.falls_apart, S.falls_apart_last, far)
 
 
 ## City Hall is gone, and so is the last seal (Farewell): what it sealed opens, down the street from its last
