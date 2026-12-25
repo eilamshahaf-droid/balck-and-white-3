@@ -236,6 +236,7 @@ func _draw() -> void:
 	shown.sort_custom(_hangs_lower)
 	var ribboned := appeals.building()
 	var keep_off := marks.bounds_of(ribboned) if ribboned else Rect2()
+	var draws: Array[Callable] = []
 	for strip in shown:
 		var r := _rect_of(strip)
 		var under := _under(r)
@@ -250,9 +251,12 @@ func _draw() -> void:
 		var foot := frame.posts.foot_of(strip.building, RoofPosts.Rank.JOINS, strip.roof)
 		if strip.asks:
 			_asks[strip.building] = r
-			_draw_asking(strip.line, r, foot, r.has_point(mouse))
+			draws.append(_draw_asking.bind(strip.line, r, foot, r.has_point(mouse)))
 		else:
-			DeskFrame.draw_fold(self, r, _words(strip), foot, strip.fast)
+			draws.append(DeskFrame.draw_fold.bind(self, r, _words(strip), foot, strip.fast))
+	draws.reverse()   # the string of the upper one goes behind the lower
+	for draw_it in draws:
+		draw_it.call()
 
 
 ## The strips that run out last are laid first, the counts after all of them; else the nearer to the hand.
