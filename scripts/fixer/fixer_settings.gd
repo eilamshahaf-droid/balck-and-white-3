@@ -38,6 +38,10 @@ extends Resource
 ## is sent back.
 @export_range(0.0, 1.0) var caught_loss := 0.3
 
+@export_group("The neighbours let him in")
+## All houses of a block together fill so much of his bar as they sign, where an order of his was done.
+@export_range(0.0, 1.0) var names_fill := 0.333
+
 @export_group("They have heard of him")
 ## So much more of what an order fills for every office you hold; not of the envelope.
 @export var heard_share := 0.25

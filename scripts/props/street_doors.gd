@@ -21,24 +21,27 @@ func _on_began(block: int, thing: StreetLife.Thing, at_once: bool) -> void:
 	var s := life.settings
 	var doors: Array[Door] = []
 	var spots: Array[Vector3] = []
-	var middle := Vector3.ZERO
 	var out := Vector3.ZERO
+	var stripes := s.stripes if StageProfile.now().striped_doors else 0
 	for index in _along_the_street(block):
 		var building := life.districts.buildings[index]
 		doors.append(building.get_meta(&"door"))
-		spots.append(BuildingBox.door_of(building) + Vector3.UP)
-		middle += BuildingBox.door_of(building) / life.districts.block_members(block).size()
-		out -= building.global_basis.z
+		if building.get_meta(Seals.MARK, -1) != 0:   # else City Hall's paper hangs before it
+			spots.append(BuildingBox.door_of(building) + Vector3.UP)
+			out -= building.global_basis.z
 	for k in doors.size():
 		if at_once:
-			doors[k].paint(_paint(s.door_color(k)), _paint(s.frame_color), s.frame)
+			doors[k].paint(_paint(s.door_color(k)), _paint(s.frame_color), s.frame, stripes, s.stripe)
 			continue
 		var tween := create_tween()
 		tween.tween_interval(s.door_gap * k)
 		tween.tween_callback(doors[k].knock)
 		tween.tween_callback(Sfx.play.bind(get_tree(), doors[k].global_position, StringName("door_painted_%d" % (k % TUNE + 1))))
 		tween.tween_interval(s.door_dries)
-		tween.tween_callback(doors[k].paint.bind(_paint(s.door_color(k)), _paint(s.frame_color), s.frame))
+		tween.tween_callback(doors[k].paint.bind(_paint(s.door_color(k)), _paint(s.frame_color), s.frame, stripes, s.stripe))
+	var middle := Vector3.ZERO
+	for spot in spots:
+		middle += (spot - Vector3.UP) / spots.size()
 	var sight := Sight.new(middle, spots, out, s.look_from, s.look_pitches)
 	sight.looked.connect(func() -> void:
 		for door in doors:

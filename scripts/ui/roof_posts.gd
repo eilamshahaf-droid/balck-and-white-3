@@ -136,6 +136,14 @@ func office_at(there: Vector2) -> Node3D:
 	return null
 
 
+## The board of `house` at `there`, or an empty one.
+func board_at(house: Node3D, there: Vector2) -> Rect2:
+	for board: Rect2 in _hung.get(house, {}).values():
+		if board.has_point(there):
+			return board
+	return Rect2()
+
+
 ## The top one of the pins of office `house`.
 func pin_of(house: Node3D) -> Rect2:
 	for rank: Rank in [Rank.KEY, Rank.WISH, Rank.HOLDS]:

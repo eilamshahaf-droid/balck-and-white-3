@@ -60,6 +60,7 @@ var held: Node3D = null:
 		if held:
 			held.tree_exiting.disconnect(_lose_held)
 		held = value
+		rig.is_carrying = held != null
 		if held:
 			held.tree_exiting.connect(_lose_held)
 var hovered: Node3D = null

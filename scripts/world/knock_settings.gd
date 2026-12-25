@@ -6,8 +6,13 @@ extends Resource
 ## Once for each house, so much of the time still left is gone.
 @export_range(0.0, 1.0) var spares := 0.2
 ## What they call down; the voices of each are in data/sounds.tres, in the same order (called_by_1, ...).
-@export var lines: Array[String] = ["Coming!", "Who is it? Oh. You.", "It's open. It's always been open.",
-		"One moment, I'm signing.", "We heard you the first time."]
+@export var lines: Array[String] = [
+	"Coming!", "Who is it? Oh. You.", "It's open. It's always been open.",
+	"One moment, I'm signing.", "We heard you the first time.", "Nobody's home. Fine.",
+	"Already packed!", "Wipe your feet. Your hand. Whatever.", "Is it a form?",
+	"Not today. Oh, you! Today.", "Mind the paint!", "Upstairs is coming as well.",
+	"The bell works too, you know.",
+]
 
 @export_group("Words on the desk")
 ## The house that joins next, before a knock and for a while after it: what it took off.

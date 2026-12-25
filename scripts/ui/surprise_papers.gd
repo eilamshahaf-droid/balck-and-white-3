@@ -26,6 +26,8 @@ var _busy: Node3D       # where he went in,
 var _busy_left := 0.0   # and how long that is to be watched
 var _shut: Node3D       # the one that says no,
 var _shut_left := 0.0   # and how long after he was set down
+var _flag := Rect2()    # the one at the edge of the screen,
+var _is_on_flag := false   # and whether he is held on it
 var _meant: Node3D      # the one he should have gone to,
 var _meant_left := 0.0  # and how long that is shown
 
@@ -93,6 +95,8 @@ func _process(delta: float) -> void:
 	_meant_left -= delta
 	if _meant_left <= 0.0:
 		_meant = null
+	_is_on_flag = surprise.is_on() and _flag.has_area() and frame.hanging.rect().grow(-S.flag_takes).intersects(_flag)
+	surprise.hand.rig.led = EdgeLabel.way_to(camera, surprise.nearest().global_position) if _is_on_flag else Vector2.ZERO
 	set_process(_busy != null or _shut != null or _meant != null or surprise.is_on())
 	var before := _near
 	_near = surprise.near()
@@ -102,6 +106,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var before := _flag
+	_flag = Rect2()
 	if _shut:
 		_draw_no(_shut)
 	if _meant:
@@ -117,7 +123,7 @@ func _draw() -> void:
 		else:
 			_draw_scrap(at)
 	if seen.is_empty() and not surprise.offices().is_empty():
-		_draw_flag(surprise.nearest())
+		_draw_flag(surprise.nearest(), before)
 
 
 func _draw_line(office: Node3D) -> void:
@@ -131,10 +137,10 @@ func _draw_scrap(door: Vector2) -> void:
 	_write_gain(r)
 
 
-## At the edge of the screen, with a tip toward `office`, which lies beyond it. It only says so: there is no way to fly there
-## with somebody on the hand but to move the city.
-func _draw_flag(office: Node3D) -> void:
-	var r := EdgeLabel.place(camera, frame, S.flag + Vector2.ONE * S.flag_tip * 2.0, office.global_position).grow(-S.flag_tip)
+## At the edge of the screen, with a tip toward `office`, which lies beyond it. It says no prize, or it is taken for the
+## place itself; while he is held on it the city moves there, and it stays where it was (`before`).
+func _draw_flag(office: Node3D, before: Rect2) -> void:
+	var r := before if _is_on_flag else EdgeLabel.place(camera, frame, S.flag + Vector2.ONE * S.flag_tip * 2.0, office.global_position).grow(-S.flag_tip)
 	var way := EdgeLabel.way_to(camera, office.global_position)
 	var across := absf(way.x) * size.y > absf(way.y) * size.x
 	var tip := Vector2(signf(way.x), 0.0) if across else Vector2(0.0, signf(way.y))
@@ -142,17 +148,26 @@ func _draw_flag(office: Node3D) -> void:
 	var half := tip.orthogonal().abs() * r.size / 2.0
 	var edge := PackedVector2Array([r.get_center() - tip * r.size / 2.0 - half, from - half, from + tip * S.flag_tip, from + half,
 			r.get_center() - tip * r.size / 2.0 + half])
-	draw_colored_polygon(edge, U.tape_color)
+	_flag = r
+	draw_colored_polygon(edge, U.yellow)
 	edge.append(edge[0])
 	draw_polyline(edge, U.ink, 2.5, true)
-	_write_gain(r)
+	var x := _draw_ajar(r)
+	for k in S.flag_words.size():
+		draw_string(get_theme_font(&"font", &"Label"), Vector2(x, r.position.y + 26.0 + 21.0 * k), S.flag_words[k],
+				HORIZONTAL_ALIGNMENT_LEFT, -1.0, 19, U.ink)
+
+
+## The door on the left of paper `r`; where the words beside it begin.
+func _draw_ajar(r: Rect2) -> float:
+	var picture := Rect2(r.position + Vector2(14.0, (r.size.y - S.door_drawn.y) / 2.0 - 2.0), S.door_drawn)
+	draw_door(self, picture, AJAR)
+	return picture.end.x + 12.0
 
 
 ## The door and what there is to gain, on paper `r`.
 func _write_gain(r: Rect2) -> void:
-	var picture := Rect2(r.position + Vector2(14.0, (r.size.y - S.door_drawn.y) / 2.0 - 2.0), S.door_drawn)
-	draw_door(self, picture, AJAR)
-	var x := picture.end.x + 12.0
+	var x := _draw_ajar(r)
 	draw_string(get_theme_font(&"font", &"Number"), Vector2(x, r.position.y + 24.0), S.gain, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 19, U.ink)
 	draw_string(get_theme_font(&"font", &"Label"), Vector2(x, r.position.y + 44.0), S.gain_words, HORIZONTAL_ALIGNMENT_LEFT,
 			-1.0, 17, U.ink)
@@ -166,14 +181,21 @@ func _draw_no(office: Node3D) -> void:
 		return
 	var at := camera.unproject_position(door)
 	var font := get_theme_font(&"font", &"Heading")
-	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.no_font).x
-	var room := Vector2(S.door_drawn.x + wide + 42.0, S.scrap.y)
+	var first := S.too_early_first if words == S.too_early else ""
+	var body := get_theme_font(&"font", &"Label")
+	var wide := maxf(font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.no_font).x,
+			body.get_string_size(first, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18).x)
+	var room := Vector2(S.door_drawn.x + wide + 42.0, S.scrap.y + (8.0 if first else 0.0))
 	var r := frame.inside(Rect2(at + Vector2(-room.x / 2.0, S.under_door), room), Vector2.INF)
-	Ink.tie_under(self, Vector2(at.x, r.position.y), at)
+	var man := frame.hanging.rect()
+	if man.intersects(r):   # he hangs beside it, not over it
+		r.position.x = man.end.x + 8.0 if man.end.x + 8.0 + r.size.x < size.x else man.position.x - 8.0 - r.size.x
+	Ink.tie_under(self, Vector2(clampf(at.x, r.position.x + 20.0, r.end.x - 20.0), r.position.y), at)
 	Ink.torn(self, r, U.tape_color)
 	draw_door(self, Rect2(r.position + Vector2(14.0, (r.size.y - S.door_drawn.y) / 2.0), S.door_drawn), 0.0)
-	draw_string(font, Vector2(r.position.x + S.door_drawn.x + 28.0, r.get_center().y + S.no_font * 0.35), words, HORIZONTAL_ALIGNMENT_LEFT,
-			-1.0, S.no_font, U.ink)
+	var start := Vector2(r.position.x + S.door_drawn.x + 28.0, r.get_center().y + S.no_font * 0.35 - (11.0 if first else 0.0))
+	draw_string(font, start, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.no_font, U.ink)
+	draw_string(body, start + Vector2(0.0, 23.0), first, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, U.ink)
 
 
 ## Over the roof of `office`, or on the side away from its `door`: the door, the man, the glove and the signs of the others

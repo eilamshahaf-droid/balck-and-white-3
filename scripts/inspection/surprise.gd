@@ -81,8 +81,10 @@ func near_shut() -> Node3D:
 func why_not(office: Node3D) -> String:
 	var key := districts.index_of(office)
 	var block := districts.block_of(key)
-	if districts.settled_count() < S.from_blocks or districts.state_of(block) != Districts.State.CLOSED or _can_go(key):
+	if districts.state_of(block) != Districts.State.CLOSED or _can_go(key):
 		return ""
+	if districts.settled_count() < S.from_blocks:
+		return S.too_early
 	return S.had_theirs if used.has(key) else S.not_yet if not districts.borders_open(block) else ""
 
 
@@ -97,10 +99,10 @@ func _nearest() -> Node3D:
 	if all.has(hand.pointed_part):
 		return hand.pointed_part
 	var best: Node3D = null
-	var least := S.reach
+	var least := INF
 	for office in all:
 		var far := BuildingBox.door_of(office).distance_to(hand.over())
-		if far < least:
+		if far < minf(least, S.reach if _doors.has(office) else S.shut_reach):
 			least = far
 			best = office
 	return best
@@ -149,12 +151,11 @@ func _on_lifted(body: Node3D) -> void:
 
 
 func _on_released(body: Node3D, speed: float) -> void:
-	if speed <= 0.0 and body is Inspector and inspectors.out.has(body) and _is_too_early():
-		_say_no.call_deferred()   # the last word, after his own
 	if _doors.is_empty() and _shut.is_empty():
 		return
-	var office := near() if speed <= 0.0 else null
-	var shut := near_shut() if speed <= 0.0 else null
+	var is_down := speed <= S.gentle
+	var office := near() if is_down else null
+	var shut := near_shut() if is_down else null
 	var meant := _office_near_by() if speed <= 0.0 else null
 	_close_doors()
 	if office and body is Inspector:
@@ -186,13 +187,6 @@ func _close_doors() -> void:
 		changed.emit()
 
 
-## Before the first block is won: was he set down at the door of an office of theirs all the same.
-func _is_too_early() -> bool:
-	return districts.settled_count() < S.from_blocks and Array(districts.keys).any(func(key: int) -> bool:
-		return districts.state_of(districts.block_of(key)) == Districts.State.CLOSED \
-				and BuildingBox.door_of(districts.buildings[key]).distance_to(hand.over()) < S.reach)
-
-
 ## The first one after a block is won goes by the door of an office that would take him, when that is hardly
 ## longer than his own way.
 func _lead_past(inspector: Inspector, from: Node3D) -> void:
@@ -214,10 +208,6 @@ func _lead_past(inspector: Inspector, from: Node3D) -> void:
 	if by.is_finite():
 		_has_led = true
 		inspector.head_for(city, goal, by)
-
-
-func _say_no() -> void:
-	Voice.say_as(self, &"city_hall", S.too_early, Voice.When.NOW)
 
 
 func _can_go(key: int) -> bool:

@@ -255,7 +255,8 @@ func _draw_before() -> void:
 
 
 func _process(delta: float) -> void:
-	position.y = lerpf(position.y, _below() if _makes_way else _home, 1.0 - exp(-UI.slip_speed * delta))
+	if frame.open.hand.held == null and not get_global_rect().grow(UI.slip_near).has_point(get_global_mouse_position()):
+		position.y = lerpf(position.y, _below() if _makes_way else _home, 1.0 - exp(-UI.slip_speed * delta))
 	_fold_in -= delta
 	_clock += delta
 	_glad -= delta
@@ -487,7 +488,7 @@ func _offer_to_show() -> void:
 	_helps = _waits >= 0 and _item == WISHES and _heard <= 0.0 and _wishes <= 0.0
 	if _helps:
 		out = false   # the hint is what they want
-	var on := _about != null and (out or _helps or _hint.text == "") and not _aside
+	var on := _about != null and (out or _helps or _hint.text == "" or _item == PLOT) and not _aside
 	_link.text = help.button(_waits, true) if _helps and help.why_not(_waits) == "" else S.mission_gift_link if _item == GIFT else S.mission_show
 	if on != _link.visible or out != _is_out:
 		_is_out = out

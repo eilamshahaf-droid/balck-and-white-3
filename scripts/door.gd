@@ -21,8 +21,9 @@ func build(mat: Material) -> void:
 	set_physics_process(false)
 
 
-## It has another colour from now on, and a frame `wide` metres round it.
-func paint(mat: Material, frame: Material, wide: float) -> void:
+## It has another colour from now on, and a frame `wide` metres round it; with `stripes` across it, each `high`, in the colour
+## of that.
+func paint(mat: Material, frame: Material, wide: float, stripes := 0, high := 0.0) -> void:
 	_leaf.queue_free()   # which batch draws it follows from its material
 	_hang(mat)
 	for side in [-1, 0, 1]:
@@ -31,6 +32,12 @@ func paint(mat: Material, frame: Material, wide: float) -> void:
 		bar.material_override = frame
 		bar.position = Vector3(SIZE.x / 2.0 + side * (SIZE.x + wide) / 2.0, SIZE.y / 2.0 if side else SIZE.y + wide / 2.0, 0.0)
 		add_child(bar)
+	for k in stripes:
+		var stripe := BatchedMesh.new()
+		stripe.mesh = SharedMeshes.box(Vector3(SIZE.x, high, SIZE.z * 1.4))
+		stripe.material_override = frame
+		stripe.position = Vector3(SIZE.x / 2.0, SIZE.y * (k + 0.5) / stripes, 0.0)
+		_hinge.add_child(stripe)
 
 
 func _hang(mat: Material) -> void:

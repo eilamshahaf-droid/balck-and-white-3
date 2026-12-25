@@ -246,7 +246,7 @@ func _process(delta: float) -> void:
 	var place_before := _place
 	_over = null
 	_place = NONE
-	if economy.in_city and not on_paper and hand.held == null and not hand.is_pointing() \
+	if is_visible_in_tree() and economy.in_city and not on_paper and hand.held == null and not hand.is_pointing() \
 			and get_viewport().gui_get_hovered_control() == null and hand.paper_at(mouse) is PlotLawn:
 		_over = _lawn_at(mouse)
 		if not plots.asks(_over.k) and _signs.has(_over) and _signs[_over].has_point(mouse):

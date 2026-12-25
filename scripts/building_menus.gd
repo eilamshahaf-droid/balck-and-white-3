@@ -152,7 +152,7 @@ func _closed_items(i: int) -> Array[Dictionary]:
 			out.append_array(_hire_tags(i))
 			return out
 		out.append(_tag(&"fixer", "Send the Fixer", breaches.settings.line_color, why,
-				"then Reps take it" if i == key else "to the %s" % districts.key_name(key), _joining_too(block) if aimed else ""))
+				"then your Reps take the office" if i == key else "to the %s" % districts.key_name(key), _joining_too(block) if aimed else ""))
 		if why != "" and training.progress_for(Resident.Rank.AGENT) > 0.0:
 			out[-1].bar = training.progress_for(Resident.Rank.AGENT)
 	return out

@@ -131,7 +131,23 @@ func _draw() -> void:
 		for card in _near.cards:
 			if card.men.any(_has_z):
 				_draw_z(Vector2(card.rect.end.x, card.rect.position.y))
+	for man in inspectors.out:
+		if is_instance_valid(man.taxi) and not man.visible:
+			_draw_rider(man)
 	_falling.draw(self)
+
+
+## Over the taxi he sits in: his head and the house he is after, but no glove and no ring, as nobody can lift him now.
+func _draw_rider(man: Inspector) -> void:
+	var roof := man.taxi.global_position + Vector3.UP * man.taxi.high
+	if EdgeLabel.is_out(camera, roof):
+		return
+	var foot := camera.unproject_position(roof)
+	var room := Vector2(S.high_head + 8.0, S.high_head + S.high_foot + 4.0)
+	var r := frame.inside(Rect2(foot - Vector2(room.x / 2.0, room.y + S.high_stick), room), foot)
+	HeadCards.draw_pole(self, Vector2(foot.x, r.end.y), foot, S.high_pole)
+	HeadCards.draw_card(self, r, [S.head_of(man.wears())], Color.WHITE, S.red, false)
+	_write_plate(man, Rect2(Vector2(r.get_center().x, r.end.y) - S.head_plate * Vector2(0.5, 0.35), S.head_plate), "", 16)
 
 
 ## Everybody's card, and on top of them the whole sign of the one under the hand.

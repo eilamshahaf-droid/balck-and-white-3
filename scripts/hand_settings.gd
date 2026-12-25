@@ -7,6 +7,10 @@ extends Resource
 @export var pan_key_speed := 60.0           # WASD, metres per second per 100 m of zoom
 @export var rotate_key_speed := 1.5         # Q/E, radians per second
 @export var tilt_key_speed := 1.0           # R/F, radians per second
+## With somebody on the hand the map moves on where the mouse is so near the edge of the screen (pixels), after so many
+## seconds there, as fast as the keys move it.
+@export var edge_px := 40.0
+@export var edge_after := 0.25
 @export var orbit_sensitivity := 0.005      # middle-drag, radians per pixel
 ## The opening view: this far from the base, looking in toward the district.
 @export var start_distance := 135.0

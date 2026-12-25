@@ -6,7 +6,8 @@ extends Node
 ## paperwork, money and exposure, takes a while, and fills part of the bar. Quiet ones are
 ## small; loud ones are big and send an inspector to his door. Past a certain exposure he
 ## starts nothing. The homes may pull at the same block meanwhile, and every full part of his bar
-## has one more house of it sign at once (Pull); when all of it has come over he goes home.
+## has one more house of it sign at once (Pull); when all of it has come over he goes home. It goes the other
+## way too: once an order the player paid for was done there, every house that has signed fills a little of his bar.
 
 ## The Fixer started `action` at `building`.
 signal action_started(building: Node3D, action: FixerAction)
@@ -53,6 +54,7 @@ var _jobs: Dictionary[Node3D, Job] = {}   # key building -> who is at it
 var _bar := {}         # building -> share of its bar filled, 0..1
 var _told := {}        # building -> parts of its bar somebody has signed for
 var _worked: Dictionary[Node3D, bool] = {}   # offices where an order the player paid for was done (a set)
+var _let_in: Dictionary[Node3D, int] = {}    # such offices -> houses whose names have filled their share
 var _kept := {}        # offices lost to City Hall whose bar waits for a Fixer (a set)
 var _timer := 0.0
 
@@ -67,6 +69,8 @@ func _ready() -> void:
 		if r.sent_to:
 			_leave(r.sent_to))
 	districts.block_changed.connect(_on_block_changed)
+	districts.building_joined.connect(func(index: int) -> void:
+		_count_names(districts.buildings[districts.office_of(districts.block_of(index))]))
 
 
 func _physics_process(delta: float) -> void:
@@ -86,22 +90,48 @@ func _work(building: Node3D, job: Job) -> void:
 		return
 	if who.can_answer():
 		_walk_to(job.fixer, building)   # the hand had him: on with it
-	if job.doing == null or not who.errand_arrived:
+	if not who.errand_arrived:
 		return
-	job.left -= settings.tick * plots.haste() * (E.attention if hand.pointed_part == building else 1.0)
-	if job.left > 0.0:
-		return
+	if job.doing:
+		job.left -= settings.tick * plots.haste() * (E.attention if hand.pointed_part == building else 1.0)
+		if job.left <= 0.0:
+			_finish(building, job)
+	if bar_of(building) >= 1.0 and has_fixer(building):   # the last house may just have signed
+		_pay_back(building)   # a name was the last of it
+		districts.open_key(districts.index_of(building))
+		who.end_errand()
+		_leave(building)
+		opened.emit(building)
+
+
+func _finish(building: Node3D, job: Job) -> void:
 	var more := progress(job.doing)
 	job.doing = null
 	if not _was_for_wish(building):
 		_worked[building] = true
 	finished.emit(building)
 	_fill(building, more)
-	if bar_of(building) >= 1.0 and has_fixer(building):   # the last house may just have signed
-		districts.open_key(districts.index_of(building))
-		who.end_errand()
-		_leave(building)
-		opened.emit(building)
+	_count_names(building)
+
+
+## Each house of its block that has signed fills its share of the bar of `building`, once, also those that
+## signed before his first order there.
+func _count_names(building: Node3D) -> void:
+	var block := districts.block_of(districts.index_of(building))
+	if not _worked.has(building) or districts.state_of(block) != Districts.State.CLOSED \
+			or districts.is_partly_yours(block):
+		return
+	var signed := districts.joined_in(block)
+	var fresh: int = signed - _let_in.get(building, 0)
+	_let_in[building] = signed   # first: a part that is full now has one more house sign
+	if fresh > 0:
+		_fill(building, fresh * settings.names_fill / districts.block_members(block).size())
+
+
+## How much of the bar of `building` the names of its neighbours have filled.
+func let_in(building: Node3D) -> float:
+	var houses := districts.block_members(districts.block_of(districts.index_of(building))).size()
+	return _let_in.get(building, 0) * settings.names_fill / houses
 
 
 ## Is the one word with them that the block of `building` wants all he did there.
@@ -125,9 +155,9 @@ func progress(action: FixerAction) -> float:
 ## `share` more of the bar of `building`; each part it fills has somebody there hear of it.
 func _fill(building: Node3D, share: float) -> void:
 	_bar[building] = minf(bar_of(building) + share, 1.0)
-	for part in range(_told.get(building, 0) + 1, parts_full(building) + 1):
-		_told[building] = part
-		part_filled.emit(building, part)
+	while _told.get(building, 0) < parts_full(building):   # who signs for a part may fill the next one
+		_told[building] = _told.get(building, 0) + 1
+		part_filled.emit(building, _told[building])
 	changed.emit(building)
 
 
@@ -327,6 +357,7 @@ func caught(building: Node3D) -> void:
 func _on_block_changed(block: int, state: Districts.State) -> void:
 	var office := districts.buildings[districts.office_of(block)]
 	_worked.erase(office)
+	_let_in.erase(office)
 	if has_fixer(office):
 		_pay_back(office)
 		if state == Districts.State.FREE:
@@ -425,7 +456,8 @@ func to_save() -> Dictionary:
 	for building: Node3D in _told:
 		told[districts.index_of(building)] = _told[building]
 	return {"bars": bars, "jobs": jobs, "kept": _kept.keys().map(districts.index_of), "told": told,
-			"worked": _worked.keys().map(districts.index_of), "knows_carrying": knows_carrying}
+			"worked": _worked.keys().map(districts.index_of), "let_in": _let_in.values(),
+			"let_in_at": _let_in.keys().map(districts.index_of), "knows_carrying": knows_carrying}
 
 
 ## Back to a saved city: after Population, whose Fixers stand where they stood.
@@ -440,6 +472,9 @@ func from_save(saved: Dictionary) -> void:
 		_kept[districts.buildings[i]] = true
 	for i: int in saved.get("worked", []):
 		_worked[districts.buildings[i]] = true
+	var let_in_at: Array = saved.get("let_in_at", [])
+	for k in let_in_at.size():
+		_let_in[districts.buildings[let_in_at[k]]] = saved.let_in[k]
 	for i: int in saved.jobs:
 		var was: Dictionary = saved.jobs[i]
 		var building := districts.buildings[i]

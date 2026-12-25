@@ -2,7 +2,7 @@ class_name ExposureDial
 extends Control
 ## Top right (the UI brief, "Exposure counts inspectors"): a round paper dial with a red rim
 ## that fills with the exposure. Under the eye it says how many come next and when; who is out already
-## stands only in the list under it (AuditForms). A line across the ring is where one more comes, and a scrap at its end
+## stands only in the list under it (AuditForms). A line across the ring is where one more comes, and his head on the ring
 ## says so; both show only once the red is near it, or the hand is on the dial. Passed, the number drops in anew. What raises the eye says on its own slip what that brings (`warning`). Until the exposure
 ## has risen once there is only a scrap with the clock. Under the hand a tag under the dial says it in
 ## words. Between the two hangs the way to lower it (BuryButton) for as long as that would send fewer of them, or
@@ -89,14 +89,6 @@ func _near_mark() -> int:
 	return 0
 
 
-## The scrap at the end of mark `n`, in the open beside the dial or, on its right half, under it.
-func _here(n: int) -> Rect2:
-	var end := _end_of(n)
-	if end.x < S.dial_size / 2.0:
-		return Rect2(end + Vector2(-S.dial_here_size.x - 4.0, -4.0), S.dial_here_size)
-	return Rect2(Vector2(S.dial_size - S.dial_here_size.x, S.dial_size + 2.0), S.dial_here_size)
-
-
 ## Where the line of mark `n` ends, past the ring.
 func _end_of(n: int) -> Vector2:
 	return Vector2.ONE * S.dial_size / 2.0 + _way_of(n) * (S.dial_size / 2.0 + 4.0)
@@ -127,8 +119,7 @@ func _foot() -> float:
 ## The scrap: under the dial, or in its place while there is none. With no line on it, the dial's lower edge.
 func _scrap() -> Rect2:
 	if _line == "":
-		var here := Rect2(0.0, S.dial_size, S.dial_size, 0.0)
-		return here.expand(_here(_near).end) if _near > 0 and not _clock_only else here
+		return Rect2(0.0, S.dial_size, S.dial_size, 0.0)
 	return Rect2(Vector2(S.dial_size - S.dial_scrap.x, 0.0) if _clock_only
 			else Vector2(S.dial_size - S.dial_scrap.x, S.dial_size + 6.0), S.dial_scrap)
 
@@ -241,21 +232,16 @@ func _draw() -> void:
 		if n == _near or _tag.visible:
 			draw_line(mid + _way_of(n) * (half - S.dial_mark), _end_of(n), S.ink, 3.0, true)
 	if _near > 0:
-		_draw_here()
+		_draw_man(mid + _way_of(_near) * ring)
 
 
-## What comes at the mark the red is near to: one more of them, or the same ones sooner.
-func _draw_here() -> void:
-	var r := _here(_near)
-	if r.position.y > S.dial_size:
-		draw_line(_end_of(_near), Vector2(_end_of(_near).x, r.position.y), S.ink, 3.0, true)
-	var is_more := StageProfile.now().at_once + _near <= I.most_out
-	Ink.paper(self, r, S.tape_color)
-	var tall := r.size.y - 6.0
-	if is_more:
-		draw_texture_rect(S.heads[Inspector.Wear.HAT], Rect2(r.end - Vector2.ONE * (tall + 3.0), Vector2.ONE * tall), false)
-	_centred(S.dial_here if is_more else S.dial_here_sooner, r.get_center().x - (tall / 2.0 if is_more else 0.0),
-			r.get_center().y + 6.0, S.red)
+## Where one more of them comes: his head on the ring. Where only the same ones come sooner the line says it.
+func _draw_man(at: Vector2) -> void:
+	if StageProfile.now().at_once + _near > I.most_out:
+		return
+	draw_circle(at, S.dial_man / 2.0 + 2.0, S.dial_face, true, -1.0, true)
+	draw_arc(at, S.dial_man / 2.0 + 2.0, 0.0, TAU, SEGMENTS, S.red, 2.0, true)
+	draw_texture_rect(S.heads[Inspector.Wear.HAT], Rect2(at - Vector2.ONE * S.dial_man / 2.0, Vector2.ONE * S.dial_man), false)
 
 
 ## The part that would go is striped now, or solid like the rest.

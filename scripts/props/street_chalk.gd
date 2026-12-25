@@ -1,14 +1,13 @@
 class_name StreetChalk
 extends MultiMeshInstance3D
-## The chalk drawings all over the street of a free block (StreetLife), one of them the god's glove, which is the
+## The chalk drawings all over the street of a free block (StreetLife), one of them the god's glove (`StageProfile.chalk_glove`), which is the
 ## largest: they are drawn one after another, the glove last. All in one MultiMesh.
 
 const Sfx := preload("res://scripts/sfx.gd")
 const SHEET := preload("res://assets/textures/street/chalk.webp")
 const SHADER := preload("res://shaders/chalk.gdshader")
-const CELLS := 15
+const CELLS := 15   # the first is the glove; behind them is the one that waves
 const MIXES := 5   # so far apart on the sheet are two that lie beside each other
-const GLOVE := 0
 const LOOKS_EVERY := 1.0   # metres of road between two places that are tried
 
 @export var life: StreetLife
@@ -27,7 +26,7 @@ func _ready() -> void:
 func warm_up(at: Vector3) -> Node3D:
 	var one := MultiMeshInstance3D.new()
 	_prepare(one, 1)
-	_lay(one.multimesh, 0, Transform3D(Basis(), at), GLOVE, 1.0)
+	_lay(one.multimesh, 0, Transform3D(Basis(), at), StageProfile.now().chalk_glove, 1.0)
 	return one
 
 
@@ -59,7 +58,7 @@ func _draw_on(block: int, at_once: bool) -> void:
 	var glove := floori(places.size() / 2.0)
 	for n in places.size():
 		var road := places[n].basis.get_scale().x
-		var cell := GLOVE if n == glove else 1 + (n if n < glove else n - 1) * MIXES % (CELLS - 1)
+		var cell := StageProfile.now().chalk_glove if n == glove else 1 + (n if n < glove else n - 1) * MIXES % (CELLS - 1)
 		var size := road * (_s.glove_size if n == glove else _s.chalk_size)
 		_lay(multimesh, n, Transform3D(places[n].basis.orthonormalized().scaled(Vector3.ONE * size), places[n].origin),
 				cell, 1.0 if at_once else 0.0)

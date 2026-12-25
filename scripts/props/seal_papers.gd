@@ -3,7 +3,7 @@ extends Node3D
 ## City Hall's seals as they are seen from the street: old brown paper round the sealed floor on
 ## every side, the windows only darker patches behind it, and one lump of wax on the front with
 ## City Hall's columns pressed in. One mesh a house, coloured by its corners, gone with the seal.
-## The houses of a free block have thrown the wax away. When City Hall gives up the papers fall flat on
+## The houses of a free block have thrown the wax away, and none hangs over the door of the last office. When City Hall gives up the papers fall flat on
 ## the pavement, house by house, and stay there.
 
 const S: SealSettings = preload("res://data/seals.tres")
@@ -67,7 +67,7 @@ func _floor_of(index: int) -> float:
 
 
 func _has_no_wax(index: int) -> bool:
-	return districts.state_of(districts.block_of(index)) == Districts.State.FREE
+	return districts.state_of(districts.block_of(index)) == Districts.State.FREE or index == districts.left_office() and seals.on[index].row == 0
 
 
 func _look_at_wax(block: int) -> void:

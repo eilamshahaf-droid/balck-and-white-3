@@ -9,6 +9,7 @@ extends RefCounted
 const U: UiSettings = preload("res://data/ui.tres")
 const TICKET_FONT := 17
 const TICKET_LINE := 19.0
+const WAITS := 25.0   # the two bars of a pause beside the words
 
 var settings: DollhouseSettings
 var pencil: Pencil
@@ -63,10 +64,11 @@ func draw_tickets(layout: BuildingLayout) -> void:
 		var place := pencil.place_of(drawing)
 		if place < 0:   # only shown, not in the line (HousePlan)
 			continue
-		_draw_ticket(drawing, _words(pencil.line[place]), pencil.line[place] == pencil.next() and not pencil.is_asking(pencil.line[place]), 0.0)
-		_draw_eraser(drawing)
 		var seconds := pencil.waits_for_hand(pencil.line[place])
-		if seconds > 0:
+		if seconds == 0:
+			_draw_ticket(drawing, _words(pencil.line[place]), pencil.line[place] == pencil.next() and not pencil.is_asking(pencil.line[place]), 0.0)
+		_draw_eraser(drawing)
+		if seconds > 0:   # that alone: its price is there
 			_draw_waiting(drawing, pencil.waiting_words(settings.ticket_waits, settings.ticket_soon, seconds))
 
 
@@ -167,7 +169,7 @@ func _words(plan: Pencil.Plan) -> String:
 	return so_far if _has_room(plan.drawing, so_far, eraser) else so_far.replace(", ", "\n")
 
 
-## A strip of tape over the lower edge of `drawing`, with the lines of `words`.
+## A strip of tape along the lower edge of `drawing`, over the wood with the names, with the lines of `words`.
 func _draw_waiting(drawing: BuildingLayout.Piece, words: String) -> void:
 	var lines := words.split("\n")
 	var wide := 0.0
@@ -177,11 +179,13 @@ func _draw_waiting(drawing: BuildingLayout.Piece, words: String) -> void:
 	for cell in drawing.cells():
 		if cell.y == drawing.origin.y:
 			r = r.merge(_place.call(cell))
-	var tape := Rect2(Vector2.ZERO, Vector2(wide + 16.0, TICKET_LINE * lines.size() + 6.0))
-	tape.position = Vector2(r.get_center().x - tape.size.x / 2.0, r.end.y - tape.size.y * 0.7)
+	var tape := Rect2(Vector2.ZERO, Vector2(wide + 16.0 + WAITS, TICKET_LINE * lines.size() + 6.0))
+	tape.position = Vector2(r.get_center().x - tape.size.x / 2.0, r.end.y - tape.size.y - 2.0)
 	Ink.paper(_on, tape, U.tape_color)
+	for k in 2:   # held up
+		_on.draw_rect(Rect2(tape.position.x + 10.0 + k * 8.0, tape.get_center().y - 8.0, 5.0, 16.0), U.ink)
 	for k in lines.size():
-		IconText.draw(_on, tape.position + Vector2(8.0, 3.0 + TICKET_LINE * (k + 0.5) + TICKET_FONT * 0.36), lines[k], _number, TICKET_FONT, U.ink)
+		IconText.draw(_on, tape.position + Vector2(8.0 + WAITS, 3.0 + TICKET_LINE * (k + 0.5) + TICKET_FONT * 0.36), lines[k], _number, TICKET_FONT, U.ink)
 
 
 ## Would a click on the one under the hand, which is only remembered, have it built.

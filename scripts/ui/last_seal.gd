@@ -30,6 +30,10 @@ var _show: Tween
 var _moves: Tween   # the camera, back from the falling papers
 var _time := 0.0
 var _sees := 0.0                # how wide the camera does everywhere else
+var _is_near_door := false
+var _grows: Tween   # the glove
+var _rested := 0.0      # seconds the mouse hasn't moved,
+var _rests_at := Vector2.ZERO   # and where
 # He knocks.
 var _knock := 0                 # which one comes next
 var _raps: Array[float] = []    # seconds until those of this one
@@ -84,7 +88,8 @@ func go_near(foot: Vector3) -> void:
 	_door.position = foot + Vector3(0.0, 0.0, -F.dark_clear - 0.1)
 	_door.rotation.y = PI
 	var place := Transform3D(_office.global_basis.orthonormalized(), _door.to_global(Vector3(L.near_aside, L.near_high, 0.0)))
-	_hand.glove = L.glove
+	_hand.visible = false   # until there is something for it
+	_is_near_door = true
 	_sees = _rig.camera.fov
 	_look_wide(L.near_sees, F.near_takes)
 	_rig.clear_before = L.near_shows
@@ -125,7 +130,9 @@ func begin() -> void:
 	_show.tween_interval(L.end_after)
 	_show.tween_callback(func() -> void:
 		_has_end = true
-		_flap = 1.0)
+		_flap = 1.0
+		_rested = 0.0
+		_bring_hand())
 	_show.tween_interval(L.paper_takes - L.end_after + 0.2)
 	_show.tween_callback(func() -> void:
 		Sfx.ui(get_tree(), &"inside_stamp")
@@ -182,9 +189,31 @@ func put_away() -> void:
 	_part = Part.FALLS
 
 
+## The glove comes up to the paper.
+func _bring_hand() -> void:
+	_hand.visible = true
+	_grows = create_tween()
+	_grows.tween_property(_hand, ^"glove", L.glove, L.glove_comes).from(L.glove * 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## It isn't in the picture while the player only watches.
+func _look_after_hand(delta: float) -> void:
+	var at := get_global_mouse_position()
+	_rested = 0.0 if _held or at != _rests_at else _rested + delta
+	_rests_at = at
+	if _hand.visible and _rested > L.glove_rests:
+		_hand.visible = false
+	elif not _hand.visible and _rested == 0.0:
+		_bring_hand()
+
+
 func _step_back() -> void:
-	if _hand.glove == 1.0:
+	_hand.visible = true
+	if not _is_near_door:
 		return
+	_is_near_door = false
+	if _grows:
+		_grows.kill()
 	_hand.glove = 1.0
 	_look_wide(_sees, F.near_takes)
 	_rig.clear_before = 0.0
@@ -204,6 +233,7 @@ func _process(delta: float) -> void:
 		Part.KNOCKS:
 			_keep_knocking(delta)
 			_move_paper(delta)
+			_look_after_hand(delta)
 		Part.FREE, Part.FALLS:
 			_move_seal(delta)
 	queue_redraw()
@@ -278,6 +308,7 @@ func press(at: Vector2) -> bool:
 		return false   # on to the certificate
 	if _part == Part.ENTERS:
 		return true
+	_rests_at = Vector2.INF   # it is there for whatever that click does
 	if _is_near(at, L.takes_px):
 		take(at)
 	elif _door.has_place(_on_wall(at)):
@@ -388,7 +419,7 @@ func _come_out() -> void:
 	_show.tween_interval(0.25)
 	_show.tween_callback(func() -> void:
 		_clerk.salute(L.salute)
-		Voice.say(_clerk, L.thanks, Voice.When.NOW))
+		Voice.say(_clerk, L.thanks_for(Stamps.count_thanks()), Voice.When.NOW))
 	_show.tween_interval(L.leaves_after)
 	_show.tween_callback(_go)
 

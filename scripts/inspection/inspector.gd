@@ -69,6 +69,8 @@ var is_unmasked := false
 ## He took a taxi once: seconds until it lets him out, and where.
 var has_ridden := false
 var ride_left := 0.0
+var walks_left := 0.0   # and on foot after that
+var taxi: Taxi          # he sits in it
 var gets_out := Vector3.ZERO
 
 var _state := State.WALKING
@@ -211,7 +213,7 @@ func route_left() -> Array[Vector3]:
 ## Seconds left to the door from where he is, were he to walk all the way; by taxi, with that.
 func seconds_away() -> float:
 	if is_by_taxi():
-		return ride_left + I.taxi_boards + I.taxi_walks
+		return ride_left + walks_left
 	var metres := 0.0
 	var from := global_position
 	from.y = 0.0
@@ -264,8 +266,10 @@ func hail(kerb: Vector3) -> void:
 	_wave.tween_property(shoulder, ^"rotation:z", 0.15, 0.18)
 
 
-## With a hop into the taxi at `at`; he is seen no more until he gets out.
-func get_in(at: Vector3) -> void:
+## With a hop into `cab`; he is seen no more until he gets out.
+func get_in(cab: Taxi) -> void:
+	var at := cab.global_position
+	taxi = cab
 	_stop_waving()
 	_state = State.RIDING
 	has_ridden = true
@@ -284,6 +288,7 @@ func spare_hat() -> Node3D:
 
 ## Out of the taxi at `at`, and along `way` to the door, with time enough for it.
 func get_out(at: Vector3, way: Array[Vector3]) -> void:
+	taxi = null
 	show()
 	global_position = Vector3(at.x, 0.0, at.z)
 	collision_layer = 4

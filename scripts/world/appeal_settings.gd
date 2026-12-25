@@ -61,15 +61,17 @@ extends Resource
 @export var no_line := "withdrawn"
 @export var said_words := "{pull} They said no."
 @export var said_size := Vector2(180.0, 40.0)
-## Under the bar: what is missing, or that it only takes the people who are moving in.
-@export var race_missing := "{pull} %d more to go"
+## Under the bar, in its order: the pull of the people who are moving in, its striped part, and what is missing;
+## in the planner only that they are.
+@export var race_comes := "%d moving in"
+@export var race_missing := "{pull} %d still missing"
 @export var race_moving := "{person} moving in"
 ## The same on one line, under the strip or while a paper is open, and in the planner.
 @export var label_fold := "taken back in %s"
 @export var label_fold_closes := "his office closes in %s"
-@export var card_missing := "{pull} %s more"
+@export var card_missing := "{pull} %s still missing"
 ## The room in the hand changes nothing about it.
-@export var card_still := "{pull} still %d to go"
+@export var card_still := "{pull} %d still missing"
 @export var card_with := "%d, with %s too"
 @export var race_bar := Vector2(196.0, 14.0)
 @export var race_height := 44.0

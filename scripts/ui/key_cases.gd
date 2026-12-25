@@ -127,7 +127,8 @@ func card_of(building: Node3D) -> Rect2:
 		var roof := camera.unproject_position(_top_of(building))
 		return frame.posts.at(building, RoofPosts.Rank.KEY, frame.open.pin(roof), roof)
 	return frame.open.place(building, Vector2(S.case_width, S.case_height + (S.case_order_height if _asks_for_orders(building) else 0.0)
-			+ (S.case_race if _is_race(building) else 0.0)))
+			+ (S.case_race if _is_race(building) else 0.0)
+			+ (S.case_let_in_height if breaches.let_in(building) > 0.0 else 0.0)))
 
 
 func _top_of(building: Node3D) -> Vector3:
@@ -233,7 +234,7 @@ func _draw_face(building: Node3D, r: Rect2) -> void:
 func _done(building: Node3D) -> float:
 	var doing := breaches.doing_at(building)
 	var done := breaches.bar_of(building)
-	return lerpf(done, minf(done + breaches.settings.progress(doing), 1.0), breaches.action_progress(building)) if doing else done
+	return lerpf(done, minf(done + breaches.progress(doing), 1.0), breaches.action_progress(building)) if doing else done
 
 
 ## The same at the edge of the screen, with an arrow to the office.
@@ -294,6 +295,9 @@ func _draw_card(building: Node3D) -> void:
 		r.position.y += S.case_race
 		_draw_neighbours(building, Vector2(x, r.position.y))
 	_draw_bar(building, Rect2(x, r.position.y + 63.0, wide, 16.0), bar, would)
+	if breaches.let_in(building) > 0.0:
+		r.position.y += S.case_let_in_height
+		_write(Vector2(x, r.position.y + 77.0), S.case_let_in % roundi(breaches.let_in(building) * 100.0), &"Label", 17)
 	_write(Vector2(x, r.position.y + 101.0), line, &"Label", 17)
 	if _asks_for_orders(building):
 		_draw_button(Rect2(x, r.position.y + 91.0, wide, S.case_button), f.case_orders)

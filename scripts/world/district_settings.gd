@@ -137,7 +137,7 @@ extends Resource
 @export var others_away := 70.0
 @export var others_pitch := 52.0
 ## The pen was left in the petition for the first time (Pen).
-@export var pen_news := "When the drawer is full, I'll sign."
+@export var pen_news := "At %d papers I'll sign."
 ## Said once with the picture of the wheel: men are out of sight on two sides, or so many are out and not all in
 ## sight, while the camera is nearer than so many metres.
 @export var back_news := "Step back. You'll see all of them."

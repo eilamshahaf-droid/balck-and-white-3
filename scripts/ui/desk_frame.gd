@@ -127,6 +127,11 @@ static func draw_fold(on: Control, r: Rect2, words: String, roof: Vector2, hot :
 			S.fold_font, S.ink)
 
 
+## Nothing the player opened lies there any more.
+func clear_desk() -> void:
+	_put_away_but(null)
+
+
 func _put_away_but(paper: Node) -> void:
 	for other: Node in [tools, answers, plots, help, favour, yawn, surprise, windows, last_name, edict_cards]:
 		if other != paper:

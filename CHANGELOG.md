@@ -3,6 +3,18 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.52.1 (2026-12-25): the neighbours let him in
+- **The names help your Fixer.** Once an order you paid for was done at an office, every house of that block that has signed fills a little of his bar, a third of it for the whole block. His card says how much: "The neighbours let him in: +22%". Asking and taking no longer work against each other.
+- **Carry somebody to the edge of the screen and the city moves on.** With an inspector in the hand and no office in sight a yellow arrow says "the office is this way". Hold him on it and you get there.
+- **An office that won't take him yet says so while you hold him there**: "Not without an appointment. First win a block here." Set down gently counts as set down, no longer as thrown.
+- **What a block wants stays open** when you ask for it from high up and rest the mouse.
+- **The last door of the second district** has no other seal in front of it, no paper lies open under it, and your glove leaves the picture while you only watch. The clerk thanks you in other words the second time.
+- The second district speaks for itself: its free blocks have lines, captions and striped doors of their own, and a glove of chalk that waves. More neighbours call down when you knock.
+- An inspector in a taxi has his head over it, and his clock counts the ride.
+- A room that waits because you hold another one says only that. The block that goes back counts who is moving in and what is still missing. The dial shows a head where one more inspector comes, without words beside it.
+- The minutes slip stays where it is while the mouse is near. The brass key on a sign can be clicked. The empty lawn has "Show me".
+- To try it: win a block, send the Fixer to the next one, give him an order and let the neighbours sign meanwhile.
+
 ## Trial 0.52.0 (2026-12-25): they've got a taxi now
 - **For each block it loses, from the second on, City Hall pays one taxi.** The next man you throw so far that he wouldn't be in time on foot shouts "Taxi!", rides to the corner nearest your house, and gets out: "Keep the change." His slip says "by taxi", and a click on it flies to the corner. In the car your hand can't have him. An unused ride is gone with the next block, and setting men down at their own office costs you none.
 - You hear it when he is back, wherever you look: the horn, twice. Sounds by the Sound Designer.

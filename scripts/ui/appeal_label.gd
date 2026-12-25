@@ -78,9 +78,19 @@ func _well() -> Array[String]:
 
 ## Taller while your homes can answer: their bar and what is missing.
 func _size() -> Vector2:
-	var more := LINE if appeals.is_too_late() else A.race_height if appeals.is_free() and _well().is_empty() else 0.0
+	var more := LINE if appeals.is_too_late() else _race_tall() if appeals.is_free() and _well().is_empty() else 0.0
 	var wide := _face.get_string_size(_name(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + (POINT + 12.0) * 2.0
 	return Vector2(maxf(A.label_size.x, wide), A.label_size.y + more)
+
+
+## The bar and the lines under it.
+func _race_tall() -> float:
+	return A.race_height + (LINE if _coming() > 0 and appeals.points_missing() > 0 else 0.0)
+
+
+## The pull of the people who are moving in.
+func _coming() -> int:
+	return maxi(roundi(appeals.economy.points_to_be - appeals.economy.points), 0)
 
 
 ## The block he wants back.
@@ -166,13 +176,17 @@ func _draw() -> void:
 	var y := middle - 4.0
 	if well.is_empty():
 		if appeals.is_free():
-			y -= A.race_height / 2.0
+			y -= _race_tall() / 2.0
 			var bar := Rect2(Vector2(x, y + LINE + 10.0), A.race_bar)
 			Ink.bar(self, bar, appeals.race_share(), appeals.race_share(appeals.economy.points_to_be - appeals.economy.points),
 					S.freedom)
-			var missing := appeals.points_missing()
-			IconText.draw(self, Vector2(x, bar.end.y + 18.0), A.race_missing % missing if missing > 0 else A.race_moving,
-					_face, 16, S.ink)
+			var under := bar.end.y + 18.0
+			if _coming() > 0:
+				Ink.bar(self, Rect2(x, under - 13.0, 18.0, 15.0), 0.0, 1.0, S.freedom)
+				draw_string(_face, Vector2(x + 26.0, under), A.race_comes % _coming(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, S.ink)
+				under += LINE
+			if appeals.points_missing() > 0:
+				IconText.draw(self, Vector2(x, under), A.race_missing % appeals.points_missing(), _face, 16, S.ink)
 		if asleep:
 			_draw_time(Vector2(x, y), A.label_asleep, S.god_ink, yawns.seconds_left())
 			draw_string(get_theme_font(&"font", &"Label"), Vector2(x, y + LINE), A.label_stops % _clock(),

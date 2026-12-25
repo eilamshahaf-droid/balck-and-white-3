@@ -107,6 +107,7 @@ func _look_for_one(who: Inspector) -> void:
 	var side := (Vector2(who.global_position.x, who.global_position.z) - at).normalized()
 	_step = Step.COMING
 	who.gets_out = _kerb
+	who.walks_left = _length(_kerb, _on_foot) / I.speed
 	who.hail(_on_ground(at + side * I.taxi_kerb))
 	_cab.arrived.connect(_on_there)
 	var way := _way(_flat(_cab.global_position), at)
@@ -133,7 +134,7 @@ func _on_there() -> void:
 			_sound(&"cab_door")
 			_hat = _who.spare_hat()
 			_is_paid = false
-			_who.get_in(_cab.global_position)
+			_who.get_in(_cab)
 			boarded.emit(_who)
 		Step.RIDING:
 			var who := _who

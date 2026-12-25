@@ -112,7 +112,10 @@ func _building_at(at: Vector2) -> Node3D:
 		var foot := camera.unproject_position(top)
 		if _waits(building):
 			continue
-		if _card_of(building, foot).has_point((at - foot).rotated(-deg_to_rad(S.picket_tilt))):
+		var card := _card_of(building, foot)
+		if _is_asking(building) and card.has_area():
+			card = card.merge(_key_on(card, building))
+		if card.has_point(at - foot if _is_folded(building) else (at - foot).rotated(-deg_to_rad(S.picket_tilt))):
 			return building
 	return null
 
@@ -343,7 +346,7 @@ func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
 				_draw_key_on(Ink.button(self, r, S.yellow if hot else Color.WHITE, hot))
 			else:
 				HandSign.draw_line_on(self, r, _asks_with(building), building == frame.open.building)
-				_hang_key(Vector2(r.end.x - 2.0, r.end.y - S.ask_key_fold * 0.45), S.ask_key_fold)
+				_draw_key(_key_on(r, building))
 		elif _is_plate(building):
 			DeskFrame.tie(self, r, foot)
 			var hot := building == frame.open.building
@@ -391,19 +394,31 @@ func _draw_asking(card: Rect2, paper: Color, building: Node3D) -> void:
 		draw_texture_rect(host.sign_near, card, false)
 	else:
 		HandSign.draw(self, card, paper, _asks_with(building), S.ask_font, districts.index_of(building))
-	_hang_key(card.end - Vector2(S.ask_key_in, S.ask_key_tall * (0.55 if host else 0.35)), S.ask_key_tall)
+	_draw_key(_key_on(card, building))
 
 
-## The key of a house that is given to you, from `at` on its thread, `tall` high.
-func _hang_key(at: Vector2, tall: float) -> void:
+## Where the key of the house hangs that is given to you, on the paper `card` of `building`: it sticks out of it.
+func _key_on(card: Rect2, building: Node3D) -> Rect2:
+	if not _is_folded(building):
+		return _key(card.end - Vector2(S.ask_key_in, S.ask_key_tall * (0.55 if _host_of(building) else 0.35)), S.ask_key_tall)
+	if _is_far(building):
+		return _key(Vector2(card.get_center().x, card.position.y + 5.0), card.size.y - 10.0)
+	return _key(Vector2(card.end.x - 2.0, card.end.y - S.ask_key_fold * 0.45), S.ask_key_fold)
+
+
+## It from `at` on its thread, `tall` high.
+func _key(at: Vector2, tall: float) -> Rect2:
 	var shape := S.ask_key.get_size() * (tall / S.ask_key.get_height())
-	draw_texture_rect(S.ask_key, Rect2(at - Vector2(shape.x / 2.0, 0.0), shape), false)
+	return Rect2(at - Vector2(shape.x / 2.0, 0.0), shape)
+
+
+func _draw_key(r: Rect2) -> void:
+	draw_texture_rect(S.ask_key, r, false)
 
 
 ## The same alone on the paper `r`.
 func _draw_key_on(r: Rect2) -> void:
-	var tall := r.size.y - 10.0
-	_hang_key(Vector2(r.get_center().x, r.position.y + 5.0), tall)
+	_draw_key(_key(Vector2(r.get_center().x, r.position.y + 5.0), r.size.y - 10.0))
 
 
 ## The card of the sign under the hand, which stands at `foot`, on the post there; beside the sign of a man who walks past, or

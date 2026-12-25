@@ -135,7 +135,7 @@ func turn_pen() -> void:
 	_timer = 0.0
 	if pen.is_left and not pen.is_known:
 		pen.is_known = true
-		Voice.say(population.priest.body, D.pen_news, Voice.When.NOW)
+		Voice.say(population.priest.body, D.pen_news % roundi(Economy.S.paperwork_cap), Voice.When.NOW)
 
 
 func _sign(block: int) -> void:

@@ -17,7 +17,7 @@ signal fell(index: int, turn: int)
 signal all_fell
 
 const S: SealSettings = preload("res://data/seals.tres")
-## A house that has one carries this (Decrees).
+## A house that has one carries this, with the floor it is on (Decrees, StreetDoors).
 const MARK := &"sealed"
 
 @export var districts: Districts
@@ -168,7 +168,7 @@ func _seal_for(index: int, row: int) -> FloorSeal:
 
 func _put(index: int, seal: FloorSeal) -> void:
 	on[index] = seal
-	districts.buildings[index].set_meta(MARK, true)
+	districts.buildings[index].set_meta(MARK, seal.row)
 
 
 ## What a saved city keeps of this (Saving).

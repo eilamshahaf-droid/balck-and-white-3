@@ -31,6 +31,7 @@ func _ready() -> void:
 	_camera = get_viewport().get_camera_3d()
 	await _frames(SETTLE)
 	await _test_pick_and_throw()
+	await _test_carry_to_the_edge()
 	await _test_focus_loss_while_holding()
 	await _test_held_vanishes()
 	await _test_tap_taxi()
@@ -61,6 +62,31 @@ func _test_pick_and_throw() -> void:
 	_check(_hand.held == null, "release lets go")
 	_check(person.velocity.length() > 1.0, "a fast release throws")
 	await _frames(240)
+
+
+## Whoever carries somebody to the edge of the screen moves the city on.
+func _test_carry_to_the_edge() -> void:
+	var rig: GodCamera = _main.get_node("CameraRig")
+	var person := await _lift_one()
+	_check(person != null, "somebody to carry")
+	if person == null:
+		return
+	var from := rig.target_pivot
+	_move(get_viewport().get_visible_rect().size / 2.0)
+	await get_tree().create_timer(0.6).timeout
+	_check(rig.target_pivot == from, "in the middle of the screen the city stays")
+	_move(Vector2(get_viewport().get_visible_rect().size.x - 5.0, 450.0))
+	await get_tree().create_timer(1.0).timeout
+	_check(_hand.held == person and rig.target_pivot.distance_to(from) > 5.0, "held at its edge it moves on")
+	_move(get_viewport().get_visible_rect().size / 2.0)
+	await _physics(3)
+	await _release()
+	from = rig.target_pivot
+	_move(Vector2(get_viewport().get_visible_rect().size.x - 5.0, 450.0))
+	await get_tree().create_timer(0.6).timeout
+	_check(rig.target_pivot == from, "with nobody in the hand it doesn't")
+	rig.go_home()
+	await get_tree().create_timer(2.5).timeout
 
 
 ## A man is small: the hand takes him from a little way off, and thrown he turns over and stays near.

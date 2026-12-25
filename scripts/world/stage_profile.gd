@@ -95,6 +95,16 @@ static var _now: StageProfile
 ## On the slip while blocks are being won, and by the Secretary after the first.
 @export var goal := "Win six blocks"
 @export var goal_news := "One. At six, City Hall gives up."
+## What the Secretary says of what free blocks do to their street, and what is written under its photograph, in the
+## order of StreetLife.Thing; empty: what StreetLifeSettings has.
+@export var street_lines := PackedStringArray()
+@export var street_captions := PackedStringArray()
+## Their doors are striped, and this is the drawing of the god's glove on the sheet of chalk.
+@export var striped_doors := false
+@export var chalk_glove := 0
+## What the Secretary's card beside the certificate says, by the number of free blocks: from this many on. Empty:
+## what FarewellSettings has.
+@export var card_lines: Dictionary[int, String] = {}
 
 
 ## The district being played. (For checks and pictures `-- --stage=<id>` says which.)

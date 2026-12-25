@@ -51,6 +51,11 @@ var _grab_point := Vector3.ZERO
 var _orbiting := false
 var _pinch := Pinch.new()
 var _orbit_point := Vector3.ZERO
+## Somebody hangs from the hand.
+var is_carrying := false
+## and is held on a paper that says which way his place lies on the screen (SurprisePapers); else zero.
+var led := Vector2.ZERO
+var _edge_for := -INF   # seconds the mouse has been at the edge with him; not once in the middle yet
 var _flying := false
 var _fly_t := 0.0
 var _fly_from_pivot := Vector3.ZERO
@@ -71,6 +76,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_keyboard(delta)
+	_follow_edge(delta)
 	if _flying:
 		_update_fly(delta)
 	_clamp_targets()
@@ -318,6 +324,33 @@ func cursor_point() -> Vector3:
 
 # --- Internals ---
 
+## The city moves on under the player, `way` (x to the right, y down) in seconds of a key held down.
+func _move_on(way: Vector2) -> void:
+	var forward := Vector3(-sin(target_yaw), 0, -cos(target_yaw))
+	var right := Vector3(cos(target_yaw), 0, -sin(target_yaw))
+	target_pivot += (right * way.x - forward * way.y) * S.pan_key_speed * (target_distance / 100.0)
+	_flying = false
+
+
+## Whoever carries somebody to the edge of the screen wants to go on there. Not for one who was lifted there.
+func _follow_edge(delta: float) -> void:
+	if not is_carrying:
+		_edge_for = -INF
+		return
+	var screen := get_viewport().get_visible_rect().size
+	var mouse := get_viewport().get_mouse_position()
+	var way := Vector2(float(mouse.x > screen.x - S.edge_px) - float(mouse.x < S.edge_px),
+			float(mouse.y > screen.y - S.edge_px) - float(mouse.y < S.edge_px))
+	if way == Vector2.ZERO:
+		way = led
+	if way == Vector2.ZERO:
+		_edge_for = 0.0
+		return
+	_edge_for += delta
+	if _edge_for >= S.edge_after:
+		_move_on(way.normalized() * delta)
+
+
 func _keyboard(delta: float) -> void:
 	var input := Vector2.ZERO
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
@@ -329,10 +362,7 @@ func _keyboard(delta: float) -> void:
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		input.x += 1
 	if input != Vector2.ZERO:
-		var forward := Vector3(-sin(target_yaw), 0, -cos(target_yaw))
-		var right := Vector3(cos(target_yaw), 0, -sin(target_yaw))
-		target_pivot += (right * input.x - forward * input.y).normalized() * S.pan_key_speed * (target_distance / 100.0) * delta
-		_flying = false
+		_move_on(input.normalized() * delta)
 
 	if Input.is_key_pressed(KEY_Q):
 		target_yaw += S.rotate_key_speed * delta

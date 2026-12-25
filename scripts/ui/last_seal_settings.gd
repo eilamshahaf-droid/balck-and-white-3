@@ -88,6 +88,10 @@ extends Resource
 ## When the raps of each knock are heard.
 @export var raps: Array[PackedFloat32Array] = [PackedFloat32Array([0.0, 0.27, 0.53]),
 		PackedFloat32Array([0.0, 0.19, 0.38]), PackedFloat32Array([0.0, 0.44, 0.98])]
+## The glove is there so many seconds after the paper.
+@export var glove_comes := 0.35
+## It goes after so many seconds with the mouse at rest, and comes back once that moves.
+@export var glove_rests := 1.0
 ## Nobody touched the paper for so many seconds: he takes the window.
 @export var patience := 20.0
 @export var window_opens := 0.1
@@ -96,7 +100,9 @@ extends Resource
 @export var case_lands := 1.15
 @export var shoes_land := 2.0
 @export var secretary := "He's sealed himself in."
-@export var thanks := "Thank you. That was the last one."
+## What he says when he is out; whoever plays the district again hears the next one.
+@export var thanks: Array[String] = ["Thank you. That was the last one.", "I brought lunch.",
+	"This is not personal. There is a separate form for personal."]
 
 @export_group("The paper")
 ## In pixels: what sticks out, what more there is, and how much farther the hand must pull for the wax.
@@ -128,3 +134,8 @@ extends Resource
 
 func raps_of(knock: int) -> PackedFloat32Array:
 	return raps[mini(knock, raps.size() - 1)]
+
+
+## What he says when he was let out `times` times before.
+func thanks_for(times: int) -> String:
+	return thanks[times % thanks.size()]

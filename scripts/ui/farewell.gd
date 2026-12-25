@@ -143,6 +143,7 @@ func _input(event: InputEvent) -> void:
 func begin() -> void:
 	_part = Part.SHOW
 	_clock = 0.0
+	frame.clear_desk()
 	desk.visible = false
 	_root.visible = true
 	_lay_strip()

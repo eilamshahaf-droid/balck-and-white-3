@@ -1,5 +1,6 @@
 // The chalk drawings of the street (assets/textures/street/chalk.webp): eight cells, four across, drawn here as
-// strokes and rubbed over a rough road. `node tools/chalk/chalk.js <out.png>`, then `cwebp -q 80`.
+// strokes and rubbed over a rough road. `node tools/chalk/chalk.js <out.png>`, then `cwebp -q 80`. The Artist has redrawn
+// that sheet since; with `wave` as a second argument it draws only the last cell of today's, the glove that waves.
 const { chromium } = require('playwright');
 const CELL = 448;
 const W = '#fbf8ee', Y = '#ffe27a', P = '#ff9fc0', B = '#8fd0ff', G = '#a5e59a', O = '#ffb877', V = '#cbb0ff';
@@ -65,19 +66,36 @@ const flying = line('M168 206 L262 262 M180 214 L112 268 M192 220 L224 134 M262 
 	+ line('M330 330 q32 -12 54 12 M318 372 q32 -12 54 12 M300 414 q32 -12 54 12', Y, 14)
 	+ rub(box(346, 176, 74, 54), O) + line(box(346, 176, 74, 54), O, 14) + line('M366 176 v-16 h34 v16', O, 11);
 
+// In the Artist's hand: firm lines, and only what is rubbed in between them is grainy.
+const waving = (() => {
+	const cream = '#fbf8ee', pink = '#ff74a5', blue = '#54b0f7', yellow = '#ffdd4c';
+	const hand = 'M150 400 L148 322 Q96 290 58 238 Q44 206 78 198 Q104 200 144 240 L108 112 Q108 76 140 82 Q158 90 166 120 L190 204 L192 62 Q204 30 232 44 Q244 54 244 80 L244 202 L284 82 Q302 56 326 74 Q334 88 328 112 L298 220 L354 142 Q378 128 392 150 Q394 166 382 186 L324 304 L314 400 Z';
+	let rubbed = '';
+	for (let x = -CELL; x < CELL; x += 40) rubbed += `M${x} -40 L${x + 330} ${CELL} `;
+	return `<g transform="translate(224 226) rotate(8) scale(1.08) translate(-224 -222)"><clipPath id="hand"><path d="${hand}"/></clipPath>`
+		+ `<g filter="url(#f)" clip-path="url(#hand)"><path d="${rubbed}" stroke="${cream}" stroke-width="25"/></g><g filter="url(#b)">`
+		+ line(hand, cream, 24) + line('M146 366 H318', pink, 21) + line('M190 252 L195 300 M232 246 L232 296 M272 256 L265 302', blue, 13)
+		+ '</g></g><g filter="url(#b)">' + line('M42 128 Q22 88 44 44 M82 108 Q70 80 86 50 M424 262 Q442 224 428 184', yellow, 17) + '</g>';
+})();
+
 (async () => {
+	const alone = process.argv[3] === 'wave';
 	const cells = [glove, sun, house, flower, cat, hopscotch, rainbow, flying];
-	const svg = cells.map((c, k) => `<g transform="translate(${k % 4 * CELL} ${Math.floor(k / 4) * CELL}) translate(${CELL * 0.05} ${CELL * 0.05}) scale(.9)">${c}</g>`).join('');
+	const size = alone ? [CELL, CELL] : [CELL * 4, CELL * 2];
+	const svg = alone ? waving : cells.map((c, k) => `<g transform="translate(${k % 4 * CELL} ${Math.floor(k / 4) * CELL}) translate(${CELL * 0.05} ${CELL * 0.05}) scale(.9)">${c}</g>`).join('');
 	const browser = await chromium.launch();
-	const page = await browser.newPage({ viewport: { width: CELL * 4, height: CELL * 2 } });
-	await page.setContent(`<body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="${CELL * 4}" height="${CELL * 2}">
+	const page = await browser.newPage({ viewport: { width: size[0], height: size[1] } });
+	await page.setContent(`<body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="${size[0]}" height="${size[1]}">
 <filter id="f" x="0" y="0" width="100%" height="100%" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
 <feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="4" result="bend"/>
 <feDisplacementMap in="SourceGraphic" in2="bend" scale="16" xChannelSelector="R" yChannelSelector="G" result="bent"/>
 <feTurbulence type="fractalNoise" baseFrequency=".34" numOctaves="3" seed="9" result="grit"/>
 <feColorMatrix in="grit" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  5.5 0 0 0 -1.7" result="road"/>
 <feComposite in="bent" in2="road" operator="in"/></filter>
-<g filter="url(#f)" fill="none" stroke-linecap="round" stroke-linejoin="round">${svg}</g></svg></body>`);
+<filter id="b" x="0" y="0" width="100%" height="100%" filterUnits="userSpaceOnUse">
+<feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="4" result="bend"/>
+<feDisplacementMap in="SourceGraphic" in2="bend" scale="16" xChannelSelector="R" yChannelSelector="G"/></filter>
+<g ${alone ? '' : 'filter="url(#f)"'} fill="none" stroke-linecap="round" stroke-linejoin="round">${svg}</g></svg></body>`);
 	await page.screenshot({ path: process.argv[2], omitBackground: true });
 	await browser.close();
 })();

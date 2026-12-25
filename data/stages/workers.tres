@@ -84,3 +84,15 @@ lot_middle = Vector2(101, 35.9)
 lot_angle_degrees = 183.0
 lot_size = Vector2(16, 10.5)
 stray = SubResource("stray")
+street_lines = PackedStringArray("More doors. They've run out of colours and started on stripes.", "The canteen has moved outside. Nobody wants it back.", "Chalk again. This time the glove is waving.", "Washing and flags on one line. I can't tell which is which.", "The night shift has a band. It plays in the daytime.", "Another door. I knocked. Somebody knocked back.")
+street_captions = PackedStringArray("They started on stripes.", "The canteen, outside.", "It waves.", "Washing. Or flags.", "The night shift, by day.", "Somebody knocked back.")
+striped_doors = true
+chalk_glove = 15
+card_lines = Dictionary[int, String]({
+0: "“The whistle blows when we say. Everyone is very punctual.”",
+1: "“The factories are ours. So is the whistle. We try not to use it.”",
+3: "“Half and half. I have two drawers now. I mix them up.”",
+4: "“Four signed by themselves. Two signed because we stood there. It's the same ink.”",
+5: "“One of them we took. The other five send it soup.”",
+6: "“They open their own post now. I've started on mine.”"
+})

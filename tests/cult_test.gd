@@ -823,7 +823,8 @@ func _test_taking() -> void:
 	_check(_breaches.seconds_left(office) == left, "nothing of it gets done on the way")
 	await _walk_to(walks, BuildingBox.door_of(office))
 	_run(_breaches, 32.0)
-	_check(is_equal_approx(_breaches.bar_of(office), 0.3) and _breaches.doing_at(office) == null, "and fills a good part of the bar")
+	_check(is_equal_approx(_breaches.bar_of(office), 0.3 + _breaches.let_in(office)) and _breaches.let_in(office) > 0.0
+			and _breaches.doing_at(office) == null, "and fills a good part of the bar, and who signs for it a little more")
 	_check(_districts.joined_in(closed) == 1, "a quarter is full: one house signs, whatever the pull is")
 	_check(_breaches.act(office, loud) and _faith.exposure > exposure, "what he does is noticed")
 	_check(not _inspectors.out.is_empty(), "a loud thing brings an inspector to his door")
@@ -1322,10 +1323,15 @@ func _test_surprise() -> void:
 	_check(surprise.offices().is_empty(), "no door opens before the first block is won")
 	hand.global_position = BuildingBox.door_of(_districts.buildings[_districts.keys[0]])
 	hand._surface = hand.global_position
-	_check(surprise._is_too_early(), "but it has an answer for whoever is set down there")
-	hand.released.emit(inspector, 0.0)
+	var early: Array[Node3D] = []
+	var hear := func(at: Node3D) -> void: early.append(at)
+	surprise.turned_away.connect(hear)
+	_check(surprise.near_shut() == _districts.buildings[_districts.keys[0]] and surprise.why_not(surprise.near_shut()) == Surprise.S.too_early,
+			"but while he hangs there it says why")
+	hand.released.emit(inspector, 4.0)
+	_check(early.size() == 1 and _inspectors.out.has(inspector), "and when he is let go there, a little in motion too")
+	surprise.turned_away.disconnect(hear)
 	_free(0)
-	_check(not surprise._is_too_early(), "and none afterwards")
 	var led: Inspector = null
 	for house in _districts.planned_buildings() + _districts.buildings:
 		if led:
@@ -1924,6 +1930,12 @@ func _test_last_name() -> void:
 	_check(not _pull.asks_last(block), "a favour is nothing to be lost")
 	_breaches._worked[office] = true
 	_check(_pull.asks_last(block) and _pull.would_sign(office) == 0, "an order the player paid for is")
+	var houses := _districts.block_members(block).size()
+	_check(_breaches.let_in(office) == 0.0, "names fill nothing of his bar before that")
+	_breaches._count_names(office)
+	_breaches._count_names(office)
+	_check(is_equal_approx(_breaches.bar_of(office), 0.1 + 0.333 * (houses - 1) / houses) and _breaches.let_in(office) > 0.2,
+			"then every name fills its share of a third, once")
 	_run(_pull, 200.0)
 	_check(_districts.joined_in(block) == _districts.block_members(block).size() - 1 and _pull.asking() == block,
 			"the last name waits, however long")

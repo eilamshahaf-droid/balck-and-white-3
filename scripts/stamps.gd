@@ -10,6 +10,7 @@ const F: FarewellSettings = preload("res://data/farewell.tres")
 const D: DistrictSettings = preload("res://data/districts.tres")
 const PATH := "user://trial_stamps.cfg"
 const SECTION := "stamps"
+const CLERK := "clerk"
 const LAYER_CRITTERS := 8
 
 @export var city: City
@@ -132,6 +133,16 @@ func file(path := PATH) -> void:
 				paper.set_value(SECTION, _key(stamp), city.district_name())
 	if not fresh.is_empty():
 		paper.save(path)
+
+
+## How often the last clerk was let out before this time, in all cities (LastSeal).
+static func count_thanks(path := PATH) -> int:
+	var paper := ConfigFile.new()
+	paper.load(path)
+	var times: int = paper.get_value(CLERK, "thanks", 0)
+	paper.set_value(CLERK, "thanks", times + 1)
+	paper.save(path)
+	return times
 
 
 func _file() -> void:

@@ -131,7 +131,7 @@ extends Resource
 @export var ticket_at := Vector2(34, 8)
 @export var ticket_size := Vector2(50, 26)
 ## Over the edge of a drawing that is paid for, while a room in the hand holds it up.
-@export var ticket_waits := "%s in hand:\nthis one waits %d s."
+@export var ticket_waits := "Waits while you hold\na %s"
 ## The same once the hand is empty.
 @export var ticket_soon := "built in %d s"
 @export var ticket_degrees := -3.0
@@ -377,7 +377,8 @@ extends Resource
 @export var plan_windows := "windows $%d"   # what hangs under them, paid last
 @export var plan_all_now := "all of them now"
 @export var plan_stop := "Stop the builders"
-@export var plan_built := "%d of %d rooms built"
+@export var plan_built := "%d rooms still to build"
+@export var plan_built_one := "1 room still to build"
 @export var plan_remembered := "Your last rooms,\nin pencil"
 @export var plan_build_all := "Build them all"
 ## And under it, without or with paper.
@@ -445,7 +446,7 @@ func plan_tilt(k: int) -> float:
 @export var low_shape := "doesn't fit"
 @export var low_ground := "no shop front"
 @export var low_elsewhere := "offices only"
-@export var low_there := "has one"
+@export var low_there := "this house has one"
 ## A mail room or a laundry where one stands already: %s is what it brings.
 @export var nobody_waits := "nobody waits for %s"
 @export var card_most := 66.0

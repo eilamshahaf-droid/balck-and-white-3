@@ -52,6 +52,7 @@ func _ready() -> void:
 		_unseen.assign(wishes.all.keys())
 		_ask_for_pictures())
 	wishes.granted.connect(func(_block: int) -> void: _timer = 0.0)
+	frame.turned.connect(func() -> void: _timer = 0.0)
 	hand.papers.append(func(at: Vector2) -> Node3D:
 		var block := block_at(at)
 		return _office(block) if block >= 0 else null)

@@ -105,7 +105,7 @@ func look(index: int) -> void:
 	_stop.reset_size()
 	_all.position = Vector2((size.x - _all.size.x) / 2.0, _head() + 8.0)
 	_stop.position = Vector2((size.x - _stop.size.x) / 2.0, (_all.get_rect().end.y if _remembered else _head()) + 8.0)
-	_title.text = settings.plan_remembered if _remembered else settings.plan_built % [_built.x, _built.y] if _stop.visible \
+	_title.text = settings.plan_remembered if _remembered else _still_to_build(index) if _stop.visible \
 			else settings.plan_title
 	_title.size.y = _head()
 	visible = _stop.visible or not _plans.is_empty()
@@ -113,6 +113,11 @@ func look(index: int) -> void:
 	_hot = -1
 	_large.visible = false
 	queue_redraw()
+
+
+func _still_to_build(index: int) -> String:
+	var rooms_left := pencil.still_in(index)
+	return settings.plan_built_one if rooms_left == 1 else settings.plan_built % rooms_left
 
 
 ## Has the player won a block, or furnished a few houses by hand: whoever does the same again and again is asked.

@@ -32,7 +32,7 @@ func _ready() -> void:
 	wishes.granted.connect(func(block: int) -> void:
 		if wishes.of(block).kind.cheer != "":
 			Voice.say_as(self, &"window", wishes.of(block).kind.cheer, Voice.When.NOW))
-	inspectors.sent_home.connect(func(who: Inspector) -> void: Voice.say(who, I.home_words, Voice.When.NOW))
+	inspectors.sent_home.connect(func(who: Inspector) -> void: Voice.say(who, Voice.one_of(I.home_words), Voice.When.NOW))
 	inspectors.sat_on_roof.connect(func(who: Inspector) -> void: Voice.say(who, I.roof_words, Voice.When.NOW))
 	inspectors.shift_over.connect(func(who: Inspector) -> void: Voice.say(who, I.shift_words))
 

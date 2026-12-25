@@ -34,6 +34,9 @@ extends Resource
 ## Painted, it has a frame so wide round it.
 @export var frame := 0.6
 @export var frame_color := Color("fbf6e6")
+## Where a district has striped ones: so many stripes, each so high (metres).
+@export var stripes := 3
+@export var stripe := 0.36
 
 @export_group("Cafe")
 @export var tables := 2      # and the cup, its sign, has the place of one more
@@ -115,11 +118,13 @@ extends Resource
 
 
 func line(thing: int) -> String:
-	return lines[thing]
+	var own := StageProfile.now().street_lines
+	return lines[thing] if own.is_empty() else own[thing]
 
 
 func caption(thing: int) -> String:
-	return captions[thing]
+	var own := StageProfile.now().street_captions
+	return captions[thing] if own.is_empty() else own[thing]
 
 
 ## The Secretary says something about `thing` so many seconds after it has begun: the painted door she tried first.

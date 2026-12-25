@@ -184,9 +184,10 @@ extends Resource
 @export var papers_note := "Papers in order: -%d paperwork"
 @export var short_note := "Short of papers: -%d paperwork"
 @export var gave_up_note := "Inspector gave up"
-## After so many throws he goes home (0: never), and what he says then.
+## After so many throws he goes home (0: never), and what he says then, none of it twice before all of it was heard.
 @export var throws_home := 3
-@export var home_words := "I'll write that nobody was in."
+@export var home_words: Array[String] = ["I'll write that nobody was in.", "I'll write that it rained.",
+	"Address not found. By me.", "I'll send a letter. To myself.", "It's five somewhere. Not here."]
 ## On a roof he sits down, says this, and after so many seconds climbs down over the door.
 @export var roof_words := "I'll wait here."
 @export var roof_rest := 0.3

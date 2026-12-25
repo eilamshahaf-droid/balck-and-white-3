@@ -288,7 +288,12 @@ func waits_for_hand(plan: Plan) -> int:
 ## The room in the hand (`waits`), or the hand that has just put one down (`soon`), keeps the next drawing waiting for
 ## `seconds` more: in words.
 func waiting_words(waits: String, soon: String, seconds: int) -> String:
-	return waits % [in_hand.title, seconds] if in_hand else soon % seconds
+	return waits % in_hand.title if in_hand else soon % seconds
+
+
+## How many drawings of building `index` are in the line.
+func still_in(index: int) -> int:
+	return line.filter(func(p: Plan) -> bool: return p.index == index).size()
 
 
 ## The one that is built next: what the player chose, or the one whose ticket says so. That is whichever

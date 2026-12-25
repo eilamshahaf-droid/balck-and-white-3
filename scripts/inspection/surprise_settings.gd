@@ -5,6 +5,9 @@ extends Resource
 
 ## So near to the door the hand has to be (metres).
 @export var reach := 9.0
+## and to one that can't take him, for it to say so. Let go no faster than this (metres a second) he is set down, not thrown.
+@export var shut_reach := 15.0
+@export var gentle := 6.0
 ## He looks at his list, shrugs and goes in: in so many seconds.
 @export var goes_in := 1.5
 @export var tick := 0.1
@@ -21,6 +24,8 @@ extends Resource
 @export var neighbour_lines: Array[String] = ["Careful, they know me in there.", "Wrong house. Right house. Wrong house."]
 ## What the door says before the first block is won.
 @export var too_early := "Not without an appointment."
+## and under it what to do about that.
+@export var too_early_first := "First win a block here."
 ## What a door says that can't take him: somebody was there already, or its block can't be won yet.
 @export var had_theirs := "They've had theirs."
 @export var not_yet := "Not in this street yet."
@@ -34,6 +39,7 @@ extends Resource
 @export var tag_title := "Set him down here"
 @export var tag_words: Array[String] = ["They'll be busy with him.", "One house signs."]
 ## Over the house that signs.
+@export var flag_words: Array[String] = ["the office", "is this way"]
 @export_multiline var seen_note := "They saw who\nwent in there."
 ## So many seconds after its name.
 @export var seen_after := 1.6
@@ -64,8 +70,10 @@ extends Resource
 ## Round the door on the slip.
 @export var door_on_slip := Vector2(8, 12)
 ## With no such office on the screen: the flag at its edge that points to the nearest, and how long its tip is.
-@export var flag := Vector2(168, 54)
+## Held on it, he is carried there.
+@export var flag := Vector2(186, 60)
 @export var flag_tip := 26.0
+@export var flag_takes := 14.0   # pixels he has to be over its edge
 @export var leaf := Color("8f1f22")
 @export var inside := Color("ffe9a0")
 @export var knob := Color("e0ad3c")

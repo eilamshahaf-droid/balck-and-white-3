@@ -260,7 +260,12 @@ func _draw_man(feet: Vector2, tall: float, floor_at: float, place: Transform2D) 
 ## The tag beside him, whose hat is at `hat` and who is `tall` high: `lines`, the first `loud` of them in marker.
 func _write(lines: Array, loud: int, color: Color, hat: Vector2, tall: float) -> void:
 	var beside := BESIDE * tall * (Vector2(2.4, 1.0) if favour.is_waiting() else Vector2.ONE)   # past the hatch's door
-	_shown = frame.inside(Rect2(hat + beside, _size_of(lines, loud)), Vector2.INF)
+	var room := _size_of(lines, loud)
+	_shown = frame.inside(Rect2(hat + beside, room), Vector2.INF)
+	if frame.is_on_man(_shown):   # on his other side
+		var there := frame.inside(Rect2(hat + Vector2(-beside.x - room.x, beside.y), room), Vector2.INF)
+		if not frame.is_on_man(there):
+			_shown = there
 	_fill_tag(_shown, lines, loud, color, favour.is_waiting() and _is_on_him(get_local_mouse_position()))
 
 

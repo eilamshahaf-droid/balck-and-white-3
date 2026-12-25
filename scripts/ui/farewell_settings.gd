@@ -185,8 +185,10 @@ func stamp_tilt(k: int) -> float:
 
 
 func line_for(free: int) -> String:
+	var own: Dictionary = StageProfile.now().card_lines
+	var all: Dictionary = lines if own.is_empty() else own
 	var best := 0
-	for from: int in lines:
+	for from: int in all:
 		if from <= free:
 			best = maxi(best, from)
-	return lines[best]
+	return all[best]

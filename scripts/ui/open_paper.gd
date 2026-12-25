@@ -30,6 +30,8 @@ var building: Node3D
 ## Because the hand is there, and not for want of anything better.
 var by_hand := false
 
+var _pin := Rect2()    # the pin the hand opened it from, which goes as it opens,
+var _pin_seen := Transform3D()   # with the city seen like this
 var _lies := Rect2()   # where the open paper lies,
 var _side := -1   # on which side of its house, and as which of the rooms it can have,
 var _room := Vector2.ZERO   # and how large it is; zero while nobody has asked for a place
@@ -85,6 +87,8 @@ func _process(delta: float) -> void:
 	if _since < _patience(here):
 		return
 	building = under
+	_pin = frame.posts.board_at(under, marks.get_local_mouse_position()) if here else Rect2()
+	_pin_seen = marks.camera.global_transform
 	_lies = Rect2()
 	_side = -1
 	# Those come with a paper beside them; whether there is room for it has to be known before.
@@ -314,14 +318,31 @@ func _under_hand() -> Node3D:
 	if not economy.in_city or marks.get_viewport().gui_get_hovered_control():
 		return null
 	var mouse := marks.get_local_mouse_position()
-	if is_instance_valid(building) and by_hand and _lies.has_point(mouse):
+	if is_instance_valid(building) and by_hand and (_lies.has_point(mouse) or _is_on_pin(mouse)):
 		return building
 	if frame.outline.is_on_button(mouse):   # that says it all
 		return null
 	var paper := hand.paper_at(mouse)
 	if paper:
 		return paper if districts.index_of(paper) >= 0 else null
+	if is_instance_valid(building) and by_hand and _is_on_way(mouse):
+		return building
 	return hand.pointed_part if hand.pointed_part and districts.index_of(hand.pointed_part) >= 0 else null
+
+
+## Is `mouse` where the pin was from which the hand opened the paper: the place counts as long as the city lies still.
+func _is_on_pin(mouse: Vector2) -> bool:
+	return _pin.has_point(mouse) and marks.camera.global_transform.is_equal_approx(_pin_seen)
+
+
+## Is `mouse` on its way from there to the paper.
+func _is_on_way(mouse: Vector2) -> bool:
+	if not (_pin.has_area() and _lies.has_area() and marks.camera.global_transform.is_equal_approx(_pin_seen)):
+		return false
+	var corners := PackedVector2Array()
+	for r: Rect2 in [_pin, _lies]:
+		corners.append_array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	return Geometry2D.is_point_in_polygon(mouse, Geometry2D.convex_hull(corners))
 
 
 ## The house to look at while the hand is on nothing.

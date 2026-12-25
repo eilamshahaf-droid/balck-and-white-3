@@ -215,7 +215,7 @@ extends Resource
 @export var ways_plus_size := 17.0
 @export var ways_pictures: Array[String] = ["{house} {arrow} {pull}", "{fixer} {arrow} {rep}"]
 @export var ways_titles: Array[String] = ["Win them over", "Send the Fixer"]
-@export var ways_lines: Array[String] = ["more homes", "then Reps take it"]
+@export var ways_lines: Array[String] = ["more homes", "Reps take the office"]
 
 @export_group("Shops")
 ## On a room's card, after its workers.
@@ -538,6 +538,9 @@ extends Resource
 @export var case_neighbours := "The neighbours: %d to go"
 @export var case_neighbours_wait := "The last name waits for you"
 @export var case_fixer := "Your Fixer: %d to go"
+## What the names of the neighbours have filled of the bar, a line of its own.
+@export var case_let_in := "The neighbours let him in: +%d%%"
+@export var case_let_in_height := 24.0
 ## The yellow button on a card, and how much taller the card is with it.
 @export var case_button := 36.0
 @export var case_order_height := 26.0
@@ -1157,11 +1160,9 @@ extends Resource
 ## How far the line across the ring reaches in where one more comes; how many come next, and when; and
 ## what the scrap says while there is nothing to hide.
 @export var dial_mark := 26.0
-## That line shows when the red is so near (a share of the ring), with a scrap at its end: so large, what it says, the man on it.
+## That line shows when the red is so near (a share of the ring), with the man who comes on it, so large.
 @export var dial_near := 0.1
-@export var dial_here_size := Vector2(112, 38)
-@export var dial_here := "+1 here"
-@export var dial_here_sooner := "sooner here"
+@export var dial_man := 28.0
 @export var dial_word := "NOTICED"
 @export var dial_next := "next: %d"
 @export var dial_when := "in %s"
@@ -1195,6 +1196,8 @@ extends Resource
 @export var collapse_seconds := 6.0
 ## The slip makes way for the house it is about: how fast, and how far from the bottom it stands then.
 @export var slip_speed := 7.0
+## It stays where it is while the mouse is so near: never away from under a click.
+@export var slip_near := 60.0
 @export var slip_foot := 60.0
 @export var ways_seconds := 12.0   # and the one with the two ways to win a block
 
