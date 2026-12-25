@@ -130,7 +130,7 @@ func _face(index: int, slowly: bool) -> void:
 	if not slowly:
 		_turn(to, label)
 		return
-	create_tween().tween_method(_turn.bind(label), from, from + angle_difference(from, to), S.number_turn) \
+	label.create_tween().tween_method(_turn.bind(label), from, from + angle_difference(from, to), S.number_turn) \
 			.set_trans(Tween.TRANS_SINE)
 
 
