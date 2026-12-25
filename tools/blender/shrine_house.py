@@ -154,11 +154,12 @@ def shrine_night():
     for y in (-.012, .07): prism([(x * .97, z * .97) for x, z in S], .012, (0, y, 0), plain('gold', '#f2bd35', .16, 20, .3, '#8a5a10', .5), bevel=0)
 
 
-def build(n, make, out, res, front=-1, apart=False):
-    """Make the nodes of a file, paint them on one picture, and write them; apart: a file for each, front 1: they look to +Z."""
+def build(n, make, out, res, front=-1, apart=False, fine=1, tone=None):
+    """Make the nodes of a file, paint them on one picture, and write them; apart: a file for each, front 1: they look to +Z;
+    fine 2: painted at twice the size and made smaller, for clean edges between colours; tone: how bright."""
     reset(11); make(); close(); K.PARTS[:] = [o for o in K.PARTS]; o = join(1.0, True); bpy.context.view_layer.objects.active = o
-    K.bake(o, n, res, 16)
-    im = bpy.data.images[n + '_col']; px = np.array(im.pixels[:], np.float32).reshape(-1, 4); g = px[:, :3].mean(1, keepdims=True); px[:, :3] = np.clip((g + (px[:, :3] - g) * SAT) * TONE, 0, 1); im.pixels[:] = px.ravel(); im.update(); im.pack()
+    K.bake(o, n, res * fine, 16)
+    im = bpy.data.images[n + '_col']; fine > 1 and im.scale(res, res); px = np.array(im.pixels[:], np.float32).reshape(-1, 4); g = px[:, :3].mean(1, keepdims=True); px[:, :3] = np.clip((g + (px[:, :3] - g) * SAT) * (tone or TONE), 0, 1); im.pixels[:] = px.ravel(); im.update(); im.pack()
     m = o.data.materials[0]; nt = m.node_tree; b = nt.nodes['Principled BSDF']; [nt.links.remove(l) for l in b.inputs['Normal'].links]
     turn = Euler((0, 0, PI if front < 0 else 0)).to_matrix().to_4x4() @ Matrix.Scale(4, 4); made = {}; ids = np.empty(len(o.data.polygons), int); o.data.attributes['node'].data.foreach_get('value', ids); total = 0
     for name, (i, off, _) in NODES.items():

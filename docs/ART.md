@@ -534,6 +534,22 @@ numbers are in the project files, `art/sills/`; `tools/blender/window_things.py`
 - **Two sorts of flower box** in turns, or a full front looks printed.
 - **Open sheets** (petals, leaves) must show their face to the street: Blender draws both sides, the game only one.
 
+### What a block becomes, free or taken (2026-12-25, in the trial build only, waiting for Eilam's eye)
+
+Eilam's idea: the street itself shows how a block was won. Models, sizes and pictures are in the project files,
+`art/city-becomes/`; `tools/blender/street_things.py` and `chalk_drawings.py` build them.
+
+- **Free is household and untidy:** a thread reel and corks for a cafe, washing across the street, chalk on the road, a
+  band on a gramophone record. **Taken is polished and always the same few things** (the glove, the gold stamp, the queue),
+  and only their size and number grow, until it is too much.
+- **The glove with a raised finger:** the thumb stands well out at half its reach. Folded, the gesture is rude; all the way
+  out it is an L. The back has three seams and a hem. The same holds for the glove drawn in chalk.
+- **White isn't white in the sun:** a statue is painted at 0.62 of its brightness, or it loses its fingers. Chalk is one
+  step stronger than looks right on paper.
+- **Pale things need a dark or coloured foot** (thread, egg cup, ribbon in the god's lavender): the pavement is as pale.
+- **No yellow line for the queue:** gold tape already means "yours". Ink footprints and velvet ropes instead.
+- **What tells from above** is the thing lying flat: the record says music before anybody sees the band.
+
 ### Proportions, wallpapers and floors (2026-12-23, in the trial build only, waiting for Eilam's eye)
 
 Eilam: the room builder looked badly out of proportion, and they want wallpapers and floors to choose from.

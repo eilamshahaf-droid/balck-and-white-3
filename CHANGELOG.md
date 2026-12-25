@@ -3,6 +3,11 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Art (2026-12-25): what a block becomes
+- `tools/blender/street_things.py` builds what a free block puts on its street (a cafe of thread reels and corks, washing, paper flags, a band on a gramophone record) and what a taken one gets (the glove as a statue in three sizes, the gold stamp, the queue with its ropes and sign); `chalk_drawings.py` draws eight chalk pictures, a painted door and footprints. They go to the separate trial only, until Eilam has seen them; the game has not changed.
+- `tools/blender/shrine_house.py`: its writer can paint finer and set how bright a file is.
+- `docs/ART.md`: how the two kinds of street differ, and how a raised finger stays polite.
+
 ## Art (2026-12-24): under the windows
 - `tools/blender/window_things.py` builds a flower box from an egg carton, an air conditioner from a matchbox and a camera from a film tin, light enough to hang by the hundred. They go to the separate trial only, until Eilam has seen them; the game has not changed.
 - `tools/blender/shrine_house.py`: its writer can put every piece in a file of its own.
