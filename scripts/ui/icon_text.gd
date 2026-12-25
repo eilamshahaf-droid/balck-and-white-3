@@ -2,7 +2,7 @@ class_name IconText
 extends RefCounted
 ## Words with little pictures between them: "+2{person}  +20{pull}". A name in braces is
 ## drawn as its picture (UiIcon), as high as the words around it; "{no_post}" leaves a gap in red dashes (MissingSign), and "{~330}"
-## strikes out the words themselves, in red where nothing else is said: it got dearer.
+## strikes out the words themselves, "{#8}" is the plate of house number 8, in red where nothing else is said: it got dearer.
 
 const S: UiSettings = preload("res://data/ui.tres")
 const PICTURES := {
@@ -53,6 +53,13 @@ static func _run(on: CanvasItem, at: Vector2, text: String, font: Font, tall: in
 				else:
 					UiIcon.draw_on(on, kind, r)
 			x += box.x + S.icon_space * 2.0
+			words = words.substr(end + 1)
+		elif k > 0 and words.begins_with("#") and end > 0:
+			var plate := Rect2(x + S.icon_space, at.y - tall * 1.1, font.get_string_size(words.substr(1, end - 1),
+					HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall).x + 14.0, tall * 1.5)
+			if on:
+				HousePlate.draw_on(on, plate, words.substr(1, end - 1), false, tall)
+			x += plate.size.x + S.icon_space * 2.0
 			words = words.substr(end + 1)
 		elif k > 0 and words.begins_with("~") and end > 0:
 			var struck := words.substr(1, end - 1)

@@ -819,6 +819,9 @@ extends Resource
 @export var wish_in_training := "he is in training"
 @export var wish_orders := "Give him orders"
 @export var wish_no_house := "no house has room for it"
+@export var wish_one_house := "in one house"
+@export var wish_closest := "Open %s, the closest"
+@export var wish_no_certain := "none of your houses can be that"
 @export var wish_no_lawn := "win a block with a lawn first"
 ## A house that signs after its wish came true: a sheet with a tick waves from a window for so
 ## many seconds, so large (metres), and scraps fall: so many for the first, for each after it.

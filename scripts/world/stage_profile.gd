@@ -67,6 +67,8 @@ static var _now: StageProfile
 @export var tenants: Dictionary[int, HouseTenant] = {}
 ## So many blocks want something easy from the first block won on (Wishes); the others wait for WishSettings.from_blocks.
 @export var early_wishes := 0
+## So many of those others want one house nobody has planned yet (WishKind.Rule).
+@export var house_wishes := 0
 ## The house somebody leaves you once the first block is won (Shrine), or none.
 @export var gift_house: GiftHouse
 

@@ -38,13 +38,15 @@ func price(block: int) -> String:
 			return S.wish_none_left if index < 0 else S.wish_left % [_house(index), rooms.layout_of(index).free_cells()]
 		WishKind.Sort.LAWN:
 			return "$%d" % roundi(plots.settings.prices[0])
+		WishKind.Sort.HOUSE:
+			return S.wish_one_house
 	if _needs_secret():
 		return "$%d" % roundi(rooms.settings.kind(&"secret").money)
 	return "{paper} %d" % roundi(breaches.settings.quiet_paperwork)
 
 
-## What the button about the wish of `block` says.
-func button(block: int) -> String:
+## What the button about the wish of `block` says (IconText, or without pictures in it when it is `plain`).
+func button(block: int, plain := false) -> String:
 	var kind := wishes.of(block).kind
 	match kind.sort:
 		WishKind.Sort.ROOMS:
@@ -52,6 +54,11 @@ func button(block: int) -> String:
 		WishKind.Sort.FULL_HOUSE:
 			var index := wishes.nearly_full()
 			return S.wish_all_full if index < 0 else "%s %s" % [kind.button, _house(index)]
+		WishKind.Sort.HOUSE:
+			var index := wishes.of(block).nearest
+			if index >= 0:
+				var n := districts.number_of(index)
+				return S.wish_closest % ("{#%d}" % n if n > 0 and not plain else _house(index))
 		WishKind.Sort.WORD:
 			if _needs_secret():
 				return S.wish_secret % roundi(rooms.settings.kind(&"secret").money)
@@ -70,6 +77,7 @@ func why_not(block: int) -> String:
 		WishKind.Sort.ROOMS: return "" if _house_for(rooms.settings.kind(kind.room)) >= 0 else S.wish_no_house
 		WishKind.Sort.FULL_HOUSE: return "" if wishes.nearly_full() >= 0 else S.wish_none_left
 		WishKind.Sort.LAWN: return "" if wishes.open_lawn() >= 0 else S.wish_no_lawn
+		WishKind.Sort.HOUSE: return "" if wishes.of(block).nearest >= 0 else S.wish_no_certain
 	if _needs_secret():
 		if rooms.is_locked(rooms.settings.kind(&"secret")):
 			return rooms.settings.kind(&"secret").locked_words
@@ -87,6 +95,7 @@ func go(block: int) -> bool:
 	match kind.sort:
 		WishKind.Sort.ROOMS: _open_with(rooms.settings.kind(kind.room))
 		WishKind.Sort.FULL_HOUSE: editor.open(districts.buildings[wishes.nearly_full()])
+		WishKind.Sort.HOUSE: editor.open_for(districts.buildings[wishes.of(block).nearest], block)
 		WishKind.Sort.LAWN: _go_to_lawn(lawns.lawns[wishes.open_lawn()])
 		WishKind.Sort.WORD:
 			if _needs_secret():

@@ -469,7 +469,7 @@ func _offer_to_show() -> void:
 	if _helps:
 		out = false   # the hint is what they want
 	var on := _about != null and (out or _helps or _hint.text == "") and not _aside
-	_link.text = help.button(_waits) if _helps and help.why_not(_waits) == "" else S.mission_gift_link if _item == GIFT else S.mission_show
+	_link.text = help.button(_waits, true) if _helps and help.why_not(_waits) == "" else S.mission_gift_link if _item == GIFT else S.mission_show
 	if on != _link.visible or out != _is_out:
 		_is_out = out
 		_link.visible = on

@@ -402,6 +402,15 @@ func plan_tilt(k: int) -> float:
 @export_group("Pull card")
 @export var pull_paper := Color("ecdeb4")
 @export var pull_size := Vector2(372, 148)
+## The wish of the block for one certain house (WishNote): the slip, the picture on it, how far from its edge, the name's
+## letters, and what it says once the house is there. The ring of blue pen round a room's name goes so far past it.
+@export var wish_size := Vector2(372, 128)
+@export var wish_picture := Vector2(159, 106)
+@export var wish_edge := 11.0
+@export var wish_font := 26
+@export var wish_signs := "%d names sign"
+@export var wish_signs_one := "1 name signs"
+@export var ring_past := Vector2(12.0, 5.0)
 @export var pull_wish := Vector2(28, 18)   # the picture of what a block waits for
 @export var pull_title := "Pull on %s"
 ## With two blocks: the title, and the space between their bars.

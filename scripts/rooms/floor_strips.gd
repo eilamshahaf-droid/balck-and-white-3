@@ -49,6 +49,21 @@ func draw(layout: BuildingLayout, away: Array[BuildingLayout.Piece]) -> void:
 			x += bays
 
 
+## A ring of blue pen round the name of `piece`, as somebody draws one: not quite closed and not quite straight.
+func ring(piece: BuildingLayout.Piece) -> void:
+	var row := name_row(piece.kind)
+	var r := shape.strip_rect(piece.origin + Vector2i(row.x, row.y), row.z)
+	var wide := minf(_wide(head, words.name_of(piece)), r.size.x - PAD * 2.0)
+	var middle := Vector2(r.position.x + PAD + wide / 2.0, r.get_center().y)
+	var half := Vector2(wide / 2.0, r.size.y / 2.0) + settings.ring_past
+	var line := PackedVector2Array()
+	for k in 41:
+		var turn := deg_to_rad(-200.0 + 380.0 * k / 40.0)
+		line.append(middle + Vector2(cos(turn), sin(turn)) * half * (1.0 + 0.09 * (k / 40.0 - 0.5)))
+	_on.draw_polyline(line, U.note_paper, 6.0, true)
+	_on.draw_polyline(line, U.blue, 3.0, true)
+
+
 func _draft_at(layout: BuildingLayout, cell: Vector2i) -> BuildingLayout.Piece:
 	var drawing := layout.drawing_at(cell)
 	return drawing if drawing else layout.remembered_at(cell)

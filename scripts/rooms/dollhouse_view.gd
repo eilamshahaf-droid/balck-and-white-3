@@ -47,6 +47,12 @@ var ghost: RoomKind:
 ## take the place of.
 var aim := Vector2i.ZERO
 var leaving: Array[BuildingLayout.Piece] = []
+## The rooms a wish speaks of (WishNote): a ring round their names.
+var ringed: Array[BuildingLayout.Piece] = []:
+	set(now):
+		if now != ringed:
+			ringed = now.duplicate()
+			queue_redraw()
 ## Rooms that are out of the house just now, on their way to the table or back (TablePhotos).
 var away: Array[BuildingLayout.Piece] = []:
 	set(now):
@@ -535,6 +541,9 @@ func _draw_house() -> void:
 	_draw_tapes(layout)
 	_draw_shut(layout)
 	_strips.draw(layout, away)
+	for piece in ringed:
+		if layout.pieces.has(piece) and not away.has(piece) and plan == null:
+			_strips.ring(piece)
 	_drafts.draw_tickets(layout)
 	_seal.draw(index, plan != null)
 	if plan:

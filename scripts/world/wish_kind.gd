@@ -3,14 +3,19 @@ extends Resource
 ## One thing the neighbours of a closed block may ask for before all of them sign (Wishes).
 
 ## What makes it true: so many open rooms of a kind, so many more houses with every place taken, a
-## piece on a special plot, or one order of the Fixer's at the office of that very block.
-enum Sort { ROOMS, FULL_HOUSE, LAWN, WORD }
+## piece on a special plot, one order of the Fixer's at the office of that very block, or one house as its `rule` says.
+enum Sort { ROOMS, FULL_HOUSE, LAWN, WORD, HOUSE }
+## What that house must be like (HouseRule), the easiest first: a home of the kind `room` on its top floor, with people in it;
+## every place taken and no shop; two different shops, both with everybody they need; every place taken by at least
+## `count` rooms, each of another kind.
+enum Rule { VIEW, QUIET, SHOPS, ALIKE }
 
 @export var id := &""
 @export var sort := Sort.ROOMS
 ## The kind of room (its id), and how many of it or how many houses.
 @export var room := &""
 @export var count := 1
+@export var rule := Rule.VIEW
 
 @export_group("Its words")
 ## On its card, at most four words.
@@ -27,5 +32,7 @@ enum Sort { ROOMS, FULL_HOUSE, LAWN, WORD }
 @export_multiline var once := ""
 ## On its button, before the price.
 @export var button := ""
+## On its card; null for what WishCards draws itself.
+@export var picture: Texture2D
 ## Its `title`, `asks`, `wanted` and `once` when only one is still missing; null for the same.
 @export var last: WishKind

@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/world/wish_settings.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/wish_kind.gd" id="2"]
+[ext_resource type="Texture2D" path="res://assets/ui/wishes/view.webp" id="view"]
+[ext_resource type="Texture2D" path="res://assets/ui/wishes/quiet.webp" id="quiet"]
+[ext_resource type="Texture2D" path="res://assets/ui/wishes/two_shops.webp" id="two_shops"]
+[ext_resource type="Texture2D" path="res://assets/ui/wishes/no_two_alike.webp" id="no_two_alike"]
 
 [sub_resource type="Resource" id="stationery"]
 script = ExtResource("2")
@@ -102,6 +106,60 @@ had a word"
 button = "Send the Fixer"
 once = "once your Fixer\ndid a job there."
 
+[sub_resource type="Resource" id="view"]
+script = ExtResource("2")
+id = &"view"
+sort = 4
+rule = 0
+room = &"cozy_apartment"
+short = "A view"
+title = "A flat with a view"
+asks = "We'll sign for a flat\nwith a view."
+wanted = "a flat with a view"
+heard = "about\nthe view"
+once = "once somebody lives\nright at the top."
+picture = ExtResource("view")
+
+[sub_resource type="Resource" id="quiet"]
+script = ExtResource("2")
+id = &"quiet"
+sort = 4
+rule = 1
+short = "Quiet"
+title = "Somewhere quiet"
+asks = "We'll sign for a full house\nwithout a shop."
+wanted = "somewhere quiet"
+heard = "how\nquiet it is"
+once = "once a full house\nhas no shop."
+picture = ExtResource("quiet")
+
+[sub_resource type="Resource" id="two_shops"]
+script = ExtResource("2")
+id = &"two_shops"
+sort = 4
+rule = 2
+short = "Two shops"
+title = "Two shops, not the same"
+asks = "We'll sign for two shops,\nnot the same."
+wanted = "two shops, not the same"
+heard = "about\nthe shops"
+once = "once one house has\ntwo different shops."
+picture = ExtResource("two_shops")
+
+[sub_resource type="Resource" id="alike"]
+script = ExtResource("2")
+id = &"alike"
+sort = 4
+rule = 3
+count = 5
+short = "None alike"
+title = "No two rooms alike"
+asks = "We'll sign for a house with\nno two rooms alike."
+wanted = "a house with no two rooms alike"
+heard = "about\nthat house"
+once = "once a full house has\nno two rooms alike."
+picture = ExtResource("no_two_alike")
+
 [resource]
 script = ExtResource("1")
-kinds = Array[ExtResource("2")]([SubResource("stationery"), SubResource("clothing"), SubResource("homes"), SubResource("full_house"), SubResource("lawn"), SubResource("word")])
+kinds = Array[ExtResource("2")]([SubResource("stationery"), SubResource("clothing"), SubResource("homes"), SubResource("full_house"), SubResource("lawn"), SubResource("word"), SubResource("view"), SubResource("quiet"), SubResource("two_shops"), SubResource("alike")])

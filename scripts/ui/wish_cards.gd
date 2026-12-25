@@ -97,6 +97,9 @@ func is_over(building: Node3D) -> bool:
 
 ## The picture of what `kind` asks for, over `r` on any paper `on`.
 func draw_picture(on: CanvasItem, r: Rect2, kind: WishKind) -> void:
+	if kind.picture:
+		_draw_cut(on, r, kind.picture)
+		return
 	match kind.sort:
 		WishKind.Sort.ROOMS:
 			on.draw_rect(r, S.note_paper)

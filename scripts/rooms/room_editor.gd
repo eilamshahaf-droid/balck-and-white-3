@@ -49,6 +49,7 @@ var _side := SideColumn.new()
 var _totals := RoomTotals.new()
 var _pull := PullCard.new()
 var _race := RaceCard.new()
+var _wish := WishNote.new()
 var _candles := ShrineCard.new()
 var _likes := PlanPhotos.new()
 var _had_undo := false
@@ -133,6 +134,8 @@ func _process(delta: float) -> void:
 			more = _view.points_there(ghost) - economy.plan(_index).points
 		var needs := economy.words.needs_of(_index, ghost) if ghost else ""
 		_race.refresh(ghost != null, more, more + ghost.points * (1.0 - Economy.S.lacking_share) if needs != "" else more, needs)
+		_wish.refresh(_index)
+		_view.ringed = _wish.about
 		_pull.visible = mission.asks_for_block()   # not before there is one to choose
 
 
@@ -172,6 +175,7 @@ func _hint_place() -> String:
 func open(building: Node3D) -> void:
 	_index = districts.index_of(building)
 	_likes.is_aside = frame.is_rush()
+	_wish.begin()
 	last_planned = _index
 	_view.index = _index
 	_title.write(_index)
@@ -192,6 +196,12 @@ func open(building: Node3D) -> void:
 ## Is the player in the house `building`.
 func is_in(building: Node3D) -> bool:
 	return visible and _index >= 0 and districts.buildings[_index] == building
+
+
+## Open the house `building` for what the neighbours of `block` want.
+func open_for(building: Node3D, block: int) -> void:
+	open(building)
+	_wish.begin(block)
 
 
 ## Open the house `building` with a room of `kind` in the hand.
@@ -598,6 +608,11 @@ func _build_side() -> void:
 	_candles.shrine = shrine
 	_candles.wide = S.card_width
 	_side.add_child(_candles)
+	_wish.settings = S
+	_wish.wishes = pull.wishes
+	_wish.pull = pull
+	_wish.cards = wish_cards
+	_side.add_child(_wish)
 	_pull.settings = S
 	_pull.economy = economy
 	_pull.districts = districts
