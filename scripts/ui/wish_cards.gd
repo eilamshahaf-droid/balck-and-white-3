@@ -28,6 +28,8 @@ const TEXT := 16
 
 var _age := INF                          # seconds since the first card came; below 0 none has
 var _unseen: Array[int] = []             # blocks whose card was not on the screen yet
+var _tag := Rect2()    # where the yellow one with its name lies, beside the open card or on top of it,
+var _tag_words := PackedStringArray()
 var _shown: Dictionary[int, Rect2] = {}  # block -> where its card lies, without its corner
 var _nods := -1                          # the block whose card nods,
 var _nod_left := 0.0                     # and how long it still does
@@ -216,11 +218,24 @@ func _is_card(block: int) -> bool:
 	return frame.open.is_at(_office(block)) and frame.open.by_hand and not breaches.has_fixer(_office(block))
 
 
-## The card and what sticks out of its corner, beside the office.
+## The card, what sticks out of its corner and its tag, beside the office: next to each other, or the tag on top.
 func _lay_card(block: int, office: Node3D) -> void:
-	var out := Vector2(S.wish_prize.x + S.wish_prize_at.x, -S.wish_prize_at.y)
-	var whole := frame.open.place(office, S.wish_card + out)
-	_shown[block] = Rect2(whole.position + Vector2(0.0, out.y), S.wish_card)
+	var out := Vector2(S.wish_prize.x + S.wish_prize_at.x, -S.wish_prize_at.y) if held.holds(districts.office_of(block)) else Vector2.ZERO
+	var card := S.wish_card + out
+	_find_words(block)
+	var tag := _tag_room(block)
+	var side_by_side := Vector2(card.x + S.wish_gap + tag.x, maxf(card.y, tag.y))
+	var on_top := Vector2(maxf(card.x, tag.x), tag.y + S.wish_gap + card.y)
+	var whole := frame.open.place(office, side_by_side, on_top)
+	var at := whole.position
+	if whole.size.is_equal_approx(on_top):
+		_tag = Rect2(at + Vector2((whole.size.x - tag.x) / 2.0, 0.0), tag)
+		at += Vector2((whole.size.x - card.x) / 2.0, tag.y + S.wish_gap)
+	else:   # the card is the one next to the office
+		var is_left := frame.open.marks.bounds_of(office).get_center().x > whole.get_center().x
+		_tag = Rect2(Vector2(at.x if is_left else at.x + card.x + S.wish_gap, at.y + (whole.size.y - tag.y) / 2.0), tag)
+		at += Vector2(tag.x + S.wish_gap if is_left else 0.0, (whole.size.y - card.y) / 2.0)
+	_shown[block] = Rect2(at + Vector2(0.0, out.y), S.wish_card)
 
 
 func _size_of(block: int) -> Vector2:
@@ -295,14 +310,15 @@ func _draw_card(block: int) -> void:
 	var whole := S.wish_small + Vector2(S.edge_arrow * 3.0, 0.0) if far else _size_of(block)
 	# While it pops up it is drawn small as a whole.
 	var down := 0.0
+	if _is_card(block):
+		draw_set_transform(Vector2.ZERO)
+		frame.open.draw_tip(self, r, office, S.yellow)
 	if block == _nods and _nod_left > 0.0:
 		down = absf(sin(_nod_left / S.wish_nods.y * PI * S.wish_nods.z)) * S.wish_nods.x
 	draw_set_transform(r.position + Vector2(0.0, down), 0.0, Vector2.ONE * r.size.x / whole.x)
 	var card := Rect2(Vector2.ZERO, whole)
 	var wish := wishes.of(block)
 	card = Ink.button(self, card, S.yellow if block == _hot else S.note_paper.lightened(0.5), block == _hot)
-	if _is_card(block):
-		frame.open.draw_tip(self, card, office, S.yellow)
 	if whole != S.wish_card:
 		var alone := Rect2(Vector2.ONE * 5.0, S.wish_small - Vector2.ONE * 10.0)
 		draw_picture(self, alone, wish.kind)
@@ -373,31 +389,30 @@ func _draw_prize(office: int, zoom: float) -> void:
 	draw_string(_body, Vector2(r.position.x, r.end.y - 6.0), S.wish_prize_word, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, TEXT, S.ink)
 
 
-## Beside the card under the hand, and off its office: who asks, and what for.
-func _draw_tag(block: int) -> void:
-	draw_set_transform(Vector2.ZERO)
+## What the tag of the open card says: who asks, and what for.
+func _find_words(block: int) -> void:
 	var wish := wishes.of(block)
-	var lines := ((S.wish_heard % wish.kind.heard) if wish.is_true else S.wish_anyway % wishes.says(block).once).split("\n")
+	_tag_words = ((S.wish_heard % wish.kind.heard) if wish.is_true else S.wish_anyway % wishes.says(block).once).split("\n")
 	var why := pull.why_not(block)
 	if why != "":
-		lines.append(BuildingTooltip.sentence(why))
-	var title := districts.block_name(block)
-	var wide := _head.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 21).x
-	for line in lines:
+		_tag_words.append(BuildingTooltip.sentence(why))
+
+
+func _tag_room(block: int) -> Vector2:
+	var wide := _head.get_string_size(districts.block_name(block), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 21).x
+	for line in _tag_words:
 		wide = maxf(wide, _body.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18).x)
-	var room := Vector2(wide + 54.0, 42.0 + lines.size() * 23.0)
-	var card := _with_corner(_shown[block])
-	var office := frame.open.marks.bounds_of(districts.buildings[districts.office_of(block)])
-	var right := card.get_center().x > office.get_center().x
-	var r := Rect2()
-	for side: bool in [right, not right]:
-		r = Rect2(Vector2(card.end.x + S.wish_gap if side else card.position.x - S.wish_gap - room.x, card.get_center().y - room.y / 2.0), room)
-		r.position.y = clampf(r.position.y, frame.top_over(r), size.y - S.frame_edge - room.y)
-		if r.position.x >= S.frame_edge and r.end.x < frame.forms.clear_to(r.position.y, r.end.y):
-			right = side
-			break
-	# Its pointed end, with the eyelet, toward the card.
-	var tip := 20.0
+	return Vector2(wide + 54.0, 42.0 + _tag_words.size() * 23.0)
+
+
+func _draw_tag(block: int) -> void:
+	draw_set_transform(Vector2.ZERO)
+	var r := _tag
+	var room := r.size
+	var right := r.get_center().x > _shown[block].get_center().x
+	# Its pointed end, with the eyelet, toward the card; on top of it there is none.
+	var is_on_top := r.end.y <= _shown[block].position.y
+	var tip := 0.0 if is_on_top else 20.0
 	var shape := PackedVector2Array([Vector2(tip, 0.0), Vector2(room.x, 0.0), room, Vector2(tip, room.y),
 			Vector2(0.0, room.y * 0.74), Vector2(0.0, room.y * 0.26)])
 	if not right:
@@ -408,11 +423,12 @@ func _draw_tag(block: int) -> void:
 	draw_colored_polygon(shape, S.yellow)
 	shape.append(shape[0])
 	draw_polyline(shape, S.ink, 1.5, true)
-	draw_circle(Vector2(r.position.x + 12.0 if right else r.end.x - 12.0, r.get_center().y), 4.0, S.ink, true, -1.0, true)
-	var x := r.position.x + (32.0 if right else 16.0)
-	draw_string(_head, Vector2(x, r.position.y + 29.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 21, S.ink)
-	for k in lines.size():
-		draw_string(_body, Vector2(x, r.position.y + 54.0 + k * 23.0), lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, S.ink)
+	if not is_on_top:
+		draw_circle(Vector2(r.position.x + 12.0 if right else r.end.x - 12.0, r.get_center().y), 4.0, S.ink, true, -1.0, true)
+	var x := r.position.x + (24.0 if is_on_top else 32.0 if right else 16.0)
+	draw_string(_head, Vector2(x, r.position.y + 29.0), districts.block_name(block), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 21, S.ink)
+	for k in _tag_words.size():
+		draw_string(_body, Vector2(x, r.position.y + 54.0 + k * 23.0), _tag_words[k], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, S.ink)
 
 
 ## `n` rooms of `kind` side by side, as large as fits over `r`.

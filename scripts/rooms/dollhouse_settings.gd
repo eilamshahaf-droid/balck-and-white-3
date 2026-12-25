@@ -355,7 +355,7 @@ extends Resource
 @export var plan_before := "as back home"
 @export var plan_as := "as house %d"
 ## Why each lies there (HousePlan.Why).
-@export var plan_why := PackedStringArray(["earns the most", "pulls the most", "the last one"])
+@export var plan_why := PackedStringArray(["earns the most", "pulls the most", "your newest"])
 ## A photograph, how far each is turned (degrees), the space between two, the paper's edge, and how
 ## high the house on it is.
 @export var plan_small := Vector2(126, 200)

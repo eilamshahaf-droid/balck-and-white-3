@@ -378,7 +378,7 @@ func _draw() -> void:
 	var count := _signers()
 	var wish := wishes.of(_block)
 	_write(_head, Vector2(left, 32.0), S.petition_signed % [districts.block_name(_block).to_upper(), _next, count]
-			if wish or _is_folded else S.petition_header % count, LINE_SIZE)
+			if wish or _is_folded else S.petition_header % [districts.block_name(_block).to_upper(), count], LINE_SIZE)
 	if _is_folded:
 		if _next < count:
 			_draw_line(_next, pull.order_of(_block)[_next], _next)

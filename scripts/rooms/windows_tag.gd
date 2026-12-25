@@ -44,8 +44,8 @@ func put_away() -> void:
 
 
 ## Hang beside the house drawn by `shape` at `corner` on the mat, on that floor or the next one down where none of
-## `taken` lies; over `bottom`, and else under the house.
-func stand(shape: HouseShape, corner: Vector2, taken: Array[Rect2], bottom: float) -> void:
+## `taken` lies; over `bottom`, and else under the house. Where somebody `speaks` it waits until they have.
+func stand(shape: HouseShape, corner: Vector2, taken: Array[Rect2], bottom: float, speaks: Rect2) -> void:
 	if _index >= 0 and not _is_wanted(_index):
 		put_away()
 	if not visible:
@@ -61,6 +61,9 @@ func stand(shape: HouseShape, corner: Vector2, taken: Array[Rect2], bottom: floa
 		r.position = Vector2(house.end.x - size.x, house.end.y + S.button_gap)
 		_wall = Vector2(r.get_center().x, house.end.y)
 	position = r.position
+	var waits := speaks.intersects(r)
+	modulate.a = 0.0 if waits else 1.0
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if waits else Control.MOUSE_FILTER_STOP
 
 
 func _is_wanted(index: int) -> bool:

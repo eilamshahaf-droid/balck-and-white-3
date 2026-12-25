@@ -79,6 +79,7 @@ func _test_near_miss() -> void:
 	var population: Population = _main.get_node("Population")
 	var who := population.recruit((_main.get_node("Districts") as Districts).start_building())
 	population.convert_to(who, Resident.Rank.MISSIONARY)
+	population.bring_out(who)   # whether he has a body by himself is chance
 	await _frames(2)
 	var rep := who.body
 	var was := rep.global_position

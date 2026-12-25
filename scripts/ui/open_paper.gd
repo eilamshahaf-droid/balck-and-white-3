@@ -13,6 +13,7 @@ extends Node
 signal changed
 
 const S: UiSettings = preload("res://data/ui.tres")
+const SIDES := 4
 
 @export var frame: DeskFrame
 @export var hand: GodHand
@@ -30,7 +31,7 @@ var building: Node3D
 var by_hand := false
 
 var _lies := Rect2()   # where the open paper lies,
-var _side := -1   # on which side of its house,
+var _side := -1   # on which side of its house, and as which of the rooms it can have,
 var _room := Vector2.ZERO   # and how large it is; zero while nobody has asked for a place
 var _blocked := false  # it would lie on something it must not
 var _free_for := 0.0   # seconds it wouldn't any more
@@ -42,6 +43,8 @@ var _is_hushed := false     # the hand let somebody go
 var _hushed: Node3D         # and rests on this house, or on nothing
 var _hushed_for := 0.0
 var _fixer_waited: Node3D   # the office where he did then
+var _laid_from := Transform3D()   # and how the city was seen then,
+var _laid_with := Vector2.INF     # with the mouse there: while both stay it changes no side
 var _rests_at := Vector2.INF   # where the mouse moved last,
 var _asked: Node3D             # and the house it moved onto
 var _lifts := false   # somebody could be lifted now,
@@ -173,8 +176,10 @@ func is_at(house: Node3D) -> bool:
 			and not frame.is_open()
 
 
-## Where the paper of `house` lies, `room` large: beside it, on the side with the most room.
-func place(house: Node3D, room: Vector2) -> Rect2:
+## Where the paper of `house` lies, `room` large: beside it, on the side with the most room. One that can also be laid out
+## as large as `or_as` gets the better of the two. While neither the mouse nor the city moves, or with the mouse on it, it
+## stays on its side.
+func place(house: Node3D, room: Vector2, or_as := Vector2.ZERO) -> Rect2:
 	var screen := marks.get_rect()
 	var box := marks.bounds_of(house)
 	if not box.has_area():
@@ -182,15 +187,21 @@ func place(house: Node3D, room: Vector2) -> Rect2:
 	box = box.intersection(screen)
 	if house == building:
 		_room = room
-	var middle := box.get_center() - room / 2.0
 	var kept_off := _kept_off(house)
 	var best := Rect2()
 	var least := INF
-	var sides: Array[Vector2] = [Vector2(box.position.x - S.open_gap - room.x, middle.y), Vector2(box.end.x + S.open_gap, middle.y),
-			Vector2(middle.x, box.position.y - S.open_gap - room.y), Vector2(middle.x, box.end.y + S.open_gap)]
+	var laid: Array[Vector2] = [room]
+	if or_as != Vector2.ZERO:
+		laid.append(or_as)
+	var ways := laid.size() * SIDES
+	var stays := house == building and by_hand and _side >= 0 and _side < ways and _is_at_rest()
 	var side := -1
-	for k in sides.size():
-		var at := sides[k]
+	for k in ways:
+		if stays and k != _side:
+			continue
+		@warning_ignore("integer_division")
+		room = laid[k / SIDES]
+		var at := _beside(box, room, k % SIDES)
 		var r := _kept_in(Rect2(at, room))
 		var off := r.position.distance_to(at) * room.y + _shared(r, box) * 4.0
 		for other: Rect2 in [frame.mission.get_global_rect() if frame.mission.visible else Rect2(), frame.outline.clear
@@ -207,7 +218,25 @@ func place(house: Node3D, room: Vector2) -> Rect2:
 	if house == building:
 		_lies = best
 		_side = side
+		_laid_from = marks.camera.global_transform
+		_laid_with = marks.get_local_mouse_position()
 	return best
+
+
+## Do mouse and city stay as they were when the open paper was laid down, or is the mouse on it.
+func _is_at_rest() -> bool:
+	var mouse := marks.get_local_mouse_position()
+	return _lies.has_point(mouse) or marks.camera.global_transform.is_equal_approx(_laid_from) and mouse.distance_to(_laid_with) <= S.open_moves
+
+
+## The corner of a paper as large as `room` left of `box`, right of it, over or under it.
+func _beside(box: Rect2, room: Vector2, side: int) -> Vector2:
+	var middle := box.get_center() - room / 2.0
+	match side:
+		0: return Vector2(box.position.x - S.open_gap - room.x, middle.y)
+		1: return Vector2(box.end.x + S.open_gap, middle.y)
+		2: return Vector2(middle.x, box.position.y - S.open_gap - room.y)
+	return Vector2(middle.x, box.end.y + S.open_gap)
 
 
 ## Whatever a paper that opens by itself beside `house` must leave to be seen and touched.

@@ -57,6 +57,7 @@ var _photos := TablePhotos.new()
 var _last := LastPhoto.new()
 var _windows := WindowsTag.new()
 var _back := Button.new()
+var _clicks := EditorClicks.new()
 var _pointer := MatPointer.new(S)
 ## The house it was open for last, or -1.
 var last_planned := -1
@@ -75,7 +76,7 @@ func _ready() -> void:
 	_title.districts = districts
 	_board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_board.mouse_filter = Control.MOUSE_FILTER_STOP
-	_board.gui_input.connect(_on_gui_input)
+	_board.gui_input.connect(_clicks.on_input)
 	_board.resized.connect(_lay_out)
 	add_child(_board)
 	add_child(_pictures)
@@ -88,6 +89,7 @@ func _ready() -> void:
 	after.add_child(_leaving)
 	_build_house()
 	_build_side()
+	_listen_to_hand()
 	_board.add_child(_pointer)
 	menus.rooms_requested.connect(open)
 	districts.building_lost.connect(func(index: int) -> void:
@@ -126,7 +128,7 @@ func _process(delta: float) -> void:
 		if _pictures.look != shrine.look():
 			_pictures.look = shrine.look()
 			_view.queue_redraw()
-		var change := _change()
+		var change := _clicks.what_changes()
 		_totals.refresh(_index, change)
 		var more := 0.0
 		if change:
@@ -300,31 +302,6 @@ func _show(on: bool) -> void:
 	rig.set_process_unhandled_input(not on)
 
 
-## What a click would change now, or null: the room in the hand if it can be paid for, or
-## the room the hand would take out.
-func _change() -> RoomTotals.Change:
-	if _view.is_resting() or _view.hover.x < 0 or _view.draft_under():
-		return null   # the room just placed is counted already, a drawing changes nothing
-	var change := RoomTotals.Change.new()
-	if _view.ghost:
-		if not _view.leaving.is_empty() and not rooms.swaps(_index, _view.ghost).has(_view.aim):
-			return null   # who lives there stays
-		change.adding = _view.ghost
-		change.leaving = _view.leaving
-		if rooms.why_not_have(_index, _view.ghost, change.leaving) == "":
-			var backs := rooms.backs(change.leaving)
-			change.money = backs.x - rooms.money_of(_view.ghost)
-			change.paperwork = backs.y - rooms.paperwork_of(_view.ghost)
-		return change
-	var piece := _view.taking_out()
-	if piece == null:
-		return null
-	change.leaving = [piece]
-	change.money = rooms.money_back(piece)
-	change.paperwork = rooms.paperwork_back(piece)
-	return change
-
-
 ## Take `kind` in the hand, or with null put down what is there.
 func _hold(kind: RoomKind) -> void:
 	_view.ghost = kind
@@ -381,141 +358,6 @@ func _on_rooms_changed(index: int) -> void:
 		_palette.find_places()
 		_look_at_plans()
 		_refresh()
-
-
-func _on_gui_input(event: InputEvent) -> void:
-	if _view.is_pulling():
-		_pull_paper(event)
-	elif event is InputEventMouseMotion:
-		if _view.point_to((event as InputEventMouseMotion).position - _view.position):
-			_timer = 0.0
-	elif event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			_view.point_to(event.position - _view.position)   # a finger comes down with no way there
-			if _view.guest_under():
-				if favour.take():
-					close()
-			elif _view.seal_under() != SealPainter.On.NOTHING:
-				_click_seal(event.position - _view.position)
-			else:
-				if _likes.visible and not _likes.is_aside:
-					_likes.is_aside = true
-					_lay_out()
-				_click(_view.shape.cell_at(event.position - _view.position))
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			if _view.draft_under() and _view.ghost == null:
-				_rub_out()
-			else:
-				_hold(null)
-
-
-## City Hall's paper was clicked: one of its slips, or the paper itself, which can be pulled at.
-func _click_seal(at: Vector2) -> void:
-	var on := _view.seal_under()
-	if on == SealPainter.On.PAPERS_SLIP:
-		if rooms.seals.open(_index):
-			Sfx.ui(get_tree(), &"seal_broken")
-			return
-	elif rooms.seals.why_not_tear(_index) == "":
-		if on == SealPainter.On.PAPER:
-			_view.take_paper(at)
-			_pointer.is_glove = true
-		else:
-			_tear()
-		return
-	_pointer.wag()
-	Sfx.ui(get_tree(), &"error")
-
-
-## The hand has hold of the paper.
-func _pull_paper(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		if not _view.pull_paper((event as InputEventMouseMotion).position - _view.position):
-			return
-		_tear()
-	elif event is InputEventMouseButton and not event.pressed:
-		_view.let_go_of_paper()
-	else:
-		return
-	_pointer.is_glove = false
-
-
-func _tear() -> void:
-	Sfx.ui(get_tree(), &"seal_torn")
-	var before := faith.exposure
-	rooms.seals.tear(_index)
-	_totals.show_exposure(before, faith.exposure)
-
-
-## The drawing under the hand goes.
-func _rub_out() -> void:
-	pencil.rub_out(_view.draft_under())
-	Sfx.ui(get_tree(), &"pencil_rub")
-
-
-func _click(cell: Vector2i) -> void:
-	if _view.is_resting() or cell.x < 0:
-		return
-	if cell.y < 0:
-		if _view.slide(true):   # only its top was to be seen
-			return
-	else:
-		_view.slide(false)   # and the click counts for what lies under it now
-	if _view.draft_under():
-		if _view.is_on_eraser():
-			_rub_out()
-		elif pencil.take_up(_view.draft_under()) or pencil.put_next(_view.draft_under()):
-			Sfx.ui(get_tree(), &"ticket")
-		else:   # next already, and the money isn't there
-			_pointer.wag()
-			Sfx.ui(get_tree(), &"error")
-	elif _view.taking_out():
-		rooms.remove(_index, cell)
-		Sfx.ui(get_tree(), &"room_removed")
-	elif _view.ghost:
-		var at := _view.aim + _view.ghost.cells[0]
-		var swaps := not _view.leaving.is_empty()
-		if rooms.swap(_index, _view.ghost, _view.aim) if swaps else rooms.place(_index, _view.ghost, _view.aim):
-			_view.tick(rooms.layout_of(_index).piece_at(at))
-			if swaps:
-				_hold(null)
-			else:
-				_put_down_unless_more()
-		elif _view.would_draw():
-			_view.rest_on(pencil.draw(_index, _view.ghost, _view.aim))
-			Sfx.ui(get_tree(), &"pencil")
-			_put_down_unless_more()
-		else:
-			_view.shake()
-			if _view.leaving.any(func(p: BuildingLayout.Piece) -> bool: return p.tenant):
-				_view.wave()
-			if rooms.is_too_dear(_view.ghost):
-				_palette.jump_price()
-				_pointer.wag()
-			Sfx.ui(get_tree(), &"error")
-	elif _view.chalk_under():
-		_take_chalk(_view.chalk_under())
-	else:
-		var piece := rooms.layout_of(_index).piece_at(cell)
-		if piece and piece.taped > 0.0:
-			tapes.pull(_index)
-		elif piece and not piece.open and not rooms.reopen(_index, piece):
-			Sfx.ui(get_tree(), &"error")
-
-
-## The outline on the cellar's wall was clicked: that room is in the hand, over it.
-func _take_chalk(kind: RoomKind) -> void:
-	if rooms.is_locked(kind):
-		_view.shake()
-		Sfx.ui(get_tree(), &"error")
-	else:
-		_on_picked(kind)
-
-
-## The hand keeps the room while another of its kind could go into the house.
-func _put_down_unless_more() -> void:
-	if _view.ghost.one_each or not rooms.has_place(_index, _view.ghost):
-		_hold(null)
 
 
 ## The houses this one could be like, while it is empty; there is nothing to take out then.
@@ -674,6 +516,24 @@ func _build_side() -> void:
 	_board.add_child(_last)
 
 
+func _listen_to_hand() -> void:
+	_clicks.view = _view
+	_clicks.rooms = rooms
+	_clicks.pencil = pencil
+	_clicks.favour = favour
+	_clicks.faith = faith
+	_clicks.tapes = tapes
+	_clicks.likes = _likes
+	_clicks.pointer = _pointer
+	_clicks.palette = _palette
+	_clicks.totals = _totals
+	_clicks.pointed.connect(func() -> void: _timer = 0.0)
+	_clicks.held.connect(_hold)
+	_clicks.picked.connect(_on_picked)
+	_clicks.put_aside.connect(_lay_out)
+	_clicks.left.connect(close)
+
+
 func _lay_out() -> void:
 	var screen := _board.size
 	var left := S.margin + S.palette_width
@@ -724,4 +584,4 @@ func _stand_side() -> void:
 		taken.append(_photos.table)
 	if _likes.visible:
 		taken.append(_likes.covers())
-	_windows.stand(_view.shape, _view.position, taken, buttons)
+	_windows.stand(_view.shape, _view.position, taken, buttons, mission.said.taken())

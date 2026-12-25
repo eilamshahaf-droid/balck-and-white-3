@@ -208,6 +208,26 @@ func _test_others() -> void:
 	news._told_others = true
 	news.from_save(saved)
 	_check(not news._told_others and not saved.told_others, "whether that was said is saved")
+	await _test_open_paper(_districts.buildings[_districts.office_of(open[0])])
+
+
+## An open paper changes sides only when mouse or city moved.
+func _test_open_paper(office: Node3D) -> void:
+	var paper: OpenPaper = _main.get_node("HUD/Desk/Open")
+	(_main.get_node("CameraRig") as GodCamera).fly_to(office.global_position, true)
+	await _frames(3)
+	paper.building = office
+	paper.by_hand = true
+	paper._side = -1
+	var narrow := Vector2(200.0, 260.0)
+	var wide := Vector2(420.0, 160.0)
+	var r := paper.place(office, wide, narrow)
+	_check(r.size == wide or r.size == narrow, "it is laid out one way or the other")
+	for side in OpenPaper.SIDES * 2:
+		paper._side = side
+		paper._lies = Rect2()
+		r = paper.place(office, wide, narrow)
+		_check(paper._side == side and r.size == (wide if side < OpenPaper.SIDES else narrow), "with the mouse at rest it stays on side %d" % side)
 
 
 ## Six kinds, every place taken.

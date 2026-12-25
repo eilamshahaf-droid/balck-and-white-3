@@ -12,6 +12,7 @@ signal let_out(who: Inspector)
 enum Step { NONE, COMING, BOARDING, RIDING }
 
 const I: InspectorSettings = preload("res://data/inspectors.tres")
+const Sfx := preload("res://scripts/sfx.gd")
 const TRIES := 8   # places it looks at before it parks close to another
 
 @export var inspectors: Inspectors
@@ -29,6 +30,7 @@ var _on_foot: Array[Vector3] = []   # his way from there
 var _comes := 0.0                   # metres a second it comes with
 var _ride := 0.0                    # seconds from here to the corner
 var _boards_in := 0.0
+var _is_heard := false   # it was heard to stop, on this way
 var _hat: Node3D
 
 @onready var city: City = get_parent()
@@ -55,6 +57,9 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_who) or _who.is_queued_for_deletion() or _step == Step.COMING and not _who.is_waiting():
 		_send_away()
 		return
+	if _step != Step.BOARDING and not _is_heard and _cab.metres_left() < I.taxi_heard:
+		_is_heard = true
+		_sound(&"cab_stops")
 	match _step:
 		Step.COMING:
 			_who.ride_left = _cab.metres_left() / _comes + _ride + I.taxi_boards
@@ -89,13 +94,19 @@ func _look_for_one(who: Inspector) -> void:
 	_cab.arrived.connect(_on_there)
 	var way := _way(_flat(_cab.global_position), at)
 	_comes = maxf(I.taxi_speed, _length(_cab.global_position, way) / I.taxi_comes)
+	_is_heard = false
 	_cab.drive(way, _comes, false)
 	set_physics_process(true)
 	hailed.emit(who)
 	Voice.say(who, I.taxi_calls, Voice.When.NOW)
 
 
+func _sound(event: StringName) -> void:
+	Sfx.play(get_tree(), _cab.global_position, event)
+
+
 func _on_there() -> void:
+	_sound(&"cab_door")
 	match _step:
 		Step.COMING:
 			_step = Step.BOARDING
@@ -121,6 +132,8 @@ func _set_off() -> void:
 	var stops := Vector2(_kerb.x, _kerb.z)
 	var way := _way(_flat(_cab.global_position), _corner)
 	way[-1] = _on_ground(_corner + (stops - _corner).normalized() * I.taxi_lane)
+	_is_heard = false
+	_sound(&"cab_leaves")
 	_cab.drive(way, I.taxi_speed, true)
 
 
@@ -129,6 +142,8 @@ func _send_away() -> void:
 	if is_instance_valid(_cab):
 		var way: Array[Vector3] = [_free_place(_flat(_cab.global_position))]
 		_cab.arrived.disconnect(_on_there)
+		if _flat(way[0]).distance_to(_flat(_cab.global_position)) > I.taxi_heard:
+			_sound(&"cab_leaves")
 		_cab.drive(way, I.taxi_speed, true)
 	_finish()
 

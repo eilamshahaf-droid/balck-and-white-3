@@ -155,6 +155,8 @@ func _test_tag() -> void:
 		rooms.placed.emit(_home, last)
 	await _frames(3)
 	_check(layout.free_cells() == 0 and tag.visible, "with the last place taken the tag is there")
+	tag.stand(editor._view.shape, editor._view.position, [], 700.0, Rect2(0.0, 0.0, 9999.0, 9999.0))
+	_check(tag.modulate.a == 0.0 and tag.mouse_filter == Control.MOUSE_FILTER_IGNORE, "but not under what somebody calls just then")
 	layout.pieces.pop_back()
 	editor._stand_side()
 	_check(not tag.visible, "with a free place it goes")

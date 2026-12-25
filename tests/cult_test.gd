@@ -1521,7 +1521,7 @@ func _test_favour() -> void:
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	click.position = editor._view.position + guest._tag(_hq).get_center()
-	editor._on_gui_input(click)
+	editor._clicks.on_input(click)
 	_check(not editor.visible and hand.carried != null and papers.is_open(), "a click on his tag, and he hangs from the hand")
 	favour.put_back()
 	_check(hand.carried == null and favour.is_waiting(), "a right click, and he waits again")

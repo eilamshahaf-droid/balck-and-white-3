@@ -3,6 +3,15 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.51.1 (2026-12-25): a card and its name are one paper
+- **What a block wants, opened from high up**, never lies under City Hall's men: the card and the tag with the office's name look for their place together, next to each other or the tag on top. While the mouse rests they stay where they are. The card's edge points at its office again.
+- **An open petition says whose it is**: "Bureau of Forms, 5 signatures needed".
+- What a house calls down no longer covers "The windows": that tag waits until they have spoken.
+- The plan you made last is called "your newest", so that it isn't mixed up with the last house of a block.
+- The inspector's taxi has its sounds, by the Sound Designer (still switched off).
+- To try it: in the second district turn the wheel until the houses are small, and put the hand on a speech bubble.
+- Code only: the room editor's clicks and the lawn's tag are files of their own.
+
 ## Trial 0.51.0 (2026-12-25): what lies on top gets the click
 - **A click belongs to what you see on top.** A Rep or a Fixer standing behind a paper is never tapped through it; only City Hall's men still can be caught there. And no signature is ever paid for another block than the one whose petition was open when you pressed.
 - **Papers of two offices never touch**, the one behind makes way. With the hand on such a pin its office has a yellow line round it, and its name beside it while another paper is open. All rings, sticks and strings lie under the papers.

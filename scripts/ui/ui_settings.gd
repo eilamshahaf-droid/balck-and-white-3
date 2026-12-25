@@ -732,7 +732,7 @@ extends Resource
 @export var petition_column := 18.0
 @export var petition_hand := 24
 @export var petition_inks: Array[Color] = [Color("1f3f8a"), Color("6a4a9c"), Color("1d7a72")]
-@export var petition_header := "PETITION · %d SIGNATURES NEEDED"
+@export var petition_header := "%s · %d SIGNATURES NEEDED"
 @export var petition_title := "Dear City Hall, leave us alone"
 @export var petition_names: Array[String] = ["%s", "%s (all of us)", "%s", "%s and the cat", "%s", "%s, top floor"]
 @export var petition_nobody := "A neighbour"

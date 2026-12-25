@@ -115,6 +115,8 @@ extends Resource
 @export var taxi_boards := 0.8
 @export var taxi_walks := 8.0
 @export var taxi_spare := 12.0
+## Metres before its place at which one hears it stop: the sound stands still 0.8 seconds later, as it does.
+@export var taxi_heard := 5.9
 ## It stops so far from the middle of the street to let him out, he waits for it so far from there, and it parks so far
 ## from others.
 @export var taxi_lane := 1.8
