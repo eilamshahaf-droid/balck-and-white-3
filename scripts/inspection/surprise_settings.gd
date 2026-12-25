@@ -24,6 +24,9 @@ extends Resource
 ## What a door says that can't take him: somebody was there already, or its block can't be won yet.
 @export var had_theirs := "They've had theirs."
 @export var not_yet := "Not in this street yet."
+## What he says on his feet at another house of that block, and how long its office is shown after that.
+@export var not_mine := "Not my office."
+@export var points_for := 2.0
 ## So many seconds after he was set down there.
 @export var refuses_for := 3.0
 @export var gain := "+1"
@@ -58,6 +61,11 @@ extends Resource
 @export var quiet_seconds := 6.0   # nothing else is said at that office
 @export var tag_room := Vector2(262, 92)
 @export var door_drawn := Vector2(28, 42)
+## Round the door on the slip.
+@export var door_on_slip := Vector2(8, 12)
+## With no such office on the screen: the flag at its edge that points to the nearest, and how long its tip is.
+@export var flag := Vector2(168, 54)
+@export var flag_tip := 26.0
 @export var leaf := Color("8f1f22")
 @export var inside := Color("ffe9a0")
 @export var knob := Color("e0ad3c")

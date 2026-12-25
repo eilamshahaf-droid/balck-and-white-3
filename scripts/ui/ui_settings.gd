@@ -166,10 +166,8 @@ extends Resource
 @export var help_click := "CLICK a building"
 @export var help_lift := "LIFT Reps and inspectors"
 @export var help_eye := "The eye sends inspectors."
-@export var help_more := "Help"
+@export var help_more := "Help (H)"
 ## After so many seconds in a city it is only the sign.
-@export var help_short := "?"
-@export var help_short_after := 600.0
 @export var help_more_font := 16
 @export var help_gap := 8.0
 @export var help_favour := "CLICK an office   ·   RIGHT CLICK: he waits"
@@ -248,14 +246,13 @@ extends Resource
 @export var money_row_line := 25.0
 @export var money_row_font := 18
 ## The holiday pay; what stands between bars is a number.
-@export var pay_says := "City Hall overpays you"
-@export var pay_mistake := "|+$%.1f/s| by mistake"
-@export var pay_notice := "|+$%.1f/s|, ends in |%s|"
-@export var pay_short := "extra |$%.1f/s|, ends in |%s|"
+@export var pay_says := "City Hall pays you |+$%.1f/s| by mistake"
+@export var pay_notice := "City Hall pays you |+$%.1f/s| by mistake, |%s| left"
+@export var pay_short := "|+$%.1f/s| by mistake, |%s| left"
 ## So many seconds before its end it hangs there again; and what the note about the money says of it meanwhile.
 @export var pay_last := 30.0
-@export var pay_extra := "\nCity Hall overpays you: $%.1f/s of it is by mistake"
-@export var pay_extra_ends := ", ends in %s"
+@export var pay_extra := "\nCity Hall pays you $%.1f/s of it by mistake"
+@export var pay_extra_ends := ", %s left"
 ## When it is over it says so for so long, and the money has the old rate beside the new.
 @export var pay_gone := "City Hall has noticed."
 @export var pay_lost := "You lose |$%.1f/s|."
@@ -428,15 +425,17 @@ extends Resource
 @export var note_title := "Not yet."
 ## The hand rested so many seconds on a house that nothing hurries, as if that helped: said once in a game.
 @export var hurry_after := 5.0
+## The ring round the glove while the hand hurries somebody of yours (pixels).
+@export var hurry_ring := 38.0
+@export var hurry_ring_width := 7.0
 @export var hurry_no := "City Hall's block: your hand can't hurry it"
 
 @export_group("What City Hall holds: the card under the name of a closed office")
 ## As wide as this share of the wall it hangs on, at least (and wide enough for its name) and
-## at most (pixels); narrower than `held_words_from` it doesn't say how to get it.
+## at most (pixels).
 @export var held_share := 0.7
 @export var held_least := 64.0
 @export var held_most := 190.0
-@export var held_words_from := 172.0
 @export var held_edge := 6.0
 ## How far under the roof it hangs, and how high a line of words is.
 @export var held_string := 26.0
@@ -445,12 +444,13 @@ extends Resource
 @export var held_envelope := "Envelope"
 @export var held_lawn := "Lawn"
 @export var envelope_paper := Color("c79a63")
-## The red tape: its height with and without words, how far it sticks out, what is printed on it.
-@export var held_tape := 24.0
-@export var held_tape_small := 17.0
+## The red tape crosswise round it and the seal (pixels), and how far it sticks out of a card that falls.
+@export var bound_tape := 12.0
+@export var bound_seal := 17.0
+@export var seal_color := Color("7a1719")
 @export var held_over := 6.0
+## What is printed on the tape across the front of an office (OpenedTape).
 @export var held_tape_words := "HELD BY CITY HALL"
-@export var held_tape_word := "HELD"
 @export var held_tape_font := 15
 ## The block is won: seconds the card falls, how far (pixels), how far it turns (degrees), and
 ## how far the torn halves of the tape fly.
@@ -642,6 +642,9 @@ extends Resource
 ## it opens there again.
 @export var open_guess := Vector2(236, 104)
 @export var open_free_for := 1.5
+## A mouse that moved less than this (pixels) rests. And how long nobody was in reach to be lifted before a paper opens.
+@export var open_moves := 3.0
+@export var open_free_of_men := 0.35
 
 
 @export_group("City labels")
@@ -655,7 +658,7 @@ extends Resource
 ## A label about something out of sight (EdgeLabel): how far it stays from the upper edge,
 ## where the slips lie, and from the lower, where the hints do, and how big its arrow is.
 @export var edge_head := 172.0
-@export var edge_foot := 62.0
+@export var edge_foot := 72.0
 @export var edge_arrow := 13.0
 ## The way back when no building of the town is on the screen: the room round its words, and how
 ## often it looks.
@@ -695,7 +698,7 @@ extends Resource
 ## After those: what the School and the Health Centre take off it.
 @export var strip_school := "  {school}-%d s"
 @export var strip_health := "  {health}-%d s"
-@export var strip_watched := "waiting: inspector watching"
+@export var strip_watched := "Inspector watching. Lift him!"
 @export var strip_joined := "%d of %d joined"
 @export var strip_waiting := "%d of %d joined, {pull}%s"
 ## With two blocks being won, of the one that has none of the pull now.
@@ -795,6 +798,9 @@ extends Resource
 ## name and of the houses, the string, and the picture alone when it is folded. In pixels.
 @export var wish_card := Vector2(182, 188)
 @export var wish_edge := 8.0
+## The tail of the small one, which is a speech bubble: how wide and how long at most.
+@export var wish_tail := 24.0
+@export var wish_tail_long := 26.0
 @export var wish_picture := 110.0
 @export var wish_small := Vector2(76, 56)
 @export var wish_gap := 10.0
@@ -900,14 +906,18 @@ extends Resource
 @export var sign_grip := 0.09
 ## On the sign of a house with something missing, under the hand.
 @export var picket_look := "LOOK INSIDE"
-## The one of a room with too few workers: its card, its words, and a place of the room's shape.
 ## Where builders are at work: how large it is and what it says.
 @export var picket_built := Vector2(132, 54)
 @export var picket_rooms := "%d of %d"
 @export var picket_next := "next: $%d"
 @export var picket_next_paper := "next: %d{paper}"
-@export var picket_short := Vector2(156, 66)
-@export var picket_shape := 13.0
+## The one for all empty jobs: how high a line is and what is round them, how many other rooms want people too, and
+## it stays at its house until another would bring so many times as much.
+@export var picket_jobs_line := 23.0
+@export var picket_jobs_pad := 10.0
+@export var picket_jobs_other := "so does another shop"
+@export var picket_jobs_others := "so do %d other shops"
+@export var picket_jobs_stay := 1.3
 @export var ring_radius := 21.0
 @export var ring_width := 5.0
 @export var ring_gap := 6.0
@@ -1034,6 +1044,21 @@ extends Resource
 ## Beside the typed name of one who passes for a neighbour.
 @export var moustache: Texture2D
 @export var moustache_size := Vector2(40, 16)
+
+## The card of those whose signs would lie on each other (NearCards): the place of a head and the head on it, how much higher
+## that stands under the hand, the red edge, the gap where the next ones are after another house, the glove's column, the
+## stick to a ring and the dot at its end; the doorway behind whoever is at a door. Two who share one part only when
+## they are so much farther from each other.
+@export var near_cell := Vector2(48.0, 62.0)
+@export var near_head := Vector2(48.0, 48.0)
+@export var near_rise := 7.0
+@export var near_edge := 5.0
+@export var near_break := 12.0
+@export var near_glove := 34.0
+@export var near_stick := 12.0
+@export var near_dot := 4.5
+@export var near_doorway := Color("4d5566")
+@export var near_stays := 16.0
 
 @export_group("From high up")
 ## Where a metre in the middle of the view is fewer pixels than this the player looks from high up, where a man's sign

@@ -1,4 +1,4 @@
-[gd_scene load_steps=109 format=3]
+[gd_scene load_steps=110 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/pen.gd" id="pen"]
 [ext_resource type="Script" path="res://scripts/world/knocks.gd" id="knocks"]
@@ -131,6 +131,7 @@
 [ext_resource type="Script" path="res://scripts/ui/sill_view.gd" id="sill_view"]
 [ext_resource type="Script" path="res://scripts/world/house_arrival.gd" id="w3_arrival"]
 [ext_resource type="Script" path="res://scripts/props/licence_note.gd" id="w3_licence"]
+[ext_resource type="Script" path="res://scripts/ui/hurry_ring.gd" id="hurry_ring"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_city")
@@ -821,9 +822,8 @@ rooms = NodePath("../../../Rooms")
 treasury = NodePath("../../../Treasury")
 appeals = NodePath("../../../Appeals")
 
-[node name="Help" type="Label" parent="HUD/Desk" node_paths=PackedStringArray("events", "favour", "tools", "hand")]
+[node name="Help" type="Label" parent="HUD/Desk" node_paths=PackedStringArray("favour", "tools", "hand")]
 script = ExtResource("5_help")
-events = NodePath("../../../EventLog")
 favour = NodePath("../../../Favour")
 tools = NodePath("../../../HandTools")
 hand = NodePath("../../../GodHand")
@@ -1319,5 +1319,14 @@ things = NodePath("../../../SillThings")
 hand = NodePath("../../../GodHand")
 frame = NodePath("../Frame")
 menus = NodePath("../../../BuildingMenus")
+
+[node name="Hurry" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("hand", "districts", "campaigns", "breaches", "training", "frame")]
+script = ExtResource("hurry_ring")
+hand = NodePath("../../../GodHand")
+districts = NodePath("../../../Districts")
+campaigns = NodePath("../../../Campaigns")
+breaches = NodePath("../../../Breaches")
+training = NodePath("../../../Training")
+frame = NodePath("../Frame")
 
 [connection signal="cult_founded" from="Population" to="CameraRig" method="start_at"]

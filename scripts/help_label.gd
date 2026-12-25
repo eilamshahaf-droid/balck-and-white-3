@@ -1,8 +1,8 @@
 class_name HelpLabel
 extends Label
 ## A small strip of tape at the bottom right with the few controls that matter now. A part of it goes once
-## the player has done what it says; the button beside it stays, after ten minutes as a mere "?", and opens the card with four pictures
-## (HelpCard) and closes it, as H does. Esc or a click anywhere puts it away too.
+## the player has done what it says; the button beside it stays, and opens the card with four pictures (HelpCard) and
+## closes it, as H does. Esc or a click anywhere puts it away too.
 
 signal opened
 
@@ -11,7 +11,6 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var tools: HandTools
 @export var hand: GodHand
 @export var favour: Favour
-@export var events: EventLog
 
 var _timer := 0.0
 var _card := HelpCard.new()
@@ -44,9 +43,6 @@ func _process(delta: float) -> void:
 	_timer -= delta
 	if _timer <= 0.0:
 		_timer = S.refresh
-		if events.seconds >= S.help_short_after and _more.text != S.help_short:
-			_more.text = S.help_short
-			_write()
 		var under := tools.cards.cases.frame.signs.taken().any(func(r: Rect2) -> bool: return r.intersects(get_global_rect()))
 		_show(not _card.visible and not tools.cards.cases.frame.edict_cards.visible, not under)
 

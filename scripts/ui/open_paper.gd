@@ -7,6 +7,8 @@ extends Node
 ## lifted, on another house's sign or on the roof of the headquarters: with no side free it stays folded. While a paper that the player opened
 ## lies on the desk (DeskFrame.is_open) there is none. Nor when the hand has just let somebody go, so that he can be seen
 ## fly or walk: the house the hand rests on then opens nothing until the hand was on another one or on a sign.
+## A house has the hand only once the mouse moved onto it: what slides under a resting one opens nothing. And while the hand
+## could lift a man every paper is folded, and City Hall's never lies on one.
 
 signal changed
 
@@ -40,6 +42,10 @@ var _is_hushed := false     # the hand let somebody go
 var _hushed: Node3D         # and rests on this house, or on nothing
 var _hushed_for := 0.0
 var _fixer_waited: Node3D   # the office where he did then
+var _rests_at := Vector2.INF   # where the mouse moved last,
+var _asked: Node3D             # and the house it moved onto
+var _lifts := false   # somebody could be lifted now,
+var _lifts_not_for := INF   # or not for so many seconds
 
 
 func _ready() -> void:
@@ -53,9 +59,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var under := _under_hand()
+	var under := _moved_onto(_under_hand())
 	if under and frame.surprise.hides(under):
 		under = null
+	_look_for_men(delta)
 	if _is_hushed:
 		_listen(under, delta)
 	var here := under != null and not _is_hushed
@@ -79,9 +86,37 @@ func _process(delta: float) -> void:
 	_side = -1
 	# Those come with a paper beside them; whether there is room for it has to be known before.
 	_room = S.open_guess if under and (under == appeals.building() or districts.is_key(districts.index_of(under))) else Vector2.ZERO
-	_blocked = not here and _is_in_the_way()
+	_blocked = (not here or under == appeals.building()) and _is_in_the_way()
 	by_hand = here
 	changed.emit()
+
+
+## `under` the hand, if the mouse moved onto it.
+func _moved_onto(under: Node3D) -> Node3D:
+	var mouse := marks.get_local_mouse_position()
+	if mouse.distance_to(_rests_at) > S.open_moves:
+		_rests_at = mouse
+		_asked = under
+	return under if under == _asked else null
+
+
+## Has the mouse moved onto `house`.
+func has_asked(house: Node3D) -> bool:
+	return house == _asked
+
+
+## With a man in reach every paper folds, and opens again once there has been none for a moment.
+func _look_for_men(delta: float) -> void:
+	_lifts_not_for = 0.0 if hand.hovered is Inspector or hand.hovered is Citizen else _lifts_not_for + delta
+	var now := _lifts_not_for < S.open_free_of_men
+	if now != _lifts:
+		_lifts = now
+		changed.emit()
+
+
+## Could the hand lift somebody.
+func is_at_man() -> bool:
+	return _lifts
 
 
 ## Whom the hand let go comes first.
@@ -134,7 +169,8 @@ func is_hushed() -> bool:
 
 ## Does the paper of `house` lie open.
 func is_at(house: Node3D) -> bool:
-	return house != null and house == building and (by_hand or not _blocked) and not frame.is_open()
+	return house != null and house == building and (by_hand and house != appeals.building() or not _blocked) and not _lifts \
+			and not frame.is_open()
 
 
 ## Where the paper of `house` lies, `room` large: beside it, on the side with the most room.
@@ -178,6 +214,7 @@ func place(house: Node3D, room: Vector2) -> Rect2:
 func _kept_off(house: Node3D) -> Array[Rect2]:
 	var out := frame.signs.taken()
 	out.append_array(people.taken())
+	out.append_array(frame.signs.heads.rings)
 	out.append(frame.favour.tag())
 	out.append_array(frame.flags.cards_but(house))
 	if house != districts.start_building():
@@ -196,7 +233,7 @@ func _is_in_the_way() -> bool:
 ## Fold it as soon as something it must not hide comes under it, and open it again once that has been gone a while.
 func _look(delta: float) -> void:
 	_timer -= delta
-	if by_hand or _timer > 0.0:
+	if by_hand and building != appeals.building() or _timer > 0.0:
 		return
 	_timer = S.refresh
 	var was := _blocked

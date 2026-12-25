@@ -71,6 +71,7 @@ var _title := RichTextLabel.new()
 var _task := ""           # the step now, as it stands in the settings
 var _parts: Array = []    # which of its parts are done
 var _hint := Label.new()
+var _door := Control.new()   # beside it, when it speaks of the office he can be set down at
 var _link := Button.new()   # "Show me"
 var _uses := VBoxContainer.new()   # what full papers are good for
 var _sign_row: HBoxContainer       # one: a neighbour's signature
@@ -174,7 +175,17 @@ func _ready() -> void:
 	box.add_child(_title)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.theme_type_variation = &"SlipText"
-	box.add_child(_hint)
+	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_door.custom_minimum_size = Surprise.S.door_drawn + Surprise.S.door_on_slip
+	_door.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_door.visible = false
+	_door.draw.connect(func() -> void:
+		SurprisePapers.draw_door(_door, Rect2(Surprise.S.door_on_slip / 2.0, Surprise.S.door_drawn), SurprisePapers.AJAR))
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_child(_door)
+	line.add_child(_hint)
+	box.add_child(line)
 	_office.asked.connect(func() -> void: way_asked.emit(_look.place_for(0)))
 	box.add_child(_office)
 	_link.text = S.mission_show
@@ -281,11 +292,10 @@ func _process(delta: float) -> void:
 	elif _glad > 0.0:
 		_show(0, S.mission_answered, "", 0.0)
 	elif not _threw and not inspectors.out.is_empty():
-		_show(0, S.mission_inspector if districts.settled_count() < Witnesses.I.seen_from_blocks else S.mission_inspector_later,
-				S.mission_inspector_hint, 0.0)
+		_show(0, _inspector_words(), S.mission_inspector_hint, 0.0)
 	elif _surprise > 0.0 and surprise.can_be_told():
 		_surprise -= UI.refresh
-		_show(0, S.mission_inspector_later, S.mission_surprise_hint, 0.0)
+		_show(0, _inspector_words(), S.mission_surprise_hint, 0.0)
 	elif pull.asking() >= 0:
 		_show(0, S.mission_last_name, "", 0.0)
 	elif _open_office() >= 0:
@@ -362,6 +372,11 @@ func _process(delta: float) -> void:
 	_offer_to_show()
 	_show_uses()
 	_bar.visible = not _item in [BLOCKS, WIN, TWO, WISHES, PLOT, GRANT, FAVOUR, GIFT, YAWN, IDLE]
+
+
+## What there is to do with an inspector: once throwing is seen it doesn't say so any more.
+func _inspector_words() -> String:
+	return S.mission_inspector if districts.settled_count() < Witnesses.I.seen_from_blocks else S.mission_inspector_later
 
 
 ## How many blocks are still needed.
@@ -620,6 +635,7 @@ func _lay_out() -> void:
 	var small := _folded or _aside
 	_done.visible = not small and _done.text != ""
 	_hint.visible = not _aside and not _is_out and _hint.text != ""   # it stays until the step is done
+	_door.visible = _hint.visible and _hint.text == S.mission_surprise_hint
 	_link.visible = _link.visible and not _aside
 	_show_ways()
 	reset_size()

@@ -84,7 +84,7 @@ extends Resource
 @export var mission_inspector_later := "An inspector. He's all yours."
 @export var mission_inspector_hint := "Nobody comes over while he looks around."
 ## Once, after the first block: the other thing to do with him (Surprise).
-@export var mission_surprise_hint := "Or let him inspect them."
+@export var mission_surprise_hint := "Or set him down on City Hall's office."
 @export var mission_win := "Two ways to win a block. Or both, on two blocks."
 ## After the first block won, freed or taken (its houses): the first room there.
 @export var mission_asked := "One of them asks you in. Plan it."
@@ -208,7 +208,7 @@ extends Resource
 ## What a house of yours is called: nobody remembers its street.
 @export var house_name := "No. %d"
 ## Why a block no block of yours touches can't be won yet: which one lies between.
-@export var not_yet := "%s first"
+@export var not_yet := "Win the %s first"
 ## The tape on the ground round a block you hold.
 @export var controlled_border_color := Color("e0ad3c")
 ## Round a free block every neighbour stuck a strip of tape: each the next of these, up to

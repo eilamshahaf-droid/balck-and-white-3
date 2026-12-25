@@ -34,7 +34,6 @@ var _timer := 0.0
 var _seen := Transform3D()
 
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
-@onready var _print: Font = get_theme_font(&"font", &"Number")
 
 
 func _ready() -> void:
@@ -184,7 +183,10 @@ func _draw() -> void:
 			continue
 		_shown[office] = r
 		frame.posts.hang(building, RoofPosts.Rank.HOLDS, r)
-		_draw_pin(r, frame.posts.foot_of(building, RoofPosts.Rank.HOLDS, roof), building, office)
+		var foot := frame.posts.foot_of(building, RoofPosts.Rank.HOLDS, roof)
+		if frame.outline.paper().has_point(foot):   # behind the words that lie over that roof
+			foot.y = minf(foot.y, maxf(r.end.y, frame.outline.paper().position.y))
+		_draw_pin(r, foot, building, office)
 
 
 ## Its picture alone, on a foot of City Hall's red, which fills as the Fixer opens the office.
@@ -195,6 +197,8 @@ func _draw_pin(r: Rect2, roof: Vector2, building: Node3D, office: int) -> void:
 	r = Ink.button(self, r, S.note_paper.lightened(0.5), r.has_point(get_local_mouse_position()))
 	draw_held(self, office, Rect2(r.position + Vector2.ONE * 3.0, r.size - Vector2(6.0, 6.0 + S.pin_foot)))
 	var foot := Rect2(r.position.x, r.end.y - S.pin_foot, r.size.x, S.pin_foot)
+	if not districts.is_key_open(office):
+		draw_bound(self, Rect2(r.position, r.size - Vector2(0.0, S.pin_foot)))
 	draw_rect(foot, S.red)
 	if districts.is_key_open(office) or breaches.bar_of(building) > 0.0:
 		foot.size.x *= 1.0 if districts.is_key_open(office) else breaches.bar_of(building)
@@ -226,7 +230,7 @@ func _card_at(edge: PackedVector2Array, office: int) -> Rect2:
 	var what := _hung[office]
 	var wide := clampf(absf(edge[2].x - edge[1].x) * S.held_share, _least_width(what), S.held_most)
 	var picture := _picture_size(what, wide)
-	var tall := picture.y + S.held_edge * 2.0 + _tape_height(wide)
+	var tall := picture.y + S.held_edge * 2.0
 	if _corner_of(_kind(what)).x < 0:
 		tall += S.held_line_tall
 	return Rect2(edge[0] + Vector2(-wide / 2.0, S.held_string), Vector2(wide, tall))
@@ -243,10 +247,6 @@ func _least_width(what: StringName) -> float:
 	var word := _head.get_string_size(_title(what).get_slice(" ", 0), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
 	var places := _box_of(what).x if _corner_of(_kind(what)).x >= 0 else 1
 	return maxf(S.held_least, (word + NAME_GAP) * places + S.held_edge * 2.0)
-
-
-func _tape_height(wide: float) -> float:
-	return S.held_tape if wide >= S.held_words_from else S.held_tape_small
 
 
 ## A place in the box round `kind` that is none of its own, from the top left; (-1, -1) for none.
@@ -281,12 +281,11 @@ func _draw_card(r: Rect2, office: int, fallen: float) -> void:
 		_write_name(_title(what).replace(" ", "\n"), Rect2(inner.position + Vector2(corner) * place, place), clear)
 	else:
 		_write_name(_title(what), Rect2(card.position.x, y, card.size.x, S.held_line_tall), clear)
-		y += S.held_line_tall
-	var tall := _tape_height(r.size.x)
-	for side: float in [-1.0, 1.0]:   # City Hall's tape, torn in two
-		var half := Rect2(0.0 if side > 0.0 else -r.size.x / 2.0 - S.held_over, y - 2.0, r.size.x / 2.0 + S.held_over, tall)
-		half.position += Vector2(side * S.held_tear, -S.held_tear * 0.5) * fallen
-		draw_rect(half, Color(S.red, 1.0 - fallen))
+	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:   # City Hall's tape comes off to all sides
+		var arm := card.size / 2.0 * way.abs() + Vector2.ONE * S.held_over * way.abs() + way.orthogonal().abs() * S.bound_tape
+		var strip := Rect2(card.get_center() + way * card.size / 4.0 - arm / 2.0, arm)
+		strip.position += way * S.held_tear * fallen
+		draw_rect(strip, Color(S.red, 1.0 - fallen))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -337,11 +336,21 @@ func _draw_envelope(on: CanvasItem, room: Rect2, clear: Color) -> void:
 	on.draw_rect(r, S.ink * clear, false, 2.0)
 
 
-## City Hall's tape over `room` of any paper `on`, printed.
-func draw_tape(on: CanvasItem, room: Rect2) -> void:
-	on.draw_rect(room, S.red)
-	on.draw_string(_print, Vector2(room.position.x, room.get_center().y + S.held_tape_font * 0.34), S.held_tape_words,
-			HORIZONTAL_ALIGNMENT_CENTER, room.size.x, S.held_tape_font, S.note_paper)
+## City Hall has it: its red tape crosswise round `room` of any paper `on`, and its dark seal where the two cross.
+static func draw_bound(on: CanvasItem, room: Rect2) -> void:
+	var middle := room.get_center()
+	var wide := minf(S.bound_tape, room.size.y * 0.2)
+	on.draw_rect(Rect2(room.position.x - 1.0, middle.y - wide / 2.0, room.size.x + 2.0, wide), S.red)
+	on.draw_rect(Rect2(middle.x - wide / 2.0, room.position.y - 1.0, wide, room.size.y + 2.0), S.red)
+	var seal := minf(S.bound_seal, room.size.y * 0.24)
+	on.draw_circle(middle, seal, S.seal_color, true, -1.0, true)
+	on.draw_circle(middle, seal, S.ink, false, 1.5, true)
+	var hall := seal * 0.62   # a gable on three columns
+	on.draw_colored_polygon(PackedVector2Array([middle + Vector2(-hall, -hall * 0.25), middle + Vector2(0.0, -hall * 0.95),
+			middle + Vector2(hall, -hall * 0.25)]), S.note_paper)
+	for k: float in [-0.65, 0.0, 0.65]:
+		on.draw_rect(Rect2(middle + Vector2((k - 0.14) * hall, -hall * 0.15), Vector2(0.28, 0.75) * hall), S.note_paper)
+	on.draw_rect(Rect2(middle + Vector2(-hall, hall * 0.65), Vector2(2.0, 0.25) * hall), S.note_paper)
 
 
 ## Its first word alone where there is no room for more.

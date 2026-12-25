@@ -56,6 +56,8 @@ var _timer := 0.0
 var _due := INF   # seconds that were left when he was thrown
 var _said_left := 0.0
 var _pulled := 0.0      # what the homes pulled when he set out
+var _resting := -1      # the block that said no,
+var _rests_for := 0.0   # and how much longer it is left alone
 
 @onready var city: City = get_parent()
 
@@ -77,6 +79,9 @@ func _physics_process(delta: float) -> void:
 	_said_left -= S.tick
 	if _said_left <= 0.0:
 		said_no = -1
+	_rests_for = maxf(_rests_for - S.tick, 0.0)
+	if _rests_for <= 0.0:
+		_resting = -1
 	if parting:
 		_parting_left -= S.tick if economy.in_city else 0.0
 		if _parting_left <= 0.0:
@@ -86,10 +91,14 @@ func _physics_process(delta: float) -> void:
 		_go_on()
 	elif _waiting > 0:
 		_next_in -= S.tick
-		if _next_in <= 0.0:
-			_waiting -= 1
-			_next_in = S.after_seconds
-			_send()
+		if _next_in > 0.0:
+			return
+		if _resting >= 0 and _settled().is_empty():   # there is nowhere else to go
+			_next_in = _rests_for
+			return
+		_waiting -= 1
+		_next_in = S.after_seconds
+		_send()
 
 
 ## The building he is after, or null.
@@ -194,9 +203,7 @@ func _send() -> void:
 	var from := _nearest(districts.office_of(_newest), Array(districts.keys).filter(districts.sends_inspectors))
 	if from < 0:
 		return
-	var settled: Array = range(districts.block_count()).filter(func(b: int) -> bool:
-		return districts.state_of(b) in [Districts.State.TAKEN, Districts.State.FREE])
-	var office := _nearest(from, settled.map(districts.office_of))
+	var office := _nearest(from, _settled().map(districts.office_of))
 	if office < 0:
 		return
 	var block := districts.block_of(office)
@@ -208,6 +215,12 @@ func _send() -> void:
 	if not _told:
 		_told = true
 		Voice.say(clerk, S.line)
+
+
+## The blocks he may be sent to.
+func _settled() -> Array:
+	return range(districts.block_count()).filter(func(b: int) -> bool:
+		return b != _resting and districts.state_of(b) in [Districts.State.TAKEN, Districts.State.FREE])
 
 
 func _let_out(from: int, after: int) -> void:
@@ -248,6 +261,8 @@ func _go_on() -> void:
 	if homes_answer():
 		said_no = districts.appealed
 		_said_left = S.said_seconds
+		_resting = districts.block_of(districts.appealed)
+		_rests_for = S.rest_seconds
 		_turn_back(How.HOMES)
 	elif clerk.is_asleep:
 		return
@@ -327,7 +342,7 @@ func _get_in() -> void:
 ## What a saved city keeps of this (Saving).
 func to_save() -> Dictionary:
 	var saved := {"most": _most, "waiting": _waiting, "next_in": _next_in, "newest": _newest,
-			"told": _told}
+			"told": _told, "resting": _resting, "rests_for": _rests_for}
 	if clerk:
 		saved.out = {"building": districts.appealed, "walk": clerk.to_save(), "knocked": _knocked,
 				"door": _door_left, "talk": _talk_left, "pulled": _pulled}
@@ -341,6 +356,8 @@ func from_save(saved: Dictionary) -> void:
 	_next_in = saved.get("next_in", 0.0)
 	_newest = saved.get("newest", -1)
 	_told = saved.get("told", false)
+	_resting = saved.get("resting", -1)
+	_rests_for = saved.get("rests_for", 0.0)
 	if not saved.has("out"):
 		return
 	var out: Dictionary = saved.out

@@ -373,7 +373,7 @@ func show_certificate() -> void:
 			districts.settled_count() - free, F.played_line(stamps.housed(), stamps.thrown, floori(stamps.won_at / 60.0)),
 			stamps.fresh)
 	_papers.add_child(sheet)
-	var photo := StreetPhoto.new(life.sights() + decrees_show.sights())
+	var photo := StreetPhoto.new(life.sights(), decrees_show.best_sight())
 	_papers.add_child(photo)
 	_follow(photo, 1)
 	_add_card(F.line_for(free))

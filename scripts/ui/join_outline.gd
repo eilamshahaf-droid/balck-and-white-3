@@ -134,6 +134,11 @@ func is_on(r: Rect2) -> bool:
 	return clear.has_area() and (clear.intersects(r) or _paper.intersects(r))
 
 
+## Where what is said of the house lies.
+func paper() -> Rect2:
+	return _paper
+
+
 ## Label `r` moved the shortest way off the house and its paper.
 func off(r: Rect2) -> Rect2:
 	if not is_on(r):

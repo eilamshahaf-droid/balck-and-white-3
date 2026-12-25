@@ -8,7 +8,7 @@ extends Control
 ## which way he is, and a click leads there; one on each side, for whoever is at his door first, with "+2" for the
 ## others. At its
 ## foot hangs the number of the house he is after, which stands out on its roof while the hand is on
-## him. One who passes for a neighbour has none of that until he stands at a door: only his name on
+## him. Those who stand together share a card (NearCards), and rings that would lie on each other are one. One who passes for a neighbour has none of that until he stands at a door: only his name on
 ## tape, and that is typed; it is the handle to lift him by. Whoever sleeps (Yawns) has a lavender frame, and
 ## how long he still does in place of the number.
 ## From high up they are only heads on small cards (HeadCards) once the player knows how to lift one: a click on a card
@@ -16,15 +16,6 @@ extends Control
 
 const S: UiSettings = preload("res://data/ui.tres")
 const HEAD := Vector3(0.0, 2.2, 0.0)
-
-## Something that falls off the screen: a hat, or a whole sign round the foot of its stick.
-class Falling:
-	var texture: Texture2D
-	var at: Vector2
-	var size: Vector2
-	var speed: Vector2
-	var turns := 0.0   # radians a second
-	var age := 0.0
 
 @export var inspectors: Inspectors
 @export var camera: Camera3D
@@ -37,12 +28,14 @@ class Falling:
 @export var yawns: Yawns
 
 var _wore := {}   # Inspector -> Inspector.Wear when last seen
-var _falling: Array[Falling] = []
+var _falling := FallingPapers.new()
 var _blank := true
 var _spots: Dictionary[Inspector, Rect2] = {}   # where their signs stand now,
 var _on_post := {}   # and those that hang on the post of the house they are at (used as a set)
 ## What they have instead of signs from high up, and where everybody's rings are.
 var heads: HeadCards
+var _near: NearCards   # and what those who stand together have from near
+var _seen: Array[Inspector] = []   # whoever has a ring now
 
 var _is_small := false   # they have that now
 var _grown: Inspector    # and he is the one under the hand, with his whole sign
@@ -51,6 +44,7 @@ var _far: Array[Array] = []   # those out of sight, each side of the screen by i
 
 func _ready() -> void:
 	heads = HeadCards.new(frame, camera)
+	_near = NearCards.new(frame, camera, heads)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hand.handles.append(_man_at)
@@ -61,13 +55,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	for k in range(_falling.size() - 1, -1, -1):
-		var thing := _falling[k]
-		thing.age += delta
-		thing.speed.y += S.fall_speed_up * delta
-		thing.at += thing.speed * delta
-		if thing.age > S.fall_seconds:
-			_falling.remove_at(k)
+	_falling.go_on(delta)
 	for inspector in inspectors.out:
 		var now := inspector.wears()
 		var before: Inspector.Wear = _wore.get(inspector, now)
@@ -126,22 +114,24 @@ func _light_number() -> void:
 
 func _draw() -> void:
 	_blank = inspectors.out.is_empty() and appeals.clerk == null and _falling.is_empty()
+	_draw_rings()
+	for group in _far:
+		if not frame.hanging.shows(group[0]) and not yawns.hides(group[0]):
+			_draw_far(group[0], _edge_sign_of(group[0]), group.size() - 1)
 	for inspector in inspectors.out:
-		if not inspector.is_hiding():
-			_draw_man(inspector, S.sign_of(inspector.wears(), inspector.arrived))
-		elif inspector.is_walking() and _is_seen(inspector):
+		if inspector.is_hiding() and inspector.is_walking() and _is_seen(inspector):
 			_draw_name(inspector)
-	if appeals.clerk and (sign_of(appeals.clerk).has_area() or appeals.clerk.throws() > 0):   # else the label on the ribbon says where
-		_draw_man(appeals.clerk, S.clerk_sign)
 	if _is_small:
 		_draw_heads()
-	for thing in _falling:
-		draw_set_transform(thing.at, thing.turns * thing.age, Vector2.ONE)
-		# A sign turns round its foot, a hat round its middle.
-		var from := Vector2(-thing.size.x / 2.0, -thing.size.y * (0.5 if thing.speed != Vector2.ZERO else 1.0))
-		draw_texture_rect(thing.texture, Rect2(from, thing.size), false,
-				Color(1, 1, 1, clampf((1.0 - thing.age / S.fall_seconds) * 3.0, 0.0, 1.0)))
-	draw_set_transform(Vector2.ZERO)
+	else:
+		for man in _seen:
+			if _spots.has(man):
+				_draw_man(man)
+		_near.draw(self, hand.hovered, _write_plate, _clock())
+		for card in _near.cards:
+			if card.men.any(_has_z):
+				_draw_z(Vector2(card.rect.end.x, card.rect.position.y))
+	_falling.draw(self)
 
 
 ## Everybody's card, and on top of them the whole sign of the one under the hand.
@@ -172,25 +162,13 @@ func _has_z(man: Inspector) -> bool:
 	return man.is_asleep or yawns.state in [Yawns.State.HELD, Yawns.State.FALLING] and yawns.reaches(man)
 
 
-## The sign over him and the ring round his feet; out of sight only the sign, at the edge. In
-## the hand he needs none.
-func _draw_man(inspector: Inspector, texture: Texture2D) -> void:
-	if hand.held == inspector or frame.hanging.shows(inspector) or yawns.hides(inspector):
-		return
-	var r := sign_of(inspector)
-	if r.has_area():
-		_draw_ring(inspector)
-	else:
-		for group in _far:
-			if group[0] == inspector:
-				_draw_far(inspector, _edge_sign_of(inspector), group.size() - 1)
-		return
-	if _is_small:
-		return   # his card comes after all rings
+## The sign over him.
+func _draw_man(inspector: Inspector) -> void:
+	var r := _spots[inspector]
 	var lean := _lean(inspector)
 	if lean != 0.0:   # the ring of the yawn runs past it
 		draw_set_transform_matrix(Transform2D(0.0, _foot_of(inspector)) * Transform2D(lean, Vector2.ZERO) * Transform2D(0.0, -_foot_of(inspector)))
-	_draw_sign(inspector, texture, r)
+	_draw_sign(inspector, S.clerk_sign if inspector is Clerk else S.sign_of(inspector.wears(), inspector.arrived), r)
 	if _has_z(inspector):
 		_draw_z(Vector2(r.position.x + S.alert_grab.x, r.position.y))
 	draw_set_transform(Vector2.ZERO)
@@ -216,8 +194,19 @@ func _draw_z(corner: Vector2) -> void:
 		draw_string(font, at, "z", HORIZONTAL_ALIGNMENT_LEFT, -1.0, tall, Color.WHITE)
 
 
-func _draw_ring(inspector: Inspector) -> void:
-	draw_ring_on(self, camera, inspector.global_position, hand.hovered == inspector, Color.WHITE, _ring())
+## The ring round everybody's feet; one for those whose rings would half lie on each other, and over them that of the man
+## under the hand.
+func _draw_rings() -> void:
+	var drawn: Array[Vector2] = []
+	var flat := Vector2(1.0, HeadCards.flatness(camera))
+	for man in _seen:
+		var at := heads.foot_of(man) / flat
+		if man != hand.hovered and not drawn.any(func(other: Vector2) -> bool: return other.distance_to(at) < _ring()):
+			drawn.append(at)
+			draw_ring_on(self, camera, man.global_position, false, Color.WHITE, _ring())
+	var caught := hand.hovered as Inspector
+	if caught and _seen.has(caught):
+		draw_ring_on(self, camera, caught.global_position, true, Color.WHITE, _ring())
 
 
 ## How large the ring round everybody is now.
@@ -238,7 +227,7 @@ static func draw_ring_on(on: CanvasItem, from: Camera3D, foot: Vector3, caught: 
 func _draw_sign(inspector: Inspector, texture: Texture2D, r: Rect2) -> void:
 	var hot: bool = hand.hovered == inspector or _far_inspector_at(get_local_mouse_position()) == inspector
 	var foot := _foot_of(inspector)
-	if (_on_post.has(inspector) or absf(r.get_center().x - foot.x) > 1.0):   # beside another
+	if _on_post.has(inspector) or Vector2(r.get_center().x, r.end.y).distance_to(foot) > 1.0:   # not right over him
 		var from := Vector2(r.get_center().x, r.position.y + S.alert_grab.y - 4.0)
 		if _on_post.has(inspector):
 			var house := inspector.building
@@ -328,26 +317,36 @@ func _draw_frame(inspector: Inspector, r: Rect2) -> void:
 ## on an office that isn't yours.
 func _draw_target(inspector: Inspector, r: Rect2) -> void:
 	if inspector.is_asleep:
-		_draw_clock(Rect2(r.position + Vector2((S.alert_grab.x - S.sleep_plate.x) / 2.0, S.alert_grab.y - S.sleep_plate.y * 0.55), S.sleep_plate))
+		_write_plate(null, Rect2(r.position + Vector2((S.alert_grab.x - S.sleep_plate.x) / 2.0, S.alert_grab.y - S.sleep_plate.y * 0.55), S.sleep_plate), _clock())
 		return
 	if inspector is Clerk or inspector.arrived:
+		return
+	_write_plate(inspector, Rect2(r.position + Vector2((S.alert_grab.x - S.plate_size.x) / 2.0, S.alert_grab.y - S.plate_size.y * 0.55),
+			S.plate_size))
+
+
+## The house `inspector` is after on a plate over the middle of `r`, as wide as it needs; for none the lavender plate with
+## the `clock` of those who sleep.
+func _write_plate(inspector: Inspector, r: Rect2, clock := "") -> void:
+	if inspector == null:
+		draw_rect(r, S.god_paper)
+		draw_rect(r, S.god_ink, false, 2.0)
+		draw_string(get_theme_font(&"font", &"Number"), Vector2(r.position.x, r.get_center().y + 6.0), clock,
+				HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, S.ink)
 		return
 	var i := districts.index_of(inspector.building)
 	var number := districts.number_of(i) if districts.is_yours(i) else 0
 	var words := str(number) if number > 0 else districts.name_of(i).get_slice(" ", 0)
-	var wide := S.plate_size.x if number > 0 else get_theme_font(&"font", &"Number").get_string_size(words,
-			HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 14.0
-	HousePlate.draw_on(self, Rect2(r.position + Vector2((S.alert_grab.x - wide) / 2.0, S.alert_grab.y - S.plate_size.y * 0.55),
-			Vector2(wide, S.plate_size.y)), words, number == 0)
+	if number == 0:
+		var wide := get_theme_font(&"font", &"Number").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 14.0
+		r = Rect2(r.get_center().x - wide / 2.0, r.position.y, wide, r.size.y)
+	HousePlate.draw_on(self, r, words, number == 0)
 
 
-## How long he sleeps.
-func _draw_clock(plate: Rect2) -> void:
+## How long whoever sleeps still does.
+func _clock() -> String:
 	var left := ceili(yawns.seconds_left())
-	draw_rect(plate, S.god_paper)
-	draw_rect(plate, S.god_ink, false, 2.0)
-	draw_string(get_theme_font(&"font", &"Number"), Vector2(plate.position.x, plate.get_center().y + 6.0),
-			"%d:%02d" % [floori(left / 60.0), left % 60], HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 16, S.ink)
+	return "%d:%02d" % [floori(left / 60.0), left % 60]
 
 
 ## On tape over his head, in type, behind the smallest part of his disguise.
@@ -377,31 +376,25 @@ func _drop_hat(inspector: Inspector, was: Inspector.Wear) -> void:
 	var r := sign_of(inspector)
 	if not r.has_area():
 		return
-	var hat := Falling.new()
-	hat.texture = S.hat_off if was == Inspector.Wear.HAT else S.helmet_off
-	hat.size = S.hat_off_size
-	hat.at = r.position + Vector2(r.size.x * 0.4, r.size.y * 0.25)
-	hat.speed = Vector2(S.hat_off_speed.x * (1.0 if randf() < 0.5 else -1.0), S.hat_off_speed.y)
-	hat.turns = S.hat_off_turns
-	_falling.append(hat)
+	_falling.throw(S.hat_off if was == Inspector.Wear.HAT else S.helmet_off, r.position + r.size * Vector2(0.4, 0.25), S.hat_off_size)
 
 
-## The sign over him falls over: nobody has to be lifted any more.
+## The sign over him falls over, or his head off the card he shares: nobody has to be lifted any more.
 func _on_sent_home(inspector: Inspector) -> void:
 	_wore.erase(inspector)
 	var r := sign_of(inspector)
 	if not r.has_area() or _is_small:
 		return
-	var pole := Falling.new()
-	pole.texture = S.sign_of(Inspector.Wear.BARE, false)
-	pole.size = r.size
-	pole.at = Vector2(r.get_center().x, r.end.y)
-	pole.turns = S.sign_falls
-	_falling.append(pole)
+	if _near.cell_of(inspector).has_area():
+		_falling.throw(S.head_of(Inspector.Wear.BARE), r.get_center(), S.near_head)
+	else:
+		_falling.topple(S.sign_of(Inspector.Wear.BARE, false), Vector2(r.get_center().x, r.end.y), r.size)
 
 
 ## The inspector whose sign or ring is at `at` on screen, or the clerk, or null.
 func _man_at(at: Vector2) -> Node3D:
+	if _near.card_at(at):
+		return _near.man_at(at)
 	for inspector in inspectors.out:
 		if inspector.is_hiding():
 			if inspector.is_walking() and _is_seen(inspector) and _name_of(inspector).has_point(at):
@@ -449,7 +442,8 @@ func _edge_sign_of(inspector: Inspector) -> Rect2:
 func sign_of(inspector: Inspector) -> Rect2:
 	if not _is_seen(inspector):
 		return Rect2()
-	return _spots.get(inspector, Rect2(_foot_of(inspector) - Vector2(S.alert_size.x / 2.0, S.alert_size.y), S.alert_size))
+	var cell := _near.cell_of(inspector)
+	return cell if cell.has_area() else _spots.get(inspector, Rect2(_foot_of(inspector) - Vector2(S.alert_size.x / 2.0, S.alert_size.y), S.alert_size))
 
 
 ## The foot of the sign over him, on the screen.
@@ -463,6 +457,7 @@ func taken() -> Array[Rect2]:
 	if _is_small:
 		out.assign(heads.cards.map(func(one: HeadCards.Card) -> Rect2: return one.rect))
 	else:
+		out.assign(_near.cards.map(func(one: NearCards.Card) -> Rect2: return one.rect))
 		for r: Rect2 in _spots.values():
 			out.append(Rect2(r.position, S.alert_grab))
 	for inspector in inspectors.out:
@@ -475,39 +470,46 @@ func taken() -> Array[Rect2]:
 func would_cover(r: Rect2) -> bool:
 	if _is_small:
 		return heads.cards.any(func(card: HeadCards.Card) -> bool: return card.rect.intersects(r))
+	if _near.cards.any(func(card: NearCards.Card) -> bool: return card.rect.intersects(r)):
+		return true
 	for inspector in inspectors.out:   # not over _spots: who left it since is freed, and that would end the walk
 		if _spots.has(inspector) and Rect2(_foot_of(inspector) - Vector2(S.alert_size.x / 2.0, S.alert_size.y), S.alert_grab).intersects(r):
 			return true
 	return false
 
 
-## Signs that would lie on each other stand side by side, each next one half a sign higher; those of who is at
-## a door hang on top of its house's post, when anything else hangs there.
+## Those whose signs would lie on each other share a card, and so do those at one door, on top of the post of its house. A
+## sign that would lie on another paper stands beside its man instead.
 func _place_signs() -> void:
 	_look_past_edges()
 	_spots.clear()
 	_on_post.clear()
 	heads.cards.clear()
-	var seen: Array[Inspector] = []
+	_near.clear()
+	_seen.clear()
 	for man: Inspector in inspectors.out + ([appeals.clerk] if appeals.clerk else []):
 		if not man.is_hiding() and _is_seen(man) and hand.held != man and not frame.hanging.shows(man) and not yawns.hides(man):
-			seen.append(man)
-	heads.rings.assign(seen.map(func(man: Inspector) -> Rect2: return heads.ring_of(man, _ring())) + frame.people.rings())
+			_seen.append(man)
+	heads.rings.assign(_seen.map(func(man: Inspector) -> Rect2: return heads.ring_of(man, _ring())) + frame.people.rings())
 	frame.posts.begin(RoofPosts.Rank.MAN)
 	if _is_small:
-		_place_heads(seen)
+		_place_heads(_seen)
 		return
 	var at_doors: Dictionary[Node3D, Array] = {}
-	for man: Inspector in inspectors.out + ([appeals.clerk] if appeals.clerk else []):
-		if man.arrived and not man.is_hiding() and is_instance_valid(man.building) and _is_seen(man):
+	var walking: Array[Inspector] = []
+	var alone: Dictionary[Inspector, Rect2] = {}
+	for man in _seen:
+		if man.arrived and is_instance_valid(man.building):
 			at_doors.get_or_add(man.building, []).append(man)
+		else:
+			walking.append(man)
+			alone[man] = Rect2(_foot_of(man) - Vector2(S.alert_size.x / 2.0, S.alert_size.y), S.alert_grab)
+	var single: Array[Inspector] = []
 	for house in at_doors:
-		_hang_on_post(house, at_doors[house])
-	for inspector in inspectors.out:
-		if not inspector.is_hiding() and not _on_post.has(inspector):
-			_place_sign(inspector)
-	if appeals.clerk and not _on_post.has(appeals.clerk):
-		_place_sign(appeals.clerk)
+		single.append_array(_hang_on_post(house, at_doors[house]))
+	single.append_array(_near.gather(walking, alone))
+	for man in single:   # after the cards: they make way
+		_place_sign(man)
 
 
 func _place_heads(men: Array[Inspector]) -> void:
@@ -523,19 +525,24 @@ func _place_heads(men: Array[Inspector]) -> void:
 		_grown = null
 
 
-func _hang_on_post(house: Node3D, men: Array) -> void:
+## What the `men` at the door of `house` have over its roof: a card, or for one alone his sign, when other things hang
+## there too. Returns those who have none there.
+func _hang_on_post(house: Node3D, men: Array) -> Array:
 	var top := house.global_position + Vector3.UP * BuildingBox.size_of(house).y / 2.0
 	if EdgeLabel.is_out(camera, top):
-		return
+		return men
 	var roof := camera.unproject_position(top)
-	var step := S.alert_grab.x + S.frame_gap
-	var room := Vector2(step * men.size() - S.frame_gap, S.alert_grab.y)
+	if men.size() > 1:
+		_near.hang(house, men, roof)
+		return []
+	var room := S.alert_grab
 	var board := frame.posts.at(house, RoofPosts.Rank.MAN, Rect2(roof - Vector2(room.x / 2.0, S.pin_string + room.y), room), roof)
-	if frame.posts.shares(house, RoofPosts.Rank.MAN):
-		for k in men.size():
-			_spots[men[k]] = Rect2(board.position + Vector2(step * k, 0.0), S.alert_size)
-			_on_post[men[k]] = true
+	var shares := frame.posts.shares(house, RoofPosts.Rank.MAN)
+	if shares:
+		_spots[men[0]] = Rect2(board.position, S.alert_size)
+		_on_post[men[0]] = true
 	frame.posts.hang(house, RoofPosts.Rank.MAN, board)
+	return [] if shares else men
 
 
 func _place_sign(inspector: Inspector) -> void:
@@ -544,13 +551,9 @@ func _place_sign(inspector: Inspector) -> void:
 		return
 	r.position = frame.outline.off(Rect2(r.position, S.alert_grab)).position
 	r.position.y = maxf(r.position.y, frame.top_over(r))
-	var over := true
-	while over:
-		over = false
-		for other: Rect2 in _spots.values():
-			if Rect2(r.position, S.alert_grab).intersects(Rect2(other.position, S.alert_grab)):
-				r.position = Vector2(other.end.x + S.frame_gap, other.position.y - S.alert_grab.y / 2.0)
-				over = true
+	var others := taken()
+	if others.any(Rect2(r.position, S.alert_grab).intersects):
+		r.position = heads.beside(_foot_of(inspector), S.alert_grab, inspector.get_instance_id(), others, S.alert_ring, S.near_stick).position
 	_spots[inspector] = r
 
 

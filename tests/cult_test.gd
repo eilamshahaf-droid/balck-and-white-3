@@ -73,6 +73,10 @@ func _ready() -> void:
 	await _open()
 	await _test_tape()
 	await _open()
+	_test_near_cards()
+	await _open()
+	_test_jobs_sign()
+	await _open()
 	_test_full_house()
 	await _open()
 	_test_upkeep()
@@ -375,13 +379,13 @@ func _test_pencil() -> void:
 	pencil._physics_process(5.0)
 	_check(pencil.line.size() == 2, "and nothing goes past it")
 	_check(pencil.put_next(second) and pencil.next().drawing == second, "a click on another ticket makes that the next")
-	pencil.hand_full = true
+	pencil.in_hand = mail
 	pencil._physics_process(5.0)
 	_check(pencil.line.size() == 2, "nor anything for a moment after a room was taken in the hand")
 	_check(pencil.waits_for_hand(pencil.line[1]) == 5 and pencil.waits_for_hand(pencil.line[0]) == 0, "and the one it waits with says so")
 	_check(pencil.put_next(second), "a click on that one doesn't wait any longer")
 	pencil._physics_process(1.0)
-	pencil.hand_full = false
+	pencil.in_hand = null
 	_check(_rooms.layout_of(i).has_open(&"mail") and is_equal_approx(_treasury.money, 95.0 - mail.money)
 			and pencil.place_of(second) < 0 and pencil.next().drawing == first, "then it is built, and the first is next again")
 	pencil._physics_process(5.0)
@@ -1110,6 +1114,52 @@ func _look_around(index: int) -> void:
 	_check(_inspectors.out.is_empty(), "he has seen enough")
 
 
+## Men whose signs would lie on each other share a card.
+func _test_near_cards() -> void:
+	print("City Hall's men close together")
+	var men: Array[Inspector] = []
+	for k in 4:
+		men.append(_inspectors.send_to(_districts.buildings[_districts.block_members(_districts.block_of(_hq))[k % 2]]))
+	var near: NearCards = (_main.get_node("HUD/Desk/Signs") as InspectorSigns)._near
+	var room := UiSettings.new().alert_grab
+	var alone: Dictionary[Inspector, Rect2] = {}
+	for k in 4:
+		alone[men[k]] = Rect2(Vector2([100.0, 160.0, 220.0, 700.0][k], 300.0), room)
+	near.clear()
+	_check(near.gather(men, alone) == ([men[3]] as Array[Inspector]) and near.cards.size() == 1 and near.cards[0].men.size() == 3,
+			"three in a row have one card, whoever is apart his own sign")
+	var card := near.cards[0]
+	_check(men.slice(0, 3).all(func(man: Inspector) -> bool: return near.man_at(near.cell_of(man).get_center()) == man)
+			and not near.cell_of(men[3]).has_area(), "every head on it is a handle")
+	_check(near.man_at(card.rect.end - Vector2.ONE) == card.men[0], "and the glove takes the first")
+	_check(card.runs == PackedInt32Array([0, 0, 1]) or card.runs == PackedInt32Array([0, 1, 1]), "those after one house stand together")
+	alone[men[1]].position.y += room.y + 10.0
+	near.clear()
+	_check(near.gather(men, alone).size() == 1, "a little apart they stay together")
+	alone[men[1]].position.y += 100.0
+	near.clear()
+	_check(near.gather(men, alone).size() == 4 and near.cards.is_empty(), "further they don't")
+
+
+## However many houses have empty jobs, one says so for all: where filling them brings most.
+func _test_jobs_sign() -> void:
+	print("One sign for all jobs")
+	_rich()
+	var houses: Array[int] = []
+	for i in _districts.block_members(_districts.block_of(_hq)):
+		if i != _hq and _rooms.tenant_of(i) == null:
+			_districts.take(i)
+			houses.append(i)
+	for i: int in houses.slice(0, 2):
+		_rooms.place(i, _kind(&"mail"), _upstairs(i, _kind(&"mail")))
+		_rooms.place_anywhere(i, _kind(&"corner"))
+	_run(_economy, 1.0)
+	_check(houses.slice(0, 2).all(func(i: int) -> bool: return _economy.lacks.lack_of(i) == Economy.Lack.WORKERS), "two houses have empty jobs")
+	var flags: NeedFlags = _main.find_children("*", "NeedFlags", true, false)[0]
+	flags._look()
+	_check(flags._lacks.values().count(Economy.Lack.WORKERS) == 1 and flags._short_rooms > 1, "and one of them a sign, for all")
+
+
 func _test_full_house() -> void:
 	print("No room left")
 	_rich()
@@ -1219,6 +1269,12 @@ func _test_surprise() -> void:
 	var block := _districts.block_of(_districts.index_of(office))
 	_check(surprise.offices().all(func(o: Node3D) -> bool:
 		return _districts.state_of(_districts.block_of(_districts.index_of(o))) == Districts.State.CLOSED), "and closed offices' doors do")
+	var meant: Array[Node3D] = []
+	surprise.pointed_out.connect(meant.append)
+	hand.pointed_part = _districts.buildings[_district_house(_districts.index_of(office))]
+	hand.released.emit(inspector, 0.0)
+	_check(meant == [office] and _inspectors.out.has(inspector), "set down at a house beside it he says so, and it is pointed out")
+	hand.lifted.emit(inspector)
 	hand.pointed_part = office
 	_faith.exposure = 0.0
 	hand.released.emit(inspector, 9.0)
@@ -1625,6 +1681,12 @@ func _test_appeal_free() -> void:
 	_check(_appeals.is_said(), "then it stands over the house")
 	_run(_appeals, Appeals.S.said_seconds + 0.5)
 	_check(_appeals.said_no < 0, "and that is that")
+	_check(_appeals._resting == block and not _appeals._settled().has(block) and _appeals._settled().size() == 2,
+			"for a while City Hall leaves that block alone")
+	_run(_appeals, Appeals.S.rest_seconds)
+	if _appeals.clerk:
+		_appeals.clerk.free()
+	_check(_appeals._resting < 0, "and then it doesn't")
 	_economy.points = 0.0
 	_faith.belief_pool = 150.0
 	_appeals._let_out(_districts.keys[6], house)
@@ -1639,6 +1701,7 @@ func _test_appeal_free() -> void:
 	_run(_appeals, 31.0)
 	_check(not _districts.is_joined(house) and _districts.settled_count() == 2 and _districts.freed_count() == 2,
 			"nobody answers: that house is lost and the block doesn't count")
+	_check(not _appeals._settled().has(block) or _appeals._resting != block, "and it is no block to rest")
 	_check(_pull.aim(block) and _pull.next_building() == house
 			and is_equal_approx(_pull.needed_for(block), _pull.price() * _districts.block_members(block).size()),
 			"the pull can win it back at the last building's price")
@@ -1964,6 +2027,8 @@ func _test_edicts() -> void:
 		for index in _districts.block_members(blocks[k]):
 			_districts.take(index)
 	edicts.from_save(saved)
+	var tallest := (_main.get_node("EdictShow") as EdictShow).best_sight()
+	_check(tallest != null and tallest.caption != "", "the largest is what the certificate's photograph shows")
 	_check(edicts.waiting.is_empty() and (_main.get_node("EdictShow") as EdictShow)._stands[blocks[2]].keys() == [2, 3], "a saved city has them all")
 	for part: int in [1, 2, 3]:
 		for edict: Edicts.Edict in [Edicts.Edict.STAMP, Edicts.Edict.QUEUE]:

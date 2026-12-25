@@ -47,9 +47,9 @@ var saving_for: Plan
 ## The player knows how: they have put a room down in pencil before.
 var has_drawn := false
 ## The hand holds a room: for a moment the money is for that one.
-var hand_full := false:
+var in_hand: RoomKind:
 	set(value):
-		hand_full = value
+		in_hand = value
 		_held = rooms.settings.pencil_holds if value else 0.0
 
 ## The player spends on something else just now (SillView): it takes no money at all.
@@ -66,7 +66,7 @@ func _ready() -> void:
 	districts.building_lost.connect(_on_building_lost)
 	rooms.placed.connect(func(index: int, _piece: BuildingLayout.Piece) -> void:
 		_make_way(index)
-		if hand_full and not _is_building:   # there may be another one of it
+		if in_hand and not _is_building:   # there may be another one of it
 			_held = rooms.settings.pencil_holds)
 
 
@@ -283,6 +283,12 @@ func waits_for_hand(plan: Plan) -> int:
 	if _held <= 0.0 or line.is_empty() or plan != next() or is_asking(plan) or wait(plan).share < 1.0:
 		return 0
 	return ceili(_held)
+
+
+## The room in the hand (`waits`), or the hand that has just put one down (`soon`), keeps the next drawing waiting for
+## `seconds` more: in words.
+func waiting_words(waits: String, soon: String, seconds: int) -> String:
+	return waits % [in_hand.title, seconds] if in_hand else soon % seconds
 
 
 ## The one that is built next: what the player chose, or the one whose ticket says so. That is whichever

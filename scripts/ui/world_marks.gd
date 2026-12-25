@@ -39,10 +39,8 @@ func clear_refused() -> void:
 
 
 func _process(delta: float) -> void:
-	var held := hand.held as Citizen
-	var under := _under
-	under = null
-	if held == null or held.resident == null:
+	var under: Node3D = null
+	if hand.held == null or hand.held is Citizen and (hand.held as Citizen).resident == null:
 		under = hand.pointed_part if hand.pointed_part and districts.plans(districts.index_of(hand.pointed_part)) else null
 	if shown:
 		under = shown

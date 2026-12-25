@@ -117,6 +117,17 @@ func could_stand(kind: RoomKind, origin: Vector2i) -> bool:
 			and stands_right(kind, origin)
 
 
+## Would `kind` go somewhere here if what is only pencilled in were rubbed out.
+func fits_but_for_pencil(kind: RoomKind) -> bool:
+	for y: int in storeys():
+		for x in columns:
+			var origin := Vector2i(x, y)
+			if stands_right(kind, origin) and kind.cells.all(func(c: Vector2i) -> bool:
+					return is_place(origin + c) and piece_at(origin + c) == null):
+				return true
+	return false
+
+
 ## Are all of `kind`'s cells free with its corner at `origin`.
 func has_space(kind: RoomKind, origin: Vector2i) -> bool:
 	for c in kind.cells:

@@ -18,6 +18,8 @@ extends Resource
 ## The homes say no once they pull so much more than when he set out, and so long it is to be read.
 @export var more_pull := 100.0
 @export var said_seconds := 10.0
+## City Hall leaves a block whose homes said no alone for so long.
+@export var rest_seconds := 120.0
 ## All is quiet for so long before the house says it.
 @export var breath_seconds := 0.5
 

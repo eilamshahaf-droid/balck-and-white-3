@@ -60,7 +60,7 @@ func _process(delta: float) -> void:
 	if _timer > 0.0:
 		return
 	_timer = S.tooltip_interval
-	var building := frame.open.building if frame.open.by_hand and not frame.is_taken() and hand.held == null else null
+	var building := frame.open.building if frame.open.by_hand and not frame.open.is_at_man() and not frame.is_taken() and hand.held == null else null
 	if building and (note.visible or scraps.is_at_hand() or breaches.has_fixer(building) or _has_sign(building, mouse) and not is_at(mouse)):
 		building = null   # City Hall's pink card or a sign says it all
 	_in_line = line.is_under(camera, mouse, UI.cuff_line_reach)
@@ -115,6 +115,11 @@ func _foot_part(windows: bool) -> Rect2:
 	if windows:
 		all.position.x += all.size.x + UI.frame_gap
 	return all
+
+
+## The office a click on it leads to, that of the block to be won before this one, or null.
+func leads_to() -> Node3D:
+	return districts.buildings[_first] if _first >= 0 else null
 
 
 ## The player just put `building` first.
@@ -174,8 +179,7 @@ func _draw() -> void:
 		held.draw_held(self, _held, room.grow(-4.0))
 		draw_rect(room, UI.ink, false, 1.5)
 		if not districts.is_key_open(_held):
-			held.draw_tape(self, Rect2(room.position + Vector2(-UI.held_over, room.size.y - UI.held_tape - 6.0),
-					Vector2(room.size.x + UI.held_over * 2.0, UI.held_tape)))
+			HeldCards.draw_bound(self, room)
 
 
 ## "new" on a scrap over the corner of button `r`.
@@ -324,6 +328,7 @@ func _closed_lines(i: int, block: int) -> PackedStringArray:
 		_first = districts.first_before(block)
 		if _first >= 0:
 			lines.insert(0, sentence(pull.why_not(block)) + ".")
+			_foot = S.mission_show
 		else:
 			lines.append(sentence(pull.why_not(block)))
 	else:

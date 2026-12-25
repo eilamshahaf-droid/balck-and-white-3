@@ -95,9 +95,13 @@ func sight_of(block: int, edict: Edicts.Edict) -> Sight:
 	return sight
 
 
-## Every place where a decree was carried out.
-func sights() -> Array[Sight]:
-	return _sights.values()
+## Where the largest of them is, the newest of those; null for none.
+func best_sight() -> Sight:
+	var best := -1
+	for block in _sights:
+		if best < 0 or edicts.level(edicts.edict_of(block)) >= edicts.level(edicts.edict_of(best)):
+			best = block
+	return _sights[best] if best >= 0 else null
 
 
 func _on_issued(block: int, edict: Edicts.Edict, at_once: bool) -> void:
@@ -119,6 +123,10 @@ func _on_issued(block: int, edict: Edicts.Edict, at_once: bool) -> void:
 					_hop(things[part], _s.seconds / maxf((things[part] as Array).size(), 1.0), [])
 	if edict == Edicts.Edict.STAMP and level == Edicts.LEVELS and not _wears_gold:
 		_stamp_everybody()
+	if _sights.has(block):
+		_sights[block].queue_free()
+		_sights.erase(block)   # the newest comes last
+	_sights[block] = sight_of(block, edict)
 	if at_once:
 		return
 	var gap := _s.seconds / maxf(new_ones.size(), 1.0)
@@ -126,9 +134,6 @@ func _on_issued(block: int, edict: Edicts.Edict, at_once: bool) -> void:
 	var is_giant := edict == Edicts.Edict.STATUE and level == Edicts.LEVELS
 	if is_giant:
 		_let_land(new_ones[-1].get_node(^"Top"), _s.seconds - gap + _s.hop_seconds * 0.7 + _s.bird_lands)
-	if _sights.has(block):
-		_sights[block].queue_free()
-	_sights[block] = sight_of(block, edict)
 	var words := _s.line(edict, edicts.blocks_with(edict).size())
 	var speaks_in := _s.seconds + _s.hop_seconds + (_s.bird_lands + _s.bird_flies if is_giant else 0.0)
 	begun.emit(speaks_in + (_s.word_seconds if words != "" else 0.0))

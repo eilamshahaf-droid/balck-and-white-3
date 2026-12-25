@@ -110,7 +110,7 @@ func draw_picture(on: CanvasItem, r: Rect2, kind: WishKind) -> void:
 			on.draw_rect(r, S.note_paper)
 			_draw_rooms(on, r, held.rooms.settings.kind(kind.room), kind.count)
 		WishKind.Sort.LAWN:
-			plot_papers.draw_picture(on, r, plots.settings.kinds[0], 0)
+			plot_papers.draw_picture(on, r, plots.settings.kinds[0], PlotPictures.ALL)   # the empty one is a prize
 		WishKind.Sort.FULL_HOUSE:
 			_draw_cut(on, r, S.wish_full_picture)
 		WishKind.Sort.WORD:
@@ -261,7 +261,18 @@ func _draw_string(block: int) -> void:
 	var office := _office(block)
 	var top := office.global_position + Vector3.UP * BuildingBox.size_of(office).y / 2.0
 	if not _is_card(block) and not EdgeLabel.is_out(camera, top):
-		Ink.stick(self, _shown[block], frame.posts.foot_of(office, RoofPosts.Rank.WISH, camera.unproject_position(top)))
+		_draw_tail(_shown[block], frame.posts.foot_of(office, RoofPosts.Rank.WISH, camera.unproject_position(top)))
+
+
+## What neighbours want is said, not hung up: the card `r` is a bubble with its tail toward `foot`.
+func _draw_tail(r: Rect2, foot: Vector2) -> void:
+	var from := Vector2(clampf(foot.x, r.position.x + S.wish_tail, r.end.x - S.wish_tail), r.end.y - 2.0)
+	if foot.y < r.position.y:
+		from.y = r.position.y + 2.0
+	var tail := PackedVector2Array([from - Vector2(S.wish_tail * 0.4, 0.0), from + (foot - from).limit_length(S.wish_tail_long),
+			from + Vector2(S.wish_tail * 0.4, 0.0)])
+	draw_colored_polygon(tail, S.note_paper.lightened(0.5))
+	draw_polyline(tail, S.ink, 2.5, true)
 
 
 func _draw_card(block: int) -> void:
@@ -342,7 +353,9 @@ func _draw_prize(office: int, zoom: float) -> void:
 	draw_set_transform(middle, deg_to_rad(S.wish_prize_turn), Vector2.ONE * zoom)
 	var r := Rect2(-S.wish_prize / 2.0, S.wish_prize)
 	Ink.paper(self, r, S.note_paper.lightened(0.5), S.ink)
-	held.draw_held(self, office, Rect2(r.position + Vector2.ONE * 4.0, Vector2(r.size.x - 8.0, r.size.y - 26.0)))
+	var picture := Rect2(r.position + Vector2.ONE * 4.0, Vector2(r.size.x - 8.0, r.size.y - 26.0))
+	held.draw_held(self, office, picture)
+	HeldCards.draw_bound(self, picture)
 	draw_string(_body, Vector2(r.position.x, r.end.y - 6.0), S.wish_prize_word, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, TEXT, S.ink)
 
 

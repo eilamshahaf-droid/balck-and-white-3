@@ -67,7 +67,7 @@ func draw_tickets(layout: BuildingLayout) -> void:
 		_draw_eraser(drawing)
 		var seconds := pencil.waits_for_hand(pencil.line[place])
 		if seconds > 0:
-			_draw_waiting(drawing, (settings.ticket_waits if pencil.hand_full else settings.ticket_soon) % seconds)
+			_draw_waiting(drawing, pencil.waiting_words(settings.ticket_waits, settings.ticket_soon, seconds))
 
 
 ## Its name where the chalk had it, which it covers: no wood runs under the rooms down there.

@@ -287,7 +287,7 @@ func _show(on: bool) -> void:
 	if visible != on:
 		_fade(on)
 	visible = on
-	pencil.hand_full = on and _view.ghost != null
+	pencil.in_hand = _view.ghost if on else null
 	set_process(on)
 	_last.is_on = on
 	economy.in_city = not on
@@ -323,7 +323,7 @@ func _change() -> RoomTotals.Change:
 ## Take `kind` in the hand, or with null put down what is there.
 func _hold(kind: RoomKind) -> void:
 	_view.ghost = kind
-	pencil.hand_full = kind != null
+	pencil.in_hand = kind
 	if kind:
 		_view.stir()
 		_view.slide(kind.cellar)

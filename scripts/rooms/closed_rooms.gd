@@ -25,7 +25,6 @@ var _dropped := 1.0
 
 @onready var _body: Font = get_theme_font(&"font", &"Label")
 @onready var _head: Font = get_theme_font(&"font", &"Heading")
-@onready var _print: Font = get_theme_font(&"font", &"Number")
 
 
 func _ready() -> void:
@@ -138,16 +137,11 @@ func _draw_held(kind: RoomKind, r: Rect2, hot: bool) -> void:
 	r = Ink.button(self, r, U.yellow if hot else settings.paper_pale, hot)
 	RoomSigns.draw_shape(self, kind, Rect2(r.position + Vector2(8.0, 0.0), Vector2(settings.chips_width, r.size.y)),
 			settings.chip)
+	HeldCards.draw_bound(self, Rect2(r.position + Vector2(8.0, 3.0), Vector2(settings.chips_width, r.size.y - 6.0)))
 	var x := r.position.x + settings.chips_width + 12.0
 	draw_string(_head, Vector2(x, r.position.y + 21.0), kind.title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, U.ink)
 	draw_string(_body, Vector2(x, r.position.y + 41.0), rooms.districts.key_name(rooms.holder_of(kind)),
 			HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE, U.ink)
-	var tape := Rect2(-settings.held_tape / 2.0, settings.held_tape)
-	draw_set_transform(Vector2(r.end.x - tape.size.x / 2.0 + 6.0, r.get_center().y), deg_to_rad(-3.0))
-	draw_rect(tape, U.red)
-	var wide := _print.get_string_size(U.held_tape_word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE).x
-	draw_string(_print, Vector2(-wide / 2.0, 5.0), U.held_tape_word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT_SIZE, U.note_paper)
-	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_lock(at: Vector2) -> void:

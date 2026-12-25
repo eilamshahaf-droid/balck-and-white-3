@@ -1,17 +1,18 @@
 class_name StreetPhoto
 extends Control
-## A photograph beside the certificate, held by a peg: the street in which most is to be seen of what the free blocks did to
-## theirs and of what the god decreed. What it is stands on its edge, by hand.
+## A photograph beside the certificate, held by a peg: the street with the player's own decree in it, or else the one in which
+## most is to be seen of what the free blocks did to theirs. What it is stands on its edge, by hand.
 
 const F: FarewellSettings = preload("res://data/farewell.tres")
 const S: UiSettings = preload("res://data/ui.tres")
 
 var _photo: HousePhoto
 var _sights: Array[Sight] = []
+var _decree: Sight
 var _caption := ""
 
 
-func _init(sights: Array[Sight]) -> void:
+func _init(sights: Array[Sight], decree: Sight = null) -> void:
 	size = F.photo.size
 	position = F.photo.position
 	pivot_offset = size / 2.0
@@ -20,13 +21,16 @@ func _init(sights: Array[Sight]) -> void:
 	_photo = HousePhoto.new(_picture().size)
 	add_child(_photo)
 	_sights = sights
+	_decree = decree
 
 
 ## The best view of all: taken now, and again once everything stands that has only begun.
 func _ready() -> void:
 	var best := 0
 	var chosen: Sight = null
-	for sight in _sights:
+	if _decree and _photo.frame(_decree, _decree.middle()) > 0.0:
+		chosen = _decree
+	for sight in _sights if chosen == null else ([] as Array[Sight]):
 		var seen := roundi(_photo.frame(sight, sight.middle()) * F.photo_own)
 		for other in _sights:
 			for spot in other.spots:

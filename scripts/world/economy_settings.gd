@@ -12,6 +12,8 @@ extends Resource
 ## apartment.
 ## What a room says of its work: what it would earn with everybody there, or how many it needs.
 @export var more_words := "%s more: %s"
+## And over the house where they would bring the most.
+@export var jobs_words := "Needs %d{%s}"
 @export var gain_words := "+%d{person}   +%d{pull}"
 @export var nobody_words := "$0, needs %d{person}"
 @export var needs_words := "needs %d{person}"

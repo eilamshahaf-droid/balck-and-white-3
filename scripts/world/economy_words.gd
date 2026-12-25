@@ -96,10 +96,21 @@ func more_line(index: int, piece: BuildingLayout.Piece) -> String:
 
 ## The same with `working` people in it.
 func earns_with(index: int, piece: BuildingLayout.Piece, working: int) -> String:
-	var share := float(working) / maxi(piece.kind.seats(), 1)
-	if piece.kind.makes_money > 0.0:
-		return "$%.1f/s" % maxf(piece.kind.makes_money * (1.0 + _economy.sills.share_of(index, &"air")) * share - _economy.bill_of(index, piece), 0.0)
-	return "%.1f{paper}/s" % (piece.kind.makes_paperwork * share) if piece.kind.makes_paperwork > 0.0 else ""
+	return _a_second(piece.kind, _economy.lacks.made_with(index, piece, working))
+
+
+## Whom `piece` of building `index` lacks and what they would add: "Needs 2{missing}  +$3.5/s".
+func jobs_line(index: int, piece: BuildingLayout.Piece) -> String:
+	var who := S.jobs_words % [_economy.lacks.short_of(index, piece),
+			"missing_skilled" if piece.skilled < piece.kind.skilled_workers else "missing"]
+	var gain := _economy.lacks.gain_of(index, piece)
+	return "%s  +%s" % [who, _a_second(piece.kind, gain)] if gain >= 0.05 else who
+
+
+static func _a_second(kind: RoomKind, much: float) -> String:
+	if kind.makes_money > 0.0:
+		return "$%.1f/s" % much
+	return "%.1f{paper}/s" % much if kind.makes_paperwork > 0.0 else ""
 
 
 ## What building `index` is missing but for its homes' needs, in words, the worst first; empty

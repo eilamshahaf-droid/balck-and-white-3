@@ -38,6 +38,7 @@ const PAPER := 2.0            # paperwork a second before it sends them
 const PAPER_MORE := 1.0       # and so much more for each block won
 const BURY_AT := 0.55         # exposure at which it buries the file
 const ORDERS := 60.0          # dollars it keeps for what the Fixer does
+const TURNS_AFTER := 120.0    # seconds all its blocks hold back for a wish until it turns to one it hasn't tried
 const LAWN_FIRST := 100        # goes before any size of block
 const WISH_WEIGHT := 200.0     # dollars of a wish that put a block off as much as one house more
 const HOUSE_WEIGHT := 3        # and of one that asks for a certain house
@@ -65,6 +66,8 @@ var _word := true
 var _pen := false
 var _knock := false   # raps at every house that joins
 var _waited := 0.0   # seconds in which every block it goes for held back
+var _turned_at := 0.0   # what that came to when it last turned to another block
+var _tried: Array[int] = []   # the blocks it went for
 var _seal_way := "0"
 var _open_most := 100
 var _torn := 0
@@ -273,15 +276,17 @@ func _enough() -> float:
 
 
 func _free_step() -> bool:
-	if _pull.targets.size() < _pull.most():
+	if _pull.targets.size() < _pull.most() or _waited - _turned_at >= TURNS_AFTER:
 		var smallest := -1
 		for key in _districts.keys:
 			var block := _districts.block_of(key)
 			if _pull.why_not(block) == "" and not _pull.targets.has(block) \
-					and (smallest < 0 or _wish(block) < _wish(smallest)):
+					and (_pull.targets.size() < _pull.most() or not _tried.has(block)) and (smallest < 0 or _wish(block) < _wish(smallest)):
 				smallest = block
 		if smallest >= 0:
 			_pull.aim(smallest)
+			_tried.append(smallest)
+			_turned_at = _waited
 	var hq := _districts.headquarters
 	for id: StringName in [&"mail", &"small_apartment", &"office"]:
 		if _count_in(hq, id) == 0:

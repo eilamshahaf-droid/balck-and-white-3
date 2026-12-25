@@ -61,9 +61,7 @@ func refresh(at: Vector2) -> void:
 		var noticed := economy.pay_left < INF
 		var amount := _amount_now(noticed)
 		if _open > 0.0:
-			lines.assign([S.pay_says, S.pay_mistake % amount])
-			if noticed:
-				lines[1] = S.pay_notice % [amount, clock(economy.pay_left)]
+			lines.append(S.pay_notice % [amount, clock(economy.pay_left)] if noticed else S.pay_says % amount)
 		else:
 			lines.append(S.pay_short % [amount, clock(economy.pay_left)])
 	global_position = at + Vector2(0.0, S.money_row_down)

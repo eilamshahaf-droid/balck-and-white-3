@@ -122,13 +122,13 @@ func _on_block_changed(block: int, _state: Districts.State) -> void:
 		_close()
 
 
-## A hand that rests on a house of a closed block, where only homes and the Fixer do anything, is told so, once.
+## A hand that rests on a house of a closed block that can be won, where only homes and the Fixer do anything, is told so, once.
 func _look_if_resting() -> void:
 	var at := get_viewport().get_mouse_position()
 	var house := hand.pointed_part
 	var index := districts.index_of(house) if house and hand.held == null and hand.carried == null and _mode == Mode.NONE else -1
 	if index < 0 or at.distance_to(_rests_at) > RESTS or districts.state_of(districts.block_of(index)) != Districts.State.CLOSED \
-			or menus.breaches.has_fixer(house) or menus.campaigns.crew_at(index) > 0 or petition.frame.open.is_hushed():
+			or districts.first_before(districts.block_of(index)) >= 0 or menus.breaches.has_fixer(house) or menus.campaigns.crew_at(index) > 0 or petition.frame.open.is_hushed():
 		_rests_at = at
 		_rested = 0.0
 		return
@@ -337,8 +337,7 @@ func _on_paper_clicked(what: Node3D) -> void:
 	elif districts.plans(districts.index_of(what)):
 		menus.choose(&"rooms", what)
 	elif held.is_on_card(what) and districts.first_before(districts.block_of(districts.index_of(what))) >= 0:
-		var first := districts.buildings[districts.first_before(districts.block_of(districts.index_of(what)))]
-		hand.rig.show_place(first.global_position, false, first)
+		_show_house(districts.buildings[districts.first_before(districts.block_of(districts.index_of(what)))])
 	elif breaches.has_fixer(what) and cards.cases.takes_orders(what) \
 			or held.is_on_card(what):
 		_on_building_clicked({"collider": what}, hand.get_viewport().get_mouse_position())
@@ -356,12 +355,18 @@ func _send_rep_to(building: Node3D) -> void:
 
 ## The tag beside `building` was clicked: that is a click on the house.
 func _on_house_paper(building: Node3D) -> void:
-	if petition.tooltip.is_on_windows(hand.get_viewport().get_mouse_position()):
+	if petition.tooltip.leads_to():
+		_show_house(petition.tooltip.leads_to())
+	elif petition.tooltip.is_on_windows(hand.get_viewport().get_mouse_position()):
 		menus.choose(&"sills", building)
 	elif districts.plans(districts.index_of(building)):
 		hand.own_building_clicked.emit(building)
 	else:
 		_on_building_clicked({"collider": building}, hand.get_viewport().get_mouse_position())
+
+
+func _show_house(building: Node3D) -> void:
+	hand.rig.show_place(building.global_position, false, building)
 
 
 ## Is what is open now, over another building than `building`, on the screen over `r`.

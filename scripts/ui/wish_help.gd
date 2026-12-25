@@ -132,7 +132,8 @@ func _open_with(kind: RoomKind) -> void:
 
 
 ## The house for a room of `kind`: the one planned last if there is a place in it, or else the
-## newest with one, or one where it could take the place of other rooms; -1 for none.
+## newest with one; or one where only pencil is in the way; or where the rooms it would take the
+## place of cost least; -1 for none.
 func _house_for(kind: RoomKind) -> int:
 	var houses: Array[int] = []
 	for building in districts.planned_buildings():
@@ -143,11 +144,29 @@ func _house_for(kind: RoomKind) -> int:
 	elif houses.has(editor.last_planned):
 		houses.erase(editor.last_planned)
 		houses.push_front(editor.last_planned)
-	for fits: Callable in [rooms.has_place, rooms.has_swap]:
-		for index in houses:
-			if rooms.offers(index, kind) and fits.call(index, kind):
-				return index
-	return -1
+	houses = houses.filter(rooms.offers.bind(kind))
+	for index in houses:
+		if rooms.has_place(index, kind):
+			return index
+	var best := -1
+	var least := INF
+	for index in houses:
+		var loses := 0.0 if rooms.layout_of(index).fits_but_for_pencil(kind) else _worth_of_swap(index, kind)
+		if loses < least:
+			least = loses
+			best = index
+	return best
+
+
+## The price of the cheapest rooms in building `index` that `kind` could take the place of; INF for none.
+func _worth_of_swap(index: int, kind: RoomKind) -> float:
+	var least := INF
+	for origin in rooms.swaps(index, kind):
+		var worth := 0.0
+		for piece in rooms.layout_of(index).touched(kind, origin):
+			worth += piece.kind.money
+		least = minf(least, worth)
+	return least
 
 
 func _go_to_lawn(lawn: PlotLawn) -> void:

@@ -129,7 +129,7 @@ extends Resource
 @export var ticket_at := Vector2(34, 8)
 @export var ticket_size := Vector2(50, 26)
 ## Over the edge of a drawing that is paid for, while a room in the hand holds it up.
-@export var ticket_waits := "Put that room down,\nor this one waits %d s."
+@export var ticket_waits := "%s in hand:\nthis one waits %d s."
 ## The same once the hand is empty.
 @export var ticket_soon := "built in %d s"
 @export var ticket_degrees := -3.0
@@ -475,8 +475,6 @@ func plan_tilt(k: int) -> float:
 @export var closed_lock_at := 150.0
 @export var closed_lock := 26.0
 @export var locked_prefix := "Opens "
-## The tape on the card of a room that an office of City Hall's holds (pixels).
-@export var held_tape := Vector2(76, 24)
 @export var lock_seconds := 0.6
 @export var lock_falls := 90.0
 ## How the cards of new rooms slide in.

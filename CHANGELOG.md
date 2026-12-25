@@ -3,6 +3,21 @@
 One entry per update, newest first. Each entry says what changed and how to try it.
 Play the newest Alpha in the browser: https://eilamshahaf-droid.github.io/balck-and-white-3/
 
+## Trial 0.50.0 (2026-12-25): one paper for several things
+- **City Hall's men who stand together share one card**, from near too: a head for each, the number of the house they are after under them, one glove for all. Every head is a handle, and the glove takes the first. Those at a door have their card over that house's roof. Rings that would lie on each other are one.
+- **Cards don't open by themselves any more.** A paper opens when you move the hand onto a house, not when the city moves under it, and never over a man you could lift.
+- **The surprise inspection is easier to find.** With an inspector on the hand every office that would take him has a yellow line round it and "+1 signature" at its door, or a flag at the edge that points to it. Set down at a house beside it he says "Not my office.", and the office is pointed out.
+- **What a block gives and what it wants can't be mixed up.** What City Hall holds is tied up in its red tape with a seal. A wish is a speech bubble.
+- **One sign for all empty jobs**, on the house where filling them brings most: "Needs 3" people, what they would bring a second, and how many rooms are short elsewhere.
+- Where the hand hurries something a ring round the glove fills with it.
+- An office that comes later says "Win the Permit Office first", and "Show me" flies there.
+- City Hall leaves a block alone for two minutes after it said no to an appeal.
+- As long as the man in the cellar waits for his first answer, a house that asks you in shows only its key.
+- The photograph on the certificate shows the decree you chose, at its largest.
+- The button on a wish opens a house with room for it first, then one where only a pencilled room is in the way.
+- Shorter words: "City Hall pays you +$2.2/s by mistake", "Small Office in hand: this one waits 5 s."
+- To try it: win a block, wait for two inspectors, and take the second one by his head.
+
 ## Trial 0.49.0 (2026-12-25): somebody is at the door
 - **Knock.** A click on a house that is joining you raps on its door: a window goes up, somebody leans out and calls down, and a fifth of the time still left is gone. Once for each house, in your own streets and in a petition. "Knock. Joins you in 33 s" beside the house is a button for the same. The first knock opens no tags; the next click opens them as before.
 - **A hand that only rests on a neighbour's house does nothing any more.** Over your own people it hurries things as before: Reps at an office, the Fixer, a course.

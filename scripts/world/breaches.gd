@@ -174,6 +174,11 @@ func action_progress(building: Node3D) -> float:
 	return 1.0 - _jobs[building].left / settings.seconds(doing) if doing else 0.0
 
 
+## How much of the action in hand at `building` is done, 0..1.
+func share_done(building: Node3D) -> float:
+	return 1.0 - seconds_left(building) / settings.seconds(doing_at(building)) if doing_at(building) else 0.0
+
+
 ## Seconds left of the action in hand at `building`, with nobody's hand on it.
 func seconds_left(building: Node3D) -> float:
 	return maxf(_jobs[building].left, 0.0) if doing_at(building) else 0.0

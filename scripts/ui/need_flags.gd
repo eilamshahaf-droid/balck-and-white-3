@@ -1,8 +1,9 @@
 class_name NeedFlags
 extends Control
 ## A picket sign on the roof of every building of yours with something missing, the worst
-## thing first: a closed room (and what for), homes without their mail room, a shop or an
-## office short of workers. Of the buildings with nothing in them only the next one to plan
+## thing first: a closed room (and what for) or homes without their mail room. For all rooms short of workers there
+## is one sign, over the one where they would bring the most, and never over a man of City Hall's; the others say so
+## under the hand (BuildingTooltip). Of the buildings with nothing in them only the next one to plan
 ## has a sign, while there is money for it, and before all others the headquarters until its
 ## first rooms are there. What homes lack it says in words with how many stay away for it, from far
 ## only in a picture (MissingSign). A sign is a button: under the hand it is yellow
@@ -34,6 +35,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 var _lacks := {}   # building -> Economy.Lack, or BUILDERS
 var _crowded: Array[Node3D] = []   # those that ask whose words would lie on another sign
 var _hot: Node3D   # its sign is under the hand
+var _short_rooms := 0   # so many lack workers, in all houses
 var _seen := Transform3D()
 
 @onready var _font: Font = get_theme_font(&"font", &"Number")
@@ -54,6 +56,8 @@ func _process(_delta: float) -> void:
 	if _lacks.is_empty():
 		return
 	var hot := _building_at(get_viewport().get_mouse_position())
+	if hot and hot != _hot and not frame.open.has_asked(hot):   # it slid under a resting hand
+		hot = null
 	if hot != _hot or camera.global_transform != _seen:
 		_hot = hot
 		queue_redraw()
@@ -137,7 +141,21 @@ func _sign_size(building: Node3D) -> Vector2:
 
 ## From high up only what stands still for want of money or papers, and what asks to be planned, has a sign.
 func _waits(building: Node3D) -> bool:
-	return frame.is_high and building != _hot and _lacks[building] in [BUILDERS, Economy.Lack.NEEDS, Economy.Lack.WORKERS]
+	if building == _hot:
+		return false
+	return frame.is_high and _lacks[building] in [BUILDERS, Economy.Lack.NEEDS, Economy.Lack.WORKERS] \
+			or _lacks[building] == Economy.Lack.WORKERS and _is_on_man(building)
+
+
+## Would the sign on `building` lie on a man of City Hall's, or on anybody's ring.
+func _is_on_man(building: Node3D) -> bool:
+	var top := _foot_of(building)
+	if camera.is_position_behind(top):
+		return false
+	var foot := camera.unproject_position(top)
+	var card := _card_of(building, foot)
+	card.position += foot
+	return frame.is_on_man(card) or frame.signs.heads.rings.any(card.intersects)
 
 
 ## And that is only its number.
@@ -153,8 +171,8 @@ func _is_folded(building: Node3D) -> bool:
 func _should_fold(building: Node3D) -> bool:
 	if frame.is_open() or _is_plate(building):
 		return true
-	if _is_asking(building):   # whoever hangs from the hand has papers of his own at the doors
-		return _is_far(building) or hand.held != null or hand.carried != null or frame.open.by_hand or not frame.open.is_at(building)
+	if _is_asking(building):
+		return _is_far(building) or frame.open.by_hand or not frame.open.is_at(building)
 	return _lacks[building] == Economy.Lack.NEEDS and not frame.open.is_at(building)
 
 
@@ -163,9 +181,10 @@ func _is_near(building: Node3D) -> bool:
 	return camera.global_position.distance_to(building.global_position) < S.sign_words_until
 
 
-## So far away, or where its words would lie on another sign, a question is only its picture.
+## So far away, or where its words would lie on another sign, a question is only its picture, and so is it as long as the man
+## in the cellar has something to ask first, or somebody hangs from the hand: he has papers of his own at the doors.
 func _is_far(building: Node3D) -> bool:
-	return _crowded.has(building) or camera.global_position.distance_to(building.global_position) > S.ask_words_until
+	return _crowded.has(building) or hand.held != null or hand.carried != null or frame.favour.favour.is_waiting() and frame.favour.favour.urged_left > 0.0 or camera.global_position.distance_to(building.global_position) > S.ask_words_until
 
 
 func _find_crowded() -> void:
@@ -181,8 +200,8 @@ func _find_crowded() -> void:
 				var card := _card_alone(building, foot)
 				signs[building] = Rect2(card.position + foot, card.size)
 	for building in signs:
-		if _is_asking(building) and signs.keys().any(func(other: Node3D) -> bool:
-				return other != building and signs[other].intersects(signs[building])):
+		if _is_asking(building) and (signs[building].intersects(frame.favour.tag()) or signs.keys().any(func(other: Node3D) -> bool:
+				return other != building and signs[other].intersects(signs[building]))):
 			_crowded.append(building)
 
 
@@ -226,7 +245,8 @@ func _card_alone(building: Node3D, foot: Vector2) -> Rect2:
 	elif _lacks[building] == Economy.Lack.NEEDS and _is_near(building):
 		r = Rect2(Vector2(-S.picket_lacks.x / 2.0, -S.picket_stick - 6.0), S.picket_lacks)
 	elif _lacks[building] == Economy.Lack.WORKERS:
-		r = Rect2(Vector2(-S.picket_short.x / 2.0, -S.picket_stick - 6.0), S.picket_short)
+		var room := _jobs_room(districts.index_of(building))
+		r = Rect2(Vector2(-room.x / 2.0, -S.picket_stick - 6.0), room)
 	if not get_rect().has_point(foot):
 		return r
 	# A sign lies over the hands that hold it: only what is under it must stay clear.
@@ -242,7 +262,7 @@ func _fold_words(building: Node3D) -> String:
 		BUILDERS:
 			return S.picket_rooms % _pair(pencil.built_in(index))
 		Economy.Lack.WORKERS:
-			return _more_words(index)
+			return _jobs_words(index)
 		Economy.Lack.NEEDS:
 			return " ".join(economy.words.missing_pictures(index).map(func(kind: UiIcon.Kind) -> String:
 				return "{no_%s}" % IconText.PICTURES.find_key(kind)))
@@ -254,6 +274,9 @@ func _fold_words(building: Node3D) -> String:
 func _look() -> void:
 	var before := _lacks
 	_lacks = {}
+	var short: Dictionary[Node3D, float] = {}   # those with nothing worse than empty jobs -> what filling them brings
+	var had_jobs := before.values().has(Economy.Lack.WORKERS)
+	_short_rooms = 0
 	var to_plan := economy.next_to_plan()
 	for building in districts.planned_buildings():
 		var index := districts.index_of(building)
@@ -265,11 +288,23 @@ func _look() -> void:
 		var lack := Economy.Lack.ROOMS if index == to_plan else economy.lacks.lack_of(index)
 		if districts.asks(index) and party.is_on() or frame.is_quiet(building):
 			continue   # first the party, or City Hall's appeal, then the question
+		_short_rooms += economy.lacks.short_rooms(index)
+		if lack == Economy.Lack.WORKERS:
+			short[building] = economy.lacks.gain_of(index, economy.lacks.best_short(index))
+			continue
 		if lack != Economy.Lack.NONE and (lack != Economy.Lack.ROOMS or index == to_plan or districts.asks(index)):
 			_lacks[building] = lack
 			if before.get(building, Economy.Lack.NONE) != lack:
 				raised.emit(building, lack)
-	if _lacks != before or _lacks.values().has(BUILDERS):   # what these say changes with the money
+	if not short.is_empty():
+		var best: Node3D = short.keys().reduce(func(a: Node3D, b: Node3D) -> Node3D: return b if short[b] > short[a] else a)
+		for building in short:   # it doesn't jump to another house for a little more
+			if before.get(building, Economy.Lack.NONE) == Economy.Lack.WORKERS and short[building] * S.picket_jobs_stay >= short[best]:
+				best = building
+		_lacks[best] = Economy.Lack.WORKERS
+		if not had_jobs:
+			raised.emit(best, Economy.Lack.WORKERS)
+	if _lacks != before or _lacks.values().has(BUILDERS) or not short.is_empty():   # what these say changes with the money
 		queue_redraw()
 
 
@@ -304,7 +339,8 @@ func _draw_picket(foot: Vector2, lack: int, building: Node3D) -> void:
 		if _is_asking(building):
 			DeskFrame.tie(self, r, foot)
 			if _is_far(building):
-				_draw_key_on(Ink.button(self, r, S.yellow if building == frame.open.building else Color.WHITE, building == frame.open.building))
+				var hot := building == frame.open.building and hand.held == null and hand.carried == null
+				_draw_key_on(Ink.button(self, r, S.yellow if hot else Color.WHITE, hot))
 			else:
 				HandSign.draw_line_on(self, r, _asks_with(building), building == frame.open.building)
 				_hang_key(Vector2(r.end.x - 2.0, r.end.y - S.ask_key_fold * 0.45), S.ask_key_fold)
@@ -370,15 +406,15 @@ func _draw_key_on(r: Rect2) -> void:
 	_hang_key(Vector2(r.get_center().x, r.position.y + 5.0), tall)
 
 
-## The card of the sign under the hand, which stands at `foot`, on the post there; beside the sign of a man who walks past, on
-## the nearer side of it.
+## The card of the sign under the hand, which stands at `foot`, on the post there; beside the sign of a man who walks past, or
+## the tag of the one in the cellar, on the nearer side of it.
 func _hot_card(foot: Vector2) -> Rect2:
 	var line := HOT_LINE if _lacks[_hot] == Economy.Lack.NEEDS else 0.0   # it says two
 	var r := Rect2(foot - Vector2(S.house_on_sign.x / 2.0 + 14.0, S.picket_stick + S.house_on_sign.y + 26.0 + line),
 			S.house_on_sign + Vector2(28.0, 52.0 + line))
 	if frame.posts.shares(_hot, POST):
 		return frame.posts.at(_hot, POST, r, foot)
-	for man: Rect2 in frame.signs.taken():
+	for man: Rect2 in frame.signs.taken() + ([frame.favour.tag()] as Array[Rect2]):
 		if r.intersects(man):
 			var goes_left := r.get_center().x < man.get_center().x and man.position.x - r.size.x > S.frame_edge
 			r.position.x = man.position.x - r.size.x - S.frame_gap if goes_left else man.end.x + S.frame_gap
@@ -465,28 +501,29 @@ static func _pair(n: Vector2i) -> Array[int]:
 	return [n.x, n.y]
 
 
-## Its room with too few workers, a dashed one beside it, and how many are missing.
+## Whom its room lacks where they would bring the most and what that is, and how many other rooms want some too.
 func _draw_short(card: Rect2, index: int) -> void:
-	var room := economy.lacks.short_room(index)
-	if room == null:   # somebody has just come
-		return
-	var foot := card.position + Vector2(card.size.x / 2.0, card.size.y - 24.0)
-	var wide := 0.0
-	for c in room.kind.cells:
-		wide = maxf(wide, (c.x + 1) * S.picket_shape)
-	for c in room.kind.cells:
-		var cell := Rect2(foot + Vector2(c.x * S.picket_shape - wide - 6.0, -(c.y + 1) * S.picket_shape),
-				Vector2.ONE * S.picket_shape)
-		draw_rect(cell, room.kind.color)
-		draw_rect(cell, S.ink, false, 1.2)
-	Ink.missing_peg(self, foot + Vector2(16.0, 0.0), S.picket_shape * 2.6, S.ink)
-	_write(Vector2(foot.x, card.end.y - 6.0), _more_words(index))
+	var at := card.position + Vector2(S.picket_jobs_pad, S.picket_jobs_line - 2.0)
+	IconText.draw(self, at, _jobs_words(index), _font, S.picket_font, S.ink)
+	if _short_rooms > 1:
+		draw_string(get_theme_font(&"font", &"Label"), at + Vector2(0.0, S.picket_jobs_line), _others(), HORIZONTAL_ALIGNMENT_LEFT,
+				-1.0, S.picket_font, S.ink)
 
 
-## What its first room without all its people would earn with them.
-func _more_words(index: int) -> String:
-	var room := economy.lacks.short_room(index)
-	return economy.words.more_line(index, room) if room else ""
+func _jobs_words(index: int) -> String:
+	var room := economy.lacks.best_short(index)
+	return economy.words.jobs_line(index, room) if room else ""   # somebody has just come
+
+
+func _others() -> String:
+	return S.picket_jobs_other if _short_rooms == 2 else S.picket_jobs_others % (_short_rooms - 1)
+
+
+func _jobs_room(index: int) -> Vector2:
+	var wide := IconText.width(_jobs_words(index), _font, S.picket_font)
+	if _short_rooms > 1:
+		wide = maxf(wide, get_theme_font(&"font", &"Label").get_string_size(_others(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, S.picket_font).x)
+	return Vector2(wide + S.picket_jobs_pad * 2.0, S.picket_jobs_line * (2 if _short_rooms > 1 else 1) + S.picket_jobs_pad)
 
 
 ## What its homes lack, post, laundry or both, and how many don't come for that.

@@ -14,6 +14,8 @@ signal goes_in(office: Node3D)
 signal went_in(office: Node3D)
 ## He was set down at the door of `office`, which can't take him (`why_not`).
 signal turned_away(office: Node3D)
+## He was set down at another house of the block of `office`, which would have him.
+signal pointed_out(office: Node3D)
 
 const S: SurpriseSettings = preload("res://data/surprise.tres")
 
@@ -84,6 +86,12 @@ func why_not(office: Node3D) -> String:
 	return S.had_theirs if used.has(key) else S.not_yet if not districts.borders_open(block) else ""
 
 
+## The one of `offices()` nearest to the hand; there must be one.
+func nearest() -> Node3D:
+	return _doors.reduce(func(a: Node3D, b: Node3D) -> Node3D:
+		return b if b.global_position.distance_squared_to(hand.over()) < a.global_position.distance_squared_to(hand.over()) else a)
+
+
 func _nearest() -> Node3D:
 	var all := _doors + _shut
 	if all.has(hand.pointed_part):
@@ -147,11 +155,28 @@ func _on_released(body: Node3D, speed: float) -> void:
 		return
 	var office := near() if speed <= 0.0 else null
 	var shut := near_shut() if speed <= 0.0 else null
+	var meant := _office_near_by() if speed <= 0.0 else null
 	_close_doors()
 	if office and body is Inspector:
 		let_in(body as Inspector, office)
 	elif shut:
 		turned_away.emit(shut)
+	elif meant:
+		_say_not_mine.call_deferred(body)
+		pointed_out.emit(meant)
+
+
+## The office that would take him, when he hangs over another house of its block; else null.
+func _office_near_by() -> Node3D:
+	var index := districts.index_of(hand.pointed_part) if hand.pointed_part else -1
+	if index < 0:
+		return null
+	var office := districts.buildings[districts.office_of(districts.block_of(index))]
+	return office if _doors.has(office) else null
+
+
+func _say_not_mine(who: Node3D) -> void:
+	Voice.say(who, S.not_mine, Voice.When.NOW)
 
 
 func _close_doors() -> void:

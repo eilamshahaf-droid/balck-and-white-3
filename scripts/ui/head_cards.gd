@@ -59,9 +59,10 @@ func forget() -> void:
 	_sides.clear()
 
 
-## The place for a card of `room` that says who stands at `foot`, off everybody's ring and the papers `but`.
-func beside(foot: Vector2, room: Vector2, who: int, but: Array[Rect2]) -> Rect2:
-	var out := Vector2(S.high_ring, S.high_ring * flatness(_camera)) + Vector2.ONE * S.high_stick + room / 2.0
+## The place for a card of `room` that says who stands at `foot`, off everybody's ring and the papers `but`: a `stick` from
+## a ring of `radius`.
+func beside(foot: Vector2, room: Vector2, who: int, but: Array[Rect2], radius := S.high_ring, stick := S.high_stick) -> Rect2:
+	var out := Vector2(radius, radius * flatness(_camera)) + Vector2.ONE * stick + room / 2.0
 	var ways: Array[Vector2] = [Vector2(0.0, -1.0), Vector2(0.8, -0.9), Vector2(-0.8, -0.9), Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(0.0, 1.0)]
 	var best := Rect2()
 	var least := INF
@@ -134,10 +135,15 @@ static func flatness(camera: Camera3D) -> float:
 ## The short stick from card `r` to the ring round `foot`.
 static func draw_stick(on: CanvasItem, camera: Camera3D, r: Rect2, foot: Vector2) -> void:
 	var from := foot.clamp(r.position, r.end)
-	var flat := Vector2(1.0, flatness(camera))
-	var to := foot + ((from - foot) / flat).normalized() * S.high_ring * flat
+	var to := on_ring(camera, r, foot, S.high_ring)
 	on.draw_line(from, to, S.ink, S.high_pole + 3.0, true)
 	on.draw_line(from, to, S.sign_pole, S.high_pole, true)
+
+
+## Where the ring of `radius` round `foot` is nearest to card `r`.
+static func on_ring(camera: Camera3D, r: Rect2, foot: Vector2, radius: float) -> Vector2:
+	var flat := Vector2(1.0, flatness(camera))
+	return foot + ((foot.clamp(r.position, r.end) - foot) / flat).normalized() * radius * flat
 
 
 ## Card `r` with these `heads` on it: `foot` is the colour of its foot.

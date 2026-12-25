@@ -1,9 +1,10 @@
 class_name SurprisePapers
 extends Control
-## While an inspector hangs from the hand: a scrap at every office door he could be set down at (Surprise),
-## with that door ajar on it and what there is to gain, and under the one he is near a yellow tag that says
-## so in full, with a yellow line round the office. Nothing else in the city changes, as throwing him
-## stays the first thing one does. A door that can't take him says why while he is held there, and when he is
+## While an inspector hangs from the hand: a yellow line round every office he could be set down at (Surprise) and
+## round no other house, a scrap at its door, with that door ajar on it and what there is to gain, and under the one he
+## is near a yellow tag that says so in full. With none of them on the screen a flag at its edge points to the nearest.
+## Nothing else in the city changes, as throwing him stays the first thing one does. Set down at another house of that
+## block he says so, and the line stays round the office a little longer. A door that can't take him says why while he is held there, and when he is
 ## set down.
 
 ## He is near enough to a door: the tag there is the one open paper.
@@ -25,6 +26,8 @@ var _busy: Node3D       # where he went in,
 var _busy_left := 0.0   # and how long that is to be watched
 var _shut: Node3D       # the one that says no,
 var _shut_left := 0.0   # and how long after he was set down
+var _meant: Node3D      # the one he should have gone to,
+var _meant_left := 0.0  # and how long that is shown
 
 
 ## A red door in `r`: `open` of the way (0 to 1), its leaf swinging out to the left.
@@ -57,6 +60,10 @@ func _ready() -> void:
 		_shut_left = S.refuses_for
 		Sfx.ui(get_tree(), &"error")
 		set_process(true))
+	surprise.pointed_out.connect(func(office: Node3D) -> void:
+		_meant = office
+		_meant_left = S.points_for
+		set_process(true))
 	set_process(false)
 
 
@@ -83,7 +90,10 @@ func _process(delta: float) -> void:
 	_shut_left -= delta
 	if surprise.is_on() or _shut_left <= 0.0:
 		_shut = surprise.near_shut()
-	set_process(_busy != null or _shut != null or surprise.is_on())
+	_meant_left -= delta
+	if _meant_left <= 0.0:
+		_meant = null
+	set_process(_busy != null or _shut != null or _meant != null or surprise.is_on())
 	var before := _near
 	_near = surprise.near()
 	if _near and before == null:
@@ -94,29 +104,54 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if _shut:
 		_draw_no(_shut)
-	for office in surprise.offices():
-		var door := BuildingBox.door_of(office)
-		if camera.is_position_behind(door) or EdgeLabel.is_out(camera, office.global_position):
-			continue
-		var at := camera.unproject_position(door)
+	if _meant:
+		_draw_line(_meant)
+	var seen := surprise.offices().filter(func(office: Node3D) -> bool:
+		return not camera.is_position_behind(BuildingBox.door_of(office)) and not EdgeLabel.is_out(camera, office.global_position))
+	for office: Node3D in seen:
+		_draw_line(office)
+	for office: Node3D in seen:
+		var at := camera.unproject_position(BuildingBox.door_of(office))
 		if office == _near:
-			_draw_line(office)
 			_draw_tag(office, at)
 		else:
 			_draw_scrap(at)
+	if seen.is_empty() and not surprise.offices().is_empty():
+		_draw_flag(surprise.nearest())
 
 
 func _draw_line(office: Node3D) -> void:
-	var hull := marks.outline_of(office)
-	if not hull.is_empty():
-		draw_polyline(hull, U.ink, U.mark_width + 4.0, true)
-		draw_polyline(hull, U.yellow, U.mark_width, true)
+	var line := HouseLine.of(camera, office, surprise.hand.rig.glass.rids())
+	line.draw(self, U.ink, U.mark_width + 4.0, U.line_thin + 2.0)
+	line.draw(self, U.yellow, U.mark_width, U.line_thin)
 
 
 func _draw_scrap(door: Vector2) -> void:
 	var r := frame.inside(Rect2(door + Vector2(-S.scrap.x / 2.0, S.under_door), S.scrap), Vector2.INF)
 	Ink.tie(self, Vector2(door.x, r.position.y), door)
 	Ink.paper(self, r, U.tape_color, U.kraft_edge)
+	_write_gain(r)
+
+
+## At the edge of the screen, with a tip toward `office`, which lies beyond it. It only says so: there is no way to fly there
+## with somebody on the hand but to move the city.
+func _draw_flag(office: Node3D) -> void:
+	var r := EdgeLabel.place(camera, frame, S.flag + Vector2.ONE * S.flag_tip * 2.0, office.global_position).grow(-S.flag_tip)
+	var way := EdgeLabel.way_to(camera, office.global_position)
+	var across := absf(way.x) * size.y > absf(way.y) * size.x
+	var tip := Vector2(signf(way.x), 0.0) if across else Vector2(0.0, signf(way.y))
+	var from := r.get_center() + tip * r.size / 2.0
+	var half := tip.orthogonal().abs() * r.size / 2.0
+	var edge := PackedVector2Array([r.get_center() - tip * r.size / 2.0 - half, from - half, from + tip * S.flag_tip, from + half,
+			r.get_center() - tip * r.size / 2.0 + half])
+	draw_colored_polygon(edge, U.tape_color)
+	edge.append(edge[0])
+	draw_polyline(edge, U.ink, 2.5, true)
+	_write_gain(r)
+
+
+## The door and what there is to gain, on paper `r`.
+func _write_gain(r: Rect2) -> void:
 	var picture := Rect2(r.position + Vector2(14.0, (r.size.y - S.door_drawn.y) / 2.0 - 2.0), S.door_drawn)
 	draw_door(self, picture, AJAR)
 	var x := picture.end.x + 12.0

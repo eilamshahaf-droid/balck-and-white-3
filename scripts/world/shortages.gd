@@ -42,6 +42,34 @@ func short_room(index: int) -> BuildingLayout.Piece:
 	return null
 
 
+## The room of building `index` that its missing workers would bring the most, or null when none lacks any.
+func best_short(index: int) -> BuildingLayout.Piece:
+	var best: BuildingLayout.Piece = null
+	for piece in _economy.rooms.layout_of(index).pieces:
+		if short_of(index, piece) > 0 and (best == null or gain_of(index, piece) > gain_of(index, best)):
+			best = piece
+	return best
+
+
+## What the workers whom `piece` lacks would add a second, in money or in paperwork.
+func gain_of(index: int, piece: BuildingLayout.Piece) -> float:
+	return made_with(index, piece, piece.kind.seats()) - made_with(index, piece, piece.working)
+
+
+## What `piece` earns a second in money, its upkeep taken off, or else makes in paperwork, with `working` people in it.
+func made_with(index: int, piece: BuildingLayout.Piece, working: int) -> float:
+	var share := float(working) / maxi(piece.kind.seats(), 1)
+	if piece.kind.makes_money > 0.0:
+		return maxf(piece.kind.makes_money * (1.0 + _economy.sills.share_of(index, &"air")) * share - _economy.bill_of(index, piece), 0.0)
+	return piece.kind.makes_paperwork * share
+
+
+## How many rooms of building `index` lack workers.
+func short_rooms(index: int) -> int:
+	return _economy.rooms.layout_of(index).pieces.reduce(func(n: int, piece: BuildingLayout.Piece) -> int:
+		return n + int(short_of(index, piece) > 0), 0)
+
+
 ## How many workers building `index` lacks.
 func short_count(index: int) -> int:
 	var n := 0
