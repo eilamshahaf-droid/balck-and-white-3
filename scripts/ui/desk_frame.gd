@@ -47,6 +47,7 @@ const S: UiSettings = preload("res://data/ui.tres")
 @export var last_name: LastName
 @export var edict_cards: EdictCards
 @export var edict_fans: EdictFans
+@export var people: PeopleMarks
 
 ## The one post on every roof that all of a house's signs hang on.
 var posts := RoofPosts.new()
@@ -182,6 +183,11 @@ func is_under_sign(r: Rect2) -> bool:
 	return signs.taken().any(func(other: Rect2) -> bool:
 			return other.grow_side(SIDE_BOTTOM, S.plate_size.y / 2.0).intersects(r)) or flags.cards_but(null).any(
 			func(other: Rect2) -> bool: return other.intersects(r))
+
+
+## Would `r` hide the sign or the name of anybody who can be lifted.
+func is_on_man(r: Rect2) -> bool:
+	return (signs.taken() + people.taken()).any(func(other: Rect2) -> bool: return other.intersects(r))
 
 
 ## The string from label `r` to `roof`: from the middle of the edge that faces it.

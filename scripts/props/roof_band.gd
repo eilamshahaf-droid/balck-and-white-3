@@ -92,14 +92,15 @@ func _begin_song() -> void:
 	set_process(true)
 
 
-## It is there `later` seconds from now.
+## It is there `later` seconds from now. Only the first is heard: the others come in while it still sounds.
 func _pop(thing: Node3D, later: float, at_once: bool) -> void:
 	if at_once:
 		return
 	thing.scale = Vector3.ONE * 0.01
 	var tween := thing.create_tween()
 	tween.tween_interval(later)
-	tween.tween_callback(Sfx.play.bind(get_tree(), thing.global_position, &"cafe_chair"))
+	if later == 0.0:
+		tween.tween_callback(Sfx.play.bind(get_tree(), thing.global_position, &"cafe_chair"))
 	tween.tween_property(thing, ^"scale", Vector3.ONE, _s.pop).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 

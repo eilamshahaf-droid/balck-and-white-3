@@ -34,7 +34,7 @@ func earns() -> float:
 
 
 ## The plans that could be repeated in the empty building `index`: the best earner, the one with
-## the most points and the last one you planned, each house only once. One that loses money never lies first while there
+## the most points (first while money is nearly full) and the last one you planned, each house only once. One that loses money never lies first while there
 ## is one that doesn't.
 static func all_for(index: int, rooms: Rooms, economy: Economy) -> Array[HousePlan]:
 	var found: Array[HousePlan] = []
@@ -49,7 +49,8 @@ static func all_for(index: int, rooms: Rooms, economy: Economy) -> Array[HousePl
 			found.append(_repeat(there, -1, index, rooms, economy))
 	found = found.filter(func(plan: HousePlan) -> bool: return not plan.to_build().is_empty())
 	var out: Array[HousePlan] = []
-	for best_at: Why in Why.values():
+	var is_rich := economy.treasury.money >= Economy.S.money_cap * rooms.settings.plan_pulls_from
+	for best_at: Why in [Why.PULLS, Why.EARNS, Why.LAST] if is_rich else [Why.EARNS, Why.PULLS, Why.LAST]:
 		var best: HousePlan = null   # no plan is the best earner here when none earns
 		for plan in out + found:   # one that is there already wins a draw
 			if best == null or plan._worth(best_at) > best._worth(best_at):

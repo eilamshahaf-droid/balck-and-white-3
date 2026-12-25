@@ -363,7 +363,8 @@ func _draw() -> void:
 		elif districts.is_won() and lawn.k != _choosing and plots.is_open(lawn.k) and lawn != _over and plots.all[lawn.k].pieces.has(null):   # what is left to do
 			_draw_sign(lawn, plots.all[lawn.k].kind.title)
 	if _refuses > 0.0 and not plots.is_open(_refused.k):
-		_draw_refusal(camera.unproject_position(_refused.global_position))
+		_draw_refusal(camera.unproject_position(_refused.global_position), s.theirs if districts.state_of(
+				plots.all[_refused.k].block) == Districts.State.LEFT else s.not_yet)
 	if _choosing >= 0:
 		for n in s.kinds.size():
 			if n != _hot_card:
@@ -377,12 +378,12 @@ func _draw() -> void:
 		_draw_offer(_over, _place)
 
 
-## Over the lawn at `at` that belongs to somebody else.
-func _draw_refusal(at: Vector2) -> void:
-	var line := _number.get_string_size(s.not_yet, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE - 4)
+## `words` over the lawn at `at` that belongs to somebody else.
+func _draw_refusal(at: Vector2, words: String) -> void:
+	var line := _number.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE - 4)
 	var r := Rect2(at - Vector2(line.x / 2.0 + 16.0, 60.0), Vector2(line.x + 32.0, 36.0))
 	Ink.torn(self, r, U.tape_color)
-	draw_string(_number, r.position + Vector2(16.0, 24.0), s.not_yet, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE - 4, U.ink)
+	draw_string(_number, r.position + Vector2(16.0, 24.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TITLE - 4, U.ink)
 
 
 ## `words` on a post in the middle of the lawn. One that `asks` shows a picture of all that could stand there, from far

@@ -69,6 +69,7 @@ func _ready() -> void:
 		if not _answers_appeal(b):
 			menus.choose(&"rooms", b))
 	menus.last_requested.connect(last_name.open_for)
+	menus.pen_requested.connect(petition.turn_pen)
 	districts.block_changed.connect(_on_block_changed)
 	hand.tapped.connect(func(body: Node3D) -> void:
 		if body is Clerk:

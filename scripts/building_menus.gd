@@ -15,6 +15,8 @@ signal rooms_requested(building: Node3D)
 signal hire_requested
 ## The last name of `block` waits: the player wants to say what becomes of it.
 signal last_requested(block: int)
+## The pen is to stay in the petitions.
+signal pen_requested
 ## Or to hang something under the windows of `building`.
 signal sills_requested(building: Node3D)
 
@@ -35,6 +37,7 @@ const FREEDOM := Color(0.5, 0.9, 0.55)
 @export var population: Population
 @export var training: Training
 @export var sills: Sills
+@export var pen: Pen
 
 
 ## The tags for `building`; none on a free one.
@@ -76,6 +79,7 @@ func choose(id: StringName, building: Node3D) -> bool:
 		&"rooms": rooms_requested.emit(building)
 		&"hire": hire_requested.emit()
 		&"sills": sills_requested.emit(building)
+		&"pen": pen_requested.emit()
 		&"last": last_requested.emit(districts.block_of(i))
 		&"sign": return campaigns.put_first(i)
 		&"send": return campaigns.send_all(districts.index_of(office))
@@ -131,6 +135,8 @@ func _closed_items(i: int) -> Array[Dictionary]:
 		out.push_front(_tag(&"form", Petition.sign_words(
 				population.head_of(districts.buildings[next]), districts.is_key(next)),
 				FREEDOM, "" if ahead else pull.why_not_form(block), "{paper} %d" % roundi(Pull.S.form_paperwork)))
+		if pen.is_offered() and not pull.asks_last(block):
+			out.append(_tag(&"pen", UI.petition_pen_leave, FREEDOM, "", UI.pen_note))
 	var office := _closed_office(i)
 	var key := districts.index_of(office)
 	if districts.is_key_open(key):

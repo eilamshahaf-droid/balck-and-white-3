@@ -18,6 +18,8 @@ extends Resource
 @export var reserved := "Reserved"
 ## What a click on it says before that, and for how many seconds.
 @export var not_yet := "Not yours yet."
+## In a block whose office gave up by itself.
+@export var theirs := "Theirs. They like it empty."
 @export var not_yet_seconds := 2.5
 @export var post := Vector2(3.4, 1.3)   # the board, metres
 @export var post_high := 2.6

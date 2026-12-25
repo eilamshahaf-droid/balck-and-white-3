@@ -51,6 +51,8 @@ extends Resource
 @export var plans_after := 2
 ## And still in a house with so many rooms of the player's in it.
 @export var plan_begun := 2
+## With so much of the money there is room for, the plan that pulls the most lies first, else the best earner.
+@export var plan_pulls_from := 0.9
 ## A house of yours lies in an empty one as a plan (HousePlan) only with this share of its places in use.
 @export_range(0.0, 1.0) var plan_least := 0.5
 ## A drawing of this room isn't built by itself any more with so few blocks to go: its ticket asks.

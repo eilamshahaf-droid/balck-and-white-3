@@ -37,7 +37,6 @@ func _process(delta: float) -> void:
 		_look()
 	if _tells > 0.0:
 		_tells = maxf(_tells - delta, 0.0)
-	z_index = 2 if frame.tools.is_open() else 0   # whoever can be lifted lies over the Fixer's cards
 	# They walk, and the camera moves under them.
 	queue_redraw()
 
@@ -89,6 +88,22 @@ func hides_fixer(r: Rect2) -> bool:
 ## Where the names and signs of those who can be lifted lie: no paper may.
 func taken() -> Array[Rect2]:
 	return Array(_names.values(), TYPE_RECT2, &"", null)
+
+
+## `r` moved up until it is off the names of the player's own and off where those stand who can be lifted: whoever
+## can be taken is never under a label.
+func off(r: Rect2) -> Rect2:
+	for who in _marked:
+		if not is_instance_valid(who.body) or who.rank not in [Resident.Rank.MISSIONARY, Resident.Rank.AGENT] \
+				or not _on_screen(who.body.global_position):
+			continue
+		var foot := camera.unproject_position(who.body.global_position)
+		var stands := Rect2(foot, Vector2.ZERO).expand(camera.unproject_position(_head(who))).grow(S.pin_near)
+		if _names.has(who):
+			stands = stands.merge(_names[who])
+		if stands.intersects(r):
+			r.position.y = stands.position.y - r.size.y - 4.0
+	return r
 
 
 ## Whose name is at `at`.

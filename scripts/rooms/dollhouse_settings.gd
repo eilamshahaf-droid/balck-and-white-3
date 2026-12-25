@@ -344,6 +344,8 @@ extends Resource
 @export var clip_color := Color("8b9095")
 @export var clip_step := Vector2(-30, -10)
 @export var photo_in_hole := 0.78
+## What is short for a room that would take the place of others.
+@export var swap_short := "%s. The old one stays until then."
 
 @export_group("Like another house (PlanPhotos)")
 @export var plan_title := "Like one of these?"
@@ -354,7 +356,7 @@ extends Resource
 @export var plan_why := PackedStringArray(["earns the most", "pulls the most", "the last one"])
 ## A photograph, how far each is turned (degrees), the space between two, the paper's edge, and how
 ## high the house on it is.
-@export var plan_small := Vector2(120, 180)
+@export var plan_small := Vector2(126, 200)
 @export var plan_tilts := PackedFloat32Array([-3.0, 2.0, -2.0])
 @export var plan_gap := 6.0
 @export var plan_edge := 7.0

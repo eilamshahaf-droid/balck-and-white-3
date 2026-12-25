@@ -26,6 +26,7 @@ const JOIN_STEPS := 6   # joined_1 to joined_6
 @export var windows: SillView
 
 var _money := 0.0
+var _joined := 0   # the highest step of the tune that waits for the beat
 var _need_wait := 0.0   # seconds until another building may call for something missing
 var _clock := 0.0
 var _room_at := -100.0    # when the last room stood,
@@ -136,8 +137,14 @@ func _on_appeal(_clerk: Clerk, from: Node3D, _to: Node3D) -> void:
 
 
 ## The buildings of a block climb one tune: each starts where the last one stopped.
+## Of several that join before the next half beat only the highest is heard, or they would add up.
 func _on_joined(index: int) -> void:
-	_on_beat(StringName("joined_%d" % clampi(districts.joined_in(districts.block_of(index)), 1, JOIN_STEPS)))
+	var is_first := _joined == 0
+	_joined = maxi(_joined, clampi(districts.joined_in(districts.block_of(index)), 1, JOIN_STEPS))
+	if is_first:
+		get_tree().create_timer(maxf(BackgroundSound.until_beat(), 0.01)).timeout.connect(func() -> void:
+			_ui(StringName("joined_%d" % _joined))
+			_joined = 0)
 
 
 ## Something is missing: once a building, and not one after another. A room that closed has

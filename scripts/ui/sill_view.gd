@@ -312,6 +312,8 @@ func _draw_card(k: int) -> void:
 	var is_over := is_held and _full_for > 0.0
 	draw_string(_body, Vector2(face.position.x, foot), _s.full if is_over else one.gives % roundi(one.adds * one.most * 100.0),
 			HORIZONTAL_ALIGNMENT_RIGHT, right - face.position.x, 16, U.ink)
+	if not is_over:
+		draw_string(_body, Vector2(face.position.x, foot - 20.0), _s.all_of % one.most, HORIZONTAL_ALIGNMENT_RIGHT, right - face.position.x, 16, U.ink)
 	if count >= one.most and not is_over:
 		_draw_heart(Vector2(face.position.x + 12.0 + _s.heart, foot - _s.heart * 0.6))
 

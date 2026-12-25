@@ -206,7 +206,7 @@ func _draw() -> void:
 		IconText.draw(self, Vector2(x, y + 22.0), PayScrap.brings(plan.earns()), _number, TEXT, U.ink)
 		IconText.draw(self, Vector2(x, y + 45.0), "{pull}+%d" % roundi(plan.sum.points), _number, TEXT, U.ink)
 		draw_string(_body, Vector2(x, y + 67.0), _name_of(plan), HORIZONTAL_ALIGNMENT_LEFT, -1.0, TEXT, U.ink)
-		_write_back(self, Vector2(paper.end.x - settings.plan_edge, y + 45.0), "$%d" % roundi(plan.money), _number, U.ink)
+		_write_back(self, Vector2(paper.end.x - settings.plan_edge, y + 89.0), "$%d" % roundi(plan.money), _number, U.ink)
 	draw_set_transform(Vector2.ZERO)
 
 

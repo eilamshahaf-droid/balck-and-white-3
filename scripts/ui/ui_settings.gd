@@ -357,7 +357,7 @@ extends Resource
 @export var tag_slots := {
 	&"rooms": 0, &"floors": 1, &"sills": 2,
 	&"sign": 0, &"send": 1,
-	&"form": 0, &"last": 0, &"win": 1, &"fixer_else": 2, &"fixer": 3,
+	&"form": 0, &"last": 0, &"win": 1, &"pen": 2, &"fixer_else": 3, &"fixer": 4,
 }
 
 ## A tag that was chosen stays so many seconds with a tick (pixels) on it, and takes the clicks
@@ -746,6 +746,7 @@ extends Resource
 ## The pen that stays (Pen): the button that leaves it, under the one that signs, and the one that takes it back; the dashed
 ## box in place of the first while it lies there, with when it signs and what it waits for.
 @export var petition_pen_leave := "Leave the pen here"
+@export var pen_note := "it signs when\n{paper} are full"
 @export var petition_pen_take := "Sign by hand"
 @export var petition_pen_button := Vector2(214, 34)
 @export var petition_pen_box := 62.0

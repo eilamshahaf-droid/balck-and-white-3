@@ -773,6 +773,8 @@ func _draw_ghost(layout: BuildingLayout) -> void:
 		var cell := aim + c
 		if Rect2i(0, -layout.cellar, layout.columns, layout.rows + layout.cellar).has_point(cell):
 			cells.append(cell)
+	if not leaving.is_empty() and rooms.is_swap_too_dear(index, ghost, aim):
+		why = settings.swap_short % why
 	var stay := leaving.filter(func(p: BuildingLayout.Piece) -> bool:
 		return p.kind == ghost or rooms.why_not_leave(index, p) != "")
 	if why == "" and (leaving.is_empty() or away == leaving):   # as it would stand

@@ -223,6 +223,12 @@ func why_not_another(index: int, kind: RoomKind, leaving: Array[BuildingLayout.P
 	return ""
 
 
+## Is it only the price that keeps `kind` from taking the place of what stands at `origin`.
+func is_swap_too_dear(index: int, kind: RoomKind, origin: Vector2i) -> bool:
+	var why := why_not_swap(index, kind, origin)
+	return why != "" and why == _short_of(kind, layout_of(index).touched(kind, origin))
+
+
 ## What is missing to pay for `kind`, with what the rooms `leaving` pay back; "" when nothing is.
 func _short_of(kind: RoomKind, leaving: Array[BuildingLayout.Piece] = []) -> String:
 	var money := money_of(kind) - backs(leaving).x

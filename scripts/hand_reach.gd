@@ -80,7 +80,8 @@ func near_inspector(reach: float = S.glass_reach_px) -> Node3D:
 
 
 ## Whoever may be lifted (an inspector, a Rep, the Fixer) and is nearest to the hand on the screen,
-## near enough for a press to take him, or null. One who hides has to be hit.
+## near enough for a press to take him, or null. One who passes for a neighbour counts while he walks (his name
+## lies over him then): a press on him must not take one of the player's own who stands farther off.
 func near_man(reach := S.near_miss_px) -> Node3D:
 	var camera := _hand.get_viewport().get_camera_3d()
 	var mouse := _hand.get_viewport().get_mouse_position()
@@ -89,7 +90,8 @@ func near_man(reach := S.near_miss_px) -> Node3D:
 	for body: Node3D in _hand.inspectors.out + _hand.population.liftable():
 		var at := body.global_position + Vector3.UP
 		var far := camera.unproject_position(at).distance_to(mouse)
-		if far < least and not camera.is_position_behind(at) and not (body is Inspector and (body as Inspector).is_hiding()):
+		var inspector := body as Inspector
+		if far < least and not camera.is_position_behind(at) and not (inspector and inspector.is_hiding() and not inspector.is_walking()):
 			best = body
 			least = far
 	return best

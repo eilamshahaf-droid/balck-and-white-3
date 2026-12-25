@@ -70,7 +70,7 @@ extends Resource
 @export var rolls := 0.35   # the banner, seconds
 
 @export_group("The things at the edge")
-@export var card := Vector2(222.0, 116.0)
+@export var card := Vector2(222.0, 134.0)
 @export var card_gap := 16.0
 @export var card_up := 22.0
 @export var picture := 82.0
@@ -86,6 +86,8 @@ extends Resource
 @export var back := "Back"
 ## On the card, once, when one more hangs than count, and for so many seconds.
 @export var full := "The rest is for love."
+## Over what the row of squares on a card comes to: how many they are.
+@export var all_of := "%d of them:"
 @export var full_seconds := 4.0
 ## The button on the tag of a house.
 @export var tag := "Windows"

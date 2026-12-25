@@ -30,7 +30,8 @@ func _process(delta: float) -> void:
 	_timer -= delta
 	if _timer <= 0.0:
 		_timer = S.home_refresh
-		visible = not districts.buildings.is_empty() and not appeal.is_far() and not plan.is_up() and districts.buildings.all(_is_out)
+		visible = not districts.buildings.is_empty() and not appeal.is_far() and not plan.is_up() and districts.buildings.all(_is_out) \
+				and not frame.is_on_man(_rect())
 		queue_redraw()
 	elif visible and camera.global_transform != _seen:
 		queue_redraw()

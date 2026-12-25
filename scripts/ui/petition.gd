@@ -92,7 +92,7 @@ func _gui_input(event: InputEvent) -> void:
 				if done:
 					_show(false)
 			Part.PEN:
-				_turn_pen()
+				turn_pen()
 			Part.MAIN when not _is_aimed():
 				Sfx.ui(get_tree(), &"choose" if pull.aim(_block) else &"error")
 				_timer = 0.0
@@ -128,7 +128,7 @@ func open_for(block: int) -> void:
 
 
 ## The pen stays here, or the player takes it back.
-func _turn_pen() -> void:
+func turn_pen() -> void:
 	Sfx.ui(get_tree(), &"choose")
 	pen.is_left = not pen.is_left
 	_timer = 0.0

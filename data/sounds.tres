@@ -229,7 +229,7 @@ desk_volumes = {
 &"cafe_table": 3.0,
 &"cafe_chair": 1.0,
 &"parasol": 3.0,
-&"cup": 2.0,
+&"cup": -1.0,
 &"chalk": 2.0,
 &"chalk_glove": 4.0,
 &"statue_1": 7.0,

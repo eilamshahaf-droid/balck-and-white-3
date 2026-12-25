@@ -217,8 +217,9 @@ faith = NodePath("../Faith")
 districts = NodePath("../Districts")
 treasury = NodePath("../Treasury")
 
-[node name="BuildingMenus" type="Node" parent="." node_paths=PackedStringArray("sills", "districts", "economy", "decrees", "campaigns", "pull", "breaches", "population", "training")]
+[node name="BuildingMenus" type="Node" parent="." node_paths=PackedStringArray("pen", "sills", "districts", "economy", "decrees", "campaigns", "pull", "breaches", "population", "training")]
 script = ExtResource("50_menus")
+pen = NodePath("../Pen")
 sills = NodePath("../Sills")
 training = NodePath("../Training")
 districts = NodePath("../Districts")
@@ -538,8 +539,9 @@ cases = NodePath("../Cases")
 appeals = NodePath("../../../Appeals")
 wishes = NodePath("../../../Wishes")
 
-[node name="Frame" type="Node" parent="HUD/Desk" node_paths=PackedStringArray("edict_cards", "edict_fans", "last_name", "windows", "hanging", "way", "signs", "surprise", "open", "yawn", "shrine_hand", "favour", "outline", "wish_cards", "strip", "tapes", "help", "plots", "answers", "mission", "held", "forms", "petition", "tools", "appeals", "breaches", "bars", "flags", "appeal_label")]
+[node name="Frame" type="Node" parent="HUD/Desk" node_paths=PackedStringArray("people", "edict_cards", "edict_fans", "last_name", "windows", "hanging", "way", "signs", "surprise", "open", "yawn", "shrine_hand", "favour", "outline", "wish_cards", "strip", "tapes", "help", "plots", "answers", "mission", "held", "forms", "petition", "tools", "appeals", "breaches", "bars", "flags", "appeal_label")]
 script = ExtResource("98_frame")
+people = NodePath("../People")
 edict_cards = NodePath("../EdictCards")
 edict_fans = NodePath("../EdictFans")
 last_name = NodePath("../LastName")
@@ -583,15 +585,6 @@ hand = NodePath("../../../GodHand")
 bars = NodePath("../Bars")
 marks = NodePath("../Marks")
 frame = NodePath("../Frame")
-camera = NodePath("../../../CameraRig/Camera3D")
-
-[node name="People" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("frame", "quiet", "hand", "population", "camera", "breaches")]
-script = ExtResource("92_people")
-frame = NodePath("../Frame")
-quiet = NodePath("../Quiet")
-hand = NodePath("../../../GodHand")
-breaches = NodePath("../../../Breaches")
-population = NodePath("../../../Population")
 camera = NodePath("../../../CameraRig/Camera3D")
 
 [node name="WishHelp" type="Node" parent="HUD/Desk" node_paths=PackedStringArray("menus", "wishes", "districts", "rooms", "breaches", "population", "training", "plots", "lawns", "plot_papers", "editor", "tools", "rig")]
@@ -737,6 +730,15 @@ appeals = NodePath("../../../Appeals")
 inspectors = NodePath("../../../Inspectors")
 camera = NodePath("../../../CameraRig/Camera3D")
 hand = NodePath("../../../GodHand")
+
+[node name="People" type="Control" parent="HUD/Desk" node_paths=PackedStringArray("frame", "quiet", "hand", "population", "camera", "breaches")]
+script = ExtResource("92_people")
+frame = NodePath("../Frame")
+quiet = NodePath("../Quiet")
+hand = NodePath("../../../GodHand")
+breaches = NodePath("../../../Breaches")
+population = NodePath("../../../Population")
+camera = NodePath("../../../CameraRig/Camera3D")
 
 [node name="Stats" type="PanelContainer" parent="HUD/Desk" node_paths=PackedStringArray("pen", "frame", "last_name", "editor", "marks", "menus", "grants", "wishes", "appeals", "tapes", "pencil", "rig", "faith", "economy", "pull", "treasury", "districts", "breaches", "inspectors")]
 offset_left = 14.0

@@ -289,7 +289,8 @@ func _name_of(inspector: Inspector) -> Rect2:
 	var wide := get_theme_font(&"font", &"Number").get_string_size(inspector.I.disguise_name, HORIZONTAL_ALIGNMENT_LEFT,
 			-1.0, 16).x + S.moustache_size.x + 28.0
 	var head := camera.unproject_position(inspector.global_position + HEAD)
-	return frame.outline.off(Rect2(head - Vector2(wide / 2.0, S.alert_above + S.scrap_height + 14.0), Vector2(wide, S.scrap_height + 4.0)))
+	return frame.people.off(frame.outline.off(Rect2(head - Vector2(wide / 2.0, S.alert_above + S.scrap_height + 14.0),
+			Vector2(wide, S.scrap_height + 4.0))))
 
 
 func _drop_hat(inspector: Inspector, was: Inspector.Wear) -> void:
@@ -376,11 +377,14 @@ func _foot_of(inspector: Inspector) -> Vector2:
 	return camera.unproject_position(inspector.global_position + HEAD) - Vector2(0.0, S.alert_above)
 
 
-## Where the signs of those who can be lifted are on the screen.
+## Where the signs of those who can be lifted are on the screen, and the names of those who pass for neighbours.
 func taken() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for r: Rect2 in _spots.values():
 		out.append(Rect2(r.position, S.alert_grab))
+	for inspector in inspectors.out:
+		if inspector.is_hiding() and inspector.is_walking() and _is_seen(inspector):
+			out.append(_name_of(inspector))
 	return out
 
 
